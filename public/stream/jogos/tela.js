@@ -30,7 +30,7 @@ export function criarConvite(hud) {
   }
 }
 
-/** The two names at the foot of the picture, with a pip per round they need: { e, por(nomes, pontos, ate), pronto(k, sim), texto(k, t) }. */
+/** The two names at the foot of the picture, with a pip per round they need: { e, por(nomes, pontos, ate), chamar(prontos) }: chamar shows who of the two has said they are there, in the pips' place until the next por. */
 export function criarPlacas(hud) {
   const placas = [0, 1].map((k) => {
     const e = el("div", `d-placa cortado lado${k}`)
@@ -51,6 +51,12 @@ export function criarPlacas(hud) {
         const pips = el("span", "f-pips")
         for (let i = 0; i < ate; i++) pips.append(el("i", i < pontos[k] ? "tem" : ""))
         placas[k].dir.replaceChildren(pips)
+      })
+    },
+    chamar(prontos) {
+      placas.forEach((p, k) => {
+        p.dir.replaceChildren(el("span", "e", prontos?.[k] ? "Pronto" : "Chamando…"))
+        p.e.classList.toggle("frente", Boolean(prontos?.[k]))
       })
     },
     frente: (k) => placas.forEach((p, i) => p.e.classList.toggle("frente", i === k)),

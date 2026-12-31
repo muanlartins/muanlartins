@@ -579,6 +579,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
       dupla.forEach((a, k) => a && aoCentro(a, k))
       convidar("Duelo de faroeste! Entra pra atirar")
       placas.por(j.lutadores, j.pontos, j.ate)
+      placas.chamar(j.prontos)
       placas.mostrar(true)
       c.corte([-3.2, 2.7, 9.5], [-1.0, 2.4, 0], 33)
       c.desliza(...CONVITE, 4)
@@ -828,7 +829,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
     oeste?.corvo()
     som?.susto(0.8)
     todos("tensao", 0.1)
-    gritar("Antes da hora!", "letreiro", 1900)
+    gritar("Antes do amarelo!", "letreiro", 1900)
     await c.espera(0.35)
     a.cara("grito2")
     await c.espera(1.0)
@@ -871,12 +872,13 @@ export async function montar({ c, som, hud, sala, atraso }) {
     mudou(j) {
       jogo = j
       const agora = `${j.id}:${j.rodada}:${j.fase}`
-      if (agora === visto) return
+      if (agora === visto) return void (j.fase === "chamada" && placas.chamar(j.prontos))
       visto = agora
       c.fase()
       FASES[j.fase]?.(j)
     },
     gente,
+    lobby: [[0, 2.2, 9.6], [0, 2.35, 0], 33], // the balcony and the porch, heads and all
     /** The room open with no game: the street waiting. */
     vazio() {
       visto = ""

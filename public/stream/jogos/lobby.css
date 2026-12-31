@@ -1,0 +1,20 @@
+/* The room waiting for a game (lobby.js), over whichever scene is up. */
+.l-lista { position: absolute; right: 48px; top: 40px; width: 430px; opacity: 0; transform: translateX(60px); transition: opacity 0.35s, transform 0.45s var(--ease); }
+.l-lista.vai { transform: none; }
+.l-lista h2 { width: fit-content; margin: 0 0 12px; padding: 6px 24px 9px; background: var(--navy); color: var(--paper); font-size: 38px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.l-lista ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.l-lista li { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 4px 22px 6px; background: var(--navy); color: var(--paper); font-size: 31px; font-weight: 600; animation: l-entra 0.45s var(--ease) both; }
+.l-lista li b:empty, .l-lista li .q:empty { display: none; }
+.l-lista li b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.l-lista li .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-lista li .q { margin-left: auto; font-size: 22px; font-weight: 600; white-space: nowrap; }
+.l-lista li.quer { background: var(--ouro); color: var(--navy); }
+.l-lista.duas { width: 560px; }
+.l-lista.duas ol { grid-template-columns: 1fr 1fr; }
+.l-lista.duas li { font-size: 25px; padding-inline: 16px; gap: 10px; }
+.l-lista.duas li .q { display: none; }
+@keyframes l-entra { from { opacity: 0; transform: translateX(80px); } }
+.l-nomes { position: absolute; inset: 0; pointer-events: none; }
+.l-nome { position: absolute; left: 0; top: 0; padding: 5px 20px 8px; background: var(--paper); color: var(--navy); font-size: 34px; font-weight: 700; white-space: nowrap; will-change: transform; }
+/* the plates while the two are called */
+.d-placa .e { font-size: 28px; font-weight: 700; white-space: nowrap; }

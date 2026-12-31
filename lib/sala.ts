@@ -53,9 +53,10 @@ export interface Duel {
   eu: -1 | 0 | 1
   minha: Option | Shot | 0 | 1 | DanceTaps
   resultado: Result | null
-  /** The dance: its song, and whether you said you're ready. */
+  /** While they're called: which of the two said they're there. */
+  prontos: boolean[]
+  /** The dance's song. */
   musica?: string
-  pronto?: boolean
   /** When the round closes, on this device's clock (performance.now()). */
   fecha: number | null
 }
@@ -101,6 +102,11 @@ export interface RoomState {
   login: string | null
   /** Whether the live has the games' screen open. */
   aberta: boolean
+  /** Everyone in the room, and who asked to play, the first to ask first. */
+  gente: string[]
+  querem: string[]
+  /** Whether you asked to play and are still waiting. */
+  quero: boolean
   jogo: Game | null
   /** The quiz's sets, only for the channel's account and once asked for (`edit`). */
   conjuntos: QuizSet[] | null
@@ -108,7 +114,7 @@ export interface RoomState {
   salvo: { id: string } | { erro: string; pergunta?: number } | null
 }
 
-const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, jogo: null, conjuntos: null, salvo: null }
+const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, gente: [], querem: [], quero: false, jogo: null, conjuntos: null, salvo: null }
 const PING = 4 * 60_000 // API Gateway drops a socket quiet for 10 minutes
 
 export type Answer = { valor: Option | number; tempo?: number } | { tempo: number } | { antes: true } | { pronto: true } | DanceTaps
@@ -133,6 +139,11 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
   }
 
   let jogoId: string | null = null
+  // since when you've been asking to play: a new connection asks again, from the same place in the line
+  let desde: number | null = null
+  const pedir = () => {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: "quero", sim: desde !== null, ...(desde !== null && { ha: Date.now() - desde }) }))
+  }
 
   function connect() {
     clearTimeout(timer)
@@ -149,11 +160,15 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
       if (m.t === "voce") {
         tries = 0
         set({ link: "ligada", login: m.login })
+        if (desde !== null) pedir()
+      } else if (m.t === "sala") {
+        set({ gente: m.gente, querem: m.querem })
       } else if (m.t === "jogo") {
         const { falta, fechaEm, ...jogo } = m.jogo ?? {}
         if (m.jogo && m.jogo.id !== jogoId) acerto.pedir()
         jogoId = m.jogo?.id ?? null
-        set({ aberta: m.aberta, jogo: m.jogo ? { ...jogo, fecha: acerto.fecha({ fechaEm, falta }) } : null })
+        if (state.login && jogo.lutadores?.includes(state.login)) desde = null
+        set({ aberta: m.aberta, quero: desde !== null, jogo: m.jogo ? { ...jogo, fecha: acerto.fecha({ fechaEm, falta }) } : null })
       } else if (m.t === "pong") {
         acerto.pong(m)
       } else if (m.t === "conjuntos") {
@@ -195,6 +210,12 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
       if (!state.jogo || socket?.readyState !== WebSocket.OPEN) return false
       socket.send(JSON.stringify({ t: "resposta", jogo: state.jogo.id, rodada: state.jogo.rodada, ...a }))
       return true
+    },
+    /** Asks to be called to play, or gives up. */
+    want(sim: boolean) {
+      desde = sim ? (desde ?? Date.now()) : null
+      set({ quero: sim })
+      pedir()
     },
     /** The quiz's editor, the channel's account only. */
     edit(a: { t: "conjuntos" } | { t: "salvar"; conjunto: QuizSet } | { t: "apagar"; id: string }) {

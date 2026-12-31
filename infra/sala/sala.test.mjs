@@ -69,9 +69,13 @@ test("faroeste: the phone's own time decides, not who arrived first", () => {
   assert.deepEqual(j.resultado, { vencedor: 0, tempos: [240, 320] })
 })
 
-test("faroeste: shooting early loses, and so does an impossible time", () => {
+test("faroeste: shooting before the yellow loses; after it, however fast, counts", () => {
   assert.equal(r(novo("faroeste"), "ana", { antes: true }).resultado.vencedor, 1)
-  assert.deepEqual(r(M.sinal(novo("faroeste"), 0), "ana", { tempo: 12 }, 50).resultado, { vencedor: 1, tempos: ["queimou", null] })
+  const rapida = r(M.sinal(novo("faroeste"), 0), "ana", { tempo: 0 }, 50)
+  assert.deepEqual([rapida.fase, rapida.respostas.ana], ["sinal", 1])
+  assert.deepEqual(r(rapida, "bia", { tempo: 300 }, 350).resultado, { vencedor: 0, tempos: [1, 300] })
+  // the screen had it already, this phone hadn't
+  assert.deepEqual(r(M.sinal(novo("faroeste"), 0), "ana", { antes: true }, 50).resultado, { vencedor: 1, tempos: ["queimou", null] })
   // a claim far from when it arrived isn't believed
   assert.equal(r(M.sinal(novo("faroeste"), 0), "ana", { tempo: 150 }, 3000).respostas.ana, 1500)
   assert.throws(() => r(novo("faroeste"), "ana", { tempo: 200 }), recusa("fase"))
@@ -189,6 +193,27 @@ test("room: a whole round, and no message to anyone leaks the pick", async () =>
   for (const id of ["ana", "bia", "caio"]) assert.equal(ultima(id, "jogo").jogo.resultado, null)
   await sala.receber("tv", { t: "acao", acao: "mostrar", jogo: "g", rodada: 1 })
   assert.equal(ultima("caio", "jogo").jogo.resultado.vencedor, 0)
+})
+
+test("room: who asked to play, in order, until they're called; and the two say they're there", async () => {
+  const { sala, ultima } = montar()
+  await sala.receber("tv", { t: "palco", chave: "k" })
+  for (const g of ["ana", "bia", "caio"]) await sala.receber(g, { t: "entrar", token: g })
+  assert.deepEqual(ultima("ana", "sala"), { t: "sala", gente: ["ana", "bia", "caio"], querem: [] })
+  await sala.receber("caio", { t: "quero", sim: true, ha: 1000 })
+  await sala.receber("ana", { t: "quero", sim: true, ha: 500 })
+  await sala.receber("caio", { t: "quero", sim: true })
+  await sala.receber("bia", { t: "quero", sim: true, ha: 9000 })
+  await sala.receber("bia", { t: "quero", sim: false })
+  for (const [id, t] of [["tv", "presentes"], ["bia", "sala"]]) assert.deepEqual(ultima(id, t).querem, ["caio", "ana"])
+  await sala.receber("tv", { t: "acao", acao: "abrir", id: "g", jogo: "faroeste", lutadores: ["caio", "bia"] })
+  assert.deepEqual(ultima("tv", "presentes").querem, ["ana"])
+  await sala.receber("bia", { t: "resposta", jogo: "g", rodada: 0, pronto: true })
+  await sala.receber("ana", { t: "resposta", jogo: "g", rodada: 0, pronto: true })
+  assert.equal(ultima("ana", "erro").codigo, "torcida")
+  assert.deepEqual(ultima("tv", "jogo").jogo.prontos, [false, true])
+  await sala.receber("tv", { t: "acao", acao: "comecar", jogo: "g", rodada: 0 })
+  assert.deepEqual([ultima("tv", "jogo").jogo.fase, ultima("tv", "jogo").jogo.prontos], ["espera", [false, false]])
 })
 
 test("room: the doors", async () => {
@@ -313,7 +338,8 @@ test("the room's clock on a page's: the quickest ping is trusted, and a late not
   const certo = a.fecha({ fechaEm: 8000, falta: 3000 })
   assert.ok(Math.abs(certo - performance.now() - 3000) < 50)
   a.pong({ eu: performance.now() - 300, agora: 5000 })
-  assert.equal(a.fecha({ fechaEm: 8000, falta: 2000 }), certo)
+  assert.equal(a.fecha({ fechaEm: 8000, falta: 4000 }), certo, "told a second late")
+  assert.ok(Math.abs(a.fecha({ fechaEm: 8000, falta: 1000 }) - performance.now() - 1000) < 50, "a phone that slept never shows more time than the room has")
   assert.equal(a.fecha({ fechaEm: null, falta: null }), null)
 })
 
@@ -364,7 +390,7 @@ test("without Twitch: linked in the middle of a quiz, the points go along; undon
   assert.equal(ultima("x", "voce").login, "ze_real")
   assert.equal(ultima("x", "jogo").jogo.pontos, pontos)
   assert.equal(ultima("x", "jogo").jogo.resultado.acertou, true)
-  assert.deepEqual(ultima("tv", "presentes"), { t: "presentes", gente: ["ana", "ze_real"], anonimos: [{ nome: "zé", login: "ze_real" }] })
+  assert.deepEqual(ultima("tv", "presentes"), { t: "presentes", gente: ["ana", "ze_real"], querem: [], anonimos: [{ nome: "zé", login: "ze_real" }] })
   assert.deepEqual(ultima("tv", "jogo").jogo.ranking.map((r) => r.login), ["ze_real"])
   await sala.sair("x")
   await semConta(sala, "x2", "zé", "x")

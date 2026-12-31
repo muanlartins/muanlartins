@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { tocar } from "@/components/site/jogar/avisos"
 import { Aviso, Tela, Tempo, useTeclas, vibrar } from "@/components/site/jogar/tela"
 import { jogar } from "@/content/jogar"
 import type { Answer, QuizGame } from "@/lib/sala"
@@ -16,9 +17,15 @@ const preencher = (t: string, v: Record<string, string | number>) => t.replace(/
 /** The quiz on the phone: the question to read, the answers to touch, and how it went once the live has shown it. */
 export function QuizScreen({ jogo, answer }: { jogo: QuizGame; answer: (a: Answer) => boolean }) {
   const { fase, pergunta: p, minha } = jogo
+  const abriu = fase === "escolha" && minha === null
+  useEffect(() => {
+    if (!abriu) return
+    tocar("vale")
+    vibrar(60)
+  }, [abriu])
   let corpo: React.ReactNode
   if (fase === "chamada") corpo = <Aviso titulo={T.ready.title} texto={T.ready.text} />
-  else if (fase === "leitura") corpo = <Aviso titulo={T.read} texto={p?.dobro ? T.double : p?.tipo === "numero" ? T.number : undefined} />
+  else if (fase === "leitura") corpo = <Aviso titulo={T.read} texto={p?.dobro ? T.double : p?.tipo === "numero" ? T.number : T.clock} />
   else if (fase === "escolha" && p) corpo = <Resposta key={jogo.rodada} jogo={jogo} answer={answer} />
   else if (fase === "revelada") corpo = <Aviso titulo={minha === null ? T.late : jogar.look.title} texto={jogar.look.text} />
   else corpo = <Como jogo={jogo} />

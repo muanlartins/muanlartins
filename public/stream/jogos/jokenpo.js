@@ -436,6 +436,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
       dupla.forEach((a, k) => a && aoLugar(a, k))
       convidar("Pedra, papel e tesoura! Entra pra jogar")
       placas.por(j.lutadores, j.pontos, j.ate)
+      placas.chamar(j.prontos)
       placas.mostrar(true)
       c.corte([-4.2, 3.0, 9.2], [-1.0, 2.2, -1], 34)
       c.desliza(...CONVITE, 4.5)
@@ -715,6 +716,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
       jogo = j
       if (agora === visto) {
         if (j.fase === "escolha") conferir(j)
+        if (j.fase === "chamada") placas.chamar(j.prontos)
         return
       }
       visto = agora
