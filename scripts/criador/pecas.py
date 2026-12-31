@@ -307,6 +307,8 @@ PECAS["segunda-pele-atletica"] = dict(PECAS["camiseta"], nome="Segunda pele atl√
     tipo="atletica", padrao=False, estampa=False, camada=1, sem_debrum=True,
     cortes=[gola(-.006, .16), barra(.65, faixa=0), *manga(.80)], folga=.003, solta=0,
     punhos=(.79,.985), cores=["#443657","#963af8","#291831"], cobre={"tronco":[0,.63], "braco":[0,.78]})
+PECAS["segunda-pele-de-guerra"] = dict(PECAS["segunda-pele-atletica"], nome="Segunda pele de guerra",
+    pintura=True, cores=["#d1c9c4","#6a3e31","#a32626"])
 PECAS["regata-de-treino"] = dict(PECAS["regata"], nome="Regata de treino", estampa=False,
     cortes=[gola(.015, .34), barra(.78, faixa=0), *cava(.018, -.011)], solta=.003,
     cobre={"tronco":[.18,.76]})
@@ -553,6 +555,17 @@ def paineis_da_roupa(ob, d):
             corte(lado*.062, TOPO-.31, lado*12)
             corte(lado*.004, TOPO-.12, -lado*22)
         corte(0, TOPO-.095, 0)
+        if d.get("pintura"):
+            # Two oblique stripes meeting over the sternum. Upper sweep wraps over
+            # the left shoulder. The right side has a single armoured sleeve.
+            for h, k in ((.111,.71),(.172,.71),(.116,-1.51),(.216,-1.51)):
+                dividir((0,0,TOPO-h), Vector((-k,0,1)).normalized())
+            dividir((0,0,TOPO-.137), vertical)
+            for x in (-.110, .15):
+                dividir((x,0,0), (1,0,0))
+            for lado in ("L","R"):
+                for t in (.24,.295,.60,.645,.707,.736):
+                    dividir(*na_cadeia(BRACO, lado, t))
         dividir((0,0,z_tronco(.555)), vertical)
         for f in bm.faces:
             c = f.calc_center_median()
@@ -560,6 +573,24 @@ def paineis_da_roupa(ob, d):
             if c.z < z_tronco(.555) and x < .17:
                 f.material_index = 1
                 continue
+            if d.get("pintura"):
+                lado = "L" if c.x > 0 else "R"
+                if x > .15:
+                    def depois(t):
+                        p, n = na_cadeia(BRACO, lado, t)
+                        return (c-p).dot(n) > 0
+                    if depois(.60):
+                        f.material_index = 2 if not depois(.645) or (depois(.707) and not depois(.736)) else 1
+                    elif not depois(.295):
+                        f.material_index = 1 if lado=="R" else 2
+                    continue
+                if c.x < -.110 and h < .137:
+                    f.material_index = 1
+                    continue
+                faixa = (.111 < h+.71*c.x < .172 if h < .137 else .116 < h-1.51*c.x < .216)
+                if faixa and (c.y < 0 or h < .137):
+                    f.material_index = 2
+                    continue
             if c.y > -.048 or x > .14:
                 continue
             peitoral = .162+.20*x < h < min(.176+.20*x, .267-.98*x)
@@ -567,7 +598,7 @@ def paineis_da_roupa(ob, d):
             abdomen = x < .062+(.31-h)/12 and any(z+.16*x < h < z+.012+.04*x for z in (.221,.273))
             centro = .095 < h < .163 and x < .004+(.12-h)/22
             if peitoral or lateral or abdomen or centro:
-                f.material_index = 2
+                f.material_index = 1 if d.get("pintura") else 2
     elif d["tipo"] in ("cavaleiro", "gala", "cauda"):
         # The waist, front placket and lining keep the skin weights of the original surface.
         for z in (.54, .625):
