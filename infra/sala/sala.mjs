@@ -2,19 +2,19 @@
 // neither AWS nor sockets: index.mjs (Lambda) and local/servidor.mjs (a laptop) give it the same small set of tools:
 //
 // - loja: ler() → { jogo, versao } ; gravar(jogo, versaoLida) → false when someone wrote first;
-//         conexoes() → [{ id, papel: "palco" | "jogador", login }] ; conectar(c) ; desconectar(id)
+//         conexoes() → [{ id, papel: "palco" | "jogador", login, quer? }] ; conectar(c) ; desconectar(id)
 //         anonimos() → [{ aparelho, nome, login, tirado? }] ; salvarAnonimo(a)
 //         conjuntos() → the quiz's sets ; salvarConjunto(c) ; apagarConjunto(id)
 // - enviar(id, mensagem) → false when that connection is gone
 // - usuario(token) → { login } or null ; chave(texto) → whether it's the stream's key
 //
 // Messages in: { t: "entrar", token } a phone · { t: "entrar", nome, aparelho } one without Twitch, `aparelho` a secret it made · { t: "palco", chave } the live's screen · { t: "resposta", jogo, rodada,
-// valor | tempo | antes } a phone's · { t: "acao", acao: "abrir" | "comecar" | "sinal" | "fechar" | "mostrar" |
+// valor | tempo | antes | pronto } a phone's · { t: "quero", sim, ha? } a phone asking to be called (`ha`: ms since it first asked, after a reconnection) · { t: "acao", acao: "abrir" | "comecar" | "sinal" | "fechar" | "mostrar" |
 // "encerrar", id?, rodada?, … } the screen's · { t: "ping", eu? } (answered with the room's clock: public/stream/jogos/acerto.js). The owner's phone or desk also: { t: "conjuntos" } ·
 // { t: "salvar", conjunto } · { t: "apagar", id }, the quiz's editor (/jogar/quiz).
 // The screen's also: { t: "vincular", de, para } makes someone without Twitch play as the login `para` ("" undoes it), kept
 // by their device; { t: "tirar", de } puts them out, and that device doesn't come back for a while.
-// Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente, anonimos: [{ nome, login }] } to the screen · { t: "vinculo", de, para, erro? } to the screen ·
+// Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente, querem, anonimos: [{ nome, login }] } to the screen · { t: "sala", gente, querem } to the phones (`querem`: who asked to play, the first to ask first) · { t: "vinculo", de, para, erro? } to the screen ·
 // { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "erro", codigo } · { t: "pong" }.
 
 import * as Motor from "./motor.mjs"
@@ -22,6 +22,7 @@ import { limparConjunto } from "./quiz.mjs"
 
 const TENTATIVAS = 40
 const ANONIMOS_MAX = 80 // at once: a name costs nothing to make up
+const FILA_MAX = 3 * 3600_000
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", agora = Date.now, sorte = Math.random }) {
@@ -44,7 +45,8 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
   async function presentes(cs) {
     const gente = [...new Set(cs.filter((c) => c.papel === "jogador").map((c) => c.login))].sort()
     const anonimos = [...new Map(cs.filter((c) => c.aparelho).map((c) => [c.aparelho, { nome: c.nome, login: c.login }])).values()].sort((a, b) => a.nome.localeCompare(b.nome))
-    await Promise.all(cs.filter((c) => c.papel === "palco").map((c) => mandar(c, { t: "presentes", gente, anonimos })))
+    const querem = [...new Set(cs.filter((c) => c.papel === "jogador" && c.quer).sort((a, b) => a.quer - b.quer).map((c) => c.login))]
+    await Promise.all(cs.map((c) => mandar(c, c.papel === "palco" ? { t: "presentes", gente, querem, anonimos } : { t: "sala", gente, querem })))
   }
 
   async function entrar(id, c) {
@@ -107,6 +109,12 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     return responder()
   }
 
+  /** Raises the hands of these connections (`quer`: since when), or lowers them. */
+  async function maos(cs, deles, quer) {
+    await Promise.all(deles.map((c) => loja.conectar({ ...c, quer })))
+    await presentes(cs.map((c) => (deles.includes(c) ? { ...c, quer } : c)))
+  }
+
   async function nomesDosConjuntos(palcos) {
     if (!palcos.length) return
     const lista = (await loja.conjuntos()).map(({ id, titulo, perguntas }) => ({ id, titulo, perguntas: perguntas.length }))
@@ -152,6 +160,10 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       // an answer is only its owner's and a tick on the screen; one that closes the round is everyone's news
       return contar(cs, jogo, antes.fase !== jogo.fase ? cs : cs.filter((c) => c.papel === "palco" || c.login === eu.login))
     }
+    if (m?.t === "quero" && eu.papel === "jogador") {
+      const ha = Number.isFinite(m.ha) ? Math.min(FILA_MAX, Math.max(0, m.ha)) : 0
+      return maos(cs, cs.filter((c) => c.login === eu.login), m.sim ? (eu.quer ?? agora() - ha) : undefined)
+    }
     if (["conjuntos", "salvar", "apagar"].includes(m?.t) && eu.papel === "jogador" && eu.login === dono && !eu.aparelho) return editar(id, m, cs)
     if ((m?.t === "vincular" || m?.t === "tirar") && eu.papel === "palco") return vincular(m, cs)
     if (m?.t === "acao" && eu.papel === "palco" && Object.hasOwn(ACOES, m.acao)) {
@@ -165,7 +177,10 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
         if (m.acao !== "abrir" && m.acao !== "encerrar" && (j?.id !== m.jogo || j?.rodada !== m.rodada)) throw new Motor.Recusa("rodada")
         return ACOES[m.acao](j, m)
       })
-      return contar(cs, jogo)
+      await contar(cs, jogo)
+      // called: their wait is over
+      const chamados = m.acao === "abrir" ? cs.filter((c) => c.quer && jogo.lutadores.includes(c.login)) : []
+      return chamados.length ? maos(cs, chamados, undefined) : undefined
     }
     return enviar(id, { t: "erro", codigo: "mensagem" })
   }

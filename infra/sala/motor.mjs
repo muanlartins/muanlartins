@@ -39,8 +39,6 @@ export const JOGOS = {
   quiz: { tipo: "quiz" },
 }
 export const ATE_MAX = 5
-/** Faster than a person reacts (the sprinters' false start, 100 ms): it was a guess. */
-export const HUMANO = 100
 /** The phone times its own shot; the trip there and back may take this long, and no more is believed. */
 export const VIAGEM = 1_500
 /** An answer that left the phone in time may arrive this late. */
@@ -101,7 +99,8 @@ export function abrir({ id, jogo: nome, lutadores, ate, conjunto }, agora) {
     respostas: {},
     resultado: null,
     em: agora,
-    ...(regra.tipo === "ritmo" && { musica: musicaDe(id).id, prontos: {} }),
+    prontos: {},
+    ...(regra.tipo === "ritmo" && { musica: musicaDe(id).id }),
   }
 }
 
@@ -160,8 +159,9 @@ export function responder(jogo, login, dado, agora, sorte) {
     const disse = Number.isFinite(dado.tempo) && dado.tempo >= 0 ? dado.tempo : passou
     return gravar({ valor: dado.valor, tempo: Math.round(Math.min(passou, Math.max(disse, passou - VIAGEM))) })
   }
+  // the two called say they're there (and that touch turns their phone's sound on)
+  if (dado.pronto === true && jogo.fase === "chamada") return i < 0 ? recusar("torcida") : { ...jogo, prontos: { ...jogo.prontos, [login]: true } }
   if (jogo.tipo === "ritmo") {
-    if (dado.pronto === true && jogo.fase === "chamada") return i < 0 ? recusar("torcida") : { ...jogo, prontos: { ...jogo.prontos, [login]: true } }
     if (jogo.fase !== "tocando" || agora > jogo.fecha + TOLERANCIA) recusar("fechou")
     if (i >= 0) return gravar(juntarToques(jogo, jogo.respostas[login] ?? { ate: 0, toques: {} }, dado, agora))
     if (dado.valor !== 0 && dado.valor !== 1) recusar("valor")
@@ -181,9 +181,10 @@ export function responder(jogo, login, dado, agora, sorte) {
   if (jogo.fase !== "sinal") recusar("fase")
   if (!Number.isFinite(dado.tempo) || dado.tempo < 0) recusar("valor")
   const passou = agora - jogo.sinal
-  const tempo = Math.round(Math.max(dado.tempo, passou - VIAGEM))
-  const novo = gravar(tempo < HUMANO ? "queimou" : tempo)
-  return novo.respostas[login] === "queimou" || Object.keys(novo.respostas).length === 2 ? fechar(novo, agora, sorte) : novo
+  // once their screen was yellow the shot counts, however fast: "antes da hora" over a signal they saw reads as a bug
+  // (mellyssalves, live of 2026-12-30), and a lucky guess in that instant is rare
+  const novo = gravar(Math.max(1, Math.round(Math.max(dado.tempo, passou - VIAGEM))))
+  return Object.keys(novo.respostas).length === 2 ? fechar(novo, agora, sorte) : novo
 }
 
 /** Closes the round and decides it; whoever didn't pick gets a drawn option. `sorte()` is in [0, 1). */
@@ -257,11 +258,12 @@ export function paraOPalco(jogo, agora) {
   }
   const { id, nome, tipo, lutadores, ate, pontos, rodada, fase, resultado } = jogo
   const responderam = Object.keys(jogo.respostas)
+  const chegaram = lutadores.map((l) => Boolean(jogo.prontos?.[l]))
   if (tipo === "ritmo") {
     const toques = lutadores.map((l) => jogo.respostas[l] ?? { ate: 0, toques: {} })
-    return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, musica: jogo.musica, prontos: lutadores.map((l) => Boolean(jogo.prontos[l])), votos: responderam.filter((l) => lado(jogo, l) < 0).length, toques, resultado }
+    return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, musica: jogo.musica, prontos: chegaram, votos: responderam.filter((l) => lado(jogo, l) < 0).length, toques, resultado }
   }
-  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, prontos: lutadores.map((l) => responderam.includes(l)), resultado }
+  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, prontos: fase === "chamada" ? chegaram : lutadores.map((l) => responderam.includes(l)), resultado }
 }
 
 /** The game as `login`'s phone gets it. */
@@ -284,5 +286,5 @@ export function paraOJogador(jogo, login, agora) {
   const mostrou = fase === "placar" || fase === "fim"
   const pontos = mostrou || !resultado ? jogo.pontos : jogo.pontos.map((p, k) => p - (resultado.vencedor === k ? 1 : 0))
   // the dance's own notes come back too: a phone reloaded in the middle of the song goes on from them
-  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, eu: lado(jogo, login), minha: jogo.respostas[login] ?? null, resultado: mostrou ? resultado : null, ...(tipo === "ritmo" && { musica: jogo.musica, pronto: Boolean(jogo.prontos[login]) }) }
+  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, eu: lado(jogo, login), minha: jogo.respostas[login] ?? null, resultado: mostrou ? resultado : null, prontos: lutadores.map((l) => Boolean(jogo.prontos?.[l])), ...(tipo === "ritmo" && { musica: jogo.musica }) }
 }

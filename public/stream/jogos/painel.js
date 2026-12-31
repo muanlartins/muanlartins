@@ -27,6 +27,8 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () 
     <select data-a aria-label="Primeiro"></select>
     <select data-b aria-label="Segundo"></select>
     <button type="button" data-sortear>Sortear dois</button>
+    <button type="button" data-fila>Os próximos da fila</button>
+    <p data-querem></p>
     </div>
     <button type="button" data-chamar>Chamar</button>
     <h2>Agora</h2>
@@ -40,6 +42,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () 
   `
   const $ = (n) => raiz.querySelector(`[data-${n}]`)
   let gente = []
+  let querem = []
   let lista = null
   let conjuntos = ""
   const quiz = () => $("jogo").value === "quiz"
@@ -56,8 +59,15 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () 
   $("sozinho").onchange = () => sozinho($("sozinho").checked)
   $("a").onchange = $("b").onchange = conferir
   $("sortear").onclick = () => {
-    const resto = [...gente]
-    for (const n of ["a", "b"]) $(n).value = resto.splice(Math.floor(Math.random() * resto.length), 1)[0] ?? ""
+    // whoever asked to play goes first; the others only fill what's left
+    const tirarUm = (l) => l.splice(Math.floor(Math.random() * l.length), 1)[0]
+    const pediram = [...querem]
+    const resto = gente.filter((g) => !querem.includes(g))
+    for (const n of ["a", "b"]) $(n).value = tirarUm(pediram.length ? pediram : resto) ?? ""
+    conferir()
+  }
+  $("fila").onclick = () => {
+    ;[$("a").value, $("b").value] = querem
     conferir()
   }
   $("chamar").onclick = () => (quiz() ? novo("quiz", [], { conjunto: $("conjunto").value }) : novo($("jogo").value, [$("a").value, $("b").value]))
@@ -105,11 +115,15 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () 
   return (e) => {
     const j = e.jogo
     gente = e.gente
-    if (lista !== gente.join()) {
-      lista = gente.join()
+    querem = e.querem ?? []
+    $("fila").disabled = querem.length < 2
+    $("querem").textContent = querem.length ? `Querem jogar: ${querem.map((l, i) => `${i + 1}º ${l}`).join(", ")}` : "Ninguém pediu pra jogar ainda."
+    if (lista !== `${gente}|${querem}`) {
+      lista = `${gente}|${querem}`
+      const ordem = [...querem, ...gente.filter((g) => !querem.includes(g))]
       for (const n of ["a", "b"]) {
         const era = $(n).value
-        $(n).innerHTML = `<option value="">–</option>${gente.map((g) => `<option>${esc(g)}</option>`).join("")}`
+        $(n).innerHTML = `<option value="">–</option>${ordem.map((g) => `<option value="${esc(g)}">${esc(g)}${querem.includes(g) ? " · quer jogar" : ""}</option>`).join("")}`
         $(n).value = gente.includes(era) ? era : ""
       }
     }
@@ -134,6 +148,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () 
         : !j
           ? "Nenhum jogo aberto."
           : `${j.nome === "quiz" ? `${j.titulo}${j.rodada ? `, ${j.rodada} de ${j.total}` : ""}` : j.lutadores.join(" × ")} · ${j.fase === "chamada" && e.montando ? "Montando os personagens…" : FASES[j.fase]}${j.fase !== "fim" && fora.length ? `. Fora da sala: ${fora.join(", ")}` : ""}`
+    if (j?.fase === "chamada" && j.nome !== "quiz" && !e.montando) $("agora").textContent += `. ${j.lutadores.map((l, i) => `${l}: ${j.prontos?.[i] ? "pronto" : "ainda não confirmou"}`).join(", ")}`
     const proxima = j?.nome === "quiz" && j.fase === "placar"
     $("comecar").textContent = proxima ? "Próxima" : "Começar"
     $("comecar").disabled = !(j?.fase === "chamada" || proxima) || Boolean(e.montando)

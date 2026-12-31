@@ -4,7 +4,7 @@
 // The table: pk "sala"; sk "jogo" (the one game, with `versao`, so two answers at once never overwrite each other) and
 // "quiz#<id>" (a set of questions, quiz.mjs) and
 // "anon#<device>" (someone without Twitch: nome, login, tirado) and
-// "con#<connection id>" (papel, login), which expire by themselves (`expira`) if a goodbye is ever lost.
+// "con#<connection id>" (papel, login, quer), which expire by themselves (`expira`) if a goodbye is ever lost.
 //
 // The viewer's Twitch token comes in the first message, never in the address, so no log keeps it.
 
@@ -57,7 +57,7 @@ const loja = {
       throw e
     }
   },
-  conexoes: async () => (await todos("con#")).map(({ sk, papel, login, aparelho, nome }) => ({ id: sk.slice(4), papel, login, aparelho, nome })),
+  conexoes: async () => (await todos("con#")).map(({ sk, papel, login, aparelho, nome, quer }) => ({ id: sk.slice(4), papel, login, aparelho, nome, quer })),
   // (the table takes its time to drop what expired)
   anonimos: async () => (await todos("anon#")).filter((i) => i.expira > segundos()).map((i) => i.anonimo),
   // a name alone lasts the day; one linked to a login, two months
@@ -65,7 +65,7 @@ const loja = {
   conjuntos: async () => (await todos("quiz#")).map((i) => i.conjunto),
   salvarConjunto: (conjunto) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `quiz#${conjunto.id}`, conjunto } })),
   apagarConjunto: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `quiz#${id}` } })),
-  conectar: ({ id, papel, login, aparelho, nome }) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `con#${id}`, papel, login, aparelho, nome, expira: segundos() + EXPIRA } })),
+  conectar: ({ id, papel, login, aparelho, nome, quer }) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `con#${id}`, papel, login, aparelho, nome, quer, expira: segundos() + EXPIRA } })),
   desconectar: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `con#${id}` } })),
 }
 
