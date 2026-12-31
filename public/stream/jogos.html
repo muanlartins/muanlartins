@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="jogos/danca.css" />
     <link rel="stylesheet" href="jogos/faroeste.css" />
     <link rel="stylesheet" href="jogos/jokenpo.css" />
+    <link rel="stylesheet" href="jogos/lobby.css" />
     <style>
       .stage { background: var(--klein); overflow: hidden; }
       .aviso { position: absolute; inset: 0; display: grid; place-content: center; font-size: 68px; font-weight: 700; text-align: center; }
@@ -51,6 +52,7 @@
     <aside id="painel" hidden></aside>
     <script src="stream.js"></script>
     <script type="module">
+      import { criarLobby } from "./jogos/lobby.js"
       import { montarPainelJogos } from "./jogos/painel.js"
       import { ligar, SALA } from "./jogos/sala.js"
 
@@ -128,8 +130,11 @@
         carregando?.pronta()
         mudou(sala.estado)
       }
+      // with no game on, and while a quiz is about to start: who's here, up close
+      const lobby = criarLobby(palcoEl)
       function fechar3d() {
         if (!palco3d) return
+        lobby.desligar()
         palco3d.cena.descartar()
         palco3d.c.descartar()
         palco3d = null
@@ -139,13 +144,17 @@
       }
 
       let ultimo = ""
-      function desenhar({ jogo: j, gente }) {
+      function desenhar({ jogo: j, gente, querem }) {
         const nome = j ? j.nome : (escolhida ?? palco3d?.nome ?? "quiz") // with no game, the studio is where everyone waits
         if (palco3d?.nome !== nome) return void abrir3d(nome)
         palco3d.cena.gente?.(gente)
+        lobby.por({ gente, querem })
+        const esperando = !j || (j.tipo === "quiz" && j.fase === "chamada")
+        if (!esperando) lobby.desligar()
         if (j) palco3d.cena.mudou(j)
         else if (ultimo !== "vazio") palco3d.cena.vazio()
         ultimo = j ? "3d" : "vazio"
+        if (esperando) lobby.ligar(palco3d.c, palco3d.cena.lobby)
       }
 
       function escolher(nome) {
@@ -165,7 +174,7 @@
       function contar() {
         if (!sala || (local && !aoVivo)) return
         const e = sala.estado
-        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, jogo: e.jogo && { nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, total: e.jogo.total, lutadores: e.jogo.lutadores }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
+        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, jogo: e.jogo && { nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
       }
       setInterval(contar, 1500)
       addEventListener("storage", (ev) => {

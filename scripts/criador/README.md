@@ -549,3 +549,47 @@ python3 scripts/criador/miniaturas.py "$KIT" base-goku base-vegeta base-bulma ba
 ```
 
 Confira o contorno dos cabelos a 130 px, as mãos do Vegeta nas palmas, a inclinação do medalhão de perfil e as braçadeiras do Piccolo na dança. Em Estilos, filtre por Dragon Ball, copie o código, mude uma cor e reabra o código para verificar a restauração.
+
+### Black Clover
+
+As quatro receitas de `bases.json` seguem as imagens que o Luan enviou. O Asta usa o montante nas costas e a testeira sobre as mechas prateadas. O Yuno leva o grimório no cinto para deixar as duas mãos livres durante as palmas. A Noelle usa laços independentes das chiquinhas e um vestido com a frente curta e a cauda em pétalas. O Yami leva a katana embainhada na cintura. A barba por fazer é uma marca do rosto.
+
+Os três cortes de capa curta compartilham o molde de `aderecos/_capas.py`. A capa longa do Yuno usa o encaixe das costas e tem um forro que pode mudar de cor. Todas as peças ficam disponíveis no criador. Os quatro usam o rosto expressivo e o corpo articulado da casa.
+
+Para reproduzir, use o ambiente e o molde da seção anterior. Na raiz do repositório, execute
+
+```sh
+blender -b "$BASE" --python-exit-code 1 --python scripts/criador/cabelos.py -- "$KIT" cabelo-pontas-com-antena cabelo-arrepiado-para-tras chiquinhas-de-seda cabelo-redemoinho
+blender -b "$BASE" --python-exit-code 1 --python scripts/criador/pecas.py -- "$KIT" tunica-de-cavaleiro casaca-de-gala vestido-de-cauda regata-de-treino calca-de-punho botas-de-gala botinhas
+aderecos="grimorio-de-cinto fivela-de-sol capa-forrada montante katana-embainhada faixa-de-pontas lacos-laterais capa-de-cavaleiro capa-de-um-ombro capa-de-gala"
+blender -b --python-exit-code 1 --python scripts/criador/adereco.py -- "$KIT" $aderecos
+python3 scripts/criador/rosto.py "$KIT"
+python3 scripts/criador/estilos.py "$KIT"
+node scripts/criador/conferir-corpos.mjs "$KIT"
+python3 scripts/criador/receitas.py "$KIT" base:asta base:yuno base:noelle base:yami
+python3 scripts/criador/prova.py "$KIT" $aderecos
+python3 scripts/criador/miniaturas.py "$KIT" base-asta base-yuno base-noelle base-yami \
+  cabelo-cabelo-pontas-com-antena cabelo-cabelo-arrepiado-para-tras cabelo-chiquinhas-de-seda cabelo-cabelo-redemoinho pes-botas-de-gala pes-botinhas \
+  cima-tunica-de-cavaleiro cima-casaca-de-gala cima-vestido-de-cauda cima-regata-de-treino baixo-calca-de-punho \
+  costas-montante cintura-katana-embainhada chapeu-faixa-de-pontas chapeu-lacos-laterais pescoco-capa-de-cavaleiro \
+  pescoco-capa-de-um-ombro pescoco-capa-de-gala cintura-fivela-de-sol costas-capa-forrada cintura-grimorio-de-cinto marcas-barba-por-fazer
+```
+
+Confira os dois lados da testeira e o suporte da espada do Asta de perfil. Veja se o livro do Yuno fica no cinto nas palmas e na comemoração, se os laços da Noelle acompanham o cabelo na dança e se a capa do Yami deixa o outro ombro livre ao acenar.
+
+### John Rocket League
+
+O alter ego do Luan fica em Rocket League, com o corpo e o rosto expressivo do criador. A referência enviada mostra os cachos com risca, os óculos redondos, o bigode cheio e o tronco de atleta. A fivela leva o losango para a cintura e deixa as mãos livres para as ações comuns.
+
+A segunda pele atlética preserva os pesos e os controles de corpo. A primeira cor dá o tom da malha, a segunda pinta a cintura e as munhequeiras e a terceira define a sombra dos músculos. Na receita do John, a primeira coincide com a pele. Se mudar o tom de pele, ajuste as cores da malha e da sombra também.
+
+```sh
+blender -b "$BASE" --python-exit-code 1 --python scripts/criador/cabelos.py -- "$KIT" cachos-repartidos
+blender -b "$BASE" --python-exit-code 1 --python scripts/criador/pecas.py -- "$KIT" segunda-pele-atletica
+blender -b --python-exit-code 1 --python scripts/criador/adereco.py -- "$KIT" bigode-cheio fivela-de-cristal
+python3 scripts/criador/estilos.py "$KIT"
+python3 scripts/criador/receitas.py "$KIT" base:john-rocket-league
+python3 scripts/criador/prova.py "$KIT" bigode-cheio fivela-de-cristal
+node scripts/criador/conferir-corpos.mjs "$KIT"
+python3 scripts/criador/miniaturas.py "$KIT" base-john-rocket-league cabelo-cachos-repartidos cima-segunda-pele-atletica face-bigode-cheio cintura-fivela-de-cristal
+```

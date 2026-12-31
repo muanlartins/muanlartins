@@ -22,8 +22,11 @@ export function criarAcerto(enviar) {
       const volta = p - m.eu
       if (!melhor || volta <= melhor.volta || p - melhor.em > VALE) melhor = { volta, d: (p + m.eu) / 2 - m.agora, em: p }
     },
-    /** When the phase closes, on this page's clock: `fechaEm` is the room's, `falta` what was left when it said so. */
-    fecha: ({ fechaEm, falta }) => (falta === null || falta === undefined ? null : melhor && fechaEm ? fechaEm + melhor.d : agora() + falta),
+    /**
+     * When the phase closes, on this page's clock: `fechaEm` is the room's, `falta` what was left when it said so. Never
+     * later than `falta` from now: a phone that slept has a clock that stood still, and would show time already gone.
+     */
+    fecha: ({ fechaEm, falta }) => (falta === null || falta === undefined ? null : Math.min(agora() + falta, melhor && fechaEm ? fechaEm + melhor.d : Infinity)),
     parar() {
       timers.forEach(clearTimeout)
       timers.clear()
