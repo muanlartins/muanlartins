@@ -6,6 +6,7 @@ import { criarSom, renderizar } from "../fitas/kit/som.js"
 import * as E from "./estatisticas.js"
 import { criarElenco } from "./elenco.js"
 import { emblema, rankDe, rankDoValor, valorDe } from "../rank/rank-rl.js"
+import { ladosDe } from "../torneio.js"
 
 const gsap = window.gsap
 const SplitText = window.SplitText
@@ -292,7 +293,7 @@ function cenaAbertura(D) {
   // A rodízio's people are its first teams, of one; its pairs are made for the matches.
   const deles = s.times.filter((t) => !t.dupla)
   const rodizio = s.formato.estilo === "rodizio"
-  const formato = [rodizio ? `Rodízio, ${deles.length} jogadores` : `${deles.length} times`, `${s.formato.tam}v${s.formato.tam}`, (s.formato.melhorDe ?? 1) > 1 ? `MD${s.formato.melhorDe}` : null].filter(Boolean).join(" · ")
+  const formato = [rodizio ? `Rodízio, ${deles.length} jogadores` : `${deles.length} times`, ladosDe(s.formato), (s.formato.melhorDe ?? 1) > 1 ? `MD${s.formato.melhorDe}` : null].filter(Boolean).join(" · ")
   const titulo = h("div", "titulo")
   const l1 = h("div", "display grande", "Campeonato<br>da torcida")
   const l2 = h("div", "sub", `${DIAS[brt.getUTCDay()]}, ${brt.getUTCDate()} de ${MESES[brt.getUTCMonth()]} · ${esc(formato)}`)

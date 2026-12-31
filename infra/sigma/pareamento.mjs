@@ -43,6 +43,10 @@
 // the teams as reserves and fix who goes in which team, and Luan changes it once drawn: another style with the same
 // teams, one team more or less.
 //
+// Or no draw at all (2026-12-31; Luan: "montar um time manualmente do início ao fim, bem como colocar times
+// desbalanceados (tipo 2v4)"): `montar` takes the teams as he made them, anyone in them (on the list or not), each of
+// 1 to MAX_POR_TIME players, and everything after is as in a draw (`formato.livre`, its sizes in `tamanhos`).
+//
 // Everything lives in one item of the Σ table, ITEM, written only if nobody wrote it since it was read (`versao`), so two
 // !jogar at once both land (`mudar` reads again and retries). The functions below are pure but `mudar` and the routes,
 // which take the table as { ler, gravar, somar } (index.mjs gives them DynamoDB; the tests a Map).
@@ -390,6 +394,60 @@ function fechar(s) {
   apurar(novo)
   novo.agora = daVez(novo)
   return novo
+}
+
+/**
+ * The teams as Luan made them, with no draw (2026-12-31): `times` ([{ nome, jogadores: [{ login, nome }] }], each of 1 to
+ * MAX_POR_TIME, sizes as different as he likes), in the order the bracket takes them, and `pedido` the shape as
+ * mudarFormato's. Returns { sorteio } or { erro }.
+ */
+export function montarNaMao(times, pedido, semente, dono, agora = new Date(), ranks = {}) {
+  const n = times.length
+  if (n < 2) return { erro: "Precisa de pelo menos 2 times." }
+  // Two teams are one match, whatever the style.
+  const estilo = n === 2 ? "mata" : (pedido?.estilo ?? "mata")
+  if (!Object.hasOwn(ESTILOS, estilo) || estilo === "rodizio") return { erro: "Esse formato não dá pra times montados na mão." }
+  if (n < ESTILOS[estilo].min || n > ESTILOS[estilo].max) return { erro: `${ESTILOS[estilo].nome} é de ${ESTILOS[estilo].min} a ${ESTILOS[estilo].max} times.` }
+  const vazio = times.findIndex((t) => !t.jogadores.length)
+  if (vazio >= 0) return { erro: `O time ${vazio + 1} está sem ninguém.` }
+  if (times.some((t) => t.jogadores.length > MAX_POR_TIME)) return { erro: `Um time tem no máximo ${MAX_POR_TIME}.` }
+  const todos = times.flatMap((t) => t.jogadores)
+  if (todos.some((j) => j.login !== dono && !LOGIN.test(j.login))) return { erro: "Tem login que não vale." }
+  const repetido = todos.find((j, i) => todos.findIndex((x) => x.login === j.login) !== i)
+  if (repetido) return { erro: `${repetido.nome} está em dois times.` }
+  const dados = times.map((t) => limparNome(t.nome))
+  if (dados.some((x) => x && filtrar(x).sujo)) return { erro: "Tem nome de time que não passou no filtro." }
+  const nomes = Object.fromEntries(todos.map((j) => [j.login, j.login === dono ? "Luan" : j.nome || j.login]))
+  const tam = Math.max(...times.map((t) => t.jogadores.length))
+  const mdFinal = Number(pedido?.mdFinal)
+  const formato = {
+    tam, luan: dono in nomes, times: n, tipo: n === 2 ? "partida" : "torneio", livre: true,
+    ...(estilo !== "mata" ? { estilo } : {}),
+    ...(estilo === "pontos" && pedido?.final ? { final: true } : {}),
+    ...(estilo === "mata" && pedido?.repescagem && T.repescados(n) ? { repescagem: true } : {}),
+    ...(SERIES.includes(mdFinal) && n > 2 ? { mdFinal } : {}),
+    melhorDe: serieDe(pedido?.melhorDe),
+  }
+  const ordem = []
+  for (let j = 0; j < tam; j++) for (const t of times) if (t.jogadores[j]) ordem.push(t.jogadores[j].login)
+  const s = {
+    // Nobody was drawn: no roulette.
+    ...cabecalho(todos.filter((j) => j.login !== dono), semente, agora, 0),
+    formato,
+    ordem,
+    nomes,
+    times: times.map((t, i) => {
+      const logins = t.jogadores.map((j) => j.login)
+      const capitao = logins.find((l) => l !== dono) ?? dono
+      return { nome: dados[i] || nomePadrao({ formato, nomes }, capitao), ...coresDe(i), logins, capitao }
+    }),
+    partidas: montarPartidas(formato, n),
+    fora: [],
+    ranks: ranksDe(ordem, ranks),
+    equilibrado: false,
+  }
+  if (pedido?.terceiro) T.porTerceiro(s)
+  return { sorteio: T.medir(fechar(s)) }
 }
 
 /** A rodízio's draw (torneio.js): who plays is drawn, then who plays with whom in each match. */
@@ -877,7 +935,7 @@ export function mudarFormato(sorteio, pedido) {
   if (!Object.hasOwn(ESTILOS, estilo)) return { erro: "Esse formato não existe." }
   if (n < ESTILOS[estilo].min || n > ESTILOS[estilo].max) return { erro: `${ESTILOS[estilo].nome} é de ${ESTILOS[estilo].min} a ${ESTILOS[estilo].max} times.` }
   const s = structuredClone(sorteio)
-  const { tam, luan, times, tipo, reservas, melhorDe, mdFinal } = s.formato
+  const { tam, luan, times, tipo, reservas, livre, melhorDe, mdFinal } = s.formato
   const mdF = pedido?.mdFinal === undefined ? mdFinal : Number(pedido.mdFinal)
   s.formato = {
     tam, luan, times, tipo,
@@ -886,6 +944,7 @@ export function mudarFormato(sorteio, pedido) {
     ...(estilo === "mata" && pedido?.repescagem && T.repescados(n) ? { repescagem: true } : {}),
     ...(SERIES.includes(mdF) && n > 2 ? { mdFinal: mdF } : {}),
     ...(reservas ? { reservas } : {}),
+    ...(livre ? { livre } : {}),
     melhorDe: serieDe(pedido?.melhorDe ?? melhorDe),
   }
   const tinha = s.partidas.some((p) => p.terceiro)
@@ -1366,7 +1425,7 @@ const HISTORICO_MAX = 15
 const HISTORICO_BYTES = 160_000
 // What goes in it: whatever changes the draw, or the list the way a draw does. Not the list's own (!jogar, Adicionar,
 // Tirar), the ranks, the nicks nor the palpites, which come from the chat all the time.
-export const CORRIGIVEIS = new Set(["sortear", "refazer", "trazer", "limpar", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "jogar", "terceiro", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "formato", "novo-time", "tirar-time", "revanche", "nomear", "encerrar"])
+export const CORRIGIVEIS = new Set(["sortear", "montar", "refazer", "trazer", "limpar", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "jogar", "terceiro", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "formato", "novo-time", "tirar-time", "revanche", "nomear", "encerrar"])
 
 /** A match by its teams, "Time A × Time B" ("a definir" for one still unknown). */
 function nomeDaPartida(s, id) {
@@ -1386,6 +1445,8 @@ export function rotular(acao, corpo, s, d, dono = DONO_PADRAO) {
   switch (acao) {
     case "sortear":
       return "Sorteio"
+    case "montar":
+      return `Times na mão: ${d?.formato.descricao ?? ""}`
     case "refazer":
       return "Sorteio de novo"
     case "trazer":
@@ -1520,6 +1581,8 @@ export function publico(estado, agora = new Date()) {
     escolhas: escolhas(e.inscritos.length),
     // The styles this API draws (torneio.js), so a dock newer than it doesn't offer what it can't.
     estilos: Object.keys(ESTILOS),
+    // The most players a team made by hand takes; absent from an API that doesn't take them (`montar`).
+    porTime: MAX_POR_TIME,
     sorteio: e.sorteio,
     // Who played the latest draw, for the dock's "Trazer os do último sorteio".
     ultimos,
@@ -1614,6 +1677,8 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
     }
     let r = fazer(e)
     if (r.erro || !r.estado) return r
+    // Teams made by hand have the sizes Luan leaves them with, whatever he changes.
+    if (r.estado !== e && r.estado.sorteio?.formato.livre) r = { ...r, estado: { ...r.estado, sorteio: T.medir(structuredClone(r.estado.sorteio)) } }
     // The palpites follow the matches (closed by their first game, dropped when a match's teams change), and the
     // bolão's prize follows the draw's end, given or taken back.
     const como = antes && r.ids && Object.keys(r.ids).length ? T.trocarIds(structuredClone(antes), r.ids) : antes
@@ -1649,6 +1714,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
       case "refazer": {
         const refazer = acao === "refazer"
         if (refazer && !s) return { erro: "Nenhum sorteio pra refazer." }
+        if (refazer && s.formato.livre) return { erro: "Esses times foram montados na mão: muda neles direto." }
         if (refazer && comecou(s)) return { erro: "Esse sorteio já tem partida decidida: encerra ele e sorteia de novo." }
         if (!refazer && aberto(e)) return { erro: "Ainda tem um sorteio na tela: encerra ele antes." }
         const tirar = new Set(Array.isArray(corpo.tirar) ? corpo.tirar : [])
@@ -1680,6 +1746,23 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         const voltam = devolvidos.map((l) => ({ login: l, nome: s.nomes[l] ?? l, em: agora.toISOString() }))
         const anteriores = !refazer && s ? [resumo(s), ...e.anteriores].slice(0, ANTERIORES) : e.anteriores
         return { estado: { ...e, inscritos: [...inscritos, ...voltam], sorteio: novo, anteriores } }
+      }
+      // The teams as Luan made them, no draw: { times: [{ nome, logins }], formato, terceiro }.
+      case "montar": {
+        if (aberto(e)) return { erro: "Ainda tem um sorteio na tela: encerra ele antes." }
+        const conhecidos = Object.assign({}, ...[...e.anteriores].reverse().map((x) => x.nomes), s?.nomes, Object.fromEntries(e.inscritos.map((i) => [i.login, i.nome])))
+        const times = (Array.isArray(corpo.times) ? corpo.times : []).slice(0, MAX_TIMES + 1).map((t) => ({
+          nome: t?.nome,
+          jogadores: (Array.isArray(t?.logins) ? t.logins : [])
+            .slice(0, MAX_POR_TIME + 1)
+            .map((l) => String(l ?? "").trim().replace(/^@/, "").toLowerCase())
+            .map((login) => ({ login, nome: conhecidos[login] ?? login })),
+        }))
+        const r = montarNaMao(times, { ...corpo.formato, terceiro: corpo.terceiro === true }, semente(), dono, agora, e.ranks)
+        if (r.erro) return r
+        const jogam = new Set(r.sorteio.ordem)
+        const anteriores = s ? [resumo(s), ...e.anteriores].slice(0, ANTERIORES) : e.anteriores
+        return { estado: { ...e, inscritos: e.inscritos.filter((i) => !jogam.has(i.login)), sorteio: r.sorteio, anteriores } }
       }
       case "vencer":
       case "desfazer":
@@ -1827,7 +1910,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
 // --- The Discord server ------------------------------------------------------------------------------------------
 
 // What may change the draw the Discord server shows: the dock's actions on it and the chat's !time and !cor.
-export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "nomear", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "formato", "novo-time", "tirar-time", "revanche", "voltar", "discord", "time"])
+export const AVISAM = new Set(["sortear", "montar", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "nomear", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "formato", "novo-time", "tirar-time", "revanche", "voltar", "discord", "time"])
 
 /**
  * What the profile API is told after `acao` (POST /canal/discord/pareamento, which posts the draw in #rocket-league

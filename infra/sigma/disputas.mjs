@@ -23,7 +23,7 @@ export function registro(sorteio, extra = {}) {
     id: idDe(s),
     em: s.em,
     dia: diaDe(s.em),
-    formato: { tam: s.formato.tam, times: s.formato.times, tipo: s.formato.tipo, melhorDe: s.formato.melhorDe ?? 1, luan: !!s.formato.luan, ...(s.formato.estilo ? { estilo: s.formato.estilo } : {}), ...(s.formato.final ? { final: true } : {}), ...(s.formato.descricao ? { descricao: s.formato.descricao } : {}) },
+    formato: { tam: s.formato.tam, times: s.formato.times, tipo: s.formato.tipo, melhorDe: s.formato.melhorDe ?? 1, luan: !!s.formato.luan, ...(s.formato.estilo ? { estilo: s.formato.estilo } : {}), ...(s.formato.final ? { final: true } : {}), ...(s.formato.tamanhos ? { tamanhos: s.formato.tamanhos } : {}), ...(s.formato.descricao ? { descricao: s.formato.descricao } : {}) },
     // `dupla`: a rodízio's pair, made for its matches; its players are teams of one before them.
     times: s.times.map(({ nome, cor, detalhe, logins, dupla }) => ({ nome, cor, detalhe, logins, ...(dupla ? { dupla: true } : {}) })),
     nomes: s.nomes ?? {},

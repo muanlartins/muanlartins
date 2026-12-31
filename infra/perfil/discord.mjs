@@ -131,7 +131,7 @@ export function mensagemDoSorteio(s, mencoes = {}, sigmaVitoria = 5) {
   const partida = s.formato.tipo === "partida"
   const time = (t) => `**${simples(s.times[t].nome)}**`
   const quem = (l) => (mencoes[l] ? `<@${mencoes[l]}>` : simples(s.nomes?.[l] ?? l))
-  const linhas = [`🎲 **Sorteio da live: ${partida ? `${tam}v${tam}` : (s.formato.descricao ?? `torneio de ${tam}v${tam}, ${s.times.length} times`)}**`, ""]
+  const linhas = [`🎲 **${s.formato.livre ? "Times" : "Sorteio"} da live: ${partida ? (s.formato.descricao ?? `${tam}v${tam}`) : (s.formato.descricao ?? `torneio de ${tam}v${tam}, ${s.times.length} times`)}**`, ""]
   s.times.forEach((t, i) => {
     // A rodízio's pairs, made for its matches: its people are the teams of one before them.
     if (t.dupla) return

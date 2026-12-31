@@ -638,18 +638,45 @@ export function plano(formato) {
   }
 }
 
-/** A format in a line, as the screens say it: "mata-mata de 2v2, 5 times", "rodízio de 2v2, 5 jogadores". */
+/**
+ * How a format's sides are called: "2v2", or, for teams put together by hand with different sizes (`tamanhos`, blue's and
+ * orange's), "2v4"; "" for a tournament of them, where each match has its own.
+ */
+export function ladosDe(formato) {
+  if (!formato.tamanhos) return `${formato.tam}v${formato.tam}`
+  return formato.tipo === "partida" ? formato.tamanhos.join("v") : ""
+}
+
+/**
+ * The sizes of a draw put together by hand (`formato.livre`), from its teams as they are now: `tam` the biggest one's,
+ * `tamanhos` only when they differ (a match's as its sides are, a tournament's smallest and biggest). In place.
+ */
+export function medir(s) {
+  const n = s.times.map((t) => t.logins.length)
+  const [menor, maior] = [Math.min(...n), Math.max(...n)]
+  const formato = { ...s.formato, tam: maior }
+  delete formato.tamanhos
+  if (menor !== maior) {
+    const p = s.partidas[0]
+    formato.tamanhos = formato.tipo === "partida" ? [n[p.a], n[p.b]] : [menor, maior]
+  }
+  s.formato = { ...formato, descricao: descrever(formato) }
+  return s
+}
+
+/** A format in a line, as the screens say it: "torneio de 2v2, 5 times", "rodízio de 2v2, 5 jogadores", "2v4". */
 export function descrever(formato) {
-  const tam = `${formato.tam}v${formato.tam}`
+  const tam = ladosDe(formato)
   if (formato.tipo === "partida") return tam
   const estilo = estiloDe(formato)
   const n = formato.times
   if (estilo === "rodizio") return `rodízio de ${tam}, ${n} jogadores`
-  const quem = `${n} ${formato.tam === 1 ? "jogadores" : "times"}`
-  if (estilo === "pontos") return `todos contra todos${formato.final ? " e final" : ""} de ${tam}, ${quem}`
-  if (estilo === "grupos") return `grupos e semifinal de ${tam}, ${quem}`
-  if (estilo === "escada") return `quem ganha fica, ${tam}, ${quem}`
-  return `torneio de ${tam}, ${quem}${formato.repescagem ? ", com repescagem" : ""}`
+  const quem = tam ? `${n} ${formato.tam === 1 ? "jogadores" : "times"}` : `${n} times de ${formato.tamanhos.join(" a ")}`
+  const de = tam ? ` de ${tam}` : ""
+  if (estilo === "pontos") return `todos contra todos${formato.final ? " e final" : ""}${de}, ${quem}`
+  if (estilo === "grupos") return `grupos e semifinal${de}, ${quem}`
+  if (estilo === "escada") return `quem ganha fica, ${tam ? `${tam}, ` : ""}${quem}`
+  return `torneio${de}, ${quem}${formato.repescagem ? ", com repescagem" : ""}`
 }
 
 /**
