@@ -1,13 +1,13 @@
 # Estilo do mundo
 
-Proposta, esperando o Luan. Klein Toon Chibi é a base (`brand/klein-toon-chibi.md`); de Genshin Impact vem o lugar que dá
+Aprovado na direção pelo Luan (2026-12-31), com uma correção: **fofo, não infantil**. Klein Toon Chibi é a base (`brand/klein-toon-chibi.md`); de Genshin Impact vem o lugar que dá
 vontade de explorar, de SAO vem o menu e a sensação de ter entrado em outro mundo, e o kawaii dá rosto às coisas.
 
 ## Regras
 
 - **Tudo é gordinho.** Cantos arredondados, portas baixas, telhados grandes. Nenhuma quina viva.
-- **As coisas são alguém.** O cinema é um urso, o fliperama é a própria máquina, o trem sorri. Rosto em prédio público e
-  objeto de uso; casa de morador não tem, porque a personalidade ali é de quem mora.
+- **Fofo, não infantil.** Prédio não tem rosto (Luan, sobre o cinema, o fliperama e a torre). A graça vem da forma, da
+  proporção, do material e da luz.
 - **Klein é magia.** Só o Σ da fonte, o trilho e o que der poder. Parede, telhado e céu nunca são Klein.
 - **A sombra tem cor.** Lilás de dia, violeta no fim da tarde, azul à noite. Nunca cinza nem preto.
 - **Um degrau de luz** no que é duro; macio em copa, nuvem e pedra. Sem brilho de plástico.
@@ -30,6 +30,20 @@ A lista completa é `CORES`, em `scripts/mundo/blender/pecas.py`.
 ## Zosia e Lumi
 
 Moram na praça. Lumi (nariz rosa) sentada na fonte, curiosa; Zosia (nariz preto) deitada num banco.
+
+## O sentimento
+
+Um mundo fantástico, verde e cheio de esperança lá fora (Luan). Do SAO, o que mais interessa é Aincrad: um grande objetivo
+em comum, os 100 andares. Isso é pra depois.
+
+## O que o Luan pediu na primeira imagem
+
+- Gostou das casinhas, das árvores e da grama, e da estética em geral. Isso fica.
+- O Σ do centro ficou deformado: refazer.
+- Tirar o rosto do cinema, do fliperama e da torre. Trem, correio e placa da estação também têm; ele não falou deles.
+- As casas ficam juntas numa área residencial, como uma vizinhança americana. Personalizar vem depois.
+- Trabalhar tudo que faz um jogo ser bonito: poste que ilumina, textura, bloom.
+- As ilhas do fundo são cosméticas, e tudo bem.
 
 ## O que falta na primeira imagem
 

@@ -9,6 +9,7 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 
 ## O que está decidido
 
+- **É surpresa.** Tudo fica local até ficar pronto: nada de push, PR, roadmap ou menção em público.
 - Um bairro pequeno e denso que cresce, em ilhas no céu ligadas por um trem. Viajar não tem tela de carregamento.
 - Servidor de preço fixo, na região mais barata (`us-east-1`). Nunca pagar por mensagem.
 - Σ é a moeda e nunca é gasta: o rank abre o catálogo e o total de Σ é quanto cabe montado. O do Pix conta igual.
@@ -24,7 +25,7 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 | Parte | Estado |
 |---|---|
 | Desempenho dos personagens | provado (abaixo) |
-| Primeira imagem da praça | pronta, esperando o Luan |
+| Primeira imagem da praça | vista e aprovada na direção; os ajustes estão em `estilo.md` |
 | Segurança e custo | desenhado, nada contratado |
 | Inventário | primeira versão |
 | Prova do menu, som, mapa das ilhas | falta |
