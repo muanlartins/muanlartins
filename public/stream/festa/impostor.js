@@ -41,13 +41,13 @@ export function criarForno(render) {
     const raiz = p.boneco.raiz
     const pai = raiz.parent
     const pos = raiz.position.clone()
-    const rot = raiz.rotation.y
+    const rot = raiz.rotation.clone()
     const vis = raiz.visible
     const cascas = (p.cascas ?? []).map((c) => [c, c.visible])
     for (const [c] of cascas) c.visible = true
     cena.add(raiz)
     raiz.position.set(0, 0, 0)
-    raiz.rotation.y = 0
+    raiz.rotation.set(0, 0, 0)
     raiz.visible = true
     raiz.updateMatrixWorld(true)
     caixa.setFromObject(raiz, true)
@@ -78,7 +78,7 @@ export function criarForno(render) {
     // back where it was
     pai.add(raiz)
     raiz.position.copy(pos)
-    raiz.rotation.y = rot
+    raiz.rotation.copy(rot)
     raiz.visible = vis
     for (const [c, v] of cascas) c.visible = v
     raiz.updateMatrixWorld(true)

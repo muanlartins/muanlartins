@@ -324,7 +324,7 @@ export function criarEntrega({ cena, nav, casa, escala, catalogo, aoEntregar = (
 
   function colocar(e, b) {
     b.raiz.position.set(e.x, e.y + (e.sentado ? 0 : e.quadril), e.z)
-    b.raiz.rotation.y = e.giro
+    b.raiz.rotation.set(0, e.giro, 0)
   }
 
   const DURA = 8 * 60 // s on the buffet before they're eaten up

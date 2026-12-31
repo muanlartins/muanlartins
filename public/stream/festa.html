@@ -485,7 +485,7 @@
           b.acao(b.tem(clipe) ? clipe : "em_pe", { transicao: 0.25 })
         }
         b.raiz.position.set(eu.x, eu.y + (SENTADOS.has(eu.clipe) ? 0 : eu.quadril), eu.z)
-        b.raiz.rotation.y = eu.giro
+        b.raiz.rotation.set(0, eu.giro, 0)
         eu.relogio = (eu.relogio ?? t) + dt * (eu.clipe === "andar" ? RITMO : 1)
         b.atualizar(eu.relogio)
         // his hands at the birthday (festa/gestos.js), while he stands

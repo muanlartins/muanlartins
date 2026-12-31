@@ -827,7 +827,9 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
       // a hop (the Parabéns' "é pique"): half a second up and down over whatever they're doing
       const pulo = p.pulo && t - p.pulo < 0.45 ? Math.sin(((t - p.pulo) / 0.45) * Math.PI) * (p.puloAlto ?? 0.3) : 0
       b.raiz.position.set(p.x, p.y + p.hq + pulo, p.z)
-      b.raiz.rotation.y = p.giro
+      // all three: whoever measured them on a seat (sentar.js, quintal.js) put the turn back as a quaternion, which
+      // reads as (π, y, π) past a quarter turn, and `y` alone over that turned them to face backwards
+      b.raiz.rotation.set(0, p.giro, 0)
 
       // ---------- how much of them to draw ----------
       tmp.set(p.x, p.y + 0.8, p.z)
