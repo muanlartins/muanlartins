@@ -6403,5 +6403,332 @@
       },
       "gorroAutomatico": false
     }
+  },
+  {
+    "id": "asta",
+    "nome": "Asta",
+    "universo": "Black Clover",
+    "receita": {
+      "pele": "#f3bd93",
+      "corpo": {
+        "altura": 0.92,
+        "compacto": 1.62,
+        "forte": 0.74,
+        "pernas": 0.26
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "olhosTam": 0.18,
+        "iris": "simples",
+        "sobrancelha": "marcada",
+        "corSobrancelha": "#4f4439",
+        "corOlhos": "#4c984a",
+        "nariz": "traco",
+        "boca": "larga"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-pontas-com-antena",
+          "cores": [
+            "#c8c4b8",
+            "#aea998"
+          ]
+        },
+        "chapeu": {
+          "id": "faixa-de-pontas",
+          "cores": [
+            "#1f1c28",
+            "#ebba54"
+          ]
+        },
+        "cima": {
+          "id": "tunica-de-cavaleiro",
+          "cores": [
+            "#f7f4e7",
+            "#314669",
+            "#81502c"
+          ]
+        },
+        "baixo": {
+          "id": "calca-de-punho",
+          "cores": [
+            "#324763",
+            "#28374e"
+          ]
+        },
+        "pes": {
+          "id": "botinhas",
+          "cores": [
+            "#252432",
+            "#f7f5ee"
+          ]
+        },
+        "pescoco": {
+          "id": "capa-de-cavaleiro",
+          "cores": [
+            "#252331",
+            "#d6ad62",
+            "#b66443"
+          ]
+        },
+        "cintura": {
+          "id": "fivela-de-sol",
+          "cores": [
+            "#81502c",
+            "#e2b456",
+            "#7e4634"
+          ]
+        },
+        "costas": {
+          "id": "montante",
+          "cores": [
+            "#292734",
+            "#555360",
+            "#74323b"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "yuno",
+    "nome": "Yuno",
+    "universo": "Black Clover",
+    "receita": {
+      "pele": "#fbd7b6",
+      "corpo": {
+        "altura": 1.05,
+        "compacto": 1.23,
+        "forte": 0.2
+      },
+      "rosto": {
+        "olhos": "felino",
+        "olhosTam": -0.35,
+        "iris": "simples",
+        "sobrancelha": "brava",
+        "corSobrancelha": "#191825",
+        "corOlhos": "#c69634",
+        "nariz": "traco",
+        "boca": "pequena",
+        "queixo": 0.22
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-redemoinho",
+          "cores": [
+            "#20202f",
+            "#11111b"
+          ]
+        },
+        "cima": {
+          "id": "casaca-de-gala",
+          "cores": [
+            "#fff5e3",
+            "#9d3241",
+            "#d1a14f"
+          ]
+        },
+        "baixo": {
+          "id": "calca-justa",
+          "cores": [
+            "#f4f1ef",
+            "#f4f1ef"
+          ]
+        },
+        "pes": {
+          "id": "botas-de-gala",
+          "cores": [
+            "#252332",
+            "#c99947"
+          ]
+        },
+        "costas": {
+          "id": "capa-forrada",
+          "cores": [
+            "#23325c",
+            "#f3ddac",
+            "#cd9f4e"
+          ]
+        },
+        "pescoco": {
+          "id": "capa-de-gala",
+          "cores": [
+            "#273872",
+            "#d4aa58",
+            "#f4dca8"
+          ]
+        },
+        "cintura": {
+          "id": "grimorio-de-cinto",
+          "cores": [
+            "#6e3826",
+            "#f6e7b7",
+            "#edbe58"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "noelle",
+    "nome": "Noelle",
+    "universo": "Black Clover",
+    "receita": {
+      "pele": "#ffd8be",
+      "corpo": {
+        "altura": 0.98,
+        "compacto": 1.39,
+        "feminino": 0.84,
+        "quadril": 0.16
+      },
+      "rosto": {
+        "olhos": "grande",
+        "iris": "grande",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#726780",
+        "corOlhos": "#964eb6",
+        "cilios": "longos",
+        "nariz": "ponto",
+        "boca": "pequena",
+        "marcas": [
+          "blush"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "chiquinhas-de-seda",
+          "cores": [
+            "#f7f5ff",
+            "#b0abce"
+          ]
+        },
+        "cima": {
+          "id": "vestido-de-cauda",
+          "cores": [
+            "#fffaff",
+            "#c88cd1",
+            "#8f493a"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#a970af",
+            "#a970af"
+          ]
+        },
+        "pes": {
+          "id": "botas-de-gala",
+          "cores": [
+            "#ffffff",
+            "#deb263"
+          ]
+        },
+        "cintura": {
+          "id": "fivela-de-sol",
+          "cores": [
+            "#8f493a",
+            "#f0bb53",
+            "#e6aa47"
+          ]
+        },
+        "chapeu": {
+          "id": "lacos-laterais",
+          "cores": [
+            "#c18ec9",
+            "#814b97"
+          ]
+        },
+        "pescoco": {
+          "id": "capa-de-cavaleiro",
+          "cores": [
+            "#272530",
+            "#d6ad62",
+            "#31b7b0"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "yami",
+    "nome": "Yami",
+    "universo": "Black Clover",
+    "receita": {
+      "pele": "#d99d72",
+      "corpo": {
+        "altura": 1.1,
+        "compacto": 1.03,
+        "forte": 1,
+        "cheinho": 0.22,
+        "pernas": 0.41
+      },
+      "rosto": {
+        "olhos": "felino",
+        "olhosTam": -0.75,
+        "iris": "simples",
+        "sobrancelha": "marcada",
+        "corSobrancelha": "#261d20",
+        "corOlhos": "#54341d",
+        "nariz": "traco",
+        "boca": "larga",
+        "queixo": 0.65,
+        "marcas": [
+          "cavanhaque-curto",
+          "barba-por-fazer",
+          "olheiras"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-arrepiado-para-tras",
+          "cores": [
+            "#28232a",
+            "#15121a"
+          ]
+        },
+        "cima": {
+          "id": "regata-de-treino",
+          "cores": [
+            "#f4f1ec",
+            "#b5b4c1"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#694838",
+            "#38313c"
+          ]
+        },
+        "pes": {
+          "id": "botas-de-gala",
+          "cores": [
+            "#282633",
+            "#a49488"
+          ]
+        },
+        "cintura": {
+          "id": "katana-embainhada",
+          "cores": [
+            "#5d3826",
+            "#282633",
+            "#bd935a"
+          ]
+        },
+        "pescoco": {
+          "id": "capa-de-um-ombro",
+          "cores": [
+            "#25232c",
+            "#e4b66e",
+            "#a76a4d"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
   }
 ]

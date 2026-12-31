@@ -122,6 +122,11 @@ ROSTO = {
             {"forma": "linha", "em": "boca", "espelho": True, "fechado": True,
              "pts": [[0, .91], [.18, .83], [.24, .98], [.41, .88], [.39, 1.13],
                      [.63, .98], [.57, 1.47], [0, 1.85]], "cor": "#513738", "alfa": .85}]},
+        {"id": "barba-por-fazer", "nome": "Barba por fazer", "padrao": False, "desenho": [
+            {"forma": "linha", "em": "boca", "espelho": True, "cor": "#423237", "alfa": .84,
+             "largura": .064, "pts": [[x, y], [x-.063, y+.184]]}
+            for x, y in [(.14,-.39), (.35,-.41), (.54,-.38), (.72,-.33), (.9,-.24),
+                         (.13,.75), (.37,.86), (.61,.89), (.79,.71), (.97,.65), (1.14,.49)]]},
         {"id":"estrela-e-lagrima","nome":"Estrela e lágrima","padrao":False,"desenho":[
             {"forma":"linha","em":"bochechaR","dy":-0.197,"fechado":True,"cor":"#ba3377",
              "pts":[[0,-0.886],[0.23,-0.262],[0.853,-0.262],[0.361,0.131],[0.525,0.787],[0,0.394],[-0.525,0.787],[-0.361,0.131],[-0.853,-0.262],[-0.23,-0.262]]},
