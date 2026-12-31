@@ -420,7 +420,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
       g.aplicar(t, dt, ja)
       b.olhar(0, 0, g.tomba)
     }
-    const quer = la ? (gesto && gesto !== "palmas" && rosto ? ["alegre", "alegre", "grito", "pisca"][Math.floor(sorte(p.login, 21) * 4)] : rosto) : null
+    const quer = la ? (gesto && gesto !== "palmas" && rosto ? ["alegre", "alegre", "grito", "pisca"][Math.floor(sorte(p.login, 21) * 4)] : canta && !p.prato && rosto === "alegre" ? (sorte(p.login, 23) < 0.6 ? "canto" : "canto2") : rosto) : null
     if ((p.rosto ?? null) !== quer) b.emocao((p.rosto = quer) ?? "normal")
     const abre = la && canta && !p.prato ? canta(t + sorte(p.login, 22) * 0.12) : 0
     if (abre || p.cantava) b.boca(abre, "AOAA"[Math.floor(t * 2 + p.t0) % 4])

@@ -227,6 +227,9 @@ const EXPR = {
   riso: { Fcl_BRW_Joy: 1, Fcl_EYE_Joy: 1, Fcl_MTH_A: 1, Fcl_MTH_Joy: 0.4 },
   riso2: { Fcl_BRW_Joy: 1, Fcl_EYE_Joy: 1, Fcl_MTH_A: 0.55, Fcl_MTH_I: 0.35 },
   gole: { Fcl_BRW_Joy: 0.6, Fcl_EYE_Close: 1, Fcl_MTH_O: 0.7, Fcl_HA_Hide: 1 },
+  // singing: a smile that stays while the voice's mouth (boca) opens over it, the eyes shut with joy or open
+  canto: { Fcl_BRW_Joy: 1, Fcl_EYE_Joy: 1, Fcl_MTH_Joy: 0.5 },
+  canto2: { Fcl_BRW_Fun: 0.7, Fcl_EYE_Fun: 0.6, Fcl_MTH_Joy: 0.5 },
   triste: { Fcl_BRW_Sorrow: 1, Fcl_EYE_Sorrow: 0.6, Fcl_MTH_Sorrow: 0.8, Fcl_HA_Hide: 1 },
   piscar: { Fcl_EYE_Close: 1, Fcl_MTH_Fun: 0.4, Fcl_HA_Hide: 1 },
   // talking (the Torcedor filter's mouth follows Luan's): each face with the mouth open
