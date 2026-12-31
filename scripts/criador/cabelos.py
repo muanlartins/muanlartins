@@ -1089,7 +1089,54 @@ def chiquinhas_de_seda(m):
                  (s*(135+j*14), 77+j*14, -218+21*j), 24, 25, int(j == -1))
 
 
+def cachos_repartidos(m):
+    """Loose spirals over a wavy cap, swept away from an off-centre part."""
+    linha = linha_padrao(70, 100, 135)
+    nuvem(m, .019, linha, bolhas=9, amp=.008)
+
+    def enrolar(az, el, raio, giro, fase, mat):
+        d = direcao(az, el)
+        p, _ = superficie(d)
+        u = direcao(az+90, 90)
+        v = d.cross(u)
+        centros = []
+        passos, lados = 13, 7
+        for i in range(passos+1):
+            t = i/passos
+            a = fase + giro*math.tau*t
+            r = raio*(1-.44*t)
+            arco = u*(r*math.cos(a)) + v*(r*math.sin(a)+.012-.027*t)
+            altura = .012 + .016*math.sin(t*2.45)
+            centros.append(p + U*(arco + d*altura))
+        vertices, faces = [], []
+        for i, centro in enumerate(centros):
+            eixo = (centros[min(passos, i+1)] - centros[max(0, i-1)]).normalized()
+            lateral = eixo.cross(d).normalized()
+            normal = eixo.cross(lateral)
+            esp = raio*U*(.76-.71*(i/passos)**4)
+            for j in range(lados):
+                a = math.tau*j/lados
+                vertices.append(centro + esp*(lateral*math.cos(a)+normal*math.sin(a)))
+                if i:
+                    a, b = (i-1)*lados+j, (i-1)*lados+(j+1)%lados
+                    faces.append((a,b,b+lados,a+lados))
+        faces.extend([tuple(reversed(range(lados))), tuple(range(passos*lados,len(vertices)))])
+        m.add(vertices, faces, mat)
+
+    for fila, (elev, n) in enumerate(((18, 6), (43, 12), (68, 16), (92, 17), (116, 16))):
+        for i in range(n):
+            az = (i + .45 + .36*(fila%2))*360/n - 180
+            if elev > linha(az)-6 or (abs(az)<43 and elev>48):
+                continue
+            enrolar(az, elev+3*math.sin(i*4), .019+.002*math.sin(i*11),
+                    1 if az>0 else -1, i*1.74, int((fila+i)%5==0))
+    for lado in (-1, 1):
+        for i, (az, el, raio) in enumerate(((13,68,.019), (33,74,.019), (49,81,.018), (62,91,.016))):
+            enrolar(az*lado-5, el+lado*2, raio, lado, 1.7+lado*.6+i*.56, 0)
+
+
 ESTILOS = {
+    "cachos-repartidos": dict(nome="Cachos repartidos", f=cachos_repartidos),
     "cabelo-pontas-com-antena": dict(nome="Pontas com antena", f=pontas_com_antena),
     "cabelo-arrepiado-para-tras": dict(nome="Arrepiado para trás", f=arrepiado_para_tras),
     "cabelo-redemoinho": dict(nome="Redemoinho", f=lambda m: mechas_desfiadas(m, redemoinho=True)),

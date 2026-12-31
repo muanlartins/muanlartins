@@ -303,6 +303,10 @@ PECAS["vestido-de-cauda"] = dict(PECAS["vestido-de-inverno"], nome="Vestido com 
     tipo="cauda", cortes=[gola(), barra(.66, faixa=0), *manga(.90)], saia=.45,
     folga_da_anca=.014, cores=["#fffaff", "#bd8acb", "#88443b"],
     cobre={"tronco":[0,.65], "braco":[0,.88]})
+PECAS["segunda-pele-atletica"] = dict(PECAS["camiseta"], nome="Segunda pele atlética",
+    tipo="atletica", padrao=False, estampa=False, camada=1, sem_debrum=True,
+    cortes=[gola(-.006, .16), barra(.65, faixa=0), *manga(.80)], folga=.003, solta=0,
+    punhos=(.79,.985), cores=["#443657","#963af8","#291831"], cobre={"tronco":[0,.63], "braco":[0,.78]})
 PECAS["regata-de-treino"] = dict(PECAS["regata"], nome="Regata de treino", estampa=False,
     cortes=[gola(.015, .34), barra(.78, faixa=0), *cava(.018, -.011)], solta=.003,
     cobre={"tronco":[.18,.76]})
@@ -436,6 +440,22 @@ def vestir(ob, d, cadeia_da_face):
             if soltura[w] > soltura[v] + 1:
                 soltura[w] = soltura[v] + 1; fila.append(w)
     folga = d["folga"] + d["solta"] * np.clip(1 - soltura / 6.0, 0, 1) ** 2 + 0.004 * d.get("camada", 0)
+    if d.get("tipo") == "atletica":
+        # Athletic compression top. Sculpt once in rest space so the fit follows
+        # every body slider and the folds stay centred through elbow flexion.
+        x, z = np.abs(co0[:, 0]), co0[:, 2]
+        def volume(cx, cz, rx, rz):
+            return np.exp(-((x-cx)/rx)**2 - ((z-cz)/rz)**2)
+        frente = np.clip(-normais[:, 1]*1.6, 0, 1)
+        tronco = np.clip((.173-x)/.05, 0, 1)
+        peitoral = .029 * volume(.060, 1.206, .070, .071)
+        abdomen = sum(.012 * volume(.035, h, .031, .025) for h in (1.125, 1.076, 1.027))
+        folga += (peitoral + abdomen) * frente * tronco
+        folga += .028 * volume(.117, 1.195, .051, .093) * (1 - frente*.65)
+        folga += .042 * volume(.152, 1.267, .056, .054)
+        folga += .032 * volume(.210, 1.174, .055, .060)
+        folga += .012 * volume(.311, 1.080, .052, .059)
+        folga += .014 * np.clip((z_tronco(.48) - z)/.044, 0, 1) * tronco
     if d.get("tipo") == "competicao" or d.get("cintura_reta"):
         # Let the fabric hang straight from the rib cage instead of hugging the waist.
         cintura = (co0[:, 2] - z_tronco(.56)) / .089
@@ -460,6 +480,13 @@ def vestir(ob, d, cadeia_da_face):
         # never inside the skin: at least `folga` out along the skin's normal from where it was
         dentro = ((co - orig) * normais).sum(1)
         co = co + normais * (folga - np.minimum(dentro, 0))[:, None]
+        if d.get("tipo") == "atletica":
+            # Blend the shoulder and chest volumes without moving seams.
+            for _ in range(3):
+                media = np.array([co[nb].mean(0) if nb else co[i] for i, nb in enumerate(viz)])
+                co[~borda] += .49 * (media-co)[~borda]
+            dentro = ((co-orig)*normais).sum(1)
+            co += normais * np.maximum(.004-dentro, 0)[:, None]
         if d.get("tipo") in ("calcado", "bota"):
             co = calcado(co, base)
             if d.get("biqueira"):
@@ -487,9 +514,9 @@ def vestir(ob, d, cadeia_da_face):
             p.material_index = int(cad[0] != BRACO and c.z < z_tronco(.25))
         else:
             p.material_index = int(faixa and not d.get("sem_debrum"))
-    if d.get("tipo") in ("cavaleiro", "gala", "cauda", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
+    if d.get("tipo") in ("atletica", "cavaleiro", "gala", "cauda", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("cavaleiro", "gala", "cauda", "duo", "quimono", "bicolor", "losangos", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
+    if d.get("tipo") in ("atletica", "cavaleiro", "gala", "cauda", "duo", "quimono", "bicolor", "losangos", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -506,7 +533,42 @@ def paineis_da_roupa(ob, d):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
                                plane_co=ponto, plane_no=normal)
     vertical = Vector((0, 0, 1))
-    if d["tipo"] in ("cavaleiro", "gala", "cauda"):
+    if d["tipo"] == "atletica":
+        # Shallow chevrons model the lower edge of each muscle in a third shade.
+        # Only split the front of the shirt. The back and sleeves stay continuous.
+        def corte(x, z, inclinacao):
+            faces = [f for f in bm.faces if f.calc_center_median().y < 0 and
+                     abs(f.calc_center_median().x) < .165]
+            arestas = {e for f in faces for e in f.edges}
+            vertices = {v for e in arestas for v in e.verts}
+            bmesh.ops.bisect_plane(bm, geom=faces+list(arestas)+list(vertices),
+                                   plane_co=(x,0,z), plane_no=Vector((inclinacao,0,1)).normalized(),
+                                   dist=1e-6)
+        for lado in (-1, 1):
+            for h, k in ((.162,.20),(.176,.20),(.255,.98),(.267,.98)):
+                corte(0, TOPO-h, lado*k)
+            for h in (.221, .273):
+                corte(0, TOPO-h, lado*.16)
+                corte(0, TOPO-h-.012, lado*.04)
+            corte(lado*.062, TOPO-.31, lado*12)
+            corte(lado*.004, TOPO-.12, -lado*22)
+        corte(0, TOPO-.095, 0)
+        dividir((0,0,z_tronco(.555)), vertical)
+        for f in bm.faces:
+            c = f.calc_center_median()
+            h, x = TOPO-c.z, abs(c.x)
+            if c.z < z_tronco(.555) and x < .17:
+                f.material_index = 1
+                continue
+            if c.y > -.048 or x > .14:
+                continue
+            peitoral = .162+.20*x < h < min(.176+.20*x, .267-.98*x)
+            lateral = .255-.98*x < h < .267-.98*x and x < .125 and h < .176+.20*x
+            abdomen = x < .062+(.31-h)/12 and any(z+.16*x < h < z+.012+.04*x for z in (.221,.273))
+            centro = .095 < h < .163 and x < .004+(.12-h)/22
+            if peitoral or lateral or abdomen or centro:
+                f.material_index = 2
+    elif d["tipo"] in ("cavaleiro", "gala", "cauda"):
         # The waist, front placket and lining keep the skin weights of the original surface.
         for z in (.54, .625):
             dividir((0,0,z_tronco(z)), vertical)
