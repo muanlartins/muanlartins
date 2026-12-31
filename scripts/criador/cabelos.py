@@ -288,7 +288,7 @@ def espetado(m):
     franja(m, n=5, comp=0.07, larg=0.026, abre=55)
 
 
-def mechas_desfiadas(m):
+def mechas_desfiadas(m, redemoinho=False):
     """Layer a broken fringe and swept temple locks over the crown, with points below the nape."""
     nuvem(m, .014, linha_padrao(68, 102, 129), bolhas=5, amp=.002)
     # Follow a smooth skull envelope at the temples; tracing the skin here would copy the ear cartilage into the hair.
@@ -343,8 +343,16 @@ def mechas_desfiadas(m):
         (-105,70,-135,91,.050,.027), (111,73,139,87,.050,.028),
         (159,81,169,112,.048,.023), (-154,82,-172,106,.051,.024),
     ]:
+        if redemoinho and el < 60:
+            continue
         mecha(m, az, el, comp, larg, .011, rumo=direcao(ponta_az,ponta_el),
               rigidez=.976, abraca=False, curva=.12, ponta=1.25)
+    if redemoinho:
+        tufo(m, (0,-8,64), (-39,-18,106), (-18,-4,145), 21, 26)
+        tufo(m, (10,3,67), (35,-10,95), (25,-9,122), 24, 26)
+        for lado in (-1,1):
+            tufo(m, (lado*45,-46,51), (lado*82,-55,56), (lado*112,-32,15), 26, 31)
+            mecha_curta(m, (lado*9, 35), (lado*16, 88), .022, .015, desvio=lado*13)
     # An uneven part above the brow; leave space on each side for the eyes to read.
     for az, rumo, comp in [(-58,-65,.090),(-40,-55,.088),(-21,-38,.092),
                            (-6,-25,.108),(12,20,.082),(32,51,.090),(54,72,.099)]:
@@ -1019,7 +1027,73 @@ def franja_arredondada(m):
         mecha_curta(m, (s*57, 48), (s*57, 102), .014, .013, desvio=s*4)
 
 
+def pontas_com_antena(m):
+    calota(m, linha_padrao(73, 97, 134), folga=.007)
+    # Three tiers sweep out over the headband. The crown bends at the tip.
+    for s in (-1, 1):
+        for x, y, z, dx, dy, dz, w, r in [
+            (33, 0, 50, 94, 20, 96, 31, 46),
+            (53, 5, 43, 127, 12, 59, 33, 52),
+            (57, 21, 18, 119, 46, 12, 25, 39),
+            (48, 35, 0, 109, 69, -26, 23, 34),
+            (16, 51, 19, 52, 116, 53, 33, 34),
+            (20, 61, -8, 26, 113, -46, 31, 32),
+        ]:
+            tufo(m, (s*x, y, z), (s*(x+dx)*.53, (y+dy)*.5, (z+dz)*.5-13),
+                 (s*dx, dy, dz+4*s), w, r)
+    tufo(m, (0, 0, 66), (4, 6, 106), (-44, 9, 108), 37, 45)
+    tufo(m, (0, 0, 76), (-6, 0, 145), (35, 6, 160), 10, 13)
+    tufo(m, (0, 13, 78), (13, 17, 134), (43, 13, 141), 7, 9, 1)
+    for s in (-1, 1):
+        tufo(m, (s*46, -43, 49), (s*97, -66, 55), (s*121, -43, 87), 25, 36)
+        tufo(m, (s*22, -43, 63), (s*47, -80, 97), (s*88, -55, 107), 20, 30)
+        tufo(m, (s*12, -32, 67), (s*12, -65, 103), (s*44, -66, 113), 20, 32)
+    for x, dx, z, w in [(-54,-66,46,15),(-41,-32,23,17),(-28,-4,15,18),
+                        (-2,12,27,15),(15,26,21,16),(31,40,36,14),(50,72,42,19)]:
+        tufo(m, (x,-58,58), (x-12,-117+abs(x)*.33,90), (dx,-128+abs(dx)*.39,z), w, 21)
+    for s in (-1,1):
+        tufo(m,(s*26,51,35),(s*42,94,40),(s*69,119,0),33,36,1)
+    tufo(m,(0,43,58),(9,102,61),(-16,127,16),32,28)
+    contorno(m, 100, 260, 11, .072, .026, el=94, rigidez=.36)
+    costeletas(m, .054, .014)
+
+
+def arrepiado_para_tras(m):
+    calota(m, linha_padrao(75, 99, 132), folga=.006)
+    for i in range(-5,6):
+        mecha_curta(m, (13*i, 35), (13*i-6, 81+abs(i)*3), .016, .013, desvio=6)
+    for x, dx, z in [(-63,-119,64),(-51,-88,91),(-29,-61,128),(-16,-19,143),
+                     (5,18,133),(22,57,152),(44,94,102),(58,116,78)]:
+        tufo(m, (x, -72+abs(x)*.54, 29), (x*.92-17, -85+abs(x)*.6, z*.64),
+             (dx, 24+abs(x)*.45, z), 26, 34)
+    for s in (-1, 1):
+        for j in range(4):
+            tufo(m, (s*(64-j*12), 17*j, 14), (s*(95-j*11), 36+17*j, 40),
+                 (s*(95-j*22), 75+j*11, 38+14*j), 24, 32)
+        for j in range(3):
+            tufo(m, (s*61, 0, 27-j*20), (s*96, 34, 33-j*21),
+                 (s*(121-j*8), 74, 13-j*23), 17, 33, int(j == 2))
+    contorno(m, 92, 268, 12, .09, .031, el=64, rigidez=.42)
+    costeletas(m, .05, .012)
+
+
+def chiquinhas_de_seda(m):
+    calota(m, linha_padrao(76, 100, 139), folga=.006)
+    for i in range(-5, 6):
+        mecha_curta(m, (i*8-6, 31), (i*9, 87-abs(i)+2*(i%2)), .017, .018, desvio=4)
+    costeletas(m, .082, .019)
+    for s in (-1, 1):
+        coque(m, CENTRO + Vector((s*.078, .022, .033))*U, .033)
+        for j in (-1, 0, 1):
+            tufo(m, (s*(77+j*9), 23, 32), (s*(119+j*22), 78, -143),
+                 (s*(135+j*14), 77+j*14, -218+21*j), 24, 25, int(j == -1))
+
+
 ESTILOS = {
+    "cabelo-pontas-com-antena": dict(nome="Pontas com antena", f=pontas_com_antena),
+    "cabelo-arrepiado-para-tras": dict(nome="Arrepiado para trás", f=arrepiado_para_tras),
+    "cabelo-redemoinho": dict(nome="Redemoinho", f=lambda m: mechas_desfiadas(m, redemoinho=True)),
+    "chiquinhas-de-seda": dict(nome="Chiquinhas de seda", f=chiquinhas_de_seda),
     "cabelo-franja-arredondada": dict(nome="Franja arredondada", f=franja_arredondada),
     "cabelo-leque-assimetrico": dict(nome="Leque assimétrico", f=leque_assimetrico),
     "cabelo-chama-em-v": dict(nome="Chama com entradas em V", f=chama_em_v),
