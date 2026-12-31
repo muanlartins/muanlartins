@@ -771,6 +771,7 @@
           void alerta.offsetWidth
           alerta.classList.add("tocando")
           chime()
+          if (!DEMO) anotarAviso({ id: `pix:${pix.sk}`, tipo: "pix", nome: pix.nome || "Anônimo", texto: `mandou um Pix de R$\u00a0${reais(pix.centavos)}` })
           // The cats in the game scenes (gatas.js) bat at it.
           try {
             localStorage.setItem("gatas:pix", String(Date.now()))

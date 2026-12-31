@@ -11,6 +11,11 @@
       with the chat open, about 10 s late, and the usual bots left out. A soft
       tone plays when someone arrives (?som=0 turns it off); ?canal= as in the
       overlays, ?demo for sample people.
+
+      Avisos, on top (Luan, 2026-12-31: he misses the alerts on the live): who followed, subscribed, gifted,
+      cheered, raided or sent a Pix in the last 12 h, the newest first, kept through a reload. The Efeitos dock
+      hears Twitch's and pix.html files each Pix as it plays (stream.js `anotarAviso`), so Efeitos has to be open and
+      signed in. No tone of its own: the alert on the live already has one.
     -->
     <style>
       html,
@@ -45,6 +50,31 @@
         margin: 0 0 18px;
         padding: 0;
         list-style: none;
+      }
+      .avisos {
+        max-height: 264px;
+        overflow-y: auto;
+      }
+      .avisos li {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 7px 10px;
+        margin-bottom: 4px;
+        background: rgb(0 47 167 / 0.45);
+        border-left: 3px solid var(--paper);
+        transition: background 1.2s var(--ease);
+      }
+      .avisos li.fresh {
+        background: var(--klein);
+      }
+      .avisos .what {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .avisos strong {
+        font-weight: 600;
       }
       .people li {
         display: flex;
@@ -97,6 +127,9 @@
     </style>
   </head>
   <body>
+    <p class="eyebrow-row"><span>Avisos</span></p>
+    <ul class="avisos" id="avisos"></ul>
+    <p class="empty" id="sem-avisos">Nenhum aviso ainda. Follow, sub, bits, raid e Pix aparecem aqui.</p>
     <p class="eyebrow-row"><span>No chat agora</span><span class="count" id="count">0</span></p>
     <ul class="people" id="people"></ul>
     <p class="empty" id="empty">Ninguém logado no chat por enquanto. Quem assiste deslogado não aparece aqui.</p>
@@ -149,6 +182,32 @@
         )
       }
       setInterval(render, 15000)
+
+      let avisosDemo = null
+      function mostrarAvisos() {
+        const lista = [...(avisosDemo ?? avisosDaLive())].reverse()
+        $("sem-avisos").hidden = lista.length > 0
+        $("avisos").replaceChildren(
+          ...lista.map(({ nome, texto, em }) => {
+            const li = document.createElement("li")
+            li.classList.toggle("fresh", Date.now() - em < FRESH_MS)
+            const what = document.createElement("span")
+            what.className = "what"
+            const quem = document.createElement("strong")
+            quem.textContent = nome
+            what.append(quem, ` ${texto}`)
+            const tag = document.createElement("span")
+            tag.className = "tag"
+            tag.textContent = ago(em)
+            tag.title = clock(em)
+            li.append(what, tag)
+            return li
+          }),
+        )
+      }
+      addEventListener("storage", ({ key }) => key === AVISOS && mostrarAvisos())
+      setInterval(mostrarAvisos, 15000)
+      mostrarAvisos()
 
       function log(text, left = false) {
         const li = document.createElement("li")
@@ -232,6 +291,15 @@
         connectedAt = Date.now() - SETTLE_MS
         ;["rafa", "giovana_gc", "tiago.mendes"].forEach((name) => arrive(name))
         $("status").textContent = "Demonstração."
+        const ha = (min) => Date.now() - min * 60000
+        avisosDemo = [
+          { nome: "tiago.mendes", texto: "chegou de raid com 12 pessoas", em: ha(95) },
+          { nome: "giovana_gc", texto: "deu 5 subs de presente", em: ha(41) },
+          { nome: "lucas_s", texto: "renovou o sub (3 meses)", em: ha(18) },
+          { nome: "Marina", texto: "mandou um Pix de R$\u00a010,00", em: ha(6) },
+          { nome: "rafa", texto: "seguiu", em: ha(0) },
+        ]
+        mostrarAvisos()
         const extras = ["marinamarina", "lucas_s", "nova_pessoa"]
         let i = 0
         setInterval(() => {
