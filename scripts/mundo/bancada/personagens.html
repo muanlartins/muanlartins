@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Bancada: quanto custa um personagem</title>
+<style>body{margin:0;background:#cfe0ff}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/","simplificador":"https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js"}}</script>
+<script type="module">
+// ?n=60 people · ?modo=hoje|leve|niveis · ?perto=1 one, close · ?quem=login,login
+// window.__medir(frames) → { ms, jsMs, chamadas, triangulos }
+import * as THREE from "three"
+import { MeshoptSimplifier } from "simplificador"
+import { criarVivo } from "/stream/torcedor3d/vivo.js"
+import { unificarEsqueleto } from "/stream/festa/otimizar.js"
+import { tornarLeve } from "/stream/torcedor3d/leve.js"
+const q = new URLSearchParams(location.search)
+const n = Number(q.get("n") ?? 60), modo = q.get("modo") ?? "leve", perto = q.has("perto")
+await MeshoptSimplifier.ready
+const simplificar = (idx, pos, k) => MeshoptSimplifier.simplify(idx, pos, 3, Math.floor((idx.length * k) / 3) * 3, 0.05, [])[0]
+const render = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+render.outputColorSpace = THREE.LinearSRGBColorSpace
+render.setSize(innerWidth, innerHeight)
+document.body.append(render.domElement)
+const cena = new THREE.Scene()
+cena.background = new THREE.Color(0xcfe0ff)
+const camera = new THREE.PerspectiveCamera(perto ? 26 : 40, innerWidth / innerHeight, 0.1, 200)
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xbfe3b0 }))
+cena.add(chao)
+const CLIPES = ["andar", "em_pe", "danca", "aceno", "palmas", "conversar"]
+const logins = q.get("quem")?.split(",") ?? Array.from({ length: n }, (_, i) => `KP:pessoa_${i}`)
+const gente = []
+const t0 = performance.now()
+let assar = 0
+await Promise.all(Array.from({ length: n }, async (_, i) => {
+  const id = logins[i % logins.length]
+  const v = criarVivo(id.startsWith("K") ? id : `KP:${id}`, { escala: 1, contorno: modo === "hoje" ? 0.0045 : 0 })
+  if (!(await v.pronto)) return console.error("não abriu", id)
+  v.raiz.traverse((o) => (o.castShadow = false))
+  const p = { v, fase: i * 0.37, clipe: perto ? "em_pe" : CLIPES[i % CLIPES.length] }
+  if (modo === "hoje") unificarEsqueleto(v.raiz)
+  else {
+    const a = performance.now()
+    let corpo = null
+    v.raiz.traverse((o) => { if (!corpo && o.isGroup && o.children.some((c) => c.name && !c.isGroup | c.children.length > 0) && o !== v.raiz && o.parent !== v.raiz) corpo = o })
+    p.leve = tornarLeve(corpo, { niveis: modo === "niveis" ? [1, 0.35, 0.12] : [1], simplificar, casca: 0.0045 })
+    assar += performance.now() - a
+  }
+  const col = 10
+  v.raiz.position.set(((i % col) - (col - 1) / 2) * 1.5, 0.5, -Math.floor(i / col) * 2.4)
+  if (perto) v.raiz.position.set((i - (n - 1) / 2) * 0.75, 0.5, 0)
+  v.raiz.rotation.y = perto ? Number(q.get("giro") ?? 0) : 0
+  v.acao(v.tem(p.clipe) ? p.clipe : "em_pe", { transicao: 0 })
+  cena.add(v.raiz)
+  gente.push(p)
+}))
+window.__carga = { cargaMs: Math.round(performance.now() - t0), assarPorPessoa: +(assar / gente.length).toFixed(1), niveis: gente[0].leve?.triangulos, pecas: gente[0].leve?.pecas }
+if (perto) { camera.position.set(0, 0.75, 4.6); camera.lookAt(0, 0.5, 0) } else { camera.position.set(0, 4.2, 8.5); camera.lookAt(0, 0.2, -6) }
+let t = 0
+const longe = new THREE.Vector3()
+function quadro() {
+  t += 1 / 30
+  for (const p of gente) {
+    p.v.atualizar(t + p.fase)
+    if (modo !== "niveis") continue
+    const d = p.v.raiz.getWorldPosition(longe).distanceTo(camera.position)
+    p.leve.nivel(d < 9 ? 0 : d < 15 ? 1 : 2)
+    p.leve.contorno(d < 15)
+  }
+  render.render(cena, camera)
+}
+const gl = render.getContext(), px = new Uint8Array(4)
+const ext = gl.getExtension("WEBGL_debug_renderer_info")
+window.__medir = (k = 20) => {
+  for (let i = 0; i < 6; i++) quadro()
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+  const a = performance.now()
+  let js = 0
+  for (let i = 0; i < k; i++) {
+    const b = performance.now()
+    quadro()
+    js += performance.now() - b
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) // waits for the GPU
+  }
+  const ms = (performance.now() - a) / k
+  return { modo, gente: gente.length, ms: +ms.toFixed(2), jsMs: +(js / k).toFixed(2), quadrosPorSegundo: Math.round(1000 / ms), chamadas: render.info.render.calls, triangulos: render.info.render.triangles, gpu: gl.getParameter(ext.UNMASKED_RENDERER_WEBGL), ...window.__carga }
+}
+quadro()
+window.__pronto = true
+</script>

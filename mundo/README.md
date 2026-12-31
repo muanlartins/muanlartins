@@ -1,0 +1,65 @@
+# Mundo muanlartins
+
+O site vira a entrada de um mundo que existe 24 horas, onde moram os personagens da torcida e onde a live é mais uma
+câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2026-12-31.
+
+- [Estilo](estilo.md): como o mundo se parece, com as regras de cor, forma e luz.
+- [Segurança e custo](seguranca-e-custo.md): o que nunca pode acontecer e o que impede.
+- [Inventário](inventario.md): cada página e cena de hoje e o lugar dela no mundo.
+
+## O que está decidido
+
+- Um bairro pequeno e denso que cresce, em ilhas no céu ligadas por um trem. Viajar não tem tela de carregamento.
+- Servidor de preço fixo, na região mais barata (`us-east-1`). Nunca pagar por mensagem.
+- Σ é a moeda e nunca é gasta: o rank abre o catálogo e o total de Σ é quanto cabe montado. O do Pix conta igual.
+- Mora no mundo, mesmo fora do ar, quem segue o canal e fez um personagem. Quem não fez aparece só quando entra. Sem
+  Twitch, a pessoa é um fantasminha que observa.
+- Na primeira versão, só mensagens prontas. Voz, texto livre, móveis e bichos ganham sessões próprias.
+- Cenário colorido e pintado. O azul Klein é só do que é mágico.
+- Canal, conteúdo, pessoal e profissional deixam de ser divisões. Tudo tem um lugar no mundo e um atalho no menu.
+- Por enquanto o Luan é um morador como os outros. RPG, guildas e segredos ficam pra depois.
+
+## Etapa 0: direção e viabilidade
+
+| Parte | Estado |
+|---|---|
+| Desempenho dos personagens | provado (abaixo) |
+| Primeira imagem da praça | pronta, esperando o Luan |
+| Segurança e custo | desenhado, nada contratado |
+| Inventário | primeira versão |
+| Prova do menu, som, mapa das ilhas | falta |
+
+## Desempenho
+
+Medido em 2026-12-31 num Chromium sem janela, 1920×1080, RTX 4070 pelo WSL, o melhor de cinco (a máquina estava em uso;
+as medidas de cada linha variaram até 1,7×). **Falta medir em celular e em notebook sem placa de vídeo**, que é onde
+o projeto pode falhar.
+
+| Personagens | Como é hoje | Malha única | Malha única, 3 níveis |
+|---|---|---|---|
+| 20 | | | 7,5 ms · 41 desenhos |
+| 60 | 56,5 ms · 1.725 desenhos | 20,3 ms · 121 | 16,3 ms · 89 |
+| 100 | | | 25,3 ms · 129 |
+
+A praça inteira com 26 personagens, em 1600×900: 8 a 14 ms, 52 desenhos, 1,15 milhão de triângulos. O arquivo dela tem
+33 MB e cai pra 5,3 MB comprimido (2,7 MB com gzip).
+
+O que ainda pesa: metade do tempo é animar os ossos no processador (longe, dá pra animar menos vezes por segundo); o
+rosto da malha única não muda de expressão (perto, entra o personagem completo); juntar cada um leva de 70 a 90 ms e
+trava a página, então tem que ir pra um worker ou vir pronto.
+
+**Armadilha, duas vezes:** atributo de vértice que não ocupa um múltiplo de 4 bytes é convertido pelo driver a cada desenho.
+Os personagens foram de 156 pra 25 ms ao alinhar; a ilha comprimida, de 100 pra 13 ms (`alinhar`, em `ilha.html`). Visto
+no WSL; no Windows e no celular ainda não medi.
+
+`public/stream/torcedor3d/leve.js` é a malha única. Nenhuma página do site ou da live usa ainda.
+
+## Rodar
+
+```sh
+blender -b --factory-startup --python scripts/mundo/blender/praca.py -- ~/.local/share/muanlartins/mundo/modelos/praca.glb
+node scripts/mundo/bancada/servidor.mjs   # http://localhost:8190/bancada/ilha.html (?hora=tarde, ?hora=noite)
+```
+
+`--rapido` assa a luz com menos qualidade. `scripts/mundo/bancada/medir.mjs` mede e fotografa; `personagens.html` compara
+os personagens. Os modelos ficam fora do git.
