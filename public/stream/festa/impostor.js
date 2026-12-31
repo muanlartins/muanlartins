@@ -99,6 +99,11 @@ export function criarForno(render) {
   }
 
   return {
+    // its picture taken again when next needed. The old one stays until then: thrown away while the scene builds its
+    // shaders (segurarDesenho in stream.js), it broke the wait and left the screen empty 10 s
+    refazer(p) {
+      if (p.impostor) p.impostor.chave = null
+    },
     novoQuadro() {
       feitosNesteQuadro = 0
     },

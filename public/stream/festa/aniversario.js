@@ -489,7 +489,7 @@ const TOMADAS = {
     [[0, 7.2, 2.9], [0, 6.2, 2.5], [0, -0.4, 1.0], [0, -0.4, 1.05], 11],
     [[1.3, -1.25, 2.15], [-1.1, -1.25, 2.2], [0.3, 2.9, 0.9], [-0.3, 2.9, 0.9], 10],
     [[-4.3, 3.0, 1.7], [-3.3, 3.3, 1.55], [-2.6, 0.7, 0.45], [-2.2, 0.4, 0.6], 9],
-    [[2.4, 2.3, 1.75], [0.8, 2.2, 1.6], [0, -0.3, 1.0], [0, -0.3, 1.05], 10],
+    [[1.8, 1.65, 1.75], [0.7, 1.6, 1.6], [0, -0.3, 1.0], [0, -0.3, 1.05], 10],
     [[4.4, 3.4, 1.6], [3.6, 3.7, 1.6], [2.0, 0.4, 0.75], [1.4, 0.2, 0.85], 9],
   ],
   apagando: [[[0, 5.6, 2.3], [0, 3.9, 1.9], [0, -0.4, 1.1], [0, -0.4, 1.2], 5]],
@@ -507,13 +507,13 @@ const TOMADAS = {
     [[0, 6.0, 2.6], [0, 5.0, 2.3], [0, 0.2, 1.0], [0, 0.2, 1.0], 9],
     [[1.6, -1.25, 2.1], [-1.4, -1.25, 2.15], [0.3, 2.8, 0.9], [-0.3, 2.8, 0.9], 9],
     [[-4.6, 2.2, 1.5], [-4.0, 3.0, 1.7], [0, 1.6, 0.9], [0.4, 1.4, 0.9], 8.5],
-    [[2.2, 1.9, 1.6], [0.9, 1.9, 1.6], [0.2, -0.8, 1.15], [0.1, -0.8, 1.2], 8.5],
+    [[1.7, 1.6, 1.65], [0.7, 1.55, 1.6], [0.2, -0.8, 1.15], [0.1, -0.8, 1.2], 8.5],
     [[1.9, 4.3, 2.3], [0.7, 4.9, 2.4], [0, 0.2, 0.9], [0, 0.2, 0.9], 9],
   ],
   foto: [[[0, 6.15, 2.05], [0, 6.05, 2.05], [0, 0.3, 1.02], [0, 0.3, 1.02], 12]],
   bolo: [
     [[-0.9, 1.75, 1.55], [-0.5, 1.6, 1.4], [0, 0, 0.92], [0.05, 0, 0.9], 7],
-    [[1.2, 2.3, 1.7], [0.7, 2.1, 1.65], [0.3, -0.7, 1.1], [0.3, -0.7, 1.15], 7],
+    [[1.1, 1.6, 1.7], [0.7, 1.5, 1.65], [0.3, -0.7, 1.1], [0.3, -0.7, 1.15], 7],
     [[1.1, -1.25, 2.15], [-1.1, -1.25, 2.1], [0.2, 2.8, 0.9], [-0.2, 2.8, 0.9], 10],
     [[-1.9, 4.2, 2.1], [-0.9, 4.6, 2.2], [0, 0.2, 0.9], [0, 0.2, 0.9], 10],
   ],
@@ -689,7 +689,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       escuro = 0
     },
   }
-  const PASSOS = ["passinho", "alegria", "vibrar", "passinho", "pular_de_alegria", "passinho", "bracos_abertos", "passinho"]
+  const PASSOS = ["passinho", "danca", "comemora", "danca", "passinho", "palmas", "danca", "passinho"] // all in the kit (kit.js): one it lacks leaves them standing
   const dancar = (vez) => gente.fazerTodos((p, i) => PASSOS[(i * 3 + vez) % PASSOS.length])
 
   // ---------- the dock's hand
@@ -737,7 +737,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     atividades()?.recolher(true)
     gente.reunir(lugares())
     gente.em3D(18)
-    cam.estado.evento = { quadro }
+    cam.estado.evento = evento
     cam.modo = "drone"
   }
   function cantar() {
@@ -900,10 +900,12 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
 
   // ---------- the camera
   const d0 = new THREE.Vector3(), d1 = new THREE.Vector3(), antesO = new THREE.Vector3(), antesA = new THREE.Vector3()
+  const evento = { quadro, cortou: false } // camera.js's: where to look from, and whether this frame cut to it
   function quadro(t, o, alvo) {
     const lista = TOMADAS[a?.fase] ?? TOMADAS.esperando
     if (!a) return
     const k = a.tomada
+    evento.cortou = false
     let tm = lista[k.i % lista.length]
     if (t - k.desde > tm[4] && (lista.length > 1 || a.fase === "esperando")) {
       k.i++
@@ -916,7 +918,13 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     alvo.copy(mundo(...tm[2])).lerp(d1.copy(mundo(...tm[3])), e)
     k.de ??= { o: antesO.clone(), a: antesA.clone() }
     if (antesO.lengthSq() > 0) {
-      const g = suave((t - k.desde) / 1.5)
+      // a glide between shots that look the same way, a cut to one that looks back: turning through it swept the floor
+      if (k.corte == null || k.cortou !== k.desde) {
+        k.cortou = k.desde
+        k.corte = d0.subVectors(k.de.a, k.de.o).setY(0).normalize().dot(d1.subVectors(alvo, o).setY(0).normalize()) < 0.3
+        evento.cortou = k.corte
+      }
+      const g = k.corte ? 1 : suave((t - k.desde) / 1.5)
       o.lerpVectors(k.de.o, o, g)
       alvo.lerpVectors(k.de.a, alvo, g)
     }
@@ -969,7 +977,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       if (Math.floor(k / 2.5) !== a.passo) {
         a.passo = Math.floor(k / 2.5)
         const p = reunidos[Math.floor(Math.random() * reunidos.length)]
-        if (p) p.lugar.faz = p.lugar.faz ? null : ["acenar", "alegria", "rir", "conversar"][a.passo % 4]
+        if (p) p.lugar.faz = p.lugar.faz ? null : ["aceno", "comemora", "risada", "conversar"][a.passo % 4]
         if (p) gente.refazer(p)
       }
     } else if (a.fase === "apagando") {
@@ -1006,7 +1014,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
         som.palma(0.5)
         const forte = g[0] === "ratimbum" || g[0] === "nome"
         reunidos.forEach((p, i) => (forte || (i + b) % 2 === 0) && gente.pular(p, t + Math.random() * 0.06, forte ? 0.34 : 0.2))
-        if (b === 0) gente.fazerTodos((p, i) => (forte ? ["alegria", "vibrar", "acenar_alto"][i % 3] : null))
+        if (b === 0) gente.fazerTodos((p, i) => (forte ? ["comemora", "palmas", "comemora"][i % 3] : null))
         if (g[0] === "ratimbum") som.tocar("buzina", { vol: 0.6, some: 1.8 })
       }
       if (b >= g[1] + (g[0] === "nome" ? 1 : 0)) {
@@ -1057,7 +1065,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       // each strikes a pose as the count ends
       if (k > 4.6 && !a.pose) {
         a.pose = true
-        gente.fazerTodos(() => ["acenar", "bracos_abertos", "acenar_alto", "musculos", "alegria"][Math.floor(Math.random() * 5)])
+        gente.fazerTodos(() => ["aceno", "comemora", "mao_levantada", "apresentacao", "aceno"][Math.floor(Math.random() * 5)])
       }
       // everyone in 3D for the picture, whatever that frame costs
       if (k > 5.1 && !a.cheios) gente.em3D(80), (a.cheios = true)
@@ -1347,7 +1355,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     /** What Luan's character does standing, or null. */
     get clipeDoLuan() {
       if (!a) return null
-      return a.fase === "festa" ? "passinho" : a.fase === "gritos" ? "alegria" : a.fase === "foto" ? "acenar" : null
+      return a.fase === "festa" ? "passinho" : a.fase === "gritos" ? "comemora" : a.fase === "foto" ? "aceno" : null
     },
     estado() {
       return a && { nome: a.nome, motivo: a.motivo, fase: a.fase, presentes: a.presentes.length, contagem: a.contagem, primeiro: a.primeiro, reunidos: gente.reunidos().length }

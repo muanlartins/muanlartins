@@ -408,7 +408,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     osso.add(p.chapeu)
     const gorro = p.boneco.chapeuDaEpoca?.()
     if (gorro) gorro.visible = false
-    forno.descartar(p) // its picture again, with it on
+    forno.refazer(p) // its picture again, with it on
   }
   // the same on a character that isn't a guest (Luan's), standing: takes it off again when called
   function chapeuNo(b, chapeu) {
@@ -435,7 +435,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
       p.chapeu = null
       const gorro = p.boneco.chapeuDaEpoca?.()
       if (gorro) gorro.visible = true
-      forno.descartar(p)
+      forno.refazer(p)
     }
   }
   // a plate held out in front (the cake's slices); given back when they leave their place (soltar)
@@ -622,7 +622,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
   // in the water also for another place; walking keeps its standing picture (bobbing)
   function chaveDaFoto(p) {
     const c = p.clipe
-    const tipo = SENTADOS.has(c) ? "sentado" : c === "boiar" || c === "nadar" ? "agua" : c === "passinho" ? "danca" : "pe"
+    const tipo = SENTADOS.has(c) ? "sentado" : c === "boiar" || c === "nadar" ? "agua" : c === "passinho" || c === "danca" ? "danca" : c === "comemora" || c === "aceno" || c === "mao_levantada" ? "festeja" : "pe"
     return tipo === "pe" ? "pe" : `${tipo}|${p.lugar?.id ?? ""}`
   }
   function atualizar(t, dt, camera) {
@@ -658,7 +658,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
         const alvo = p.caminho[p.passo]
         if (!alvo) {
           if (p.saindo) {
-            forno.descartar(p)
+            forno.refazer(p)
             b.descartar()
             pessoas.delete(p.login)
             continue

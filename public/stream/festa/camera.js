@@ -204,7 +204,8 @@ export function criarCamera(camera, { paredes, comodos, planos = null, corte = n
         camera.position.copy(olho)
         camera.userData.iniciada = true
       }
-      camera.position.lerp(olho, Math.min(1, dt * (m > 0.5 ? 6 : 10)))
+      if (plano?.evento?.cortou && m > 0.99) camera.position.copy(olho) // a cut in the event's shots: there at once
+      else camera.position.lerp(olho, Math.min(1, dt * (m > 0.5 ? 6 : 10)))
       camera.lookAt(alvo)
       camera.updateMatrixWorld()
       const fr = (camera.userData.frustum ??= new THREE.Frustum())
