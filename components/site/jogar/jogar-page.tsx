@@ -1,15 +1,16 @@
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { abrirAudio, tocar, useSomLiberado, useTituloPiscando } from "@/components/site/jogar/avisos"
 import { DancaJogo, DancaPronto } from "@/components/site/jogar/danca-screen"
 import { MAOS } from "@/components/site/jogar/maos"
 import { QuizScreen } from "@/components/site/jogar/quiz-screen"
 import { Aviso, Mao, Tecla, Tela, Tempo, useTeclado, useTeclas, vibrar } from "@/components/site/jogar/tela"
 import { PageIntro } from "@/components/site/page-intro"
-import { EmptyState, Lattice, SignInButton } from "@/components/site/ui"
+import { Button, EmptyState, Field, Input, Lattice, SignInButton } from "@/components/site/ui"
 import { jogar as T } from "@/content/jogar"
 import { keptToken, signIn } from "@/lib/profile"
-import { type Answer, type Duel, openRoom, type Option, type Room, ROOM_START, SALA_API } from "@/lib/sala"
+import { type Answer, type Duel, type Guest, openRoom, type Option, type Room, type RoomState, ROOM_START, SALA_API } from "@/lib/sala"
 import { cn } from "@/lib/utils"
 
 const nada = () => () => {}
@@ -21,6 +22,28 @@ export function lerToken() {
     if (como) return `local:${como.toLowerCase()}`
   }
   return keptToken()
+}
+
+const CONVIDADO = "jogar:convidado"
+/** Who last played here with only a name: { nome, aparelho }; `nome` is empty after "Trocar de nome". */
+function lerConvidado(): Guest | null {
+  try {
+    const g = JSON.parse(localStorage.getItem(CONVIDADO) ?? "null")
+    return typeof g?.nome === "string" && typeof g?.aparelho === "string" ? g : null
+  } catch {
+    return null
+  }
+}
+function guardarConvidado(nome: string): Guest {
+  // (randomUUID needs https; the local page may be on the network's address)
+  const aparelho = lerConvidado()?.aparelho ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
+  const g = { nome, aparelho }
+  try {
+    localStorage.setItem(CONVIDADO, JSON.stringify(g))
+  } catch {
+    // a private window: they're new again the next time
+  }
+  return g
 }
 
 /** In dev, the test page around the phones (infra/sala/local/servidor.mjs) sends the keys pressed anywhere on it. */
@@ -41,12 +64,26 @@ export function JogarPage() {
   useTeclasDaMesa()
   const token = useSyncExternalStore(nada, lerToken, () => null)
   const [saiu, setSaiu] = useState(false)
+  const nomeGuardado = useSyncExternalStore(nada, () => lerConvidado()?.nome ?? "", () => "")
+  // undefined: whoever was here before; null: choosing a name
+  const [escolhido, setEscolhido] = useState<Guest | null | undefined>(undefined)
+  const [recusa, setRecusa] = useState<RoomState["recusa"]>(null)
+  const guardado = useMemo(() => (nomeGuardado ? lerConvidado() : null), [nomeGuardado])
+  const convidado = escolhido === undefined ? guardado : escolhido
   if (!SALA_API) {
     return (
       <Moldura>
         <EmptyState>{T.soon}</EmptyState>
       </Moldura>
     )
+  }
+  if ((!token || saiu) && convidado) {
+    const sair = (r: RoomState["recusa"]) => {
+      setRecusa(r)
+      guardarConvidado("")
+      setEscolhido(null)
+    }
+    return <Sala key={convidado.nome} quem={convidado} onSignedOut={sair} onChangeName={() => sair(null)} />
   }
   if (!token || saiu) {
     return (
@@ -57,10 +94,27 @@ export function JogarPage() {
           </SignInButton>
           <p className="max-w-[38rem] text-[13px] text-muted">{T.signInWhy}</p>
         </div>
+        <form
+          className="flex max-w-[26rem] items-start gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const nome = String(new FormData(e.currentTarget).get("nome") ?? "").trim()
+            if (!nome) return
+            setRecusa(null)
+            setEscolhido(guardarConvidado(nome))
+          }}
+        >
+          <Field label={T.guest.label} hint={T.guest.hint} error={recusa && T.guest.errors[recusa]} className="flex-1">
+            <Input name="nome" maxLength={16} required autoComplete="nickname" />
+          </Field>
+          <Button type="submit" variant="secondary" className="mt-6">
+            {T.guest.enter}
+          </Button>
+        </form>
       </Moldura>
     )
   }
-  return <Sala key={token} token={token} onSignedOut={() => setSaiu(true)} />
+  return <Sala key={token} quem={token} onSignedOut={() => setSaiu(true)} />
 }
 
 const Moldura = ({ children }: { children: React.ReactNode }) => (
@@ -70,23 +124,30 @@ const Moldura = ({ children }: { children: React.ReactNode }) => (
   </div>
 )
 
-function Sala({ token, onSignedOut }: { token: string; onSignedOut: () => void }) {
+function Sala({ quem, onSignedOut, onChangeName }: { quem: string | Guest; onSignedOut: (recusa: RoomState["recusa"]) => void; onChangeName?: () => void }) {
   const [room, setRoom] = useState<Room | null>(null)
   useEffect(() => {
-    const r = openRoom(token)
+    const r = openRoom(quem)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the socket can only open in the browser
     setRoom(r)
     return () => r.close()
-  }, [token])
+  }, [quem])
+  const sairRef = useRef(onSignedOut)
+  useEffect(() => {
+    sairRef.current = onSignedOut
+  })
   const s = useSyncExternalStore(room?.subscribe ?? nada, room?.get ?? (() => ROOM_START), () => ROOM_START)
   useEffect(() => {
-    if (s.link === "sem-login") onSignedOut()
-  }, [s.link, onSignedOut])
+    if (s.link === "sem-login") sairRef.current(s.recusa)
+  }, [s.link, s.recusa])
   useTelaAcesa(s.aberta)
+  useSomLiberado()
 
   if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "quiz" && room) return <QuizScreen key={s.jogo.id} jogo={s.jogo} answer={room.answer} />
-  if (s.link === "ligada" && s.aberta && s.jogo && s.jogo.tipo !== "quiz" && room) return <Jogo key={`${s.jogo.id}:${s.jogo.rodada}`} jogo={s.jogo} answer={room.answer} />
-  const caixa = s.aberta ? T.waiting : T.closed
+  if (s.link === "ligada" && s.aberta && s.jogo && s.jogo.tipo !== "quiz" && room) return <Jogo key={`${s.jogo.id}:${s.jogo.rodada}`} jogo={s.jogo} answer={room.answer} fila={<Fila s={s} want={room.want} />} />
+  const naSala = s.link === "ligada" && s.aberta && room
+  const lugar = s.quero ? s.querem.indexOf(s.login ?? "") + 1 : 0
+  const caixa = !s.aberta ? T.closed : lugar ? { title: lugar === 1 ? T.line.first : T.line.place.replace("{n}", String(lugar)), text: T.line.text } : T.waiting
   return (
     <Moldura>
       <div className="cut relative overflow-hidden bg-klein px-6 py-16 text-center text-paper" role="status">
@@ -94,10 +155,64 @@ function Sala({ token, onSignedOut }: { token: string; onSignedOut: () => void }
         <div className="relative">
           <p className="text-2xl font-medium tracking-[-0.02em]">{s.link === "ligando" ? T.connecting : s.link === "caiu" ? T.lost : caixa.title}</p>
           {s.link === "ligada" && <p className="mt-2 text-[15px] text-paper/80">{caixa.text}</p>}
+          {naSala && (
+            <div className="mt-8">
+              <Fila s={s} want={room.want} />
+            </div>
+          )}
           {s.link === "ligada" && s.login && <p className="mt-6 text-[13px] text-paper/80">{s.login}</p>}
         </div>
       </div>
+      {naSala && <NaSala s={s} />}
+      {onChangeName && (
+        <Button variant="quiet" onClick={onChangeName}>
+          {T.guest.change}
+        </Button>
+      )}
     </Moldura>
+  )
+}
+
+/** Asking to be called, or giving up: the live's list shows who's waiting. */
+function Fila({ s, want }: { s: RoomState; want: (sim: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={s.quero}
+      onClick={() => {
+        abrirAudio()
+        want(!s.quero)
+        vibrar(40)
+      }}
+      className={cn("cut min-h-14 px-8 py-4 text-xl font-medium", s.quero ? "bg-navy text-paper" : "bg-ouro text-navy")}
+    >
+      {s.quero ? T.line.leave : T.line.want}
+    </button>
+  )
+}
+
+/** Who's here: those waiting to play first, in their order. */
+function NaSala({ s }: { s: RoomState }) {
+  const gente = [...s.querem, ...s.gente.filter((g) => !s.querem.includes(g))]
+  return (
+    <section>
+      <h2 className="text-xl font-medium tracking-[-0.02em]">
+        {T.line.room} <span className="text-muted tabular-nums">{gente.length}</span>
+      </h2>
+      <ul className="mt-4 grid gap-x-8 sm:grid-cols-2">
+        {gente.map((g, i) => (
+          <li key={g} className="flex items-baseline gap-3 border-b border-line py-2.5 text-[15px]">
+            <span className={cn("min-w-0 truncate", g === s.login && "font-medium")}>{g}</span>
+            {g === s.login && <span className="text-[13px] text-muted">{T.line.you}</span>}
+            {i < s.querem.length && (
+              <span className="ml-auto shrink-0 text-[13px] text-muted tabular-nums">
+                {i + 1}º, {T.line.wants}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -125,22 +240,29 @@ function useTelaAcesa(on: boolean) {
 }
 
 /** One round, over the whole screen: nothing else to touch by mistake. */
-function Jogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
-  const teclado = useTeclado()
+function Jogo({ jogo, answer, fila }: { jogo: Duel; answer: (a: Answer) => boolean; fila: React.ReactNode }) {
   const { fase, tipo, eu } = jogo
   const luta = eu >= 0
   const chamado = fase === "chamada" && luta
   useEffect(() => {
-    if (chamado) vibrar([120, 80, 120])
+    if (!chamado) return
+    tocar("chamado")
+    vibrar([200, 100, 200, 100, 400])
   }, [chamado])
+  useTituloPiscando(chamado && !jogo.prontos[eu] ? T.calledTab : null)
+  const escolhe = fase === "escolha" && luta
+  useEffect(() => {
+    if (!escolhe) return
+    tocar("vale")
+    vibrar(60)
+  }, [escolhe])
 
   if (tipo === "reflexo" && luta && (fase === "espera" || fase === "sinal")) return <Gatilho jogo={jogo} answer={answer} />
   if (tipo === "ritmo" && luta && fase === "tocando") return <DancaJogo jogo={jogo} answer={answer} />
   let corpo: React.ReactNode
   if (fase === "chamada" && tipo === "ritmo" && luta) corpo = <DancaPronto jogo={jogo} answer={answer} />
-  else if (fase === "chamada") {
-    corpo = <Aviso titulo={luta ? T.called : T.watching} texto={luta ? (teclado ? T.howKeys : T.how)[jogo.nome] : undefined} />
-  } else if (fase === "escolha" && tipo === "segredo" && luta) corpo = <Escolha jogo={jogo} answer={answer} />
+  else if (chamado) corpo = <Chamado jogo={jogo} answer={answer} />
+  else if (fase === "escolha" && tipo === "segredo" && luta) corpo = <Escolha jogo={jogo} answer={answer} />
   else if (fase === "tocando" && !luta) corpo = <Voto jogo={jogo} answer={answer} />
   else if (fase === "revelada") corpo = <Aviso titulo={T.look.title} texto={T.look.text} />
   else if (fase === "placar" || fase === "fim") corpo = <Resultado jogo={jogo} />
@@ -152,8 +274,35 @@ function Jogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) 
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center" aria-live="polite">
         {corpo}
       </div>
+      {!luta && fase !== "tocando" && <div className="flex justify-center pb-4">{fila}</div>}
       {fase === "escolha" && jogo.fecha && <Tempo key={jogo.rodada} fecha={jogo.fecha} />}
     </Tela>
+  )
+}
+
+/** Called: who against, how it's played, and the button that tells the live they're here (and turns the sound on). */
+function Chamado({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
+  const teclado = useTeclado()
+  const [tocou, setTocou] = useState(false)
+  const outro = jogo.lutadores[1 - jogo.eu]
+  const pronto = jogo.prontos[jogo.eu] || tocou
+  function confirmar() {
+    abrirAudio()
+    if (pronto || !answer({ pronto: true })) return
+    setTocou(true)
+    vibrar(40)
+  }
+  useTeclas(pronto ? null : [[" ", "enter"]], confirmar)
+  return (
+    <div className="flex w-full flex-col gap-6 text-center">
+      <p className="text-6xl font-semibold tracking-[-0.03em] text-ouro">{T.called}</p>
+      <p className="text-2xl font-medium break-words">{T.against.replace("{nome}", outro)}</p>
+      <p className="mx-auto max-w-[24rem] text-[17px] text-paper/85">{(teclado ? T.howKeys : T.how)[jogo.nome]}</p>
+      <button type="button" aria-pressed={pronto} onClick={confirmar} className={cn("cut px-6 py-6 text-2xl font-medium", pronto ? "bg-ouro text-navy" : "bg-paper text-klein")}>
+        {pronto ? T.isReady : teclado ? T.readyKeys : T.ready}
+      </button>
+      <p className="min-h-6 text-[15px] text-paper/85">{pronto && (jogo.prontos[1 - jogo.eu] ? T.bothReady : T.waitingOther.replace("{nome}", outro))}</p>
+    </div>
   )
 }
 
@@ -231,34 +380,54 @@ function Voto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) 
   )
 }
 
+/** How long into a round a touch is forgiven: a finger still there from the screen before. No signal comes this soon. */
+const DEDO_SOLTO = 2500
+
 /**
  * The western duel's trigger: the whole screen. The time runs from the frame that shows the signal to the touch, both on
- * this phone, so nobody's network or the live's delay counts.
+ * this phone, so nobody's network or the live's delay counts. The signal is all here too (yellow, sound, vibration): the
+ * live's bell comes seconds later.
  */
 function Gatilho({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
   const pode = jogo.fase === "sinal"
   const teclado = useTeclado()
+  const abriu = useRef(Infinity)
   const mostrou = useRef<number | null>(null)
   const atirou = useRef(false)
   const [tiro, setTiro] = useState<number | "queimou" | null>(null)
+  const [calma, setCalma] = useState(false)
   const feito = tiro ?? (jogo.minha as number | "queimou" | null)
 
   useEffect(() => {
+    abriu.current = performance.now()
+  }, [])
+  // a layout effect, so this frame is the one that paints the yellow: an effect after it would start the clock a frame
+  // or more late, and take that off the fastest
+  useLayoutEffect(() => {
     if (!pode) return
+    mostrou.current = performance.now()
     const q = requestAnimationFrame(() => {
       mostrou.current = performance.now()
-      vibrar(60)
+      tocar("sinal")
+      vibrar(350)
     })
     return () => cancelAnimationFrame(q)
   }, [pode])
+  useEffect(() => {
+    if (!calma) return
+    const t = setTimeout(() => setCalma(false), 1100)
+    return () => clearTimeout(t)
+  }, [calma])
 
   function atirar(quando: number) {
     if (atirou.current || feito !== null) return
     const desde = mostrou.current
-    const tempo = desde === null ? null : quando - desde
-    if (!answer(tempo === null || tempo < 0 ? { antes: true } : { tempo })) return
+    if (desde === null && performance.now() - abriu.current < DEDO_SOLTO) return setCalma(true)
+    // yellow already here: it counts, however fast
+    const tempo = desde === null ? null : Math.max(1, quando - desde)
+    if (!answer(tempo === null ? { antes: true } : { tempo })) return
     atirou.current = true
-    setTiro(tempo === null || tempo < 0 ? "queimou" : Math.round(tempo))
+    setTiro(tempo === null ? "queimou" : Math.round(tempo))
   }
   const atirarRef = useRef(atirar)
   useEffect(() => {
@@ -276,19 +445,21 @@ function Gatilho({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean 
 
   const amarelo = pode && feito === null
   return (
-    <Tela onPointerDown={(e) => atirar(e.timeStamp)} className={cn("cursor-pointer", amarelo && "bg-ouro text-navy")}>
+    <Tela onPointerDown={(e) => atirar(e.timeStamp)} className={cn("cursor-pointer", amarelo ? "bg-ouro text-navy" : feito === null && "bg-navy")}>
       <Placar jogo={jogo} claro={amarelo} />
       <div className="flex flex-1 flex-col items-center justify-center" role="status">
         {feito === "queimou" ? (
-          <Aviso titulo={T.tooSoon} />
+          <Aviso titulo={T.tooSoon} texto={T.look.text} />
         ) : feito !== null ? (
-          <Aviso titulo={T.shot} texto={T.look.text} />
+          <Aviso titulo={T.shot} texto={`${tempoDe(feito, null)}. ${T.look.text}`} />
         ) : pode ? (
-          <p className="text-7xl font-bold tracking-[-0.03em]">{T.shoot}</p>
+          <p className="jogar-atira text-[min(25vw,11rem)] leading-none font-bold tracking-[-0.04em]">{T.shoot}</p>
         ) : (
-          <Aviso titulo={T.steady} texto={teclado ? T.steadyKeys : T.steadyHint} />
+          <Aviso titulo={calma ? T.tooEager : T.steady} texto={teclado ? T.steadyKeys : T.steadyHint} />
         )}
       </div>
+      {feito === null && !pode && <p className="pb-4 text-center text-[15px] text-paper/85">{T.steadyLive}</p>}
+      <style>{"@keyframes jogar-atira { from { transform: scale(1.5) } } @media (prefers-reduced-motion: no-preference) { .jogar-atira { animation: jogar-atira 0.18s ease-out } }"}</style>
     </Tela>
   )
 }

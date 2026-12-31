@@ -159,6 +159,7 @@ export const SHIPPED: Shipped[] = [
     title: "Jogos pelo celular",
     text: "Quiz, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
+    news: [{ date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." }],
     media: [
       media("jogos-celular-danca", "A batalha de dança: o personagem dançando na pista, as notas dos dois nas laterais e o combo de 52"),
       media("jogos-celular-quiz", "O quiz: cada um na plataforma da resposta que escolheu, com a silhueta no telão"),
@@ -504,6 +505,7 @@ export const SHIPPED: Shipped[] = [
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
     news: [
+      { date: "2026-12-31", text: "Times montados na mão e partidas desiguais, tipo 2v4" },
       { date: "2026-12-30", text: "Rodízio de duplas, todos contra todos, grupos, quem ganha fica e repescagem" },
       { date: "2026-12-29", text: "Pódio também nas partidas de dois times" },
       { date: "2026-12-25", text: "Pódio em 3D, com medalha, taça e narração" },
@@ -1042,6 +1044,7 @@ export const SHIPPED: Shipped[] = [
     // TODO(Luan): rascunho da linha e das novidades, revisar
     text: "Replays do Rocket League em 3D no navegador, no Champions Field do jogo, com câmera de diretor, o som do jogo e a prancheta tática.",
     news: [
+      { date: "2026-12-30", text: "O volume do som do jogo e o dos gols dá pra ajustar no player" },
       { date: "2026-12-30", text: "O Champions Field do jogo, com a torcida sentada, as paredes de força e os LEDs acesos" },
       { date: "2026-12-30", text: "O som do jogo: motor e boost de cada carro, bola, boost pads, gols, torcida e a contagem do kickoff" },
       { date: "2026-12-30", text: "O Diretor cortando entre as câmeras dos jogadores, como no jogo" },

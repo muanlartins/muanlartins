@@ -3,7 +3,8 @@
 //
 // The table: pk "sala"; sk "jogo" (the one game, with `versao`, so two answers at once never overwrite each other) and
 // "quiz#<id>" (a set of questions, quiz.mjs) and
-// "con#<connection id>" (papel, login), which expire by themselves (`expira`) if a goodbye is ever lost.
+// "anon#<device>" (someone without Twitch: nome, login, tirado) and
+// "con#<connection id>" (papel, login, quer), which expire by themselves (`expira`) if a goodbye is ever lost.
 //
 // The viewer's Twitch token comes in the first message, never in the address, so no log keeps it.
 
@@ -19,6 +20,8 @@ const T = process.env.TABLE
 const SALA = "sala"
 // API Gateway closes a socket after 2 h at most.
 const EXPIRA = 3 * 3600
+const DIA = 24 * 3600
+const segundos = () => Math.floor(Date.now() / 1000)
 
 async function todos(comeco) {
   const itens = []
@@ -54,11 +57,15 @@ const loja = {
       throw e
     }
   },
-  conexoes: async () => (await todos("con#")).map(({ sk, papel, login }) => ({ id: sk.slice(4), papel, login })),
+  conexoes: async () => (await todos("con#")).map(({ sk, papel, login, aparelho, nome, quer }) => ({ id: sk.slice(4), papel, login, aparelho, nome, quer })),
+  // (the table takes its time to drop what expired)
+  anonimos: async () => (await todos("anon#")).filter((i) => i.expira > segundos()).map((i) => i.anonimo),
+  // a name alone lasts the day; one linked to a login, two months
+  salvarAnonimo: (a) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `anon#${a.aparelho}`, anonimo: a, expira: segundos() + (a.login !== a.proprio && !a.tirado ? 60 : 1) * DIA } })),
   conjuntos: async () => (await todos("quiz#")).map((i) => i.conjunto),
   salvarConjunto: (conjunto) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `quiz#${conjunto.id}`, conjunto } })),
   apagarConjunto: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `quiz#${id}` } })),
-  conectar: ({ id, papel, login }) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `con#${id}`, papel, login, expira: Math.floor(Date.now() / 1000) + EXPIRA } })),
+  conectar: ({ id, papel, login, aparelho, nome, quer }) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `con#${id}`, papel, login, aparelho, nome, quer, expira: segundos() + EXPIRA } })),
   desconectar: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `con#${id}` } })),
 }
 

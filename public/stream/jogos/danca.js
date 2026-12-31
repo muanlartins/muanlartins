@@ -725,7 +725,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
   }
 
   // ---------- the phases ----------
-  const PRONTO = ["Pronto", "Esperando"]
+  const PRONTO = ["Pronto", "Chamando…"]
   function prontos(j) {
     j.lutadores.forEach((l, k) => {
       placas[k].nome.textContent = l

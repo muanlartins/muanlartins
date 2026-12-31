@@ -420,6 +420,49 @@
         gap: 8px;
         padding: 3px 0;
       }
+      /* --- Teams by hand (2026-12-31): the way they're made, a card a team ------------------------------------- */
+      .modos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 14px;
+      }
+      .modos button[aria-pressed="true"] {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+        font-weight: 600;
+      }
+      .mao-time {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border: 1px solid rgb(133 167 255 / 0.3);
+        background: rgb(0 47 167 / 0.2);
+      }
+      .mao-time .topo,
+      .mao-time li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .mao-time li {
+        padding: 3px 0;
+      }
+      .mao-time .topo input,
+      .mao-time li > span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .mao-time .por {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .mao-time .por > * {
+        min-width: 0;
+      }
       .novo-time label {
         display: inline-flex;
         align-items: center;
@@ -1120,6 +1163,25 @@
       </div>
       <p class="dica" id="sem-rank" style="margin-top: 6px"></p>
 
+      <div class="modos" id="modos" role="group" aria-label="Como os times saem">
+        <button type="button" id="modo-sorteio">Sortear times</button>
+        <button type="button" id="modo-mao">Montar na mão</button>
+      </div>
+      <!-- Teams made by hand from start to finish, no draw, of any sizes (2026-12-31): pareamento.mjs's `montar`. -->
+      <div id="mao" hidden>
+        <p class="dica" style="margin-top: 8px" id="mao-dica"></p>
+        <div id="mao-times"></div>
+        <div class="row" style="margin-top: 8px">
+          <button type="button" id="mao-mais">+ Time</button>
+          <button type="button" id="mao-limpar">Limpar times</button>
+        </div>
+        <div id="mao-forma"></div>
+        <p class="resumo-formato" id="mao-resumo"></p>
+        <div class="row" style="margin-top: 8px">
+          <button type="button" class="principal" id="mao-comecar">Começar com esses times</button>
+        </div>
+      </div>
+      <div id="sorteado">
       <h2>Formato</h2>
       <div class="formatos" id="formatos"></div>
       <div id="montar" hidden>
@@ -1176,7 +1238,7 @@
           <div id="previa"></div>
         </details>
         <details class="dobra" id="na-mao">
-          <summary>Montar times na mão <small id="na-mao-n"></small></summary>
+          <summary>Fixar gente num time <small id="na-mao-n"></small></summary>
           <p class="dica" style="margin-top: 6px">Quem você puser num time fica nele. O resto é sorteado.</p>
           <ul class="na-mao" id="na-mao-lista"></ul>
         </details>
@@ -1184,6 +1246,7 @@
       <p class="dica" style="margin-top: 2px">Quem joga é sorteado, e quem fica de fora continua na lista.</p>
       <div class="row" style="margin-top: 8px">
         <button type="button" class="principal" id="sortear">Sortear</button>
+      </div>
       </div>
     </div>
 
@@ -1201,7 +1264,7 @@
     <script src="torcida-sons.js"></script>
     <script type="module">
       import { RANKS, emblema, rankDe, valorDe, rankDoValor } from "./rank/rank-rl.js"
-      import { ESTILOS, cabeTerceiro, descrever, estiloDe, fonte, ideias, montarPartidas, opcoesDoRodizio, plano, repescados, rodizioPadrao, timeJogou } from "./torneio.js"
+      import { ESTILOS, cabeTerceiro, descrever, estiloDe, fonte, ideias, medir, montarPartidas, opcoesDoRodizio, plano, repescados, rodizioPadrao, timeJogou } from "./torneio.js"
       import { carregarAliados, definirNicks, ehDele, ladosClaros, quemE, virado } from "./lados-do-jogo.js"
       // Once aliados.json is in, the game's names may tell more: the pending game and the nicks redraw.
       carregarAliados().then(() => redesenhar())
@@ -1318,6 +1381,7 @@
         ultimo = chave
         lista(e)
         formatos(e)
+        mostrarMao(e)
         sorteio(e)
         contarPalpites(e)
       }
@@ -1438,6 +1502,8 @@
         const aberto = e.sorteio && e.sorteio.campeao === null
         $("sortear").disabled = !(e.escolhas ?? e.formatos).length || !!aberto
         $("sortear").title = aberto ? "Encerra o sorteio na tela antes" : ""
+        $("mao-comecar").disabled = !!aberto || !!faltaNaMao()
+        $("mao-comecar").title = aberto ? "Encerra o sorteio na tela antes" : (faltaNaMao() ?? "")
         $("refazer").disabled = !!e.sorteio?.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
       }
       /** What Sortear sends: the format with only the options its style takes. */
@@ -1543,7 +1609,225 @@
         naMao(e, nomeDoTime)
       }
 
-      // Teams by hand before the draw: each one on the list in a team, or left to the draw.
+      // --- Teams by hand, no draw (2026-12-31; Luan: "montar um time manualmente do início ao fim, bem como colocar times
+      // desbalanceados (tipo 2v4)"): a card a team, anyone in it (the list, the last draw's, Luan or any login), 1 to
+      // the API's `porTime` each. It's kept in this dock until Limpar times, so the same teams can come back changed.
+      const maoVazia = () => ({ times: [{ nome: "", quem: [] }, { nome: "", quem: [] }], estilo: "mata", melhorDe: 1, mdFinal: 0, final: false, repescagem: false, terceiro: true })
+      let mao = maoVazia()
+      try {
+        const x = JSON.parse(localStorage.getItem("pareamento:mao") || "null")
+        if (Array.isArray(x?.times) && x.times.length > 1) mao = { ...mao, ...x }
+      } catch {}
+      let modoMao = localStorage.getItem("pareamento:modo") === "mao"
+      const guardarMao = () => localStorage.setItem("pareamento:mao", JSON.stringify(mao))
+      const nomeNaMao = (i) => {
+        const t = mao.times[i]
+        const primeiro = (t.quem.find((q) => q.login !== DONO) ?? t.quem[0])?.nome
+        const sozinhos = mao.times.every((x) => x.quem.length < 2)
+        return t.nome.trim() || (primeiro ? (sozinhos ? primeiro : `Time ${primeiro}`) : `Time ${i + 1}`)
+      }
+      /** The shape asked for, with only what its style takes; two teams are one match. */
+      function formaDaMao() {
+        const n = mao.times.length
+        const cabe = n > 2 && n >= ESTILOS[mao.estilo].min && n <= ESTILOS[mao.estilo].max
+        const estilo = cabe ? mao.estilo : "mata"
+        const f = {
+          estilo, times: n, tipo: n === 2 ? "partida" : "torneio", melhorDe: mao.melhorDe,
+          ...(estilo === "pontos" && mao.final ? { final: true } : {}),
+          ...(estilo === "mata" && mao.repescagem && repescados(n) ? { repescagem: true } : {}),
+        }
+        const temFinal = n > 2 && !(estilo === "pontos" && !f.final)
+        return { ...f, ...(temFinal && mao.mdFinal ? { mdFinal: mao.mdFinal } : {}) }
+      }
+      /** What's missing to start, or null. */
+      function faltaNaMao() {
+        const i = mao.times.findIndex((t) => !t.quem.length)
+        return i < 0 ? null : `Falta gente no time ${i + 1}`
+      }
+      function porNaMao(i, login, nome) {
+        const onde = mao.times.find((t) => t.quem.some((q) => q.login === login))
+        if (onde) return erro(`${nome} já está num time.`), false
+        mao.times[i].quem.push({ login, nome })
+        erro("")
+        return true
+      }
+      function mostrarMao(e) {
+        // An API from before doesn't take them.
+        const da = !!e.porTime
+        $("modos").hidden = !da
+        const naMao = da && modoMao
+        $("modo-mao").setAttribute("aria-pressed", String(naMao))
+        $("modo-sorteio").setAttribute("aria-pressed", String(!naMao))
+        $("mao").hidden = !naMao
+        $("sorteado").hidden = naMao
+        if (!naMao) return
+        $("mao-dica").textContent = `Sem sorteio. De 1 a ${e.porTime} em cada time, e não precisa ser igual: 2v4, 1v3. Quem entra não precisa estar na lista.`
+        // A poll may come while Luan types: the box he's in comes back with what it had.
+        const foco = document.activeElement?.dataset?.foco
+        const digitado = foco ? document.activeElement.value : ""
+        const usados = new Set(mao.times.flatMap((t) => t.quem.map((q) => q.login)))
+        const livres = e.inscritos.filter((x) => !usados.has(x.login))
+        const antigos = (e.ultimos ?? []).filter((x) => !usados.has(x.login) && !e.inscritos.some((y) => y.login === x.login))
+        const mudou = () => (guardarMao(), mostrarMao(estado))
+        $("mao-times").replaceChildren(
+          ...mao.times.map((t, i) => {
+            const nome = el("input", { value: t.nome, maxLength: 24, placeholder: nomeNaMao(i), autocomplete: "off", ariaLabel: `Nome do time ${i + 1}` })
+            nome.dataset.foco = `nome-${i}`
+            nome.oninput = () => {
+              t.nome = nome.value
+              guardarMao()
+              formaNaMao(estado)
+            }
+            const topo = el("div", { className: "topo" }, nome, el("small", { textContent: `${t.quem.length} de ${e.porTime}` }))
+            if (mao.times.length > 2) topo.append(botao("Tirar time", () => (mao.times.splice(i, 1), mudou()), { className: "pequeno" }))
+            const gente = t.quem.map((q, k) =>
+              el(
+                "li",
+                {},
+                insignia(e.ranks?.[q.login]),
+                el("span", { textContent: q.login === DONO ? "eu" : q.nome, title: q.login }),
+                el(
+                  "select",
+                  {
+                    className: "menu-jogador",
+                    ariaLabel: `Mover ${q.nome}`,
+                    title: "Mover pra outro time",
+                    onchange: (ev) => {
+                      const [x] = t.quem.splice(k, 1)
+                      mao.times[Number(ev.target.value)].quem.push(x)
+                      mudou()
+                    },
+                  },
+                  el("option", { value: "", textContent: "⋯" }),
+                  ...mao.times.map((x, j) => [j, x]).filter(([j]) => j !== i).map(([j, x]) => el("option", { value: j, textContent: `Mover pro ${nomeNaMao(j)}`, disabled: x.quem.length >= e.porTime })),
+                ),
+                botao("✕", () => (t.quem.splice(k, 1), mudou()), { className: "pequeno", title: "Tirar", ariaLabel: `Tirar ${q.nome}` }),
+              ),
+            )
+            const cartao = el("div", { className: "mao-time" }, topo, el("ul", {}, ...gente))
+            if (t.quem.length >= e.porTime) return cartao
+            const opcao = (x) => el("option", { value: x.login, textContent: x.nome })
+            const sel = el(
+              "select",
+              {
+                ariaLabel: `Quem entra no time ${i + 1}`,
+                onchange: (ev) => {
+                  const l = ev.target.value
+                  const x = l === DONO ? { login: DONO, nome: "Luan" } : [...livres, ...antigos].find((y) => y.login === l)
+                  if (x && porNaMao(i, x.login, x.nome)) mudou()
+                },
+              },
+              el("option", { value: "", textContent: "quem entra?" }),
+              ...(livres.length ? [el("optgroup", { label: "Na lista" }, ...livres.map(opcao))] : []),
+              ...(antigos.length ? [el("optgroup", { label: "Do último sorteio" }, ...antigos.map(opcao))] : []),
+              ...(usados.has(DONO) ? [] : [el("option", { value: DONO, textContent: "Eu entro" })]),
+            )
+            const caixa = el("input", { maxLength: 26, placeholder: "ou login + Enter", autocomplete: "off", ariaLabel: `Login da Twitch pro time ${i + 1}` })
+            caixa.dataset.foco = `login-${i}`
+            caixa.onkeydown = (ev) => {
+              if (ev.key !== "Enter") return
+              const l = caixa.value.trim().replace(/^@/, "").toLowerCase()
+              if (!l) return
+              if (!LOGIN.test(l)) return void erro("Esse login não vale.")
+              const x = [...e.inscritos, ...(e.ultimos ?? [])].find((y) => y.login === l)
+              if (!porNaMao(i, l, l === DONO ? "Luan" : (x?.nome ?? l))) return
+              caixa.value = "" // the box keeps the focus, for the next one
+              mudou()
+            }
+            cartao.append(el("div", { className: "por" }, sel, caixa))
+            return cartao
+          }),
+        )
+        const volta = foco && $("mao-times").querySelector(`[data-foco="${foco}"]`)
+        if (volta) {
+          volta.value = digitado
+          volta.focus()
+        }
+        $("mao-mais").disabled = mao.times.length >= ESTILOS.mata.max
+        formaNaMao(e)
+      }
+      /** The shape under the teams: the series, the style and the bracket (a click on two teams swaps them), and what it takes. */
+      let pegoNaMao = null
+      function formaNaMao(e) {
+        const n = mao.times.length
+        const f = formaDaMao()
+        const mudar = (x) => {
+          Object.assign(mao, x)
+          guardarMao()
+          formaNaMao(estado)
+        }
+        const serie = (valor, final) =>
+          el(
+            "select",
+            { ariaLabel: final ? "Série da final" : "Série de cada partida", onchange: (ev) => mudar({ [final ? "mdFinal" : "melhorDe"]: Number(ev.target.value) }) },
+            ...(final ? [[0, "Final igual"], [3, "Final MD3"], [5, "Final MD5"], [7, "Final MD7"]] : [[1, "MD1 (um jogo)"], [3, "MD3 (melhor de 3)"], [5, "MD5 (melhor de 5)"], [7, "MD7 (melhor de 7)"]]).map(([v, t]) => el("option", { value: v, textContent: t, selected: v === valor })),
+          )
+        const caixinha = (texto, campo) => el("label", { className: "opcao" }, el("input", { type: "checkbox", checked: !!mao[campo], onchange: (ev) => mudar({ [campo]: ev.target.checked }) }), el("span", { textContent: texto }))
+        const partidas = montarPartidas(f, n)
+        const cabe3 = n > 2 && cabeTerceiro({ formato: f, partidas })
+        if (pegoNaMao >= n) pegoNaMao = null
+        const clicar = (t) => {
+          if (pegoNaMao === null || pegoNaMao === t) {
+            pegoNaMao = pegoNaMao === t ? null : t
+            return formaNaMao(estado)
+          }
+          const x = mao.times[t]
+          mao.times[t] = mao.times[pegoNaMao]
+          mao.times[pegoNaMao] = x
+          pegoNaMao = null
+          guardarMao()
+          mostrarMao(estado)
+        }
+        $("mao-forma").replaceChildren(
+          el(
+            "div",
+            { className: "row", style: "margin-top: 12px" },
+            ...(n > 2
+              ? [
+                  el(
+                    "select",
+                    { ariaLabel: "Estilo do torneio", onchange: (ev) => mudar({ estilo: ev.target.value }) },
+                    ...estilosDe(e).filter((x) => x !== "rodizio").map((x) => el("option", { value: x, textContent: `${ESTILOS[x].nome}${n < ESTILOS[x].min ? ` (a partir de ${ESTILOS[x].min} times)` : n > ESTILOS[x].max ? ` (até ${ESTILOS[x].max} times)` : ""}`, selected: x === f.estilo, disabled: n < ESTILOS[x].min || n > ESTILOS[x].max })),
+                  ),
+                ]
+              : []),
+            serie(mao.melhorDe, false),
+            ...(n > 2 && !(f.estilo === "pontos" && !f.final) ? [serie(mao.mdFinal, true)] : []),
+          ),
+          ...(n > 2 && f.estilo === "mata" && repescados(n) ? [caixinha("Repescagem dos melhores perdedores", "repescagem")] : []),
+          ...(f.estilo === "pontos" ? [caixinha("Final entre os dois primeiros", "final")] : []),
+          ...(cabe3 ? [caixinha("Disputa de 3º lugar", "terceiro")] : []),
+          ...(n > 2 ? [el("p", { className: "dica", style: "margin-top: 8px", textContent: pegoNaMao === null ? "Clica em dois times pra trocar eles de lugar." : `${nomeNaMao(pegoNaMao)} troca com quem?` }), miniChave(partidas, nomeNaMao, clicar, pegoNaMao)] : []),
+        )
+        const falta = faltaNaMao()
+        const p = plano({ ...f, terceiro: cabe3 && mao.terceiro })
+        const medido = falta ? null : medir({ formato: f, times: mao.times.map((t) => ({ logins: t.quem })), partidas })
+        $("mao-resumo").textContent = falta ? `${falta}.` : `${maiuscula(medido.formato.descricao)}: ${plural(p.partidas, "partida", "partidas")}, uns ${quantoTempo(p.minutos)} · ${mao.times.some((t) => t.quem.some((q) => q.login === DONO)) ? "eu jogo" : "eu narro"}`
+        travar(e)
+      }
+      for (const [id, x] of [["modo-mao", true], ["modo-sorteio", false]])
+        $(id).onclick = () => {
+          modoMao = x
+          localStorage.setItem("pareamento:modo", x ? "mao" : "sorteio")
+          if (estado) mostrarMao(estado)
+        }
+      $("mao-mais").onclick = () => {
+        mao.times.push({ nome: "", quem: [] })
+        guardarMao()
+        mostrarMao(estado)
+      }
+      confirmar($("mao-limpar"), "Limpar mesmo?", () => {
+        mao = { ...mao, times: maoVazia().times }
+        guardarMao()
+        mostrarMao(estado)
+      })
+      $("mao-comecar").onclick = (ev) => {
+        const f = formaDaMao()
+        const terceiro = mao.terceiro && f.times > 2 && cabeTerceiro({ formato: f, partidas: montarPartidas(f, f.times) })
+        agir({ acao: "montar", times: mao.times.map((t) => ({ nome: t.nome.trim(), logins: t.quem.map((q) => q.login) })), formato: f, terceiro }, ev.target)
+      }
+
+      // Some by hand before the draw: each one on the list in a team, or left to the draw.
       function naMao(e, nomeDoTime) {
         const f = escolhido
         const rodizio = f.estilo === "rodizio"
@@ -1671,8 +1955,9 @@
           caixa.append(botao("Adicionar disputa de 3º lugar", (ev) => agir({ acao: "terceiro" }, ev.target), { className: "pequeno", title: "Os perdedores das semifinais, antes da final (ou depois, se a final já foi)" }))
         }
         $("refazer").disabled = comecou
-        $("refazer").hidden = comecou
-        $("refazer-dica").hidden = comecou
+        // Teams made by hand weren't drawn: there's nothing to draw again.
+        $("refazer").hidden = comecou || !!s.formato.livre
+        $("refazer-dica").hidden = comecou || !!s.formato.livre
         $("revanche").hidden = !acabou
         $("mesmos-jogadores").hidden = !acabou
         mostrarPendente()
@@ -1861,7 +2146,7 @@
           ...t.logins.flatMap((l) => {
             const chat = l === DONO ? "eu" : (s.nomes[l] ?? l)
             const quem = el("span", { className: "quem-jog", title: rankDe(s.ranks?.[l])?.nome ?? "Sem rank" }, chat, ...(String(chat).toLowerCase() === l || l === DONO ? [] : [el("small", { textContent: ` ${l}` })]))
-            const saiuCaixa = !comecou && l !== DONO ? [el("input", { type: "checkbox", title: "Saiu: fica fora se sortear de novo", checked: saiu.has(l), onchange: (ev) => (ev.target.checked ? saiu.add(l) : saiu.delete(l)) })] : []
+            const saiuCaixa = !comecou && l !== DONO && !s.formato.livre ? [el("input", { type: "checkbox", title: "Saiu: fica fora se sortear de novo", checked: saiu.has(l), onchange: (ev) => (ev.target.checked ? saiu.add(l) : saiu.delete(l)) })] : []
             const capitao = l === t.capitao && s.formato.tam > 1 ? [el("span", { className: "selo", title: "Escolhe o nome do time no chat (!time)", textContent: "capitão" })] : []
             const trocar = acabou ? [] : [botao(trocando === l ? "Cancelar" : "Trocar", () => ((trocando = trocando === l ? null : l), sorteio(e)), { className: "pequeno", title: "Substituir" })]
             // The rest (2026-12-12): to another team without anyone coming back, or out with nobody in their place.

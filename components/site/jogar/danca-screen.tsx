@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { abrirAudio as abrirPagina } from "@/components/site/jogar/avisos"
 import { Aviso, Tela, useTeclado, vibrar } from "@/components/site/jogar/tela"
 import { Lattice } from "@/components/site/ui"
 import { jogar as T } from "@/content/jogar"
@@ -23,11 +24,10 @@ const TECLAS_2 = ["d", "f", "j", "k"]
 const QUEDA = 1.55
 const LOTE = 450
 
-/** One context for the page: it starts silent until a touch (iPhone and Chrome), which "Tô pronto" is. */
 let audio: AudioContext | null = null
+/** The page's sound, with its clock already being measured. */
 function abrirAudio() {
-  audio ??= new AudioContext({ latencyHint: "interactive" })
-  void audio.resume()
+  audio = abrirPagina()
   relogioDe(audio)
   return audio
 }
@@ -46,7 +46,7 @@ const lerAjuste = () => {
 export function DancaPronto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
   const [ajuste, setAjuste] = useState(false)
   const [tocou, setTocou] = useState(false)
-  const pronto = jogo.pronto || tocou
+  const pronto = jogo.prontos[jogo.eu] || tocou
   const teclado = useTeclado()
   if (ajuste) return <Ajuste onDone={() => setAjuste(false)} />
   return (

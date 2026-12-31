@@ -64,13 +64,22 @@ export const Aviso = ({ titulo, texto }: { titulo: string; texto?: string }) => 
   </div>
 )
 
+/** What's left, by this page and not by the live, which shows it seconds late: a bar and the seconds. */
 export function Tempo({ fecha }: { fecha: number }) {
   // The bar runs in CSS: how much was left when it appeared, down to nothing.
   const [falta] = useState(() => Math.max(0, fecha - performance.now()))
+  const [seg, setSeg] = useState(() => Math.ceil(falta / 1000))
+  useEffect(() => {
+    const volta = setInterval(() => setSeg(Math.max(0, Math.ceil((fecha - performance.now()) / 1000))), 100)
+    return () => clearInterval(volta)
+  }, [fecha])
   return (
-    <div className="mt-5 h-2 overflow-hidden bg-navy" aria-hidden="true">
-      <div className="h-full origin-left bg-paper" style={{ animation: `jogar-tempo ${falta}ms linear forwards` }} />
-      <style>{"@keyframes jogar-tempo { to { transform: scaleX(0) } }"}</style>
+    <div className="mt-5 flex items-center gap-4" aria-hidden="true">
+      <div className="h-3 flex-1 overflow-hidden bg-navy">
+        <div className={cn("h-full origin-left", seg <= 5 ? "bg-ouro" : "bg-paper")} style={{ animation: `jogar-tempo ${falta}ms linear forwards` }} />
+        <style>{"@keyframes jogar-tempo { to { transform: scaleX(0) } }"}</style>
+      </div>
+      <span className={cn("min-w-10 text-right text-3xl leading-none font-semibold tabular-nums", seg <= 5 && "text-ouro")}>{seg}</span>
     </div>
   )
 }

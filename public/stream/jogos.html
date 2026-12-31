@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="jogos/danca.css" />
     <link rel="stylesheet" href="jogos/faroeste.css" />
     <link rel="stylesheet" href="jogos/jokenpo.css" />
+    <link rel="stylesheet" href="jogos/lobby.css" />
     <style>
       .stage { background: var(--klein); overflow: hidden; }
       .aviso { position: absolute; inset: 0; display: grid; place-content: center; font-size: 68px; font-weight: 700; text-align: center; }
@@ -51,6 +52,7 @@
     <aside id="painel" hidden></aside>
     <script src="stream.js"></script>
     <script type="module">
+      import { criarLobby } from "./jogos/lobby.js"
       import { montarPainelJogos } from "./jogos/painel.js"
       import { ligar, SALA } from "./jogos/sala.js"
 
@@ -74,6 +76,13 @@
       const aoVivo = Boolean(window.obsstudio)
       const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js") }
       let auto = true
+      // before noArDa: in OBS, with the scene already on, it calls back at once
+      let sala = null
+      let palco3d = null // { nome, c, cena }
+      let abrindo = null
+      let escolhida = null // the game picked on the dock, whose scene waits for it to be called
+      let aberturas = 0
+      let som = null
       // in OBS it loads only as its scene comes on, under the Cortina, and draws only while on the air
       const ar = noArDa(/^jogos$/i, (sim) => {
         if (sim) {
@@ -85,10 +94,6 @@
         contar()
       })
       const carregando = aoVivo ? carga(ar).passo("Montando o estúdio", 0.05) : null
-      let palco3d = null // { nome, c, cena }
-      let abrindo = null
-      let aberturas = 0
-      let som = null
       $("camera").hidden = !aoVivo
       if (aoVivo) frame($("camera"), { band: 12, fill: "#001447" })
       async function abrir3d(nome) {
@@ -125,23 +130,37 @@
         carregando?.pronta()
         mudou(sala.estado)
       }
+      // with no game on, and while a quiz is about to start: who's here, up close
+      const lobby = criarLobby(palcoEl)
       function fechar3d() {
         if (!palco3d) return
+        lobby.desligar()
         palco3d.cena.descartar()
         palco3d.c.descartar()
         palco3d = null
+        ultimo = ""
         $("hud").replaceChildren()
         $("tela3d").hidden = true
       }
 
       let ultimo = ""
-      function desenhar({ jogo: j, gente }) {
-        const nome = j ? j.nome : (palco3d?.nome ?? "quiz") // with no game, the studio is where everyone waits
+      function desenhar({ jogo: j, gente, querem }) {
+        const nome = j ? j.nome : (escolhida ?? palco3d?.nome ?? "quiz") // with no game, the studio is where everyone waits
         if (palco3d?.nome !== nome) return void abrir3d(nome)
         palco3d.cena.gente?.(gente)
+        lobby.por({ gente, querem })
+        const esperando = !j || (j.tipo === "quiz" && j.fase === "chamada")
+        if (!esperando) lobby.desligar()
         if (j) palco3d.cena.mudou(j)
         else if (ultimo !== "vazio") palco3d.cena.vazio()
         ultimo = j ? "3d" : "vazio"
+        if (esperando) lobby.ligar(palco3d.c, palco3d.cena.lobby)
+      }
+
+      function escolher(nome) {
+        if (!Object.hasOwn(CENAS_3D, nome)) return
+        escolhida = nome
+        mudou(sala.estado)
       }
 
       // "Começar" waits for the scene to be up
@@ -155,7 +174,7 @@
       function contar() {
         if (!sala || (local && !aoVivo)) return
         const e = sala.estado
-        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, jogo: e.jogo && { nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, total: e.jogo.total, lutadores: e.jogo.lutadores }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
+        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, jogo: e.jogo && { nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
       }
       setInterval(contar, 1500)
       addEventListener("storage", (ev) => {
@@ -163,11 +182,13 @@
         const m = JSON.parse(ev.newValue)
         if (Date.now() - m.em > 5000) return
         if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto })
+        else if (m.acao === "cena") escolher(m.jogo)
+        else if (m.acao === "vincular") sala.vincular(m.de, m.para)
+        else if (m.acao === "tirar") sala.tirar(m.de)
         else if (m.acao === "sozinho") auto = Boolean(m.sim)
         else if (["comecar", "encerrar"].includes(m.acao)) sala.acao(m.acao)
         contar()
       })
-      let sala = null
       let painel = () => {}
       if (url) {
         sala = ligar({
@@ -175,7 +196,7 @@
           chave,
           aoMudar: mudou,
         })
-        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), sozinho: (v) => (auto = v) })
+        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), vincular: sala.vincular, tirar: sala.tirar, cena: escolher, sozinho: (v) => (auto = v) })
         mudou(sala.estado)
         if (local) {
           window.__sala = sala
