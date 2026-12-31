@@ -20,6 +20,9 @@ type Nota = [number, number, number, number, OscillatorType]
 const SONS = {
   chamado: [0, 0.75].flatMap((t): Nota[] => [[659, t, 0.16, 0.35, "triangle"], [880, t + 0.13, 0.16, 0.35, "triangle"], [1175, t + 0.26, 0.4, 0.4, "triangle"]]),
   vale: [[880, 0, 0.12, 0.3, "triangle"], [1319, 0.09, 0.25, 0.3, "triangle"]],
+  certo: [[784, 0, 0.12, 0.3, "triangle"], [1047, 0.08, 0.12, 0.3, "triangle"], [1319, 0.16, 0.12, 0.3, "triangle"], [1568, 0.24, 0.35, 0.35, "triangle"]],
+  tique: [[1300, 0, 0.04, 0.18, "square"]],
+  bum: [[110, 0, 0.7, 0.9, "sawtooth"], [70, 0, 0.9, 1, "square"], [44, 0.02, 1.1, 1, "sine"]],
   sinal: [[1568, 0, 0.7, 0.5, "square"], [2093, 0, 0.7, 0.35, "square"], [784, 0, 0.5, 0.5, "sawtooth"]],
 } satisfies Record<string, Nota[]>
 

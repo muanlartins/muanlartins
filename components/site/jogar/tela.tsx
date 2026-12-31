@@ -50,12 +50,27 @@ export const Tecla = ({ children, className }: { children: React.ReactNode; clas
 )
 
 /** Over the whole screen: nothing else to touch by mistake. */
-export const Tela = ({ children, className, ...rest }: React.ComponentProps<"div">) => (
+export const Tela = ({ children, className, largo, ...rest }: React.ComponentProps<"div"> & { largo?: boolean }) => (
   <div className={cn("fixed inset-0 z-[100] flex touch-manipulation flex-col bg-klein p-5 text-paper select-none", className)} {...rest}>
     <Lattice />
-    <div className="relative mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col">{children}</div>
+    <div className={cn("relative mx-auto flex min-h-0 w-full flex-1 flex-col", largo ? "max-w-3xl" : "max-w-lg")}>{children}</div>
   </div>
 )
+
+/** The part of the page the phone's keyboard leaves, as a style for `Tela`: iPhones lay the keyboard over the page. */
+export function useAlturaVisivel() {
+  const [v, setV] = useState<{ top: number; height: number; bottom: "auto" } | undefined>(undefined)
+  useEffect(() => {
+    const tela = window.visualViewport
+    if (!tela) return
+    const medir = () => setV(tela.height < innerHeight - 80 ? { top: tela.offsetTop, height: tela.height, bottom: "auto" } : undefined)
+    for (const e of ["resize", "scroll"]) tela.addEventListener(e, medir)
+    return () => {
+      for (const e of ["resize", "scroll"]) tela.removeEventListener(e, medir)
+    }
+  }, [])
+  return v
+}
 
 export const Aviso = ({ titulo, texto }: { titulo: string; texto?: string }) => (
   <div className="text-center">
