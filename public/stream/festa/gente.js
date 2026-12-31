@@ -12,6 +12,7 @@ import { criarVivo, SENTADOS } from "../torcedor3d/vivo.js"
 import { copoAmericano, toon, NAVY, PAPEL } from "./casa.js"
 import { unificarEsqueleto } from "./otimizar.js"
 import { criarForno, LONGE } from "./impostor.js"
+import { criarGestos, sorte } from "./gestos.js"
 import { medirSentado, poseNoAssento, beiraDoAssento } from "./sentar.js"
 
 const V = THREE.Vector3
@@ -383,19 +384,46 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
       fazer(p, t)
     }
   }
-  // what each one at the gathering does there: `qual(p, i)` → a clip (null: standing)
+  // what each one at the gathering does there: `qual(p, i)` → a clip (null: standing), with their hands' gesture after
+  // a bar when they have one ("em_pe|paz", "passinho|palmas": gestos.js)
   function fazerTodos(qual) {
     let i = 0
     for (const p of pessoas.values()) {
       if (!p.lugar?.evento) continue
       p.lugar.faz = qual(p, i++)
-      if (p.estado === "no_lugar") clipeDoLugar(p)
+      if (p.estado === "no_lugar" && !p.andava) clipeDoLugar(p)
     }
   }
+  // whose place the birthday moves itself (aniversario.js slides them by the cake)
+  let naoAnda = null
   // their spot's clip again, after its `faz` changed
   const refazer = (p) => p.estado === "no_lugar" && clipeDoLugar(p)
-  // the whole gathering claps: palmas(t) → 0 hands together … 1 apart (null: no clapping)
-  let palmas = null
+  // the whole gathering claps: palmas(t) → the beat's number, its fraction the way through it, a hit on each whole one
+  // (null: no clapping). compasso(t), the same: the beat for whoever claps by their own `faz`; canta(t) → 0…1, how open
+  // the mouths singing are; rosto, the gathering's face
+  let palmas = null, compasso = null, canta = null, rosto = null
+  // their hands, their face and the mouth that sings, over the clip `atualizar` just posed
+  function gesticular(p, t, dt, ja = false) {
+    const b = p.boneco, l = p.lugar
+    const la = p.estado === "no_lugar" && l?.evento
+    const gesto = la && !p.prato && !p.andava ? (l.faz?.split("|")[1] ?? (palmas && !l.faz ? "palmas" : null)) : null
+    if (gesto || p.gestos?.ativo) {
+      if (p.gestos?.de !== b) p.gestos = Object.assign(criarGestos(b, p.login), { de: b })
+      const g = p.gestos
+      if (gesto === "palmas") {
+        g.pose(null)
+        g.palmas(palmas ?? compasso ?? ((t2) => t2 * (2.6 + sorte(p.login, 20) * 0.9)))
+      } else if (gesto) g.posando !== gesto && g.pose(gesto)
+      else g.soltar()
+      g.aplicar(t, dt, ja)
+      b.olhar(0, 0, g.tomba)
+    }
+    const quer = la ? (gesto && gesto !== "palmas" && rosto ? ["alegre", "alegre", "grito", "pisca"][Math.floor(sorte(p.login, 21) * 4)] : rosto) : null
+    if ((p.rosto ?? null) !== quer) b.emocao((p.rosto = quer) ?? "normal")
+    const abre = la && canta && !p.prato ? canta(t + sorte(p.login, 22) * 0.12) : 0
+    if (abre || p.cantava) b.boca(abre, "AOAA"[Math.floor(t * 2 + p.t0) % 4])
+    p.cantava = abre > 0
+  }
   // a hat on their head's bone (aniversario.js's party hats): `novo()` makes one, its rim at its origin
   function porChapeu(p, novo) {
     if (p.chapeu || !p.carregado || !p.topo) return
@@ -608,7 +636,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     if (l.agua) clipe(p, l.acao === "nadar" ? "nadar" : "boiar")
     else if (l.sentado !== undefined) clipe(p, p.boneco.tem(l.acao) ? l.acao : "sentado_quieto")
     else {
-      const nome = l.faz ?? { pingpong: "em_pe", pebolim: "em_pe", sinuca: "em_pe", evento: "em_pe" }[l.acao] ?? l.acao
+      const nome = l.faz?.split("|")[0] ?? { pingpong: "em_pe", pebolim: "em_pe", sinuca: "em_pe", evento: "em_pe" }[l.acao] ?? l.acao
       clipe(p, p.boneco.tem(nome) ? nome : "em_pe")
     }
   }
@@ -622,6 +650,8 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
   // in the water also for another place; walking keeps its standing picture (bobbing)
   function chaveDaFoto(p) {
     const c = p.clipe
+    const gesto = p.estado === "no_lugar" && p.lugar?.evento && !p.prato ? (p.lugar.faz?.split("|")[1] ?? (palmas && !p.lugar.faz ? "palmas" : null)) : null
+    if (gesto) return `gesto|${gesto}`
     const tipo = SENTADOS.has(c) ? "sentado" : c === "boiar" || c === "nadar" ? "agua" : c === "passinho" || c === "danca" ? "danca" : c === "comemora" || c === "aceno" || c === "mao_levantada" ? "festeja" : "pe"
     return tipo === "pe" ? "pe" : `${tipo}|${p.lugar?.id ?? ""}`
   }
@@ -714,7 +744,21 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
         p.giro = angulo(p.de.giro, l.giro, e)
         if (k >= 1) fazer(p, t)
       } else if (p.estado === "no_lugar") {
-        if (l.evento) p.giro = angulo(p.giro, l.giro, Math.min(1, dt * 6))
+        // at a gathering whose spot moved (the picture's rows): a few steps to it, at a hurried walk
+        const passos = l.evento ? Math.hypot(l.x - p.x, l.z - p.z) : 0
+        if (passos > 0.04 && p.login !== naoAnda) {
+          const vel = (b.passada?.("andar") || 1.1) * ritmo * 1.25, k = Math.min(1, (vel * dt) / passos)
+          p.giro = angulo(p.giro, Math.atan2(l.x - p.x, l.z - p.z), Math.min(1, dt * 9))
+          p.x += (l.x - p.x) * k
+          p.z += (l.z - p.z) * k
+          clipe(p, "andar", 0.2)
+          p.relogio += dt * (ritmo * 1.25 - 1)
+          p.andava = true
+        } else if (p.andava) {
+          p.andava = false
+          clipeDoLugar(p)
+        }
+        if (l.evento && !p.andava) p.giro = angulo(p.giro, l.giro, Math.min(1, dt * 6))
         if (l.acao === "nadar" && l.volta) {
           // laps between the two ends
           const alvo = l.volta[p.voltaIdx % 2]
@@ -796,7 +840,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
         p.contorno = contorno
       }
       // far: its picture (impostor.js) in place of the 3D character, its props out of sight
-      const longe = p.carregado && p.nivel > 0 && (dist > LONGE || !cheios.has(p)) && forno.mostrar(p, camera, chaveDaFoto(p), () => b.atualizar(p.relogio, { pronta: true }))
+      const longe = p.carregado && p.nivel > 0 && (dist > LONGE || !cheios.has(p)) && forno.mostrar(p, camera, chaveDaFoto(p), () => (b.atualizar(p.relogio, { pronta: true }), gesticular(p, t, dt, true)))
       if (longe && p.estado === "andando") p.impostor.malha.position.y += Math.abs(Math.sin((t + p.t0) * 7)) * 0.05
       if (!longe) forno.esconder(p)
       for (const k of ["copo", "raquete", "taco", "prato"]) if (p[k]) p[k].visible = !longe && p.nivel > 0
@@ -812,20 +856,6 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
           p.fala = null
           if (p.estado === "no_lugar") clipeDoLugar(p)
         }
-        // clapping: both hands before the chest, by the page's beat
-        if (palmas && p.estado === "no_lugar" && l?.evento) {
-          const abre = 0.05 + 0.17 * palmas(t + p.t0 * 0.006), s = Math.sin(p.giro), c = Math.cos(p.giro)
-          const alto = (b.osso("cabeca", tmp)?.y ?? 1) - 0.12
-          p.maoE ??= new V()
-          p.maoD ??= new V()
-          p.maoE.set(p.x + s * 0.34 + c * abre, alto, p.z + c * 0.34 - s * abre)
-          p.maoD.set(p.x + s * 0.34 - c * abre, alto, p.z + c * 0.34 + s * abre)
-          b.alcancar({ L: p.maoE, R: p.maoD })
-          p.batia = true
-        } else if (p.batia) {
-          p.batia = false
-          b.alcancar({})
-        }
         // the plate out in front in one hand, the other to the mouth now and then
         if (p.prato) {
           const s = Math.sin(p.giro), c = Math.cos(p.giro)
@@ -838,6 +868,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
           b.alcancar({ R: p.maoPrato, L: p.maoBoca })
         }
         b.atualizar(p.relogio)
+        gesticular(p, t, p.nivel === 2 ? dt : dt * 3)
       }
 
       // props follow the hand (drawn upright: a glass, a paddle face to the ball, the cue down at the table)
@@ -871,5 +902,5 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     if (casa.pebolim) casa.pebolim.jogando = lugares.filter((l) => l.acao === "pebolim").every((l) => l.quem?.estado === "no_lugar")
   }
 
-  return { pessoas, lugares, chegar, sair, falou, atualizar, bola, atrair, mandar, trocar, reunir, dispersar, reunidos, pular, puxar, refazer, set palmas(f) { palmas = f }, fazerTodos, porChapeu, chapeuNo, tirarChapeus, darPrato, ceder, cederLogin, devolver, em3D: (n = 16) => (MAX_3D = n) }
+  return { pessoas, lugares, chegar, sair, falou, atualizar, bola, atrair, mandar, trocar, reunir, dispersar, reunidos, pular, puxar, refazer, set palmas(f) { palmas = f }, set compasso(f) { compasso = f }, set canta(f) { canta = f }, set rosto(r) { rosto = r }, set naoAnda(l) { naoAnda = l }, fazerTodos, porChapeu, chapeuNo, tirarChapeus, darPrato, ceder, cederLogin, devolver, em3D: (n = 16) => (MAX_3D = n) }
 }

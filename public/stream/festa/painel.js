@@ -18,6 +18,7 @@
 //
 // montarPainelFesta(raiz) draws it into raiz; estadoDaFesta() is the scene's latest word (the dock's status line).
 // the baked house's rooms, in the order he walks them (the lavabo is no outing)
+import { montarAniversarios } from "./aniversarios-painel.js"
 import { COMODOS_ASSADOS } from "./comodos.js"
 const ORDEM = ["rua", "jardim", "hall", "sala", "cozinha", "varanda", "piscina", "jogos", "pista", "quintal", "garagem"]
 const COMODOS = ORDEM.map((id) => COMODOS_ASSADOS.find((c) => c.id === id))
@@ -191,6 +192,36 @@ export function montarPainelFesta(raiz) {
   }
   raiz.classList.add("painel-festa")
   raiz.innerHTML = `
+    <h2>Aniversários da torcida <small>o chat anota com !aniversario 12/03</small></h2>
+    <div id="festa-aniversarios"></div>
+    <h2>Festa de aniversário <small>arruma a mesa na pista, junta todo mundo e canta</small></h2>
+    <div class="parabens" id="festa-aniversario">
+      <div data-quando="nada">
+        <input id="festa-aniv-nome" type="text" maxlength="32" list="festa-pessoas" placeholder="Nick de quem faz aniversário" aria-label="Nick de quem faz aniversário" />
+        <input id="festa-aniv-motivo" type="text" maxlength="60" placeholder="No painel, embaixo do nome (vazio: Feliz aniversário!)" aria-label="Texto embaixo do nome" />
+        <select id="festa-aniv-minutos" aria-label="Quando cantar">
+          <option value="0">Cantar quando eu mandar</option>
+          <option value="1">Cantar em 1 minuto</option>
+          <option value="3">Cantar em 3 minutos</option>
+          <option value="5">Cantar em 5 minutos</option>
+        </select>
+        <button type="button" class="primario" data-aniv="arrumar">Arrumar a festa</button>
+      </div>
+      <div data-quando="algo" hidden>
+        <p class="agora" id="festa-aniv-agora"></p>
+        <div class="grupo">
+          <button type="button" class="primario" data-aniv="cantar">Cantar parabéns</button>
+          <button type="button" data-aniv="proxima">Pular pra próxima parte</button>
+        </div>
+        <div class="seguir">
+          <input id="festa-aniv-fatia" type="text" list="festa-pessoas" placeholder="Primeiro pedaço pra quem" aria-label="Nick de quem ganha o primeiro pedaço" />
+          <button type="button" data-aniv="fatia">Escolher</button>
+          <span></span>
+        </div>
+        <button type="button" data-aniv="encerrar">Desmontar e encerrar</button>
+      </div>
+      <a id="festa-aniv-foto" hidden>Baixar a foto</a>
+    </div>
     <h2>Andar pela festa <small>clica no quadro e usa o teclado</small></h2>
     <div class="pad cortado" tabindex="0" id="festa-pad" role="application" aria-label="Controle do personagem">
       <b id="festa-pad-titulo">Clica aqui pra controlar</b>
@@ -223,34 +254,6 @@ export function montarPainelFesta(raiz) {
       <button type="button" data-banheiro="2" class="primario">Nº 2</button>
     </div>
     <div class="no-banheiro" id="festa-banheiro"><p class="vazia">Ninguém no banheiro.</p></div>
-    <h2>Aniversário <small>arruma a mesa na pista, junta todo mundo e canta</small></h2>
-    <div class="parabens" id="festa-aniversario">
-      <div data-quando="nada">
-        <input id="festa-aniv-nome" type="text" maxlength="32" list="festa-pessoas" placeholder="Nick de quem faz aniversário" aria-label="Nick de quem faz aniversário" />
-        <input id="festa-aniv-motivo" type="text" maxlength="60" placeholder="No painel, embaixo do nome (vazio: Feliz aniversário!)" aria-label="Texto embaixo do nome" />
-        <select id="festa-aniv-minutos" aria-label="Quando cantar">
-          <option value="0">Cantar quando eu mandar</option>
-          <option value="1">Cantar em 1 minuto</option>
-          <option value="3">Cantar em 3 minutos</option>
-          <option value="5">Cantar em 5 minutos</option>
-        </select>
-        <button type="button" class="primario" data-aniv="arrumar">Arrumar a festa</button>
-      </div>
-      <div data-quando="algo" hidden>
-        <p class="agora" id="festa-aniv-agora"></p>
-        <div class="grupo">
-          <button type="button" class="primario" data-aniv="cantar">Cantar parabéns</button>
-          <button type="button" data-aniv="proxima">Pular pra próxima parte</button>
-        </div>
-        <div class="seguir">
-          <input id="festa-aniv-fatia" type="text" list="festa-pessoas" placeholder="Primeiro pedaço pra quem" aria-label="Nick de quem ganha o primeiro pedaço" />
-          <button type="button" data-aniv="fatia">Escolher</button>
-          <span></span>
-        </div>
-        <button type="button" data-aniv="encerrar">Desmontar e encerrar</button>
-      </div>
-      <a id="festa-aniv-foto" hidden>Baixar a foto</a>
-    </div>
     <h2>Pizza de teste <small>como chega num Pix (sem Pix de verdade)</small></h2>
     <div class="grupo" role="group" aria-label="Pizza de teste">
       <button type="button" data-pizza="300">R$ 3 · 1 caixa</button>
@@ -347,6 +350,15 @@ export function montarPainelFesta(raiz) {
       return enviar({ aniversario: { acao, para } })
     }
     enviar({ aniversario: { acao } })
+  })
+  montarAniversarios(raiz.querySelector("#festa-aniversarios"), {
+    escolher(login) {
+      if (campo("nome").closest("[hidden]")) return
+      campo("nome").value = login
+      campo("nome").scrollIntoView({ block: "center" })
+      aniv.querySelector('[data-aniv="arrumar"]').focus({ preventScroll: true })
+    },
+    hoje: (logins) => dispatchEvent(new CustomEvent("festa-aniversarios-hoje", { detail: logins })),
   })
   let fotoDe = 0
   function mostrarAniversario() {

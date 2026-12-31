@@ -22,6 +22,8 @@ export const ANIVERSARIO = {
   presenteDe: "Presente de {nome}",
   presenteJa: "{nome}, o seu presente já está na mesa",
   balaoDiz: "solta um balão",
+  apaga: "Apaga a luz!",
+  parabens: "Parabéns!",
   pique: "É pique!",
   hora: "É hora!",
   ratimbum: "Rá-tim-bum!",

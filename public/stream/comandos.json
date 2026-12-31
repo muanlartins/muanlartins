@@ -118,6 +118,26 @@
       ]
     },
     {
+      "id": "festa",
+      "titulo": "Na festa",
+      "texto": "A casa da torcida, com aniversário de quem é da live: mesa de bolo, parabéns no escuro e foto com todo mundo. Anota o seu e, no dia, a festa pode ser sua.",
+      "nota": "Só o dia e o mês ficam guardados, e quem vê a lista é o canal. Dá pra mudar ou apagar aqui no chat ou no seu perfil. Festa: ideia de leila_m_30.",
+      "comandos": [
+        {
+          "comando": "!aniversario",
+          "apelidos": ["!aniversário", "!niver"],
+          "uso": "!aniversario e o dia, como !aniversario 12/03",
+          "texto": "Anota o dia do seu aniversário. Vale em qualquer live. Pra tirar, !aniversario apagar.",
+          "dica": "!aniversario 12/03: anota o dia do seu aniversário pra live fazer a festa",
+          "resposta": "${customapi.https://wtpv8afsak.execute-api.us-east-1.amazonaws.com/aniversario.txt?login=${sender.name}&nome=${sender}&texto=${queryescape ${1:}}}",
+          "espera": [5, 0]
+        },
+        { "comando": "!presente", "texto": "Durante a festa de aniversário: seu personagem traz um presente pra mesa." },
+        { "comando": "!balao", "apelidos": ["!balão"], "texto": "Durante a festa de aniversário: você solta um balão." },
+        { "comando": "!fatia", "uso": "!fatia @alguém", "texto": "Só pra quem faz aniversário: escolhe quem ganha o primeiro pedaço do bolo." }
+      ]
+    },
+    {
       "id": "fim",
       "titulo": "No fim da live",
       "texto": "No último minuto, antes de a live fechar.",

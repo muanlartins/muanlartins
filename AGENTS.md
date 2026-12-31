@@ -379,6 +379,17 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   free) played by a band with no words (`brand/twitch/hinos.py parabens`), because the Brazilian words of "Parabéns pra
   você" and Xuxa's song are protected: never put either on the live. The sung one is ours (`brand/twitch/parabens.py`,
   ACE-Step on this PC; its words' times in `festa/letra.js`).
+  **Everybody's birthday** (Luan, 2026-12-31): the chat's `!aniversario 14/03` (`!aniversario apagar` takes it off), or
+  `/perfil`'s Contas (`birthday-card.tsx`), keeps the day and the month, never the year, in the profile API
+  (`infra/perfil/aniversarios.mjs`, one item, `#aniversarios`; it never tells someone's date to somebody else). Only
+  the channel reads the list (`GET /canal/aniversarios`): the dock's Festa tab (`festa/aniversarios-painel.js`, with the
+  Efeitos dock's sign-in) shows who has it today, who had it these last seven days and who comes next, whether they're
+  in the live, and "Escolher" fills the party in; the tab says so when it's somebody's day. **The hands** are
+  `festa/gestos.js` over the jokenpô's (`jogos/jokenpo/mao.js`): claps that meet on the beat, each person's own, and the
+  photo's poses with the palm to the camera (paz, palma, joinha, hang loose, punhos…), never a kit clip with a finger
+  up; "clip|gesto" in a place's `faz` puts one over a clip. For the photo everyone walks to rows before the table
+  (`arrumarNaFoto`). **The room's noise** is real recordings (`brand/twitch/festa_sons.py`, CC0, into `sons/festa/`),
+  not made by the page: a synthesized pop per balloon sounded wrong.
 - **Heavy scenes load when they come on, under the Cortina** (2026-12-18, Luan: their entrances looked broken, and
   "a gente realmente quer evitar carregamentos ou que páginas consumam nossos recursos quando não estão sendo usadas";
   no preloading, unloaded after use): the 3D rooms' sources (Festa, Tribunal's two, Cinema, Oficina, Aula,

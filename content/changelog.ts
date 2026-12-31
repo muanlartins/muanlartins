@@ -270,7 +270,7 @@ export const SHIPPED: Shipped[] = [
     title: "Festa da torcida",
     text: "Uma casa em 3D com quem está na live dentro: piscina, sinuca, pista de dança, churrasco, e você escolhe pelo chat aonde ir.",
     news: [
-      { date: "2026-12-31", text: "Aniversário de verdade: mesa de bolo na pista, parabéns no escuro, música nossa, foto com todo mundo e presentes do chat" },
+      { date: "2026-12-31", text: "Aniversário de verdade: mesa de bolo na pista, parabéns no escuro, música nossa, foto com todo mundo, presentes do chat, e o !aniversario pra anotar o seu dia" },
       { date: "2026-12-18", text: "A casa ganhou banheiro, com fila e tudo" },
     ],
     credits: [{ by: "leila_m_30" }],
