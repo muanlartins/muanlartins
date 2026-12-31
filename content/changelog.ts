@@ -164,6 +164,8 @@ export const SHIPPED: Shipped[] = [
       { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
     ],
     media: [
+      media("jogos-celular-desenho", "O desenho no ateliê: o artista de boina pinta a tela gigante e a galera de avental dá os palpites"),
+      media("jogos-celular-bomba", "A bomba das palavras no São João: a roda de chapéu de palha em volta da fogueira e a sílaba da vez"),
       media("jogos-celular-danca", "A batalha de dança: o personagem dançando na pista, as notas dos dois nas laterais e o combo de 52"),
       media("jogos-celular-quiz", "O quiz: cada um na plataforma da resposta que escolheu, com a silhueta no telão"),
       media("jogos-celular-faroeste", "O duelo de faroeste na frente do saloon, no instante do Fogo!"),

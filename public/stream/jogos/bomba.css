@@ -1,7 +1,8 @@
 /* The bomb's page pieces (bomba.js), over its São João. What it shares with the others is in quiz.css and danca.css. */
-.b-silaba { position: absolute; left: 50%; top: 40px; min-width: 420px; padding: 12px 54px 20px; background: var(--paper); color: var(--navy); text-align: center; opacity: 0; transform: translate(-50%, -60px); transition: opacity 0.2s, transform 0.35s var(--ease); }
+.b-silaba { white-space: nowrap; position: absolute; left: 50%; top: 40px; min-width: 420px; padding: 12px 54px 20px; background: var(--paper); color: var(--navy); text-align: center; opacity: 0; transform: translate(-50%, -60px); transition: opacity 0.2s, transform 0.35s var(--ease); }
 .b-silaba.vai { transform: translate(-50%, 0); }
 .b-silaba p { margin: 0; font-size: 26px; font-weight: 600; color: var(--klein); }
+.b-silaba p span { color: var(--navy); font-size: 34px; font-weight: 700; }
 .b-silaba b { display: block; font-size: 128px; line-height: 0.98; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
 .b-escreve { position: absolute; left: 50%; bottom: 150px; max-width: 1500px; padding: 10px 38px 16px; background: var(--navy); color: var(--paper); font-size: 84px; line-height: 1.05; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; opacity: 0; transform: translate(-50%, 30px); transition: opacity 0.15s, transform 0.25s var(--ease); }
 .b-escreve.vai { transform: translate(-50%, 0); }
@@ -25,7 +26,6 @@
 .b-vidas svg.gasta { opacity: 0.25; }
 .etiqueta.vidas { display: grid; justify-items: center; gap: 2px; padding: 4px 12px 6px; }
 .etiqueta.vidas .b-vidas svg { width: 22px; height: 25px; }
-.etiqueta.vidas.vez { background: var(--ouro); color: var(--navy); font-size: 32px; }
 .b-clarao { position: absolute; inset: 0; background: #fff4cf; opacity: 0; pointer-events: none; }
 .d-grande.bum { top: 210px; font-size: 420px; color: var(--ouro); text-shadow: 0 0 60px #ff5a1f, 0 10px 0 #a51f14; }
 .b-exemplo { position: absolute; left: 50%; bottom: 70px; padding: 14px 40px 20px; background: var(--navy); color: var(--paper); text-align: center; white-space: nowrap; opacity: 0; transform: translate(-50%, 50px); transition: opacity 0.3s, transform 0.4s var(--ease); }

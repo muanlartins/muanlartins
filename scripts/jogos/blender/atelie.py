@@ -267,19 +267,14 @@ def construir():
         malha("amostra", [(-3.92 + (i % 2) * 0.2, ZP + 0.07, 1.4 + (i // 2) * 0.3), (-3.76 + (i % 2) * 0.2, ZP + 0.07, 1.4 + (i // 2) * 0.3), (-3.76 + (i % 2) * 0.2, ZP + 0.07, 1.64 + (i // 2) * 0.3), (-3.92 + (i % 2) * 0.2, ZP + 0.07, 1.64 + (i // 2) * 0.3)], [(0, 1, 2, 3)], m[f"c{i}"], liso=False)
 
     em("soltos")
-    # the exhibition's frame, for a picture of 1 × 0.75: moulded gold, a block at each corner; its origin the picture's middle
+    # the exhibition's frame, for a picture of 1 × 0.75: gold mouldings run round it in one piece, mitred (bars set into
+    # one another left black texels along their seams); its origin the picture's middle
     antes = set(bpy.data.objects)
-    a, b = Monte(0.018, 3), Monte(0.01, 2)
+    perfil = lambda ps: ([(sx * (0.5 + o), d, sz * (0.375 + o)) for o, d in ps for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(i * 4 + 4 + k, i * 4 + 4 + (k + 1) % 4, i * 4 + (k + 1) % 4, i * 4 + k) for i in range(len(ps) - 1) for k in range(4)])
+    malha("quadrinho", *perfil([(0.03, 0.03), (0.042, 0.062), (0.075, 0.075), (0.1, 0.058), (0.125, 0.052), (0.14, 0.03), (0.14, -0.03), (0.0, -0.03)]), m["ouro"], liso=False)
+    malha("quadrinho", *perfil([(0.0, 0.0), (0.0, 0.03), (0.03, 0.03)]), m["ouro2"], liso=False)
     for s in (-1, 1):
-        # (each piece ends where the next begins: one inside another left black texels along the seam)
-        a.soma(0.932, 0.07, 0.11, (0, 0, s * 0.425)).soma(0.11, 0.07, 0.682, (s * 0.55, 0, 0))
-        b.soma(0.932, 0.09, 0.03, (0, 0, s * 0.355)).soma(0.03, 0.09, 0.682, (s * 0.48, 0, 0))
-        for t in (-1, 1):
-            a.soma(0.17, 0.12, 0.17, (s * 0.55, 0, t * 0.425))
-    a.objeto("quadrinho", m["ouro"])
-    b.objeto("quadrinho", m["ouro2"])
-    for s in (-1, 1):
-        tubo("quadrinho", [(s * 0.4, -0.02, 0.47), (s * 0.4, -0.02, 3.2)], 0.007, m["ferro"], 4)
+        tubo("quadrinho", [(s * 0.4, -0.02, 0.505), (s * 0.4, -0.02, 3.2)], 0.007, m["ferro"], 4)
     origem(juntos("moldura", antes), (0, 0, 0))
     # the brush that paints the canvas: long, its bristles' tip at the origin, the handle away from the picture
     antes = set(bpy.data.objects)

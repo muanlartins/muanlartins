@@ -30,7 +30,7 @@ export function sonsDoAtelie(som) {
   let ate = 0
   return {
     swing: () => som.laco("atelie", { bpm: 120, batida: swing(true), ganho: 0.5 }),
-    trabalho: () => som.laco("atelie-calmo", { bpm: 112, batida: swing(false), ganho: 0.4 }),
+    trabalho: () => som.laco("atelie-calmo", { bpm: 112, batida: swing(false), ganho: 0.62 }),
     /** A stroke going by: the scratch rises and falls off by itself. */
     risca(forca = 0.5) {
       const t = ctx.currentTime

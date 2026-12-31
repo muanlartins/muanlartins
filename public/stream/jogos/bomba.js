@@ -294,9 +294,13 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       e.append(l)
       const vez = jogo?.fase === "vez" && jogo.roda[jogo.vez]?.login === l
       const quem = jogo?.fase === "chamada" ? [e] : [e, vidas(p.vidas, 0)]
+      if (vez) {
+        etiquetas.por(a, null) // (the card says who)
+        continue
+      }
       const caixa = document.createDocumentFragment()
       caixa.append(...quem)
-      etiquetas.por(a, caixa, { classe: `vidas${vez ? " vez" : ""}${p.vidas === 0 && jogo?.fase !== "chamada" ? " miuda" : ""}`, peso: vez ? -1 : 0 })
+      etiquetas.por(a, caixa, { classe: `vidas${p.vidas === 0 && jogo?.fase !== "chamada" ? " miuda" : ""}` })
     }
   }
 
@@ -305,7 +309,8 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   hud.append(clarao)
   const silaba = el("div", "b-silaba cortado")
   const silabaT = el("b")
-  silaba.append(el("p", "", "Uma palavra com"), silabaT)
+  const silabaP = el("p")
+  silaba.append(silabaP, silabaT)
   const escreve = el("div", "b-escreve cortado")
   const porque = el("div", "b-porque")
   const lista = el("ol", "b-roda")
@@ -332,12 +337,13 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
 
   // ---------- the camera ----------
   /** Close on whoever has it, a little from the fire's side so the ring stays behind them. */
-  function perto(a, d = 4.1, corta = false) {
+  function perto(a, d = 4.7, corta = false, lado = 0.55) {
     const s = -Math.sign(a.pos.x) * Math.min(1, Math.abs(a.pos.x) / 3)
     const y = a.altura
     const olho = [a.pos.x + s * 1.35, y * 0.86, a.pos.z + d]
-    // they sit left of the middle or right of it, the ring filling the rest
-    const alvo = [a.pos.x + s * 0.35, y * 0.62, a.pos.z]
+    // they sit right of the middle, off the list
+    const alvo = [a.pos.x + s * 0.35 - lado, y * 0.62, a.pos.z]
+    olho[0] -= lado
     corta ? c.corte(olho, alvo, 30) : c.desliza(olho, alvo, 30, 0.55, "sai")
   }
   const abrir = (seg = 0.9) => c.desliza(...LARGA, seg)
@@ -442,6 +448,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
 
   // ---------- the phases ----------
   let fecho = 0
+  let voltas = -1
   let ultimoTique = 0
   let texto = ""
   /** Typing, relayed letter by letter; an error shakes it and says why. */
@@ -485,8 +492,8 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       const a = naRoda(eu.login)
       const u = j.ultima
       porLista(j)
-      mostrar(lista, true)
       plateia.humor("atenta")
+      silabaP.replaceChildren(el("span", "", eu.login), ", uma palavra com")
       silabaT.textContent = j.silaba.texto
       mostrar(silaba, true)
       silaba.animate([{ scale: 1.16 }, { scale: 1 }], { duration: 260, easing: "ease-out" })
@@ -521,8 +528,15 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
         abrir(0.4)
       }
       jogar(dono, a)
-      if (a.pos && !nova) perto(a)
-      else c.espera(0.55).then(() => perto(a))
+      // every lap opens on the whole ring
+      const daVolta = nova || j.voltas !== voltas
+      voltas = j.voltas
+      mostrar(lista, !daVolta) // (in the wide shot everyone wears their own, and it'd cover two of them)
+      if (!daVolta) return perto(a)
+      if (!nova) abrir(0.6)
+      await c.espera(1.4)
+      mostrar(lista, true)
+      perto(a)
     },
     async estouro(j) {
       const r = j.resultado
@@ -534,7 +548,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       porLista(j)
       const fora = r.vidas <= 0
       if (a) {
-        perto(a, 5.2, true)
+        perto(a, 5.6, true, 0)
         const p = explodir(a, fora)
         plateia.humor("festa", 0.2)
         await c.espera(0.5)
@@ -553,6 +567,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       if (!fora && a) voltarACor(a), descansar(a)
       mostrar(exemplo, false)
       if (j.acabou) return sala.acao("mostrar")
+      mostrar(lista, false)
       abrir(0.7)
       await c.espera(0.5)
       sala.acao("comecar")
@@ -576,7 +591,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       if (v) {
         etiquetas.por(v, v.login, { classe: "lugar l1" })
         v.cara("grito").tocar("pular_de_alegria", { transicao: 0.15 })
-        perto(v, 4.6)
+        perto(v, 4.8, false, 0)
       }
       gritar(j.podio.length > 1 ? `${j.podio[0]} venceu!` : `${j.podio[0]} foi longe!`, "ganhou", 5200)
       if (p?.maior) {
