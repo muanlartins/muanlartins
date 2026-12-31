@@ -72,6 +72,16 @@ VISTAS = {
         ("d", (24.0, 12.0, 2.5), (30.0, 18.0, 1.5)),
         ("cima", (18.0, 11.55, 26.0), (18.0, 11.5, 0.0)),
     ],
+    "aniversario": [
+        ("a", (0.0, 5.2, 1.7), (0.0, 0.0, 1.05)),
+        ("mesa", (-1.3, 2.0, 1.5), (0.0, 0.0, 0.8)),
+        ("bolo", (0.5, 1.15, 1.35), (0.0, 0.0, 1.0)),
+        ("pipoca", (3.6, 2.6, 1.2), (2.75, 0.85, 0.7)),
+        ("pecas", (7.4, 0.8, 1.6), (7.2, -2.0, 0.2)),
+        ("cortado", (6.1, 4.2, 1.1), (6.0, 3.0, 0.9)),
+        ("chapeu", (6.0, 6.55, 0.75), (6.0, 6.0, 0.6)),
+        ("letras", (0.0, 8.0, 0.8), (0.0, 6.0, 0.7)),
+    ],
     "frente": [
         ("a", (24.0, -8.0, 2.2), (13.0, 3.0, 1.6)),
         ("b", (2.0, -7.5, 6.0), (16.0, 4.0, 1.0)),
@@ -100,7 +110,10 @@ if "--previa" in args:
             for o in col.objects:
                 if o.name not in ("chao_fora",):
                     o.hide_render = True
+    so = opt("--vistas", "").split(",") if "--vistas" in args else None  # only these views
     for nome, olho, alvo in VISTAS.get(comodo, []):
+        if so and nome not in so:
+            continue
         cam = camera("cam_" + nome, olho, alvo, 18 if nome != "cima" else 20)
         sc.camera = cam
         sc.render.filepath = os.path.join(pasta, f"{comodo}-{nome}.png")

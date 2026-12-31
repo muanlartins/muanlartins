@@ -356,6 +356,20 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   `ringue:cena` (the scene's). One page load is one fight: another fight reloads the page, and a scene left mid-fight
   plays it again from the walk-on with the same winner. `?demo` plays a sample fight (`&estiloA=`, `&estiloB=`,
   `&quer=nocaute|pontos`); `scripts/ringue-luta.test.mjs` and `scripts/ringue-apoio.test.mjs` pin the rules.
+- **The Festa** (Luan, 2026-12-14; out since 12-17): the "Festa" scene is `public/stream/festa.html`, a house in 3D with
+  its yard (`festa/`; built and baked in Blender by `scripts/festa/blender/`, served from `/personagens/festa/casa/`, out
+  of git) with **whoever is in the live now** in it, and nobody else (Luan, 2026-12-31: "só aparecesse quem está na
+  live"; the whole torcida until then): the stand's list (`naLive`), looked at again every 20 s, and the chat; whoever
+  leaves goes out by the gate. Its header has the controls, `festa/painel.js` (the Sala dock's Festa tab) runs it.
+  **The birthday** is its commonest use (`festa/aniversario.js`; Luan, 2026-12-31: "um evento digno"): from the dock,
+  "Arrumar a festa" for a login (they come in even out of the chat; a countdown if he wants one) brings a cake table,
+  the panel with their name, balloons and PARABÉNS onto the dance floor piece by piece and everyone round it in party
+  hats; the chat brings gifts (`!presente`) and balloons (`!balao`); then the candles in the dark, the traditional tune,
+  É pique, the wish and the blow, our own song with its words on the screen, the photo (downloadable in the dock) and
+  the cake, the first slice to whoever they pick (`!fatia <nick>`). **The music**: the tune is the Hill sisters' (1893,
+  free) played by a band with no words (`brand/twitch/hinos.py parabens`), because the Brazilian words of "Parabéns pra
+  você" and Xuxa's song are protected: never put either on the live. The sung one is ours (`brand/twitch/parabens.py`,
+  ACE-Step on this PC; its words' times in `festa/letra.js`).
 - **Heavy scenes load when they come on, under the Cortina** (2026-12-18, Luan: their entrances looked broken, and
   "a gente realmente quer evitar carregamentos ou que páginas consumam nossos recursos quando não estão sendo usadas";
   no preloading, unloaded after use): the 3D rooms' sources (Festa, Tribunal's two, Cinema, Oficina, Aula,

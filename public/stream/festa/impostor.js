@@ -9,6 +9,13 @@ export const LONGE = 13
 const POR_QUADRO = 1
 const LARG = 160, ALT = 256
 
+/** A material whose texture already has the screen's colours: written with no conversion, on the screen or in a picture. */
+export function corDireta(mat) {
+  mat.onBeforeCompile = (s) => (s.fragmentShader = s.fragmentShader.replace("#include <colorspace_fragment>", ""))
+  mat.customProgramCacheKey = () => "cor-direta"
+  return mat
+}
+
 export function criarForno(render) {
   const cena = new THREE.Scene()
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20)
@@ -19,7 +26,9 @@ export function criarForno(render) {
 
   function alvo() {
     const rt = new THREE.WebGLRenderTarget(LARG, ALT, { samples: 4 })
-    rt.texture.colorSpace = THREE.SRGBColorSpace
+    // the characters' shaders write the screen's colours themselves: kept as written, and shown as they are (`mat`, below;
+    // labelled sRGB until 2026-12-31, the GPU encoded them once more and everyone far looked washed out)
+    rt.texture.colorSpace = THREE.NoColorSpace
     return rt
   }
 
@@ -75,6 +84,7 @@ export function criarForno(render) {
     raiz.updateMatrixWorld(true)
     if (!im.malha) {
       im.mat = new THREE.MeshBasicMaterial({ map: im.frente.texture, transparent: true, alphaTest: 0.45, depthWrite: true })
+      corDireta(im.mat)
       im.malha = new THREE.Mesh(PLANO, im.mat)
       im.malha.renderOrder = 1
       pai.add(im.malha)

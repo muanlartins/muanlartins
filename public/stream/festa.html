@@ -32,6 +32,7 @@
       ?escala=         the characters' size (metres of the world per metre of the model)
       ?ver=x,y,z,ax,ay,az  a fixed camera at x,y,z looking at ax,ay,az (to look at a corner of the house)
       ?casa=velha      the proof of concept's greybox house (festa/casa.js) instead of the baked one (festa/casa_assada.js)
+      ?aniversario=<nome>  a birthday for them, 6 s in (&motivo=, &minutos= the countdown; the dock's buttons do the rest)
       ?corte=0         the baked house's walls never in section (C toggles it)
 
       The baked house (stage 7 of festa/_projeto, 2026-12-15): the rooms of stages 2–6 as baked in Blender, each at its
@@ -86,11 +87,11 @@
       import { deBanho, ehBanhista, temBanho } from "./festa/banho.js"
       import { criarEntrega, caixasDe, VAN_DE } from "./festa/entrega.js"
       import { criarConversas } from "./festa/conversas.js"
-      import { PIZZA, COMANDOS, CARTAO, CARTAO_CURTO, ATIVIDADES, RESPOSTAS, NA_FILA, BANHEIRO } from "./festa/textos.js"
+      import { PIZZA, ANIVERSARIO, COMANDOS, CARTAO, CARTAO_CURTO, ATIVIDADES, RESPOSTAS, NA_FILA, BANHEIRO } from "./festa/textos.js"
       import { criarAtividades } from "./festa/atividades.js"
       import { criarBanheiro } from "./festa/banheiro.js"
       import { criarAneis } from "./festa/destaque.js"
-      import { criarParabens } from "./festa/parabens.js"
+      import { criarAniversario } from "./festa/aniversario.js"
       import { criarTv } from "./festa/tv.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
@@ -227,19 +228,18 @@
       const presentes = new Set()
       const inicio = performance.now() / 1000
       const roupas = new Map() // login → { ref, cor, banho: the swimwear's ref or null }
-      // who is in the chat now (Luan, 2026-12-15: the whole torcida at the party, "com um destaque especial… pra quem
-      // está online na twitch no momento"): the rooms' games take them first
+      // The party is whoever is in the live now (Luan, 2026-12-31: "só aparecesse quem está na live"; the whole torcida
+      // was there until then, for the 100 followers): the stand's list (stream.js's naLive) and the chat's own signs
       const online = new Set()
       window.__online = online
-      // the torcida (the Σ API's audience: everyone who watched and is a person) stays at the party when they leave the chat
-      const torcida = new Set()
+      const sinal = new Map() // login → when the chat last showed them (a line, a JOIN)
       // the activities' queue and the dock's hand on them (festa/atividades.js, made with the rooms' life below)
       let atividades = null
-      // the lavabo (festa/banheiro.js), made with the activities below
+      // the lavabo (festa/banheiro.js), made with the activities below; the birthday (festa/aniversario.js), after them
       let banheiro = null
+      let aniversario = null
       // The first batch, for the Cortina: the Festa is ready to be seen once the house, Luan and the first LEVA people
-      // to come in (the chat online first, then the torcida, as they enter) have their characters, never the whole
-      // torcida (up to 150), and 25 s after the page opened whatever is in (`ficarPronta`). The rest keep coming under
+      // to come in have their characters, never the whole party, and 25 s after the page opened whatever is in (`ficarPronta`). The rest keep coming under
       // the open Cortina, placed at once (`ja`) for the first 25 s.
       const LEVA = 24
       const leva = { tomados: new Set(), carregando: new Set(), esperados: null, pronta: false }
@@ -268,7 +268,7 @@
           }
         }
       }
-      // who the first batch is, once the list of who's coming is known (the torcida's, ?demo's; empty when the API failed)
+      // who the first batch is, once the list of who's coming is known (the live's, ?demo's; none when nobody is)
       function levaConhecida(quantos) {
         leva.esperados = Math.min(LEVA, quantos)
         verSePronta()
@@ -297,8 +297,12 @@
       }
       aoLimite = ficarPronta
       function sair(login) {
+        // whose birthday it is stays to the end
+        if (aniversario?.login === login) return
         online.delete(login)
-        if (torcida.has(login)) return
+        // out of a game or the lavabo first: gente.js can't send home who isn't its own
+        atividades?.liberar(login)
+        if (banheiro?.ocupado(login)) banheiro.tirar(login)
         presentes.delete(login)
         gente.sair(login)
       }
@@ -350,7 +354,7 @@
         if (remoto.modo && remoto.modo !== cam.modo) cam.modo = remoto.modo
         if (remoto.ir) irAoComodo(remoto.ir)
         if (remoto.pizza) entrega.pedir({ nome: remoto.nome || "teste", centavos: remoto.pizza })
-        if (remoto.parabens) cantarParabens(remoto.parabens)
+        if (remoto.aniversario) mexerNoAniversario(remoto.aniversario)
         if (remoto.atividade) mexerNaAtividade(remoto.atividade)
         if (remoto.banheiro) mexerNoBanheiro(remoto.banheiro)
         if ("seguir" in remoto) seguirAlguem(remoto.seguir)
@@ -474,7 +478,7 @@
           if (b.osso("cabeca", cabeca)) eu.y += (agua.nivel + 0.22 - cabeca.y) * Math.min(1, dt * 4)
           else eu.y = agua.fundo
         } else eu.y += (0 - eu.y) * Math.min(1, dt * 8)
-        const clipe = eu.naAgua ? (eu.andando ? "nadar" : "boiar") : eu.vel > 1.6 ? "correr" : eu.vel > 0.15 ? "andar" : "em_pe"
+        const clipe = eu.naAgua ? (eu.andando ? "nadar" : "boiar") : eu.vel > 1.6 ? "correr" : eu.vel > 0.15 ? "andar" : (aniversario.clipeDoLuan ?? "em_pe")
         if (clipe !== eu.clipe) {
           eu.clipe = clipe
           b.acao(b.tem(clipe) ? clipe : "em_pe", { transicao: 0.25 })
@@ -495,7 +499,16 @@
         const [cmd, arg = ""] = texto.trim().toLowerCase().split(/\s+/)
         if (!gente.pessoas.has(login)) return false
         // the lavabo (festa/banheiro.js): !banheiro, !xixi, !cocô
-        if (cmd in BANHEIRO.cmd) return levarAoBanheiro(login, BANHEIRO.cmd[cmd])
+        if (cmd in BANHEIRO.cmd && !aniversario.emCena) return levarAoBanheiro(login, BANHEIRO.cmd[cmd])
+        // the birthday (festa/aniversario.js): a gift, a balloon, the first slice (only whose birthday it is)
+        if (cmd === "!presente" || cmd === "!balao" || cmd === "!balão" || cmd === "!fatia") {
+          if (cmd === "!fatia") return aniversario.fatia(login, arg)
+          const r = cmd === "!presente" ? aniversario.presente(login) : aniversario.balao(login)
+          if (cmd === "!presente" && r === "ja") avisar(ANIVERSARIO.presenteJa, { nome: login })
+          return r === "ok"
+        }
+        // while the birthday is on, nobody leaves it for a game or a room
+        if (aniversario.emCena) return false
         // in the lavabo or its line: nothing else until they're back
         if (banheiro?.ocupado(login)) return false
         // an activity: its queue (festa/atividades.js); a pool's in swimwear first
@@ -542,7 +555,7 @@
         }
         return false
       }
-      const COMANDOS_DA_FESTA = new Set(["!ir", "!danca", "!dança", "!banho", "!roupa", ...Object.keys(ATIVIDADE_DE), ...Object.keys(BANHEIRO.cmd)])
+      const COMANDOS_DA_FESTA = new Set(["!ir", "!danca", "!dança", "!banho", "!roupa", "!presente", "!balao", "!balão", "!fatia", ...Object.keys(ATIVIDADE_DE), ...Object.keys(BANHEIRO.cmd)])
       // to the lavabo (the chat's command, the dock's pick): `tipo` 1, 2 or 0 (the house picks); one in swimwear dresses first
       async function levarAoBanheiro(login, tipo, { painel = false } = {}) {
         if (!banheiro) return false
@@ -625,8 +638,7 @@
           const quem = [...reais, ...nomes].slice(0, Math.min(DEMO, 200))
           while (quem.length < DEMO) quem.push(`${nomes[quem.length % nomes.length]}_${Math.floor(quem.length / nomes.length)}`)
           await lerLooks(quem)
-          // a quarter of them "online" (?online=N how many)
-          for (const l of [...quem].sort(() => Math.random() - 0.5).slice(0, Number(params.get("online") ?? Math.round(quem.length / 4)))) online.add(l)
+          for (const l of quem) online.add(l)
           levaConhecida(quem.length)
           quem.forEach((l, i) => setTimeout(() => entrar(l), 150 * i))
           setInterval(() => {
@@ -635,13 +647,12 @@
           }, 3500)
         })()
       } else {
-        // the chat first: whoever is in it now (its NAMES list) comes in before the torcida, so the first batch the
-        // Cortina waits for is them
         irc(
           (linha) => {
             const { tags, prefix, command, trailing } = parseIrc(linha)
             const login = prefix.split("!")[0]
             if (!login || BOTS.has(login) || login.startsWith("justinfan")) return
+            if (command === "JOIN" || command === "PRIVMSG") sinal.set(login, Date.now())
             if (command === "JOIN") online.add(login), entrar(login)
             else if (command === "PART") sair(login)
             else if (command === "353") for (const l of trailing.split(" ")) l && !BOTS.has(l) && l !== CHANNEL && (online.add(l), entrar(l))
@@ -649,30 +660,18 @@
           },
           { membership: true },
         )
-        // the baked house: the whole torcida is already at the party; the chat lights up who is online
-        if (ASSADA) {
-          const audiencia = () =>
-            fetch(`${SIGMA_API}/audiencia`, { signal: AbortSignal.timeout(6000) })
-              .then((r) => r.json())
-              .then((d) => (d.pessoas ?? []).map((p) => p.login).filter((l) => l !== CHANNEL && l !== QUEM && !BOTS.has(l)))
-              .catch(() => [])
-          const MAX = Number(params.get("max") ?? 150)
-          ;(async () => {
-            for (const l of (await audiencia()).slice(0, MAX)) torcida.add(l)
-            await lerLooks([...torcida])
-            levaConhecida(torcida.size)
-            ;[...torcida].forEach((l, i) => setTimeout(() => entrar(l, { ja: true }), 40 * i))
-          })()
-          // and while it's open (Luan, 2026-12-17: "atualiza com o pessoal de hoje"): every 2 min the audience again,
-          // whoever joined it since (a first live today) coming in through the gate, the party left as it is
-          setInterval(async () => {
-            const novos = (await audiencia()).filter((l) => !torcida.has(l)).slice(0, Math.max(0, MAX - torcida.size))
-            if (!novos.length) return
-            for (const l of novos) torcida.add(l)
-            await lerLooks(novos)
-            novos.forEach((l, i) => setTimeout(() => entrar(l), 1500 * i))
-          }, 120e3)
-        } else levaConhecida(0)
+        // and whoever the stand knows is in the live (Twitch's list of names brings nobody now): at the party as it
+        // opens, then looked at again every 20 s, whoever left the live going out by the gate
+        const daLive = naLive().filter((l) => l !== QUEM)
+        levaConhecida(daLive.length)
+        lerLooks(daLive).then(() => daLive.forEach((l, i) => (online.add(l), setTimeout(() => entrar(l, { ja: true }), 40 * i))))
+        setInterval(() => {
+          const la = new Set(naLive(5 * 60e3))
+          for (const l of la) if (l !== QUEM && !gente.pessoas.has(l)) online.add(l), entrar(l)
+          // no stand to ask (its page off or reloading): nobody is sent home
+          if (!la.size) return
+          for (const l of [...gente.pessoas.keys()]) if (!la.has(l) && Date.now() - (sinal.get(l) ?? 0) > 10 * 60e3) sair(l)
+        }, 20e3)
       }
 
       // ---------- the HUD: names, lines, the room, the map ----------
@@ -870,7 +869,7 @@
         }
         // the banner, top centre, while the delivery is on its way and in the house
         const a = entrega.ativa
-        if (a && a.fase !== "partindo" && !parabens.ativo && !(a.fase === "voltando" && performance.now() / 1000 - a.entregue > 8)) {
+        if (a && a.fase !== "partindo" && !aniversario.emCena && !(a.fase === "voltando" && performance.now() / 1000 - a.entregue > 8)) {
           const k = Math.min(1, (t - (a.inicio ??= t)) / 0.5)
           hud.save()
           hud.globalAlpha = k
@@ -895,43 +894,9 @@
           hud.fillText(sub, W / 2 + 30, y + 78)
           hud.restore()
         }
-        desenharParabens(t)
-        desenharComandos(t)
-      }
-      // the Parabéns: its banner on top (gold), the chant's word big in the middle on each beat
-      function desenharParabens(t) {
-        const l = parabens.letreiro()
-        if (!l) return
-        hud.save()
-        hud.font = "700 44px 'Space Grotesk', sans-serif"
-        const w = Math.max(hud.measureText(l.titulo).width, 300) + 80
-        const x = W / 2 - w / 2, y = 40
-        const h = l.motivo ? 112 : 84
-        hud.fillStyle = OURO
-        hud.beginPath()
-        hud.roundRect(x, y, w, h, 18)
-        hud.fill()
-        hud.fillStyle = NAVY
-        hud.textAlign = "center"
-        hud.textBaseline = "middle"
-        hud.fillText(l.titulo, W / 2, y + 44)
-        if (l.motivo) {
-          hud.font = "600 24px 'Space Grotesk', sans-serif"
-          hud.fillText(l.motivo, W / 2, y + 86)
-        }
-        if (l.grande) {
-          const pulso = l.pulso != null ? 1 + Math.max(0, 0.25 - l.pulso) * 0.9 : 1
-          const tam = (l.fase === "juntando" || l.fase === "cantando" ? 54 : 110) * pulso
-          hud.font = `700 ${tam}px 'Space Grotesk', sans-serif`
-          hud.lineWidth = tam / 7
-          hud.strokeStyle = NAVY
-          hud.lineJoin = "round"
-          const yy = l.fase === "juntando" || l.fase === "cantando" ? y + h + 50 : H * 0.42
-          hud.strokeText(l.grande, W / 2, yy)
-          hud.fillStyle = l.fase === "nome" ? OURO : PAPEL
-          hud.fillText(l.grande, W / 2, yy)
-        }
-        hud.restore()
+        aniversario.desenhar(hud, t, { W, H, placa, naTela, OURO, NAVY, PAPEL, KLEIN })
+        if (!aniversario.emCena) desenharComandos(t)
+        else desenharAvisos(t, H - 120)
       }
       // the commands' card, bottom left: whole for 30 s, then 2 min folded to its title, again
       const CICLO = 150, ABERTO = 30
@@ -1068,11 +1033,13 @@
       let comodoMostrado = null, comodoDesde = 0
       function desenharHud(t) {
         hud.clearRect(0, 0, W, H)
-        desenharAtividades()
-        // whoever is online shows from farther and comes first among the near
-        const lista = [...gente.pessoas.values()].filter((p) => p.carregado && p.dist < (online.has(p.login) ? 26 : 18) && !p.saindo)
-        const peso = (p) => p.dist * (online.has(p.login) ? 0.6 : 1)
-        lista.sort((a, b) => peso(a) - peso(b))
+        const festaNaMesa = aniversario.emCena
+        // the dark, the wish and the picture: nothing over them but the birthday's own words
+        if (festaNaMesa && ["apagando", "cantando", "gritos", "pedido", "foto"].includes(aniversario.ativo.fase)) return aniversario.desenhar(hud, t, { W, H, placa, naTela, OURO, NAVY, PAPEL, KLEIN })
+        if (!festaNaMesa) desenharAtividades()
+        const doDia = (p) => p.login === aniversario.login
+        const lista = [...gente.pessoas.values()].filter((p) => p.carregado && p.dist < 26 && !p.saindo)
+        lista.sort((a, b) => doDia(b) - doDia(a) || a.dist - b.dist)
         const perto = lista.slice(0, 14)
         ocluir(t, perto)
         const pos = {}
@@ -1085,19 +1052,20 @@
           if (pos.atras || pos.x < -100 || pos.x > W + 100 || pos.y < -50 || pos.y > H) continue
           const tam = Math.max(16, Math.min(22, 220 / p.dist))
           hud.font = `600 ${tam}px 'Space Grotesk', sans-serif`
-          const w = hud.measureText(p.login).width + tam * (online.has(p.login) ? 1.52 : 0.9), h = tam * 1.55
+          const w = hud.measureText(p.login).width + tam * 0.9, h = tam * 1.55
           const r = { x0: pos.x - w / 2, x1: pos.x + w / 2, y0: pos.y - h, y1: pos.y }
           const fala = p.fala && t < p.fala.ate
           if (!fala && postos.some((o) => r.x0 < o.r.x1 && r.x1 > o.r.x0 && r.y0 < o.r.y1 && r.y1 > o.r.y0)) continue
           postos.push({ p, x: pos.x, y: pos.y, tam, r, fala })
         }
         for (const { p, x, y, tam, fala } of postos.reverse()) {
-          placa(p.login, x, y, { tam, aoVivo: online.has(p.login) })
+          placa(p.login, x, y, doDia(p) ? { tam: tam + 4, fundo: OURO, tinta: NAVY, peso: 700 } : { tam })
           if (fala) balao(p.fala.texto, x, y - tam * 1.6)
         }
         banheiro?.desenhar(hud, naTela, t, visivel)
         // the room he's in, top left (the plate)
         const c = cam.modo === "drone" ? null : comodoEm(eu.x, eu.z)
+        if (festaNaMesa) return void desenharExtras(t)
         const nomeComodo = cam.modo === "drone" ? "Passeio pela festa" : (c?.nome ?? "Rua")
         if (nomeComodo !== comodoMostrado) {
           comodoMostrado = nomeComodo
@@ -1186,12 +1154,26 @@
         if (a && cam.modo === "drone" && (a.fase === "descendo" || a.fase === "entregando")) cam.focar(a.entregadores[0])
       }
 
-      // ---------- the Parabéns (festa/parabens.js): from the dock, everyone round the cake ----------
-      const parabens = criarParabens({ cena, nav, casa, gente, cam })
-      function cantarParabens({ nome, motivo }) {
-        parabens.comecar({ nome, motivo }, performance.now() / 1000)
-        // he walks to the head of the table
-        const c = parabens.CABECEIRA
+      // ---------- the birthday (festa/aniversario.js): the Sala dock runs it ----------
+      aniversario = criarAniversario({ cena, nav, gente, cam, camera, base: BASE_CASA, dono: QUEM, bonecoDoDono: eu.boneco, atividades: () => atividades, narrador: params.get("narrador") ?? undefined })
+      // the dock's: { acao: "arrumar"|"cantar"|"proxima"|"encerrar"|"fatia", nome, motivo, minutos, para }
+      async function mexerNoAniversario({ acao, nome, motivo, minutos, para }) {
+        if (acao === "arrumar") {
+          const login = /^@?[a-zA-Z0-9_]{3,25}$/.test(String(nome).trim()) ? String(nome).trim().replace(/^@/, "").toLowerCase() : null
+          // whose birthday it is comes to the party even out of the chat (a Twitch login: anything else is only a name)
+          if (login && login !== QUEM && !gente.pessoas.has(login) && params.get("fora") !== "0") {
+            await lerLooks([login])
+            await entrar(login, { ja: true })
+          }
+          if (await aniversario.preparar({ nome, motivo, minutos })) luanNaMesa()
+        } else if (acao === "cantar") aniversario.cantar() && luanNaMesa()
+        else if (acao === "proxima") aniversario.proxima()
+        else if (acao === "encerrar") aniversario.encerrar()
+        else if (acao === "fatia") aniversario.fatia(null, para, { painel: true })
+      }
+      // he walks behind the cake's table, by whose birthday it is
+      function luanNaMesa() {
+        const c = aniversario.LUAN
         const alvo = nav.maisPerto(c.x, c.z, 6)
         rota = alvo && nav.caminho(eu.x, eu.z, ...alvo)
         if (rota) {
@@ -1199,8 +1181,17 @@
           rota.giroFinal = c.giro
         }
       }
-      // ?parabens=<nome>: one, 8 s in (to try it)
-      if (params.get("parabens")) setTimeout(() => cantarParabens({ nome: params.get("parabens"), motivo: params.get("motivo") ?? "" }), 8000)
+      // the lights are going down and he's still on his way: there
+      aniversario.aoApagar = () => {
+        const c = aniversario.LUAN
+        if (Math.hypot(eu.x - c.x, eu.z - c.z) < 1) return
+        rota = null
+        ;[eu.x, eu.z, eu.giro] = [c.x, c.z, c.giro]
+      }
+      // the birthday that was on when the scene closed, with whose it is back too, in the chat or not
+      if (ASSADA && !DEMO && aniversario.restaurar() && aniversario.login && aniversario.login !== QUEM) entrar(aniversario.login, { ja: true })
+      // ?aniversario=<nome>[&motivo=][&minutos=]: one, 6 s in (to try it)
+      if (params.get("aniversario")) setTimeout(() => mexerNoAniversario({ acao: "arrumar", nome: params.get("aniversario"), motivo: params.get("motivo") ?? "", minutos: Number(params.get("minutos")) || 0 }), 6000)
 
       // ---------- the baked house's rooms' life: the games, the kitchen, the barbecue, the pool, the DJ ----------
       // Their players are guests taken off gente.js (`ceder`), whoever is online first; started once the party is full
@@ -1211,7 +1202,16 @@
       function extra() {
         const b = criarVivo(exibido(null, `convidado-${extras++}`), { escala: ESCALA, contorno: 0.012 })
         cena.add(b.raiz)
+        extrasTodos.push(b)
         return b
+      }
+      const extrasTodos = []
+      let extrasFora = false
+      // while the birthday is on everyone is round the table: the games' stand-ins out of sight, the rooms' life still
+      function guardarExtras(sim) {
+        if (!sim && !extrasFora) return
+        extrasFora = sim
+        for (const b of extrasTodos) b.raiz.visible = !sim
       }
       let vida = null
       atividades = ASSADA ? criarAtividades({ vida: () => vida, gente, online, extra, textos: ATIVIDADES }) : null
@@ -1380,9 +1380,9 @@
         cam.atualizar(t, dt, eu)
         const m1 = performance.now()
         gente.atualizar(t, dt, camera)
-        aneis.atualizar(t, [...gente.pessoas.values()].filter((p) => online.has(p.login) && p.carregado && !p.saindo))
-        if (!parabens.ativo) conversas.atualizar(t)
-        parabens.atualizar(t, dt)
+        aneis.atualizar(t, [...gente.pessoas.values()].filter((p) => p.login === aniversario.login && p.carregado && !p.saindo))
+        if (!aniversario.emCena) conversas.atualizar(t)
+        aniversario.atualizar(t, dt)
         entrega.atualizar(t, dt)
         seguirEntrega()
         if (vida) {
@@ -1391,13 +1391,15 @@
         }
         banheiro?.atualizar(t, dt)
         const m2 = performance.now()
-        casa.animar(t)
+        guardarExtras(aniversario.emCena)
+        if (!aniversario.emCena) casa.animar(t)
         if (t - ultimaTv > 0.06) {
           ultimaTv = t
           desenharTv(t)
         }
         const m3 = performance.now()
         render.render(cena, camera)
+        aniversario.depoisDeDesenhar(render.domElement)
         primeiroQuadro()
         const m4 = performance.now()
         desenharHud(t)
@@ -1418,7 +1420,7 @@
         }
         if (agora - ultimoEstado > 2000) {
           ultimoEstado = agora
-          localStorage.setItem("festa:estado", JSON.stringify({ noAr, pessoas: gente.pessoas.size, comodo: comodoEm(eu.x, eu.z)?.id ?? null, modo: cam.modo, plano: cam.plano, fps: Math.round(fpsMedio), em: Date.now() }))
+          localStorage.setItem("festa:estado", JSON.stringify({ noAr, pessoas: gente.pessoas.size, comodo: comodoEm(eu.x, eu.z)?.id ?? null, modo: cam.modo, plano: cam.plano, fps: Math.round(fpsMedio), aniversario: aniversario.estado(), em: Date.now() }))
         }
       }
       requestAnimationFrame(quadro)
@@ -1474,7 +1476,7 @@
           }).catch(() => {})
         }, 5000)
       }
-      window.__festa = { gente, cam, eu, casa, nav, render, camera, cena, entrega, conversas, falou, parabens, cantarParabens, atividades, online, mexerNaAtividade, piores, get banheiro() { return banheiro }, mexerNoBanheiro, get vida() { return vida } }
+      window.__festa = { gente, cam, eu, casa, nav, render, camera, cena, entrega, conversas, falou, aniversario, mexerNoAniversario, atividades, online, mexerNaAtividade, piores, get banheiro() { return banheiro }, mexerNoBanheiro, get vida() { return vida } }
     </script>
   </body>
 </html>

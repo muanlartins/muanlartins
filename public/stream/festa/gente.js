@@ -151,6 +151,24 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     caixaTmp.setFromObject(b.raiz, true)
     return y0 - caixaTmp.min.y
   }
+  // where a party hat sits, in the head bone's own frame: the crown of the head (its hair and all), upright
+  const qTmp = new THREE.Quaternion()
+  function topoDaCabeca(b) {
+    const osso = b.raiz.getObjectByName("J_Bip_C_Head")
+    if (!osso) return null
+    const cabeca = osso.getWorldPosition(new V())
+    // alturaDoQuadril has just measured the body, standing; December's hat isn't the head's (the party's takes its place)
+    const gorro = b.chapeuDaEpoca?.()
+    if (gorro) {
+      const pai = gorro.parent
+      gorro.removeFromParent()
+      caixaTmp.setFromObject(b.raiz, true)
+      pai.add(gorro)
+    }
+    const alto = caixaTmp.max.y - cabeca.y
+    const onde = osso.worldToLocal(cabeca.clone().add(new V(0, alto * 0.86, 0)))
+    return { onde, giro: osso.getWorldQuaternion(qTmp).clone().invert(), escala: (alto * 0.5) / 0.2 / osso.getWorldScale(new V()).y }
+  }
 
   // ---------- one guest ----------
   // `ja`: already at the party (it was going when the scene came on): straight on a place, no walk from the door
@@ -183,6 +201,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
       if (!ok) return
       unificarEsqueleto(b.raiz)
       p.quadril = alturaDoQuadril(b)
+      p.topo = topoDaCabeca(b)
       b.acao(p.clipe, { transicao: 0 })
       p.hq = SENTADOS.has(p.clipe) ? 0 : p.quadril
       p.carregado = true
@@ -301,6 +320,8 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
       if (!ok || pessoas.get(login) !== p || p.saindo) return b.descartar()
       unificarEsqueleto(b.raiz)
       const quadril = alturaDoQuadril(b)
+      p.topo = topoDaCabeca(b)
+      p.chapeu = null
       forno.descartar(p)
       p.boneco.descartar()
       p.boneco = b
@@ -318,32 +339,113 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     return true
   }
 
-  // a celebration's gathering (parabens.js): standing spots around something, each taken by the nearest, kept until
+  // a celebration's gathering (aniversario.js): standing spots around something, each taken by the nearest, kept until
   // `dispersar`. Whoever is on one stands facing it; the rest of the party carries on as before.
+  // A spot with `para` is kept for that login; whoever comes in later takes one still free (escolher).
   let reuniao = false
+  const podeNoEvento = (p, s) => s.evento && !s.quem && (!s.para || s.para === p.login)
   function reunir(spots) {
     reuniao = true
-    const novos = spots.map((s, i) => ({ id: `evento-${i}`, comodo: s.comodo, x: s.x, z: s.z, giro: s.giro, acao: "evento", evento: true, quem: null }))
+    // the first ones first: a small party close to the table, the rest kept for whoever comes in later
+    const novos = spots.map((s, i) => ({ id: `evento-${i}`, comodo: s.comodo, x: s.x, z: s.z, giro: s.giro, para: s.para ?? null, acao: "evento", evento: true, quem: null }))
     lugares.push(...novos)
     const cx = novos.reduce((a, s) => a + s.x, 0) / (novos.length || 1), cz = novos.reduce((a, s) => a + s.z, 0) / (novos.length || 1)
     const gente = [...pessoas.values()].filter((p) => !p.saindo && p.estado !== "cedido").sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))
-    const livres = new Set(novos)
+    const livres = new Set(novos.slice(0, gente.length + 1))
     for (const p of gente) {
       let melhor = null, d = Infinity
       for (const s of livres) {
-        const ds = Math.hypot(s.x - p.x, s.z - p.z)
+        if (s.para && s.para !== p.login) continue
+        const ds = s.para ? -1 : Math.hypot(s.x - p.x, s.z - p.z)
         if (ds < d) {
           d = ds
           melhor = s
         }
       }
-      if (!melhor) break
+      if (!melhor) continue
       livres.delete(melhor)
       p.quer = melhor
       if (p.estado === "no_lugar" || p.estado === "parado") p.ate = 0
       else if (p.estado === "andando" && !p.saindo) irPara(p, escolher(p))
     }
   }
+  // whoever is still far from their spot and out of sight, straight onto it (the song is about to start)
+  function puxar() {
+    const t = performance.now() / 1000
+    for (const p of pessoas.values()) {
+      if (p.quer?.evento && p.estado === "no_lugar") p.ate = 0
+      if (!p.lugar?.evento || p.saindo || !p.carregado || (p.estado !== "andando" && p.estado !== "levantando") || p.nivel > 0) continue
+      ;[p.x, p.z] = [p.lugar.x, p.lugar.z]
+      p.y = 0
+      p.giro = p.lugar.giro
+      p.saida = p.chegada
+      p.pose = null
+      fazer(p, t)
+    }
+  }
+  // what each one at the gathering does there: `qual(p, i)` → a clip (null: standing)
+  function fazerTodos(qual) {
+    let i = 0
+    for (const p of pessoas.values()) {
+      if (!p.lugar?.evento) continue
+      p.lugar.faz = qual(p, i++)
+      if (p.estado === "no_lugar") clipeDoLugar(p)
+    }
+  }
+  // their spot's clip again, after its `faz` changed
+  const refazer = (p) => p.estado === "no_lugar" && clipeDoLugar(p)
+  // the whole gathering claps: palmas(t) → 0 hands together … 1 apart (null: no clapping)
+  let palmas = null
+  // a hat on their head's bone (aniversario.js's party hats): `novo()` makes one, its rim at its origin
+  function porChapeu(p, novo) {
+    if (p.chapeu || !p.carregado || !p.topo) return
+    const osso = p.boneco.raiz.getObjectByName("J_Bip_C_Head")
+    if (!osso) return
+    p.chapeu = novo()
+    p.chapeu.position.copy(p.topo.onde)
+    p.chapeu.quaternion.copy(p.topo.giro)
+    p.chapeu.scale.setScalar(p.topo.escala)
+    osso.add(p.chapeu)
+    const gorro = p.boneco.chapeuDaEpoca?.()
+    if (gorro) gorro.visible = false
+    forno.descartar(p) // its picture again, with it on
+  }
+  // the same on a character that isn't a guest (Luan's), standing: takes it off again when called
+  function chapeuNo(b, chapeu) {
+    const osso = b.raiz.getObjectByName("J_Bip_C_Head")
+    if (!osso) return null
+    b.raiz.updateMatrixWorld(true)
+    caixaTmp.setFromObject(b.raiz, true)
+    const topo = topoDaCabeca(b)
+    chapeu.position.copy(topo.onde)
+    chapeu.quaternion.copy(topo.giro).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), b.raiz.rotation.y))
+    chapeu.scale.setScalar(topo.escala)
+    osso.add(chapeu)
+    const gorro = b.chapeuDaEpoca?.()
+    if (gorro) gorro.visible = false
+    return () => {
+      chapeu.removeFromParent()
+      if (gorro) gorro.visible = true
+    }
+  }
+  function tirarChapeus() {
+    for (const p of pessoas.values()) {
+      if (!p.chapeu) continue
+      p.chapeu.removeFromParent()
+      p.chapeu = null
+      const gorro = p.boneco.chapeuDaEpoca?.()
+      if (gorro) gorro.visible = true
+      forno.descartar(p)
+    }
+  }
+  // a plate held out in front (the cake's slices); given back when they leave their place (soltar)
+  function darPrato(p, objeto) {
+    if (p.prato) return
+    p.prato = objeto
+    p.pratoDesde = performance.now() / 1000 + Math.random() * 2
+    cena.add(objeto)
+  }
+
   function dispersar() {
     reuniao = false
     const t = performance.now() / 1000
@@ -369,6 +471,10 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
       p.quer = null
       if (!q.quem && (p.banho || !q.agua)) return q
     }
+    if (reuniao) {
+      const s = lugares.filter((l) => podeNoEvento(p, l)).sort((a, b) => (b.para ? 1 : 0) - (a.para ? 1 : 0) || Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]
+      if (s) return s
+    }
     const livres = lugares.filter((l) => !l.quem && l !== p.lugar && !l.evento && (p.banho || !l.agua) && (!l.pizza || comida()))
     if (!livres.length) return null
     // weighed by taste, the room they're in a little less (they wander); bathers mostly by the pool
@@ -393,7 +499,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
   function soltar(p) {
     if (p.lugar && p.lugar.quem === p) p.lugar.quem = null
     p.lugar = null
-    for (const k of ["copo", "raquete", "taco"]) {
+    for (const k of ["copo", "raquete", "taco", "prato"]) {
       if (p[k]) {
         cena.remove(p[k])
         p[k] = null
@@ -502,7 +608,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     if (l.agua) clipe(p, l.acao === "nadar" ? "nadar" : "boiar")
     else if (l.sentado !== undefined) clipe(p, p.boneco.tem(l.acao) ? l.acao : "sentado_quieto")
     else {
-      const nome = { pingpong: "em_pe", pebolim: "em_pe", sinuca: "em_pe", evento: "em_pe" }[l.acao] ?? l.acao
+      const nome = l.faz ?? { pingpong: "em_pe", pebolim: "em_pe", sinuca: "em_pe", evento: "em_pe" }[l.acao] ?? l.acao
       clipe(p, p.boneco.tem(nome) ? nome : "em_pe")
     }
   }
@@ -511,7 +617,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
   const esfera = new THREE.Sphere(new V(), 1.3)
   // at most MAX_3D guests in 3D at once, the nearest (by last frame's distance); everyone else their picture, however
   // near: what a frame costs stays under a bound however many crowd in front of the camera
-  const MAX_3D = 16
+  let MAX_3D = 16
   // the picture is taken again only when the pose's kind changes (standing, seated, in the water, dancing), seated or
   // in the water also for another place; walking keeps its standing picture (bobbing)
   function chaveDaFoto(p) {
@@ -546,7 +652,9 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
       }
       // ---------- moving ----------
       if (p.estado === "andando") {
-        const vel = (b.passada?.("andar") || 1.1) * ritmo
+        // called to a celebration from far: at a run
+        const corre = !p.saindo && l?.evento && p.caminho.length - p.passo > 0 && Math.hypot(l.x - p.x, l.z - p.z) > 3.5 && b.tem("correr")
+        const vel = corre ? b.passada("correr", { noChao: true }) || 2.6 : (b.passada?.("andar") || 1.1) * ritmo
         const alvo = p.caminho[p.passo]
         if (!alvo) {
           if (p.saindo) {
@@ -583,7 +691,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
             }
           }
           p.giro = angulo(p.giro, Math.atan2(dx, dz), Math.min(1, dt * 8))
-          clipe(p, "andar", 0.25)
+          clipe(p, corre ? "correr" : "andar", 0.25)
         }
       } else if (p.estado === "levantando") {
         // out of a seat or the pool, back to where they came in
@@ -606,6 +714,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
         p.giro = angulo(p.de.giro, l.giro, e)
         if (k >= 1) fazer(p, t)
       } else if (p.estado === "no_lugar") {
+        if (l.evento) p.giro = angulo(p.giro, l.giro, Math.min(1, dt * 6))
         if (l.acao === "nadar" && l.volta) {
           // laps between the two ends
           const alvo = l.volta[p.voltaIdx % 2]
@@ -690,7 +799,7 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
       const longe = p.carregado && p.nivel > 0 && (dist > LONGE || !cheios.has(p)) && forno.mostrar(p, camera, chaveDaFoto(p), () => b.atualizar(p.relogio, { pronta: true }))
       if (longe && p.estado === "andando") p.impostor.malha.position.y += Math.abs(Math.sin((t + p.t0) * 7)) * 0.05
       if (!longe) forno.esconder(p)
-      for (const k of ["copo", "raquete", "taco"]) if (p[k]) p[k].visible = !longe && p.nivel > 0
+      for (const k of ["copo", "raquete", "taco", "prato"]) if (p[k]) p[k].visible = !longe && p.nivel > 0
       // visible until it's in: vivo.js outlines only the parts it sees visible as it loads
       b.raiz.visible = !p.carregado || (p.nivel > 0 && !longe)
       if (longe) continue
@@ -698,10 +807,35 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
         // the seated talk while their line is up; standing, the talk clip
         if (p.fala && t < p.fala.ate && p.estado === "no_lugar") {
           if (l.sentado !== undefined && b.tem("sentado_falando")) clipe(p, "sentado_falando")
-          else if (l.acao === "em_pe" || l.acao === "beber") clipe(p, "conversar")
+          else if (l.acao === "em_pe" || l.acao === "beber" || (l.evento && !l.faz)) clipe(p, "conversar")
         } else if (p.fala && t >= p.fala.ate) {
           p.fala = null
           if (p.estado === "no_lugar") clipeDoLugar(p)
+        }
+        // clapping: both hands before the chest, by the page's beat
+        if (palmas && p.estado === "no_lugar" && l?.evento) {
+          const abre = 0.05 + 0.17 * palmas(t + p.t0 * 0.006), s = Math.sin(p.giro), c = Math.cos(p.giro)
+          const alto = (b.osso("cabeca", tmp)?.y ?? 1) - 0.12
+          p.maoE ??= new V()
+          p.maoD ??= new V()
+          p.maoE.set(p.x + s * 0.34 + c * abre, alto, p.z + c * 0.34 - s * abre)
+          p.maoD.set(p.x + s * 0.34 - c * abre, alto, p.z + c * 0.34 + s * abre)
+          b.alcancar({ L: p.maoE, R: p.maoD })
+          p.batia = true
+        } else if (p.batia) {
+          p.batia = false
+          b.alcancar({})
+        }
+        // the plate out in front in one hand, the other to the mouth now and then
+        if (p.prato) {
+          const s = Math.sin(p.giro), c = Math.cos(p.giro)
+          const peito = (b.osso("cabeca", tmp)?.y ?? 1) - 0.3
+          p.maoPrato ??= new V()
+          p.maoPrato.set(p.x + s * 0.3 - c * 0.12, peito, p.z + c * 0.3 + s * 0.12)
+          const k = Math.max(0, Math.sin((t - p.pratoDesde) * 1.6 + p.t0)) ** 3
+          p.maoBoca ??= new V()
+          p.maoBoca.set(p.x + s * (0.3 - 0.08 * k), peito + 0.04 + 0.2 * k, p.z + c * (0.3 - 0.08 * k))
+          b.alcancar({ R: p.maoPrato, L: p.maoBoca })
         }
         b.atualizar(p.relogio)
       }
@@ -712,6 +846,10 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
           const esq = b.pegada("L", tmp2)
           const mao = esq && tmp2.y > tmp.y + 0.05 ? tmp2 : tmp
           p.copo.position.copy(mao)
+        }
+        if (p.prato && b.pegada("R", tmp)) {
+          p.prato.position.set(tmp.x, tmp.y + 0.03, tmp.z)
+          p.prato.rotation.y = p.giro + Math.PI
         }
         if (p.raquete && b.pegada("R", tmp)) {
           p.raquete.position.copy(tmp)
@@ -733,5 +871,5 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     if (casa.pebolim) casa.pebolim.jogando = lugares.filter((l) => l.acao === "pebolim").every((l) => l.quem?.estado === "no_lugar")
   }
 
-  return { pessoas, lugares, chegar, sair, falou, atualizar, bola, atrair, mandar, trocar, reunir, dispersar, reunidos, pular, ceder, cederLogin, devolver }
+  return { pessoas, lugares, chegar, sair, falou, atualizar, bola, atrair, mandar, trocar, reunir, dispersar, reunidos, pular, puxar, refazer, set palmas(f) { palmas = f }, fazerTodos, porChapeu, chapeuNo, tirarChapeus, darPrato, ceder, cederLogin, devolver, em3D: (n = 16) => (MAX_3D = n) }
 }
