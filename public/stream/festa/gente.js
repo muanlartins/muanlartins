@@ -386,6 +386,8 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
   }
   // what each one at the gathering does there: `qual(p, i)` → a clip (null: standing), with their hands' gesture after
   // a bar when they have one ("em_pe|paz", "passinho|palmas": gestos.js)
+  /** Everyone with a place at the gathering, the ones still on their way too. */
+  const comLugar = () => [...pessoas.values()].filter((p) => p.lugar?.evento && !p.saindo)
   function fazerTodos(qual) {
     let i = 0
     for (const p of pessoas.values()) {
@@ -747,12 +749,12 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
         // at a gathering whose spot moved (the picture's rows): a few steps to it, at a hurried walk
         const passos = l.evento ? Math.hypot(l.x - p.x, l.z - p.z) : 0
         if (passos > 0.04 && p.login !== naoAnda) {
-          const vel = (b.passada?.("andar") || 1.1) * ritmo * 1.25, k = Math.min(1, (vel * dt) / passos)
+          const vel = (b.passada?.("andar") || 1.1) * ritmo * 1.6, k = Math.min(1, (vel * dt) / passos)
           p.giro = angulo(p.giro, Math.atan2(l.x - p.x, l.z - p.z), Math.min(1, dt * 9))
           p.x += (l.x - p.x) * k
           p.z += (l.z - p.z) * k
           clipe(p, "andar", 0.2)
-          p.relogio += dt * (ritmo * 1.25 - 1)
+          p.relogio += dt * (ritmo * 1.6 - 1)
           p.andava = true
         } else if (p.andava) {
           p.andava = false
@@ -902,5 +904,5 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     if (casa.pebolim) casa.pebolim.jogando = lugares.filter((l) => l.acao === "pebolim").every((l) => l.quem?.estado === "no_lugar")
   }
 
-  return { pessoas, lugares, chegar, sair, falou, atualizar, bola, atrair, mandar, trocar, reunir, dispersar, reunidos, pular, puxar, refazer, set palmas(f) { palmas = f }, set compasso(f) { compasso = f }, set canta(f) { canta = f }, set rosto(r) { rosto = r }, set naoAnda(l) { naoAnda = l }, fazerTodos, porChapeu, chapeuNo, tirarChapeus, darPrato, ceder, cederLogin, devolver, em3D: (n = 16) => (MAX_3D = n) }
+  return { pessoas, lugares, chegar, sair, falou, atualizar, bola, atrair, mandar, trocar, reunir, dispersar, reunidos, comLugar, pular, puxar, refazer, set palmas(f) { palmas = f }, set compasso(f) { compasso = f }, set canta(f) { canta = f }, set rosto(r) { rosto = r }, set naoAnda(l) { naoAnda = l }, fazerTodos, porChapeu, chapeuNo, tirarChapeus, darPrato, ceder, cederLogin, devolver, em3D: (n = 16) => (MAX_3D = n) }
 }

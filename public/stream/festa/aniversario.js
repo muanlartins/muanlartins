@@ -647,15 +647,18 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
   // walking to the nearest place, all facing the camera
   function arrumarNaFoto() {
     const olho = mundo(...OLHO_DA_FOTO)
-    const gentes = gente.reunidos().filter((p) => p.login !== a.login)
-    const filas = gentes.length <= 7 ? 1 : gentes.length <= 15 ? 2 : gentes.length <= 28 ? 3 : 4
+    const todos = gente.comLugar(), gentes = todos.filter((p) => p.login !== a.login)
+    // again when somebody else gets there while the count runs
+    if (a.naFoto === todos.length) return
+    a.naFoto = todos.length
+    const filas = gentes.length <= 7 ? 1 : gentes.length <= 14 ? 2 : gentes.length <= 21 ? 3 : 4
     const porFila = Math.ceil(gentes.length / filas)
     const vagas = []
     for (let i = 0; i < gentes.length; i++) {
       const fila = Math.floor(i / porFila), k = i % porFila
       // the row nearest the table first (they stand behind), from the aisle out, every other row half a place over
-      const lado = k % 2 ? 1 : -1, x = lado * (0.78 + (fila % 2) * 0.3 + Math.floor(k / 2) * 0.6) + (lado > 0 ? 0.18 : 0)
-      const m = mundo(x, 1.15 + fila * 0.62)
+      const lado = k % 2 ? 1 : -1, x = lado * (0.78 + (fila % 2) * 0.27 + Math.floor(k / 2) * 0.54) + (lado > 0 ? 0.18 : 0)
+      const m = mundo(x, 1.1 + fila * 0.54)
       vagas.push({ x: m.x, z: m.z })
     }
     gente.fazerTodos((p) => {
@@ -667,7 +670,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       vagas.forEach((v, i) => Math.hypot(v.x - p.x, v.z - p.z) < Math.hypot(vagas[melhor].x - p.x, vagas[melhor].z - p.z) && (melhor = i))
       Object.assign(p.lugar, vagas.splice(melhor, 1)[0])
     }
-    for (const p of gente.reunidos()) p.lugar.giro = Math.atan2(olho.x - p.lugar.x, olho.z - p.lugar.z)
+    for (const p of gente.comLugar()) p.lugar.giro = Math.atan2(olho.x - p.lugar.x, olho.z - p.lugar.z)
   }
 
   const falas = [] // the room's shouts still to come: [when, words]
@@ -691,7 +694,6 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       gente.puxar()
       avisarApagar?.()
       gente.fazerTodos(() => null)
-      som.apagar()
       a.gente = t
       // the lights go out and the room goes wild, as in any Brazilian house: "Apaga a luz!", whistles, party blowers
       som.farra([["farra-chegou", 0.6], ["farra-gritos", 0.75, 0.25], ["farra-assobio", 0.9, 0.5], ["farra-multidao", 0.5, 0.9], ["lingua-2", 0.6, 1.1], ["lingua-3", 0.5, 2.6], ["farra-yay", 0.8, 3.1], ["lingua-1", 0.5, 4.2]])
@@ -734,6 +736,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       foto = null
       gente.compasso = gente.canta = null
       a.pose = a.cheios = false
+      a.naFoto = -1
       arrumarNaFoto()
     },
     bolo() {
@@ -1043,7 +1046,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     // by the cake for the song and the candles, a step aside so their name shows for the rest
     const dele = gente.pessoas.get(a.login)
     if (dele?.lugar?.evento && dele.estado === "no_lugar") {
-      const x = mundo(["apagando", "cantando", "gritos", "pedido", "foto"].includes(a.fase) ? NO_BOLO : DELE[0], 0).x
+      const x = mundo(["apagando", "cantando", "gritos", "pedido"].includes(a.fase) ? NO_BOLO : DELE[0], 0).x
       dele.x += Math.sign(x - dele.x) * Math.min(Math.abs(x - dele.x), dt * 0.5)
     }
 
@@ -1052,7 +1055,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       if (t - em < 0.5) som.coro(x, { vol: 0.3 })
     }
     let querEscuro = 0, querLuz = 0
-    som.fundo(["montando", "esperando"].includes(a.fase) ? 0.9 : 0)
+    som.fundo(["montando", "esperando"].includes(a.fase) ? 2.2 : 0)
     if (a.fase === "montando") {
       montar(Math.min(1, k / 15), t)
       if (k > 16) ir("esperando", t)
@@ -1065,9 +1068,9 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
         if (p) gente.refazer(p)
       }
     } else if (a.fase === "apagando") {
-      querEscuro = 1
-      querLuz = Math.max(0, Math.min(1, (k - 1.4) / 2))
-      const n = Math.floor((k - 1.4) / 0.36)
+      querEscuro = k > 1.3 ? 1 : 0.25 // the shouting is seen before the dark
+      querLuz = Math.max(0, Math.min(1, (k - 1.8) / 2))
+      const n = Math.floor((k - 1.9) / 0.36)
       if (n !== a.passo && n >= 0 && n < cenario.velas.length) {
         a.passo = n
         cenario.velas[n].acesa = true
@@ -1146,13 +1149,14 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       }
       if (k > a.durFesta) ir("foto", t)
     } else if (a.fase === "foto") {
+      if (k < 3.4) arrumarNaFoto()
       const n = Math.floor(k - 2.6)
       if (n !== a.passo && n >= 0 && n < 3) {
         a.passo = n
         som.bip(false)
       }
       // each strikes a pose as the count ends
-      if (k > 4.6 && !a.pose) {
+      if (k > 4 && !a.pose) {
         a.pose = true
         gente.rosto = "alegre"
         // whoever is nearest the camera keeps their hands low, so the ones behind show; no two side by side the same
@@ -1459,7 +1463,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       const k = t - a.desde
       if (a.fase === "cantando") return { palmas: (t2) => (t2 - a.desde - 1.5) / BATIDA }
       if (a.fase === "gritos") return a.grito < 2 ? { palmas: (t2) => (t2 - a.gritoDesde) / 0.5 } : { pose: "punhos" }
-      if (a.fase === "foto" && k > 4.6) return { pose: "paz" }
+      if (a.fase === "foto" && k > 4) return { pose: "paz" }
       return null
     },
     estado() {
