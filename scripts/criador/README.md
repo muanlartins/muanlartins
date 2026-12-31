@@ -593,3 +593,18 @@ python3 scripts/criador/prova.py "$KIT" bigode-cheio fivela-de-cristal
 node scripts/criador/conferir-corpos.mjs "$KIT"
 python3 scripts/criador/miniaturas.py "$KIT" base-john-rocket-league cabelo-cachos-repartidos cima-segunda-pele-atletica face-bigode-cheio cintura-fivela-de-cristal
 ```
+
+### Peças de arena
+
+A faixa de guerra é uma marca da pele. O desenho contorna o olho esquerdo sem cobrir as pálpebras. A segunda pele de guerra usa os mesmos controles da atlética, com a terceira cor na pintura e a segunda no couro. A ombreira usa o ombro direito e o cinturão acompanha o quadril. Para duas lâminas, escolha a Lâmina de brasa nas duas mãos. O criador espelha a pegada.
+
+```sh
+blender -b "$BASE" --python-exit-code 1 --python scripts/criador/pecas.py -- "$KIT" segunda-pele-de-guerra
+aderecos="lamina-de-brasa cinturao-de-tiras cavanhaque-em-ponta ombreira-de-arena"
+blender -b --python-exit-code 1 --python scripts/criador/adereco.py -- "$KIT" $aderecos
+python3 scripts/criador/rosto.py "$KIT"
+python3 scripts/criador/prova.py "$KIT" $aderecos
+python3 scripts/criador/miniaturas.py "$KIT" mao-lamina-de-brasa cintura-cinturao-de-tiras face-cavanhaque-em-ponta ombro-ombreira-de-arena cima-segunda-pele-de-guerra marcas-faixa-de-guerra
+```
+
+Confira o encaixe da ombreira ao acenar, as mãos nas palmas e a posição do cinturão no passinho.
