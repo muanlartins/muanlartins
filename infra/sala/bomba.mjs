@@ -1,7 +1,7 @@
 // The bomb ("Bomba"; Luan, 2026-12-31: "falar palavras que contenham aquela sílaba… umas bombas que são as suas vidas"):
 // the word game of BombParty. Whoever wants in stands in the ring round one bomb; a syllable comes up and whose turn it is
-// types a word with it, which passes the bomb on. Nobody but the live's screen knows when it goes off (`fecha`): with
-// whoever holds it, who loses a life. The last one standing wins. Everyone in the room sees the letters as they're typed.
+// types a word with it, which passes the bomb on. Each turn has its own time, whole, and everyone sees it run (Luan: "o
+// tempo é individual", "explícito… na live inclusive"); past it the bomb goes off with whoever holds it, who loses a life. The last one standing wins. Everyone in the room sees the letters as they're typed.
 //
 // Phases: "chamada" (people come in: { pronto: true }) → "vez" (someone's turn; `rodada` counts the turns) → "estouro"
 // (it went off; the screen shows it) → "vez" … → "fim". The dictionary is scripts/jogos/palavras.py's.
@@ -10,9 +10,8 @@ import { gunzipSync } from "node:zlib"
 
 export const RODA_MAX = 14
 export const VIDAS_MAX = 3
-/** What a new bomb's fuse lasts, drawn between the two, and the least anyone gets when it reaches them (less as the game goes). */
-export const PAVIO = [11_000, 23_000]
-const minimo = (voltas) => Math.max(5_000, 8_500 - 500 * voltas)
+/** What each turn lasts, the same for everyone in a lap: a second less at each one. */
+export const prazoDa = (volta) => Math.max(6_000, 12_000 - 1_000 * volta)
 /** Using all of these gives a life back. */
 export const LETRAS = "abcdefgilmnoprstuv"
 export const PALAVRA_MAX = 24
@@ -46,12 +45,11 @@ function sortearSilaba(jogo, sorte) {
   const boas = silabas().filter((x) => x.n >= de && x.n < ate && !jogo.saidas.includes(x.s))
   return boas[Math.floor(sorte() * boas.length)]
 }
-const entre = ([a, b], sorte) => Math.round(a + (b - a) * sorte())
 const vivos = (jogo) => jogo.roda.filter((p) => p.vidas > 0)
 const acabou = (jogo) => vivos(jogo).length <= (jogo.roda.length > 1 ? 1 : 0)
 
 export function abrir({ id, inscritos = [] }, agora) {
-  return { id: String(id), nome: "bomba", tipo: "bomba", lutadores: [], respostas: {}, roda: inscritos.slice(0, RODA_MAX).map(novo), vez: -1, voltas: 0, rodada: 0, fase: "chamada", silaba: null, usadas: [], saidas: [], ultima: null, resultado: null, fecha: null, em: agora }
+  return { id: String(id), nome: "bomba", tipo: "bomba", lutadores: [], respostas: {}, roda: inscritos.slice(0, RODA_MAX).map(novo), vez: -1, voltas: 0, rodada: 0, fase: "chamada", silaba: null, usadas: [], saidas: [], ultima: null, resultado: null, fecha: null, prazo: null, em: agora }
 }
 const novo = (login) => ({ login, vidas: VIDAS_MAX, letras: "", palavras: 0, maior: "" })
 
@@ -66,13 +64,13 @@ export function comecar(jogo, agora, sorte, recusar) {
     }
     // a big ring goes round with a life less
     const vidas = roda.length > 5 ? VIDAS_MAX - 1 : VIDAS_MAX
-    return passar({ ...jogo, roda: roda.map((p) => ({ ...p, vidas })) }, agora, sorte, true)
+    return passar({ ...jogo, roda: roda.map((p) => ({ ...p, vidas })) }, agora, sorte)
   }
   if (jogo.fase !== "estouro" || acabou(jogo)) recusar("fase")
-  return passar(jogo, agora, sorte, true)
+  return passar(jogo, agora, sorte)
 }
-/** On to the next one alive. `nova`: another bomb, its fuse drawn again. */
-function passar(jogo, agora, sorte, nova) {
+/** On to the next one alive, with a turn's whole time. */
+function passar(jogo, agora, sorte) {
   let vez = jogo.vez
   let voltas = jogo.voltas
   do {
@@ -84,8 +82,8 @@ function passar(jogo, agora, sorte, nova) {
   } while (jogo.roda[vez].vidas <= 0)
   const antes = { ...jogo, voltas }
   const x = sortearSilaba(antes, sorte)
-  const piso = agora + minimo(voltas)
-  return { ...antes, vez, rodada: jogo.rodada + 1, fase: "vez", silaba: { s: x.s, texto: x.texto }, exemplos: x.exemplos, saidas: [...jogo.saidas, x.s].slice(-40), fecha: nova ? Math.max(piso, agora + entre(PAVIO, sorte)) : Math.max(piso, jogo.fecha), resultado: null }
+  const prazo = prazoDa(voltas)
+  return { ...antes, vez, rodada: jogo.rodada + 1, fase: "vez", silaba: { s: x.s, texto: x.texto }, exemplos: x.exemplos, saidas: [...jogo.saidas, x.s].slice(-40), prazo, fecha: agora + prazo, resultado: null }
 }
 
 export function responder(jogo, login, dado, agora, sorte, recusar) {
@@ -108,7 +106,7 @@ export function responder(jogo, login, dado, agora, sorte, recusar) {
   const bonus = letras.length === LETRAS.length
   if (bonus) letras = ""
   const roda = jogo.roda.map((x) => (x === eu ? { ...eu, letras, vidas: Math.min(VIDAS_MAX, eu.vidas + (bonus ? 1 : 0)), palavras: eu.palavras + 1, maior: p.length > eu.maior.length ? p : eu.maior } : x))
-  return passar({ ...jogo, roda, usadas: [...jogo.usadas, p], ultima: { login, palavra: String(dado.valor).trim().toLowerCase().slice(0, PALAVRA_MAX), s: jogo.silaba.s, bonus } }, agora, sorte, false)
+  return passar({ ...jogo, roda, usadas: [...jogo.usadas, p], ultima: { login, palavra: String(dado.valor).trim().toLowerCase().slice(0, PALAVRA_MAX), s: jogo.silaba.s, bonus } }, agora, sorte)
 }
 
 /** It goes off with whoever holds it. */
@@ -137,7 +135,8 @@ export function trocarLogin(jogo, de, para) {
   return jogo.fase === "chamada" ? { ...jogo, roda: jogo.roda.filter((p) => p.login !== de) } : { ...jogo, roda: jogo.roda.map((p, i) => (p.login === de ? { ...p, vidas: i === jogo.vez && jogo.fase === "vez" ? Math.min(1, p.vidas) : 0 } : p)) }
 }
 
-const comum = ({ id, nome, tipo, roda, vez, voltas, rodada, fase, silaba, ultima, resultado, podio }) => ({ id, nome, tipo, lutadores: [], roda, vez, voltas, rodada, fase, silaba: fase === "vez" ? silaba : null, ultima, resultado, podio: podio ?? null })
-export const paraOPalco = (jogo, agora) => ({ ...comum(jogo), acabou: acabou(jogo), falta: jogo.fecha ? Math.max(0, jogo.fecha - agora) : null, fechaEm: jogo.fecha })
-/** The phones play in real time, so they know it all but when it goes off. */
-export const paraOJogador = (jogo, login) => ({ ...comum(jogo), falta: null, fechaEm: null, eu: jogo.roda.findIndex((p) => p.login === login) })
+const comum = ({ id, nome, tipo, roda, vez, voltas, rodada, fase, silaba, ultima, resultado, podio, prazo }) => ({ id, nome, tipo, lutadores: [], roda, vez, voltas, rodada, fase, silaba: fase === "vez" ? silaba : null, ultima, resultado, podio: podio ?? null, prazo: prazo ?? null })
+const tempo = (jogo, agora) => ({ falta: jogo.fecha ? Math.max(0, jogo.fecha - agora) : null, fechaEm: jogo.fecha })
+export const paraOPalco = (jogo, agora) => ({ ...comum(jogo), ...tempo(jogo, agora), acabou: acabou(jogo) })
+/** The phones play in real time, so they know it all. */
+export const paraOJogador = (jogo, login, agora) => ({ ...comum(jogo), ...tempo(jogo, agora), eu: jogo.roda.findIndex((p) => p.login === login) })

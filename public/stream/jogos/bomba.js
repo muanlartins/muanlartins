@@ -1,8 +1,9 @@
 // The bomb on the live (Luan, 2026-12-31: the word game with the bombs, "todos os personagens ali, em ciranda ou seja lá
 // qual for o cenário, vestidos pra ocasião"): a São João at night (scripts/jogos/blender/arraial.py), everyone in straw
 // hats (bomba/roupa.js), whoever signed up in a ring by the bonfire with a lit firework going from hand to hand. Whoever
-// has it types a word with the syllable, letter by letter on the screen; it goes off with whoever is late. The wick only
-// says it's burning, never how much is left: nobody on the live nor on a phone is told (infra/sala/bomba.mjs).
+// has it types a word with the syllable, letter by letter on the screen; it goes off with whoever is late. Each
+// one's turn has its own time, and it's seen: the wick burns down, the card has a bar and the seconds, and the last three
+// go red (Luan: "explícito… na live inclusive").
 import { limitar, sorte, um } from "./cena3d.js"
 import { criarEtiquetas, criarPlateia } from "./plateia.js"
 import { criarConvite, criarGrito, el, mostrar } from "./tela.js"
@@ -18,6 +19,7 @@ const CX = 4.7
 const CZ = 2.5
 const Z0 = 0.9
 const VIDAS_MAX = 3
+const CHEGANDO = 450 // a word sent on the last instant is still on its way
 const LARGA = [[0, 2.75, 10.2], [0, 1.35, -0.6], 34]
 const CONVITE = [[-0.9, 2.3, 9.4], [-0.9, 1.9, -1.4], 36]
 // TODO(Luan): rascunho
@@ -153,7 +155,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   corpo.position.set(0, 0, 0)
   bomba.add(corpo)
   const CURVA_DO_PAVIO = new THREE.CatmullRomCurve3([V(0, 0.35, 0), V(0.03, 0.47, 0.02), V(0.13, 0.56, 0.03), V(0.25, 0.55, 0.02)])
-  const pavio = new THREE.Mesh(new THREE.TubeGeometry(CURVA_DO_PAVIO, 20, 0.02, 7), new THREE.MeshBasicMaterial({ color: "#e9d3a2" }))
+  const pavio = new THREE.Mesh(new THREE.TubeGeometry(CURVA_DO_PAVIO, 40, 0.026, 7), new THREE.MeshBasicMaterial({ color: "#e9d3a2" }))
   bomba.add(pavio)
   const casca = new THREE.Mesh(new THREE.SphereGeometry(RAIO * 1.05, 28, 20), new THREE.MeshBasicMaterial({ color: "#071033", side: THREE.BackSide }))
   bomba.add(casca)
@@ -162,8 +164,30 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   bomba.visible = false
   c.cena.add(bomba)
   let dono = null // whoever's hands it's in; null in the air
-  let acesaHa = 0
-  let ritmo = 0 // how lively it burns: only from how long it's been lit, so it never tells when
+  let ritmo = 0 // how much of the turn is gone, 0…1
+  let aperto = false // its last seconds
+  const NAVY = new THREE.Color("#071033")
+  const PERIGO = new THREE.Color("#ff2b2b")
+  let fase = 0
+  let jogo = null
+  /** The turn's time, on the card and in `ritmo`. */
+  function contar() {
+    if (jogo?.fase !== "vez" || !jogo.fecha) return
+    const falta = Math.max(0, jogo.fecha - performance.now())
+    ritmo = limitar(1 - falta / (jogo.prazo ?? 12000))
+    aperto = falta <= 3000
+    barra.style.transform = `scaleX(${1 - ritmo})`
+    brasa.style.left = `${(1 - ritmo) * 100}%`
+    const s = String(Math.ceil(falta / 1000))
+    if (segundos.textContent !== s) {
+      segundos.textContent = s
+      if (aperto) segundos.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 300, easing: "ease-out" })
+    }
+    if (silaba.classList.contains("perigo") !== aperto) {
+      silaba.classList.toggle("perigo", aperto)
+      if (aperto) dono?.cara("grito2")
+    }
+  }
   const naPonta = V(0, 0, 0)
   const alvoE = V(0, 0, 0)
   const alvoD = V(0, 0, 0)
@@ -186,21 +210,26 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       n.s.scale.setScalar(n.k[0] + (n.k[1] - n.k[0]) * (1 - (1 - q) ** 2))
       n.s.material.opacity = n.o * Math.min(1, q * 12) * (1 - q)
     }
+    contar()
     if (!bomba.visible) return
-    acesaHa += dt
-    ritmo = limitar(acesaHa / 9)
-    const pulso = Math.sin(t * (5 + ritmo * 11))
-    bomba.scale.setScalar(MAO * (1 + (0.02 + ritmo * 0.05) * pulso))
+    fase += dt * (aperto ? 22 : 5 + ritmo * 7)
+    const pulso = Math.sin(fase)
+    bomba.scale.setScalar(MAO * (1 + (aperto ? 0.11 : 0.02 + ritmo * 0.03) * pulso))
+    casca.material.color.lerpColors(NAVY, PERIGO, aperto ? 0.55 + 0.45 * pulso : 0)
+    casca.scale.setScalar(aperto ? 1.07 : 1)
+    // the wick burns down to the bomb as the turn does
+    const resta = 1 - ritmo * 0.94
+    pavio.geometry.setDrawRange(0, Math.max(1, Math.ceil(resta * 40)) * 7 * 6)
     if (dono) {
       bomba.position.lerp(lugarDaBomba(dono, naPonta), 1 - Math.exp(-dt * 16))
       bomba.rotation.y = dono.giro
       bomba.rotation.z = Math.sin(t * 7) * 0.05 * (1 + ritmo)
       bomba.rotation.x = 0
     }
-    ponta.position.copy(CURVA_DO_PAVIO.getPoint(1))
+    ponta.position.copy(CURVA_DO_PAVIO.getPointAt(resta))
     ponta.scale.setScalar((0.32 + 0.12 * Math.random()) * (1 + ritmo * 0.4))
     bomba.updateMatrixWorld(true)
-    bomba.localToWorld(naPonta.copy(CURVA_DO_PAVIO.getPoint(1)))
+    bomba.localToWorld(naPonta.copy(CURVA_DO_PAVIO.getPointAt(resta)))
     if (Math.random() < dt * (38 + ritmo * 30)) faisca(naPonta.clone(), 0.8)
     if (Math.random() < dt * 5) grao(naPonta.clone(), { v: [0, 0.5, 0], vida: 0.9, k: [0.05, 0.28], o: 0.3, cor: "#b9bdd6" })
   })
@@ -229,7 +258,6 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   const plateia = criarPlateia({ c, som, lugares, max: 26, olhar, aoChegar: (a) => (c.semSombra(a), roda.has(a.login) && (entrarNaRoda(a), true)) })
   const etiquetas = criarEtiquetas({ c, hud })
   let roda = new Map() // login → { i, n, vidas }
-  let jogo = null
   /** The place of `i` among `n`: along a half ellipse open to the camera, even steps along its length. */
   function posto(i, n) {
     const abre = Math.min(1.42, 0.24 * (n - 1))
@@ -310,7 +338,12 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   const silaba = el("div", "b-silaba cortado")
   const silabaT = el("b")
   const silabaP = el("p")
-  silaba.append(silabaP, silabaT)
+  const segundos = el("i", "b-seg")
+  const trilho = el("div", "b-pavio")
+  const barra = el("span")
+  const brasa = el("em")
+  trilho.append(barra, brasa)
+  silaba.append(silabaP, silabaT, segundos, trilho)
   const escreve = el("div", "b-escreve cortado")
   const porque = el("div", "b-porque")
   const lista = el("ol", "b-roda")
@@ -375,7 +408,9 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     voo++
     dono = null
     bomba.visible = false
-    acesaHa = 0
+    ritmo = 0
+    aperto = false
+    silaba.classList.remove("perigo")
     festa?.pavio(null)
   }
   const PRETO = 0.22
@@ -489,7 +524,6 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       limpar()
       festa?.roda()
       const eu = j.roda[j.vez]
-      const a = naRoda(eu.login)
       const u = j.ultima
       porLista(j)
       plateia.humor("atenta")
@@ -518,11 +552,12 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
         escreve.className = "b-escreve cortado vai"
         escreve.replaceChildren(acesa("", ""))
       }
-      if (!a) return
+      // the turn is on, even if whoever has it is still loading: the bomb goes to them as they come
+      let a = naRoda(eu.login)
+      for (; !a; a = naRoda(eu.login)) await c.espera(0.1)
       if (nova) {
         // out of the fire, lit
         bomba.visible = true
-        acesaHa = 0
         bomba.position.set(mf.x, 0.6, mf.z)
         for (let i = 0; i < 14; i++) faisca(bomba.position, 1.8)
         abrir(0.4)
@@ -621,9 +656,9 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   // the hiss follows the wick, and time runs out by the room's clock
   c.aCada(() => {
     if (bomba.visible) festa?.pavio(ritmo)
-    if (bomba.visible && c.relogio.t - ultimoTique > 1.05 - ritmo * 0.6) {
+    if (bomba.visible && c.relogio.t - ultimoTique > (aperto ? 0.25 : ritmo > 0.5 ? 0.5 : 1)) {
       ultimoTique = c.relogio.t
-      som?.tique(ritmo > 0.6)
+      som?.tique(aperto)
     }
   })
 
@@ -638,7 +673,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       visto = agora
       c.fase()
       clearTimeout(fecho)
-      if (j.fase === "vez") fecho = setTimeout(() => sala.acao("fechar"), Math.max(0, (j.fecha ?? performance.now()) - performance.now()))
+      if (j.fase === "vez") fecho = setTimeout(() => sala.acao("fechar"), Math.max(0, (j.fecha ?? performance.now()) - performance.now()) + CHEGANDO)
       FASES[j.fase]?.(j)
     },
     recado(m) {

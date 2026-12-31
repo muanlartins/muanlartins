@@ -450,8 +450,8 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   `infra/sala/desenho.mjs`, its word bank `desenho-palavras.mjs`): each who signed up draws once, up to 12, on a word
   they pick; the others guess in the box, the fastest worth more, a near miss told only to who typed it; strokes and
   guesses are passed on as they come. One canvas, `public/stream/jogos/desenho/tracos.js`, draws the same picture on the
-  phones and the live. `bomba` (`bomba.mjs`): up to 14 in a ring, each turn a word with the syllable shown before the
-  fuse ends, three lives, one back for using the whole alphabet; the words are `palavras.txt.gz` and the syllables
+  phones and the live. `bomba` (`bomba.mjs`): up to 14 in a ring, each turn a word with the syllable shown before their own
+  time ends (each turn's is whole, 12 s and a second less a lap, down to 6, and shown on the live and the phones), three lives, one back for using the whole alphabet; the words are `palavras.txt.gz` and the syllables
   `silabas.json`, made by `scripts/jogos/palavras.py`; it's played in real time on the phones, and only the explosion
   waits for the screen. Their scenes: an atelier (`desenho.js`: berets and aprons, the artist painting the giant canvas,
   and at the end every drawing in a gold frame) and a São João (`bomba.js`: straw hats round the bonfire, a junina bomb

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { abrirAudio, tocar, useTituloPiscando } from "@/components/site/jogar/avisos"
-import { Aviso, Tela, useAlturaVisivel, vibrar } from "@/components/site/jogar/tela"
+import { Aviso, Tela, Tempo, useAlturaVisivel, vibrar } from "@/components/site/jogar/tela"
 import { jogar } from "@/content/jogar"
 import type { BombGame, Room, Typing } from "@/lib/sala"
 import { cn } from "@/lib/utils"
@@ -10,11 +10,13 @@ import { cn } from "@/lib/utils"
 const T = jogar.bomb
 const com = (t: string, v: Record<string, string | number>) => t.replace(/\{(\w+)\}/g, (_, k) => String(v[k]))
 const RODA_MAX = 14
+const ACABANDO = 3200
 const nua = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 
 /** The bomb on the phone. It's played in real time: all there's to react to is here, the live comes seconds later. */
 export function BombaScreen({ jogo, room, login, digita }: { jogo: BombGame; room: Room; login: string | null; digita: Typing | null }) {
-  const { fase, roda, eu } = jogo
+  const { fase, roda, eu, fecha } = jogo
+  const [acabando, setAcabando] = useState(-1) // the turn whose last seconds are running
   const campo = useRef<HTMLInputElement>(null)
   const minhaVez = fase === "vez" && eu >= 0 && jogo.vez === eu
   const vivo = eu >= 0 && roda[eu].vidas > 0
@@ -25,17 +27,22 @@ export function BombaScreen({ jogo, room, login, digita }: { jogo: BombGame; roo
     tocar("vale")
     vibrar([90, 50, 90])
     campo.current?.focus()
-    // the fuse, faster and faster, without telling when
-    let espera = 900
+    // the turn's time in sound: a tick a second, then two, then four
     let t: ReturnType<typeof setTimeout>
     const tique = () => {
+      const falta = fecha === null ? 9e3 : fecha - performance.now()
+      if (falta <= 0) return
       tocar("tique")
-      espera = Math.max(260, espera * 0.93)
-      t = setTimeout(tique, espera)
+      if (falta <= ACABANDO) setAcabando(jogo.rodada)
+      t = setTimeout(tique, falta <= ACABANDO ? 250 : falta <= 6000 ? 500 : 1000)
     }
     t = setTimeout(tique, 700)
     return () => clearTimeout(t)
-  }, [minhaVez, jogo.rodada])
+  }, [minhaVez, jogo.rodada, fecha])
+  const aperto = minhaVez && acabando === jogo.rodada
+  useEffect(() => {
+    if (aperto) vibrar([120, 80, 120])
+  }, [aperto])
   const estourou = fase === "estouro" ? jogo.resultado : null
   const emMim = estourou !== null && estourou.login === login
   useEffect(() => {
@@ -56,10 +63,10 @@ export function BombaScreen({ jogo, room, login, digita }: { jogo: BombGame; roo
         {estourou.exemplo && <p className="mt-6 text-[17px]">{com(T.couldBe, { palavra: estourou.exemplo })}</p>}
       </div>
     )
-  else corpo = <Vez jogo={jogo} minha={minhaVez} digita={digita?.rodada === jogo.rodada ? digita : null} />
+  else corpo = <Vez jogo={jogo} minha={minhaVez} aperto={aperto} digita={digita?.rodada === jogo.rodada ? digita : null} />
 
   return (
-    <Tela className={cn(minhaVez && "bg-ouro text-navy")} style={altura}>
+    <Tela className={cn(minhaVez && (aperto ? "bg-loss text-paper" : "bg-ouro text-navy"))} style={altura}>
       {fase !== "chamada" && fase !== "fim" && <Roda jogo={jogo} />}
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3" aria-live="polite">
         {corpo}
@@ -137,7 +144,7 @@ function Palavra({ texto, s, claro }: { texto: string; s: string; claro?: boolea
   )
 }
 
-function Vez({ jogo, minha, digita }: { jogo: BombGame; minha: boolean; digita: Typing | null }) {
+function Vez({ jogo, minha, aperto, digita }: { jogo: BombGame; minha: boolean; aperto: boolean; digita: Typing | null }) {
   const de = jogo.roda[jogo.vez]
   const { silaba, ultima } = jogo
   if (!silaba) return null
@@ -146,6 +153,7 @@ function Vez({ jogo, minha, digita }: { jogo: BombGame; minha: boolean; digita: 
       <p className="text-2xl font-medium break-words">{minha ? T.yours : com(T.turnOf, { nome: de.login })}</p>
       <p className="mt-4 text-[15px]">{T.withIt}</p>
       <p className={cn("cut mx-auto mt-1 w-fit min-w-44 px-7 py-2 text-[min(24vw,6.5rem)] leading-none font-bold tracking-[-0.03em] uppercase", minha ? "bg-navy text-paper" : "bg-paper text-klein")}>{silaba.texto}</p>
+      {jogo.fecha !== null && <Tempo key={jogo.rodada} fecha={jogo.fecha} claro={minha} fim={3} className={cn("mx-auto mt-4 max-w-sm", aperto && "motion-safe:animate-pulse")} />}
       {/* what's typed, mine under the field itself */}
       <p className="mt-4 min-h-9 text-2xl font-medium break-all">{!minha && digita && !digita.erro && <Palavra texto={digita.texto} s={silaba.s} />}</p>
       <p className="min-h-6 text-[15px]" role="status">

@@ -93,7 +93,7 @@ export const jogar = {
   },
   bomb: {
     call: "Quem entra na roda?",
-    how: "Aparece uma sílaba e você digita uma palavra com ela antes da bomba estourar. Quem sobrar por último ganha.",
+    how: "Aparece uma sílaba e você digita uma palavra com ela antes do seu tempo acabar. Quem sobrar por último ganha.",
     join: "Entrar na roda",
     leave: "Sair da roda",
     in: "Você está na roda",

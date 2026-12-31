@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { existe, LETRAS, RODA_MAX } from "./bomba.mjs"
+import { existe, LETRAS, prazoDa, RODA_MAX } from "./bomba.mjs"
 import { artistaDe, julgar, mascara } from "./desenho.mjs"
 import * as M from "./motor.mjs"
 import { criarSala, lojaNaMemoria } from "./sala.mjs"
@@ -41,11 +41,12 @@ test("bomb: a word passes it on; what doesn't count changes nothing", () => {
   assert.throws(() => r(j, eu, { valor: j.silaba.s === "ar" ? "bode" : "ar condicionado" }), (e) => e instanceof M.Recusa)
   const p = resposta(j)
   const era = j
-  j = r(j, eu, { valor: ` ${p.toUpperCase()} ` })
+  j = r(j, eu, { valor: ` ${p.toUpperCase()} ` }, era.fecha - 10)
   assert.notEqual(daVez(j), eu)
   assert.equal(j.rodada, era.rodada + 1)
   assert.equal(j.ultima.palavra, p)
-  assert.ok(j.fecha >= era.fecha && j.fecha >= 100 + 5000, "the same fuse, with time to type")
+  assert.equal(j.fecha, era.fecha - 10 + prazoDa(0), "a turn's time is whole, whatever the one before took")
+  assert.deepEqual([0, 3, 6, 40].map(prazoDa), [12_000, 9_000, 6_000, 6_000])
   // the same word again, whoever says it
   const mesma = { ...j, silaba: era.silaba }
   assert.throws(() => r(mesma, daVez(mesma), { valor: p }), recusa("usada"))
@@ -168,7 +169,7 @@ function montar(nomes) {
   return { sala, relogio, recebeu, ultima, loja, entrar: async () => { await sala.receber("tv", { t: "palco", chave: "k" }); for (const n of nomes) await sala.receber(n, { t: "entrar", token: n }) } }
 }
 
-test("the room: the bomb's letters go round as they're typed, and only the screen knows its time", async () => {
+test("the room: the bomb's letters go round as they're typed, and everyone sees the turn's time", async () => {
   const { sala, recebeu, ultima, loja, entrar } = montar(["ana", "bia", "caio"])
   await entrar()
   await sala.receber("ana", { t: "quero", sim: true })
@@ -179,7 +180,7 @@ test("the room: the bomb's letters go round as they're typed, and only the scree
   await sala.receber("tv", { t: "acao", acao: "comecar", jogo: "g", rodada: 0 })
   const j = ultima("tv", "jogo").jogo
   assert.ok(j.falta > 5000)
-  assert.equal(ultima("ana", "jogo").jogo.falta, null)
+  for (const n of ["ana", "caio"]) assert.deepEqual([ultima(n, "jogo").jogo.falta, ultima(n, "jogo").jogo.prazo], [j.falta, prazoDa(0)])
   assert.doesNotMatch(JSON.stringify(recebeu.ana), /exemplos|"fecha"/)
   const [eu, outro] = [j.roda[j.vez].login, j.roda[1 - j.vez].login]
   await sala.receber(eu, { t: "digita", jogo: "g", rodada: 1, texto: "arr4<" })

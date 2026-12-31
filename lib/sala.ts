@@ -93,7 +93,9 @@ export interface BombGame {
   podio: string[] | null
   /** Your place in the ring, −1 out of it. */
   eu: number
-  fecha: null
+  /** When this turn ends, on performance.now()'s clock, and how long it had (ms). */
+  fecha: number | null
+  prazo: number | null
 }
 
 /** The drawing (infra/sala/desenho.mjs). `palavra` is null until you may know it. */

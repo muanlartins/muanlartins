@@ -1,9 +1,19 @@
 /* The bomb's page pieces (bomba.js), over its São João. What it shares with the others is in quiz.css and danca.css. */
-.b-silaba { white-space: nowrap; position: absolute; left: 50%; top: 40px; min-width: 420px; padding: 12px 54px 20px; background: var(--paper); color: var(--navy); text-align: center; opacity: 0; transform: translate(-50%, -60px); transition: opacity 0.2s, transform 0.35s var(--ease); }
+.b-silaba { white-space: nowrap; position: absolute; left: 50%; top: 40px; min-width: 620px; padding: 12px 150px 40px; background: var(--paper); color: var(--navy); text-align: center; opacity: 0; transform: translate(-50%, -60px); transition: opacity 0.2s, transform 0.35s var(--ease); }
 .b-silaba.vai { transform: translate(-50%, 0); }
 .b-silaba p { margin: 0; font-size: 26px; font-weight: 600; color: var(--klein); }
 .b-silaba p span { color: var(--navy); font-size: 34px; font-weight: 700; }
 .b-silaba b { display: block; font-size: 128px; line-height: 0.98; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+/* the turn's time: a wick along the card's foot, its ember at the end, and the seconds */
+.b-seg { position: absolute; right: 30px; top: 50%; translate: 0 -52%; min-width: 100px; text-align: right; font-style: normal; font-size: 84px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--klein); }
+.b-pavio { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: #c9d2ea; }
+.b-pavio span { position: absolute; inset: 0; background: var(--klein); transform-origin: left; }
+.b-pavio em { position: absolute; top: 50%; width: 44px; height: 44px; translate: -50% -50%; background: radial-gradient(circle, #fff6cf 0 18%, #ffb52e 34%, #ff7a2f88 52%, transparent 70%); }
+.b-silaba.perigo { background: var(--loss); color: var(--paper); }
+.b-silaba.perigo :is(p, p span, .b-seg) { color: var(--paper); }
+.b-silaba.perigo .b-seg { font-size: 108px; }
+.b-silaba.perigo .b-pavio { background: #5d0f1b; }
+.b-silaba.perigo .b-pavio span { background: var(--ouro); }
 .b-escreve { position: absolute; left: 50%; bottom: 150px; max-width: 1500px; padding: 10px 38px 16px; background: var(--navy); color: var(--paper); font-size: 84px; line-height: 1.05; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; opacity: 0; transform: translate(-50%, 30px); transition: opacity 0.15s, transform 0.25s var(--ease); }
 .b-escreve.vai { transform: translate(-50%, 0); }
 .b-escreve mark { background: none; color: var(--ouro); }
