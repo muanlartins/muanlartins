@@ -1055,6 +1055,8 @@
           const w = hud.measureText(p.login).width + tam * 0.9, h = tam * 1.55
           const r = { x0: pos.x - w / 2, x1: pos.x + w / 2, y0: pos.y - h, y1: pos.y }
           const fala = p.fala && t < p.fala.ate
+          // at the table their name is on the panel and up top: no tag over it unless they talk
+          if (!fala && festaNaMesa && doDia(p) && p.estado === "no_lugar") continue
           if (!fala && postos.some((o) => r.x0 < o.r.x1 && r.x1 > o.r.x0 && r.y0 < o.r.y1 && r.y1 > o.r.y0)) continue
           postos.push({ p, x: pos.x, y: pos.y, tam, r, fala })
         }
