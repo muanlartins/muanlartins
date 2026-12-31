@@ -390,3 +390,44 @@ test("a máscara sai com os detalhes originais e preserva os acessórios trocado
   pecas.face = { id: "visor" }
   assert.deepEqual(slotsDaMascara(pecas, catalogo, "face"), ["face"])
 })
+
+test("uma arquibancada aberta aprende as peças e marcas de uma receita nova antes da foto", async t => {
+  const { completarCatalogo, prepararReceita } = await import("../public/stream/torcedor3d/kit.js")
+  const catalogo = structuredClone(CATALOGO)
+  const local = { id: "da-cena", slot: "mao", cores: [], url: "local.glb" }
+  catalogo.pecas.push(local)
+  const kit = {
+    catalogo, porId: new Map(catalogo.pecas.map(p => [p.id, p])), acoesPublicas: {},
+    peca: id => kit.porId.get(id)?.arquivo,
+  }
+  const nova = { id: "couraca", slot: "cima", cores: ["#613210"], arquivo: "couro.glb" }
+  const marca = { id: "faixa" }
+  const atualizado = structuredClone(CATALOGO)
+  atualizado.pecas.push(nova)
+  atualizado.rosto.marcas.push(marca)
+  const ler = t.mock.method(globalThis, "fetch", async () => Response.json(atualizado))
+  await completarCatalogo(kit, receitaPadrao("teste", catalogo))
+  assert.equal(ler.mock.callCount(), 0)
+  const roupa = normalizar({ pecas: { cima: nova } })
+  const pintura = normalizar({ rosto: { marcas: [marca.id] } })
+  await Promise.all([completarCatalogo(kit, pintura), completarCatalogo(kit, roupa)])
+  assert.equal(ler.mock.callCount(), 1)
+  assert.equal(ler.mock.calls[0].arguments[1].cache, "no-store")
+  const { r, gltfs } = await prepararReceita(kit, { ...roupa, rosto: pintura.rosto })
+  assert.deepEqual(r.pecas, roupa.pecas)
+  assert.deepEqual(r.rosto.marcas, [marca.id])
+  assert.equal(gltfs.get(nova.id), nova.arquivo)
+  assert.equal(kit.porId.get(local.id), local)
+  assert.equal(catalogo.pecas.length, CATALOGO.pecas.length + 2)
+})
+
+test("peça desconhecida e rede indisponível preservam as conhecidas e não geram uma consulta por pessoa", async t => {
+  const { completarCatalogo } = await import("../public/stream/torcedor3d/kit.js")
+  const kit = { catalogo: CATALOGO, porId: new Map(CATALOGO.pecas.map(p => [p.id, p])) }
+  const ler = t.mock.method(globalThis, "fetch", async () => { throw new Error("offline") })
+  const r = normalizar({ pecas: { cima: { id: "regata" }, mao: { id: "inexistente" } } })
+  await completarCatalogo(kit, r)
+  await completarCatalogo(kit, r)
+  assert.equal(ler.mock.callCount(), 1)
+  assert.equal(normalizar(r, kit.catalogo).pecas.cima.id, "regata")
+})

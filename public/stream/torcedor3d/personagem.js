@@ -309,6 +309,7 @@ async function carregarReceita(ref) {
   const padrao = ref.startsWith("KP:")
   const receita = padrao ? R.receitaPadrao(ref.slice(3), kit.catalogo) : R.receitaDoCodigo(ref)
   if (!receita) return null
+  if (!padrao) await K.completarCatalogo?.(kit, receita)
   const preparada = await K.prepararReceita(kit, receita)
   // a ready-made character (elenco.js's PRONTOS) takes the team's colour on its shirt, as the plain default does
   const pronto = prontoDaReceita(ref)
