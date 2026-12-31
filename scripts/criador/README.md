@@ -576,3 +576,20 @@ python3 scripts/criador/miniaturas.py "$KIT" base-asta base-yuno base-noelle bas
 ```
 
 Confira os dois lados da testeira e o suporte da espada do Asta de perfil. Veja se o livro do Yuno fica no cinto nas palmas e na comemoração, se os laços da Noelle acompanham o cabelo na dança e se a capa do Yami deixa o outro ombro livre ao acenar.
+
+### John Rocket League
+
+O alter ego do Luan fica em Rocket League, com o corpo e o rosto expressivo do criador. A referência enviada mostra os cachos com risca, os óculos redondos, o bigode cheio e o tronco de atleta. A fivela leva o losango para a cintura e deixa as mãos livres para as ações comuns.
+
+A segunda pele atlética preserva os pesos e os controles de corpo. A primeira cor dá o tom da malha, a segunda pinta a cintura e as munhequeiras e a terceira define a sombra dos músculos. Na receita do John, a primeira coincide com a pele. Se mudar o tom de pele, ajuste as cores da malha e da sombra também.
+
+```sh
+blender -b "$BASE" --python-exit-code 1 --python scripts/criador/cabelos.py -- "$KIT" cachos-repartidos
+blender -b "$BASE" --python-exit-code 1 --python scripts/criador/pecas.py -- "$KIT" segunda-pele-atletica
+blender -b --python-exit-code 1 --python scripts/criador/adereco.py -- "$KIT" bigode-cheio fivela-de-cristal
+python3 scripts/criador/estilos.py "$KIT"
+python3 scripts/criador/receitas.py "$KIT" base:john-rocket-league
+python3 scripts/criador/prova.py "$KIT" bigode-cheio fivela-de-cristal
+node scripts/criador/conferir-corpos.mjs "$KIT"
+python3 scripts/criador/miniaturas.py "$KIT" base-john-rocket-league cabelo-cachos-repartidos cima-segunda-pele-atletica face-bigode-cheio cintura-fivela-de-cristal
+```

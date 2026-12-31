@@ -6730,5 +6730,84 @@
       },
       "gorroAutomatico": false
     }
+  },
+  {
+    "id": "john-rocket-league",
+    "nome": "John Rocket League",
+    "universo": "Rocket League",
+    "receita": {
+      "pele": "#d99b78",
+      "corpo": {
+        "altura": 1.1,
+        "compacto": 1.55,
+        "forte": 1,
+        "cheinho": 0.14,
+        "pernas": 0.18
+      },
+      "rosto": {
+        "olhos": "felino",
+        "olhosTam": -0.92,
+        "iris": "simples",
+        "sobrancelha": "grossa",
+        "corSobrancelha": "#211923",
+        "corOlhos": "#462928",
+        "nariz": "traco",
+        "boca": "sorriso",
+        "queixo": -0.7,
+        "bochecha": 0.88
+      },
+      "pecas": {
+        "cima": {
+          "id": "segunda-pele-atletica",
+          "cores": [
+            "#d99b78",
+            "#832add",
+            "#b96c4f"
+          ]
+        },
+        "cabelo": {
+          "id": "cachos-repartidos",
+          "cores": [
+            "#271f2f",
+            "#160e20"
+          ]
+        },
+        "oculos": {
+          "id": "oculos-redondos",
+          "cores": [
+            "#181426"
+          ]
+        },
+        "face": {
+          "id": "bigode-cheio",
+          "cores": [
+            "#2a1c22"
+          ]
+        },
+        "cintura": {
+          "id": "fivela-de-cristal",
+          "cores": [
+            "#2d1c46",
+            "#9b43ff",
+            "#f8efff"
+          ]
+        },
+        "baixo": {
+          "id": "calca-justa",
+          "cores": [
+            "#282037",
+            "#832add"
+          ]
+        },
+        "pes": {
+          "id": "botinhas",
+          "cores": [
+            "#352253",
+            "#f5efff"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
   }
 ]
