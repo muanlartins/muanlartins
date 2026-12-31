@@ -1,0 +1,22 @@
+/* The drawing's page pieces (desenho.js), over its studio. What it shares with the others is in quiz.css and danca.css. */
+.e-topo { position: absolute; left: 460px; right: 60px; top: 40px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 28px; min-height: 142px; padding: 14px 34px 16px; background: var(--paper); color: var(--navy); opacity: 0; transform: translateY(-60px); transition: opacity 0.35s, transform 0.45s var(--ease); }
+.e-topo.vai { transform: none; }
+.e-topo p { margin: 0; font-size: 27px; font-weight: 600; }
+.e-topo p b { color: var(--klein); }
+.e-topo .q-tempo { font-size: 92px; }
+.e-letras { display: flex; flex-wrap: wrap; gap: 6px 9px; margin-top: 8px; }
+.e-letras span { display: grid; place-items: center; min-width: 46px; height: 62px; padding: 0 4px; border-bottom: 7px solid var(--klein); font-size: 52px; line-height: 1; font-weight: 700; text-transform: uppercase; }
+.e-letras.longa span { min-width: 34px; height: 52px; font-size: 40px; }
+.e-letras span.vao { border-color: transparent; min-width: 20px; }
+.e-letras span.nova { animation: e-letra 0.6s var(--ease); }
+@keyframes e-letra { from { background: var(--ouro); transform: translateY(-22px) scale(1.5); } }
+.e-letras.certa span { border-color: var(--ouro); }
+.etiqueta.palpite { background: var(--paper); color: var(--navy); font-size: 27px; font-weight: 600; padding: 5px 14px 7px; }
+.etiqueta.palpite.perto { background: #85a7ff; color: var(--navy); }
+.etiqueta.acertou { background: var(--ouro); color: var(--navy); font-size: 30px; font-weight: 700; padding: 5px 14px 7px; }
+.etiqueta.artista { background: var(--klein); font-size: 27px; }
+.etiqueta.miuda.acertou { font-size: 21px; padding: 3px 11px 4px; }
+.e-obra { position: absolute; left: 50%; bottom: 60px; min-width: 560px; padding: 16px 46px 22px; background: var(--navy); color: var(--paper); text-align: center; white-space: nowrap; border-bottom: 8px solid var(--ouro); opacity: 0; transform: translate(-50%, 60px); transition: opacity 0.3s, transform 0.4s var(--ease); }
+.e-obra.vai { transform: translate(-50%, 0); }
+.e-obra b { display: block; font-size: 66px; line-height: 1.08; font-weight: 700; }
+.e-obra p { margin: 4px 0 0; font-size: 32px; font-weight: 500; }

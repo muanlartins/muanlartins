@@ -157,9 +157,12 @@ export const SHIPPED: Shipped[] = [
     front: "comunidade",
     // TODO(Luan): rascunho da linha, revisar
     title: "Jogos pelo celular",
-    text: "Quiz, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
+    text: "Quiz, desenho, bomba das palavras, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
-    news: [{ date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." }],
+    news: [
+      { date: "2026-12-31", text: "Dois jogos novos pra sala inteira: um desenha e o resto adivinha, no ateliê, e a bomba das palavras, no São João." },
+      { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
+    ],
     media: [
       media("jogos-celular-danca", "A batalha de dança: o personagem dançando na pista, as notas dos dois nas laterais e o combo de 52"),
       media("jogos-celular-quiz", "O quiz: cada um na plataforma da resposta que escolheu, com a silhueta no telão"),

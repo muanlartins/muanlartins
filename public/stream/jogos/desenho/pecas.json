@@ -1,0 +1,81 @@
+[
+ {
+  "id": "boina",
+  "slot": "chapeu",
+  "nome": "Boina de pintor",
+  "arquivo": "boina.glb",
+  "cores": [
+   "#c9303c",
+   "#8d1f2b"
+  ],
+  "encaixe": {
+   "ponto": "topo",
+   "cabelo": "aperta",
+   "minimo": 1.06
+  },
+  "padrao": false
+ },
+ {
+  "id": "boina-alto",
+  "slot": "orelhas",
+  "nome": "Boina de pintor (alto)",
+  "arquivo": "boina-alto.glb",
+  "cores": [
+   "#c9303c",
+   "#8d1f2b"
+  ],
+  "encaixe": {
+   "ponto": "topo",
+   "cabelo": "pousa",
+   "minimo": 1.06
+  },
+  "padrao": false
+ },
+ {
+  "id": "pincel",
+  "slot": "mao",
+  "nome": "Pincel",
+  "arquivo": "pincel.glb",
+  "cores": [
+   "#c9303c",
+   "#ccd4e6",
+   "#2f6bff"
+  ],
+  "encaixe": {
+   "ponto": "maoE"
+  },
+  "padrao": false,
+  "pegada": "punho"
+ },
+ {
+  "id": "paleta",
+  "slot": "mao",
+  "nome": "Paleta",
+  "arquivo": "paleta.glb",
+  "cores": [
+   "#c98f55",
+   "#e23b3b",
+   "#ffd02e"
+  ],
+  "encaixe": {
+   "ponto": "maoE"
+  },
+  "padrao": false,
+  "pegada": "punho"
+ },
+ {
+  "id": "avental",
+  "slot": "peito",
+  "nome": "Avental de pintor",
+  "arquivo": "avental.glb",
+  "cores": [
+   "#f3e7cf",
+   "#8a5a3c",
+   "#2f6bff"
+  ],
+  "encaixe": {
+   "ponto": "peito"
+  },
+  "padrao": false
+ }
+]
