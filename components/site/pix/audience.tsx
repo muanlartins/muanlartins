@@ -1,17 +1,17 @@
 "use client"
 
 import Link from "next/link"
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 import { Torcedor3D } from "@/components/site/fan/torcedor-3d"
 import { FansTree } from "@/components/site/pix/fans-tree"
 import { BadgeChips } from "@/components/site/profile/badges"
 import { channelStats, SigmaOrigins } from "@/components/site/profile/sigma-origins"
 import { shortDate } from "@/components/site/ranked/format"
-import { BarList, cardClass, EmptyState, ErrorLine, Ranking, Section, Skeleton } from "@/components/site/ui"
+import { BarList, Button, cardClass, EmptyState, ErrorLine, Ranking, Section, Skeleton, TabPanel, Tabs } from "@/components/site/ui"
 import { ViewerName } from "@/components/site/viewer/viewer-name"
 import { COUNTS, MILESTONES, mural as muralCopy } from "@/content/pix"
 import { livePath } from "@/lib/channel"
-import { loadAudience, loadFans, SIGMA_API, type SavedFan, type Sigma, type Viewer } from "@/lib/profile"
+import { keptMe, keptMeRaw, loadAudience, loadFans, onMeChange, SIGMA_API, type SavedFan, type Sigma, type Viewer } from "@/lib/profile"
 import { LOCALE, localize } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
@@ -67,15 +67,62 @@ function Stand({ people, look }: { people: Viewer[]; look: Look }) {
         <li key={p.login} className="flex min-w-0 flex-col items-center">
           <span className="mb-2.5 flex max-w-[100px] min-w-0 items-center gap-1 bg-navy/85 px-1.5 py-0.5 text-[12px] font-medium text-paper">
             <Emblem p={p} S={look.S} size="h-3.5 w-3.5" />
-            <ViewerName login={p.login} className="block truncate">
-              {p.login}
-            </ViewerName>
+            <span className="block min-w-0 truncate">
+              <ViewerName login={p.login}>{p.login}</ViewerName>
+            </span>
           </span>
           <Fan p={p} look={look} className="h-[54px] w-9" />
           <span aria-hidden className="h-2 w-full bg-navy/45" />
         </li>
       ))}
     </ul>
+  )
+}
+
+/** How many days of arrivals show before "Ver todos". */
+const FIRST_DAYS = 6
+
+/**
+ * The crowd in the order it came (Luan, 2027-01-01: "organizar o mural por ordem de chegada"): a stand per day, the
+ * first live of everyone on it. Only the day is kept, so a day's people stand in alphabetical order and nobody gets a
+ * number; whoever came before 2026-11-07 has no first live kept and opens the line as "Desde o começo".
+ */
+function Arrivals({ people, look }: { people: Viewer[]; look: Look }) {
+  const [all, setAll] = useState(false)
+  const raw = useSyncExternalStore(onMeChange, keptMeRaw, () => null)
+  const me = raw ? keptMe(raw)?.login : undefined
+  const days = useMemo(() => {
+    const by = new Map<string, Viewer[]>()
+    for (const p of [...people].sort((a, b) => a.login.localeCompare(b.login))) by.set(p.primeira ?? "", [...(by.get(p.primeira ?? "") ?? []), p])
+    return [...by].sort(([a], [b]) => a.localeCompare(b))
+  }, [people])
+  const mine = people.find((p) => p.login === me)
+  const after = mine ? people.filter((p) => (p.primeira ?? "") > (mine.primeira ?? "")).length : 0
+  return (
+    <div className="space-y-4">
+      {mine && (
+        <p className="text-[17px] leading-[1.6] text-ink">
+          {mine.primeira ? fillText(text.arrivalYou, { d: shortDate(mine.primeira) }) : text.arrivalYouStart}
+          {after > 0 && ` ${fillText(plural(after, text.arrivalAfter), { n: number(after) })}`}
+        </p>
+      )}
+      <ol className="cut divide-y divide-paper/20 bg-klein text-paper">
+        {(all ? days : days.slice(0, FIRST_DAYS)).map(([day, list]) => (
+          <li key={day} className="space-y-5 pt-5 pb-6">
+            <h3 className="flex items-baseline justify-between gap-3 px-5 text-xl font-medium tracking-[-0.02em] tabular-nums sm:px-8">
+              {day ? <time dateTime={day}>{shortDate(day)}</time> : text.arrivalStart}
+              <span className="text-[13px] font-normal tracking-normal text-paper/80">{`${number(list.length)} ${plural(list.length, text.people)}`}</span>
+            </h3>
+            <Stand people={list} look={look} />
+          </li>
+        ))}
+      </ol>
+      {days.length > FIRST_DAYS && (
+        <Button variant="secondary" size="sm" onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? text.showLess : `${text.showAll} (${number(people.length)})`}
+        </Button>
+      )}
+    </div>
   )
 }
 
@@ -280,7 +327,19 @@ export function Audience({ S }: { S: Sigma | null }) {
   const [failed, setFailed] = useState(false)
   const [fans, setFans] = useState<Record<string, SavedFan> | null>(null)
   const [last, setLast] = useState<{ dia: string | null; pessoas: { minutosLive: number }[] } | null>(null)
+  const [order, setOrder] = useState<"sigma" | "chegada">("sigma")
   const look = { S, fans }
+  // /mural#chegada opens the crowd in the order it came.
+  useEffect(() => {
+    const fromHash = () => location.hash.slice(1) === text.arrivalHash && setOrder("chegada")
+    fromHash()
+    addEventListener("hashchange", fromHash)
+    return () => removeEventListener("hashchange", fromHash)
+  }, [])
+  function choose(next: "sigma" | "chegada") {
+    setOrder(next)
+    history.replaceState(null, "", `#${next === "chegada" ? text.arrivalHash : text.audienceHash}`)
+  }
 
   const load = useCallback(() => {
     loadAudience().then(
@@ -375,8 +434,20 @@ export function Audience({ S }: { S: Sigma | null }) {
         })}
       </p>
 
-      <Section title={text.ranking} description={text.rankingNote}>
-        <Ranking
+      <Section title={text.crowd} description={order === "sigma" ? text.rankingNote : text.arrivalNote}>
+        <Tabs
+          label={text.orderLabel}
+          idPrefix="ordem"
+          value={order}
+          onChange={choose}
+          items={[
+            { id: "sigma", label: text.orderSigma },
+            { id: "chegada", label: text.orderArrival },
+          ]}
+          className="mb-6"
+        />
+        <TabPanel idPrefix="ordem" id={order}>
+        {order === "chegada" ? <Arrivals people={people} look={look} /> : <Ranking
           label={text.ranking}
           showAll={text.showAll}
           showLess={text.showLess}
@@ -391,7 +462,8 @@ export function Audience({ S }: { S: Sigma | null }) {
             detail: `${watched(p.minutos)} · ${number(p.lives)} ${plural(p.lives, text.livesUnit)}`,
             extra: S ? <BadgeChips badges={S.medalhas(p, LOCALE)} streak={p.sequencia} /> : undefined,
           }))}
-        />
+        />}
+        </TabPanel>
       </Section>
 
       {S && (

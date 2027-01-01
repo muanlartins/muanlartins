@@ -1,4 +1,4 @@
-"""O Museu (/conteudo/rocket-league/museu): each work's two videos, from a roteiro in scripts/roteiros/museu/.
+"""O Museu (/canal/museu): each work's two videos, from a roteiro in scripts/roteiros/museu/.
 
     uv run --no-project --with rapidocr-onnxruntime --with opencv-python-headless \
         python scripts/museu.py scripts/roteiros/museu/<id>.json            # both videos and the poster

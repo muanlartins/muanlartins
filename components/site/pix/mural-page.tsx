@@ -352,7 +352,7 @@ export function MuralPage() {
   const christmas = !!mural && [mural.meta, ...mural.metas].some((g) => g?.tema === "natal")
 
   useEffect(() => {
-    const fromHash = () => setTab([text.audienceHash, text.audienceHashOld, text.treeHash, ...STAND_IDS].includes(location.hash.slice(1)) ? "audience" : "pix")
+    const fromHash = () => setTab([text.audienceHash, text.audienceHashOld, text.arrivalHash, text.treeHash, ...STAND_IDS].includes(location.hash.slice(1)) ? "audience" : "pix")
     fromHash()
     addEventListener("hashchange", fromHash)
     return () => removeEventListener("hashchange", fromHash)
