@@ -7,6 +7,8 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 - [Segurança e custo](seguranca-e-custo.md): o que nunca pode acontecer e o que impede.
 - [Inventário](inventario.md): cada página e cena de hoje e o lugar dela no mundo.
 - [Ilhas por rank](ilhas.md): as ilhas de moradia e de como os ranks de Σ crescem.
+- [Bichinhos](bichinhos.md): quem são, como se mexem e como fazer outro.
+- [A torre](aincrad.md): os andares e o combate, com um protótipo pra jogar.
 - [Menu](menu.md): o menu rápido, o que já faz e o que falta.
 
 ## O que está decidido
@@ -24,18 +26,25 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 - O Pix também abre ilha. Depois de Lenda, cada degrau é um andar de uma torre no céu, que ganha a própria sessão.
 - Por enquanto o Luan é um morador como os outros. RPG, guildas e segredos ficam pra depois.
 
-## Etapa 0: direção e viabilidade
+## Onde está
 
-| Parte | Estado |
+| Parte | Estado em 2026-12-31 |
 |---|---|
-| Desempenho dos personagens | provado (abaixo) |
-| Primeira imagem da praça | vista e aprovada na direção |
-| Segunda imagem: praça sem rostos, vizinhança, luz, textura e bloom | aprovada |
-| Segurança e custo | desenhado, nada contratado |
-| Inventário | primeira versão |
-| Prova do menu, com som e mapa | aprovada, com os losangos |
-| Ilhas por rank | aprovadas, parte do plano |
-| Medir em celular e notebook fraco | falta |
+| Direção: praça, vizinhança, menu, ilhas por rank | aprovada |
+| Personagens leves, com animação na placa de vídeo | pronto |
+| Andar, correr, pular, sentar, câmera atrás | pronto |
+| Trem do céu, com duas estações | pronto |
+| Entrada com a Zosia e a Lumi, e três tarefas pra começar | pra ver; os textos são rascunho |
+| Cinema, fliperama e oficina por dentro | pra ver |
+| Casa com 39 móveis, decorar, visitar vizinho | pra ver; salva só no navegador |
+| Bichinhos: gato, cachorro, nuvelo e dragãozinho | pra ver ([bichinhos.md](bichinhos.md)) |
+| Várias pessoas juntas, visitante sem corpo | funciona no servidor desta máquina |
+| Câmera pra live | pra ver, ainda fora do OBS |
+| Torre e combate | proposta com um andar jogável ([aincrad.md](aincrad.md)) |
+| Entrar com a Twitch de verdade | falta: no teste, o nome vem do endereço |
+| Casa e bicho salvos na conta | falta |
+| Celular e notebook fraco de verdade | falta medir |
+| Servidor na AWS | nada contratado |
 
 ## Desempenho
 
@@ -58,31 +67,67 @@ A primeira imagem:
 A praça inteira com 26 personagens, em 1600×900: 8 a 14 ms, 52 desenhos, 1,15 milhão de triângulos. O arquivo dela tem
 33 MB e cai pra 5,3 MB comprimido (2,7 MB com gzip).
 
-**Com o menu** (34 personagens, 1920×1080, mesma hora): 18,4 ms, contra 18,9 sem ele. Num navegador rodando de verdade,
-1600×900, 47 a 60 quadros por segundo. "Imagem leve" corta grama e pixels e não acelerou nada aqui (22,2 ms): nesta máquina
-quem segura é o processador, animando os ossos.
+**Tudo junto, hoje** (1280×720, 34 personagens, trem, bichos e menu): **13 ms** por quadro, 69 desenhos, 1,9 milhão de
+triângulos; sozinho na ilha, 9 ms. A conta da página é 0,4 ms; o resto é desenho. Casa, cinema, fliperama e oficina ficam
+entre 79 mil e 450 mil triângulos. A primeira abertura baixa 11 MB. Com outros programas usando a placa, a praça já mediu
+30 ms: antes de concluir que algo ficou lento, medir de novo com a máquina livre.
 
-O que ainda pesa: metade do tempo é animar os ossos no processador (longe, dá pra animar menos vezes por segundo); o
-rosto da malha única não muda de expressão (perto, entra o personagem completo); juntar cada um leva de 70 a 90 ms e
-trava a página, então tem que ir pra um worker ou vir pronto.
+**Por que ficou leve:** cada pessoa é uma malha só, com quatro níveis de detalhe, e a animação é lida de uma textura com os
+movimentos de todo mundo (`movimentos.mundo`). O processador não mexe mais em osso.
 
 **Armadilha, duas vezes:** atributo de vértice que não ocupa um múltiplo de 4 bytes é convertido pelo driver a cada desenho.
 Os personagens foram de 156 pra 25 ms ao alinhar; a ilha comprimida, de 100 pra 13 ms (`alinhar`, em `ilha.html`). Visto
 no WSL; no Windows e no celular ainda não medi.
 
-`public/stream/torcedor3d/leve.js` é a malha única. Nenhuma página do site ou da live usa ainda.
+## Como funciona
+
+- **O chão** (`chao.mundo`) é uma grade de 20 cm tirada dos próprios modelos: onde se pisa, a que altura e o que tapa a
+  câmera. Mudou uma ilha, tem que refazer.
+- **A rotina** de cada morador e **o trem** são contas em cima do relógio. Todo mundo vê a mesma coisa sem o servidor
+  mandar nada.
+- **Lugar fechado** é uma cena própria (`sala.js`), com luz e chão próprios. A parede entre você e a câmera some, como numa
+  casa de boneca. Só carrega quando alguém entra.
+- **Cinema:** a live é o player do YouTube atrás da imagem, com um furo na tela por onde ele aparece. Conta como
+  visualização normal.
+- **Fliperama:** Duelo e Corrida são as páginas que o canal já tem. Nelas a pessoa assiste, não joga. A Torre se joga.
+- **Oficina:** o quadro lê `content/changelog.ts`.
+- **Decorar:** o que está montado não passa do total de Σ, e o rank abre o catálogo (`catalogo.js`). Trocar é de graça.
+
+## Arquivos
+
+| Onde | O quê |
+|---|---|
+| `bancada/ilha.html` | a página: carrega as ilhas, as pessoas, a luz |
+| `bancada/mundo.js`, `controle.js`, `menu.js` | você no mundo, teclado e toque, o menu |
+| `bancada/chegada.js`, `gatas.js` | a entrada, e a Zosia e a Lumi |
+| `bancada/sala.js`, `casa.js`, `interiores.js` | lugar fechado, a casa, os três prédios |
+| `bancada/bichos.js`, `trem.js`, `moradores.js`, `rotina.js` | bichinhos, trem, moradores |
+| `bancada/rede.js`, `servidor/` | as outras pessoas ([como funciona](../scripts/mundo/servidor/README.md)) |
+| `bancada/camera.js` | a câmera pra live |
+| `bancada/visual.js`, `texturas/` | luz, pintura, céu, grama, bloom |
+| `blender/`, `assar/` | os modelos, e o que se tira deles |
+| `aincrad/` | a torre |
 
 ## Rodar
 
 ```sh
-M=~/.local/share/muanlartins/mundo/modelos
-uv run --no-project --with numpy --with pillow python3 -I scripts/mundo/texturas/pintar.py $M/pintura.png
-for i in praca bairro; do
-  blender -b --factory-startup --python scripts/mundo/blender/$i.py -- $M/$i.glb
-  npx -y @gltf-transform/cli@4 meshopt $M/$i.glb $M/$i-leve.glb --level high
-done
-node scripts/mundo/bancada/servidor.mjs   # http://localhost:8190/bancada/ilha.html (?menu, ?hora=tarde, ?hora=noite)
+node scripts/mundo/bancada/servidor.mjs                         # a página, em http://127.0.0.1:8190/bancada/ilha.html?menu
+MUNDO_PASTA=memoria node scripts/mundo/servidor/servidor.mjs    # só pra ter mais gente, porta 8191
 ```
 
-`--rapido` assa a luz com menos qualidade. `scripts/mundo/bancada/medir.mjs` mede e fotografa; `personagens.html` compara
-os personagens. Os modelos ficam fora do git.
+| No endereço, depois de `?menu` | |
+|---|---|
+| `&chegada` · `&direto` | repete a chegada inteira · pula a entrada |
+| `&servidor&ficha=ana` · `&servidor` | entra como `ana` · como visitante |
+| `&camera` · `&hora=noite` · `&hora=real` | a câmera da live · a hora do dia |
+| `&gente=8` · `&grama=0.3` · `&dpr=1` | pra aparelho fraco |
+
+Pra refazer os modelos, que ficam fora do git, em `~/.local/share/muanlartins/mundo/modelos`:
+
+```sh
+uv run --no-project --with numpy --with pillow python3 -I scripts/mundo/texturas/pintar.py ~/.local/share/muanlartins/mundo/modelos/pintura.png
+scripts/mundo/blender/fazer.sh praca bairro trilho trem-loco trem-carro moveis quarto sala-cinema sala-fliperama sala-oficina
+node scripts/mundo/assar/assar.mjs movimentos && node scripts/mundo/assar/assar.mjs chao    # com a bancada ligada
+```
+
+`--rapido`, antes dos nomes, assa a luz com menos qualidade. Os bichos têm receita própria, em `bichinhos.md`.

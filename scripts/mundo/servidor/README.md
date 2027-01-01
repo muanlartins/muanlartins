@@ -78,11 +78,11 @@ const pedir = (m) => ws.send(JSON.stringify(m)) // pedir({ t: "frase", f: 5 })
 Números em little-endian. Posição em `int16`, **200 por metro** (0,5 cm, até ±163,8 m). Giro em `uint8`, 256 por volta,
 0 olha pra +z. A altura é da página.
 
-Estado: `0` parado · `1` andando · `2` correndo · `3` sentado · `16 + n` fazendo o gesto `n` de `GESTOS`.
+Estado: `0` parado · `1` andando · `2` correndo · `3` sentado · `4` dentro de casa (some da rua) · `5` no trem · `16 + n` fazendo o gesto `n` de `GESTOS`.
 
 ### Binário
 
-**Mover** (cliente → servidor, 8 bytes, até 10 por segundo). Estado só 0, 1 ou 2: gesto e assento são pedidos.
+**Mover** (cliente → servidor, 8 bytes, até 10 por segundo). Estado só 0, 1, 2 ou 4: gesto, assento e trem são pedidos.
 
 | byte | 0 | 1 | 2–3 | 4–5 | 6 | 7 |
 |---|---|---|---|---|---|---|
@@ -109,7 +109,9 @@ O cliente manda um objeto por quadro, até 512 bytes. O servidor manda sempre um
 | Cliente manda | |
 |---|---|
 | `{t:"entrar", v, ficha?, lugar}` | o primeiro, em até 5 s |
-| `{t:"ir", lugar}` | viagem pra um destino de `LUGARES`. Fantasma também pode |
+| `{t:"ir", lugar}` | viagem pra um destino de `LUGARES`, inclusive dentro do cinema, do fliperama e da oficina. Fantasma também pode |
+| `{t:"ir", x, z, giro}` | viagem até um ponto da mesma sala, como ao lado de um amigo |
+| `{t:"embarcar", l}` | lugar `l` do trem, a até 8 m de uma estação. Um por pessoa |
 | `{t:"frase", f}` · `{t:"gesto", g}` | números em `FRASES` e `GESTOS` |
 | `{t:"sentar", a}` · `{t:"levantar"}` | `a` em `ASSENTOS`, a até 3 m |
 | `{t:"bloquear", i}` ou `m` · `{t:"desbloquear", b}` | `i` pessoa, `m` morador, `b` da lista de bloqueados |

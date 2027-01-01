@@ -25,9 +25,8 @@ O menu não tira ninguém do mundo. A câmera dá a volta, você fica de um lado
 
 ## Falta
 
-- As pessoas, os números e a próxima live são inventados.
-- O personagem não muda de expressão e ninguém anda ainda.
-- Os atalhos levam até a porta: nenhum lugar abre por dentro.
+- Os números, a próxima live e parte das pessoas são inventados.
+- O personagem leve não muda de expressão.
 - "Sair" leva até a estação. A despedida ainda não existe.
 - Só testado em Chromium nesta máquina, com o tamanho de tela de um celular, não num celular.
 - Os sons foram conferidos pelo nível, não de ouvido.
