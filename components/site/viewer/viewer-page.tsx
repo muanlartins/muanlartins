@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Landmark, Lightbulb, Pencil, Play, QrCode, Shuffle, Sparkles, Sigma as SigmaIcon, Swords, Trash2, Trophy, Volleyball } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Lightbulb, Pencil, Play, QrCode, Shuffle, Sparkles, Sigma as SigmaIcon, Swords, Trash2, Volleyball } from "lucide-react"
 import Link from "next/link"
 import Script from "next/script"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -11,7 +11,7 @@ import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/m
 import { MedalGrid } from "@/components/site/profile/badges"
 import { SigmaOrigins } from "@/components/site/profile/sigma-origins"
 import { loadShowcase, LoadoutTiles, type Showcase as Loadout } from "@/components/site/viewer/loadout-showcase"
-import { TorcidaNumbers } from "@/components/site/viewer/torcida-numbers"
+import { MatchesShowcase } from "@/components/site/viewer/matches-showcase"
 import { rowClass, Showcase, ShowcaseList, ShowcasesSkeleton } from "@/components/site/viewer/showcase"
 import { longDate, shortDate } from "@/components/site/ranked/format"
 import { duration as chartDuration, slotWords, WatchedChart } from "@/components/site/viewer/watched-chart"
@@ -21,8 +21,7 @@ import { Badge, Button, Dialog, EmptyState, ErrorLine, Skeleton } from "@/compon
 import { channel } from "@/content/channel"
 import { ABERTA, retrospectiva } from "@/content/retrospectiva"
 import { OBRAS } from "@/content/museu"
-import { campanha, loadDisputas, type Campanha, type Disputa } from "@/lib/disputas"
-import { ancora } from "@/lib/campeonatos"
+import { campanha, loadDisputas, type Disputa } from "@/lib/disputas"
 import { channelPath, livePath } from "@/lib/channel"
 import { loadRacer, loadRaces, RACE_ASPECT, raceUrl, type Race, type Racer } from "@/lib/corrida"
 import { loadDuelist, PLAYER_ASPECT, replayUrl, type Duelist, type Fight } from "@/lib/duelo"
@@ -871,136 +870,3 @@ function PixShowcase({ wide, pix, error, send }: { wide: boolean; pix: (MuralPix
     </Showcase>
   )
 }
-
-const museu = channelPath("museu")
-
-/**
- * Their matches (since 2026-12-05 one showcase for all of them, Luan: no page of its own): the titles they won in the
- * viewers' matches, their record there, their numbers against the crowd's and each tournament's (torcida-numbers.tsx,
- * lib/campeonatos.ts), whom they played against and with, their works in the Museu, then the matches they played with me in ranked, each linked to its
- * moment in the live when it was on one.
- */
-function MatchesShowcase({ wide, login, disputas, matches, torcida, obras }: { wide: boolean; login: string; disputas: Disputa[]; matches: ViewerData["partidas"][string]; torcida: Campanha | null; obras: typeof OBRAS }) {
-  const wins = matches.filter((m) => m.result === "win").length
-  const { shown, toggle } = useMore(matches.length)
-  const titles = useMore(torcida?.titulos.length ?? 0)
-  const M = text.matches
-  const played = !!torcida && (torcida.jogos > 0 || torcida.series > 0)
-  const tiles = torcida
-    ? [
-        { label: M.titlesCount, value: number(torcida.titulos.length) },
-        { label: M.draws, value: number(torcida.participacoes), hint: M.drawsOf.replace("{n}", number(disputas.length)) },
-        { label: M.seriesWon, value: number(torcida.seriesVencidas), hint: M.drawsOf.replace("{n}", number(torcida.series)) },
-        { label: M.games, value: number(torcida.jogos) },
-        { label: M.wins, value: number(torcida.vitorias), hint: torcida.jogos ? M.rate.replace("{p}", String(Math.round((100 * torcida.vitorias) / torcida.jogos))) : undefined },
-        { label: M.mvps, value: number(torcida.mvps) },
-      ]
-    : []
-  const people = (title: string, list: Campanha["rivais"]) =>
-    list.length ? (
-      <div className="min-w-0 space-y-2">
-        <h3 className="text-[13px] font-medium tracking-[0.06em] text-muted uppercase">{title}</h3>
-        <ul className="space-y-1.5">
-          {list.slice(0, 3).map((x) => (
-            <li key={x.login} className="flex flex-wrap items-baseline gap-x-2 text-[15px]">
-              {x.login === CHANNEL ? <span className="font-medium text-ink">Luan</span> : <ViewerName login={x.login} className="font-medium">{x.nome}</ViewerName>}
-              <span className="text-[13px] text-muted tabular-nums">{one(M.against.replace("{w}", number(x.vitorias)).replace("{n}", number(x.jogos)))}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    ) : null
-  return (
-    <Showcase
-      id="partidas"
-      wide={wide}
-      title={M.title}
-      icon={<GameIcon game={matches[0]?.game ?? "rocket-league"} size={20} />}
-      meta={torcida?.titulos.length ? `${torcida.titulos.length} ${torcida.titulos.length === 1 ? "título" : "títulos"}` : matches.length ? one(M.summary.replace("{n}", number(matches.length)).replace("{w}", number(wins))) : undefined}
-    >
-      {torcida?.titulos.length ? (
-        <div className="space-y-2">
-        <ul className="flex flex-wrap gap-2">
-          {torcida.titulos.slice(0, titles.shown).map((t) => (
-            <li key={t.disputa.id}>
-              <Link href={`${museu}#${ancora(t.disputa)}/${login}`} className="cut-sm inline-flex items-center gap-2 bg-navy px-3 py-2 text-[14px] text-paper hover:bg-navy/90">
-                <Trophy aria-hidden className="h-4 w-4 text-ouro" />
-                <span className="font-medium">{M.champion}</span>
-                <span className="text-paper/80">
-                  {t.time.nome} · {(t.partida?.melhorDe ?? 1) > 1 ? `MD${t.partida?.melhorDe} ` : ""}
-                  {t.resumo} · {dateBR(t.disputa.dia)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {titles.toggle}
-        </div>
-      ) : null}
-      {torcida && torcida.participacoes > 0 && (
-        <div className="space-y-4">
-          <h3 className="text-[15px] font-medium text-ink">{M.torcida}</h3>
-          {played ? (
-            <dl className="grid grid-cols-3 gap-px border border-line bg-line sm:grid-cols-6">
-              {tiles.map((x) => (
-                <div key={x.label} className="bg-paper px-3 py-2.5">
-                  <dt className="text-[12px] text-muted">{x.label}</dt>
-                  <dd className="text-[20px] font-medium tracking-[-0.02em] text-klein tabular-nums">{x.value}</dd>
-                  {x.hint && <dd className="text-[12px] text-muted tabular-nums">{x.hint}</dd>}
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="text-[15px] text-muted">{one(`${number(torcida.participacoes)} sorteios`)}</p>
-          )}
-          {played && <TorcidaNumbers disputas={disputas} login={login} />}
-          {(torcida.rivais.length > 0 || torcida.parceiros.length > 0) && (
-            <div className="grid gap-5 sm:grid-cols-2">
-              {people(M.rivals, torcida.rivais)}
-              {people(M.partners, torcida.parceiros)}
-            </div>
-          )}
-        </div>
-      )}
-      {obras.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-[13px] font-medium tracking-[0.06em] text-muted uppercase">{M.museum}</h3>
-          <ul className="flex flex-wrap gap-2">
-            {obras.map((o) => (
-              <li key={o.id}>
-                <Link href={`${museu}#${o.id}`} className="cut-sm inline-flex items-center gap-2 border border-line px-3 py-1.5 text-[14px] font-medium text-klein hover:bg-klein/[0.05]">
-                  <Landmark aria-hidden className="h-4 w-4" />
-                  {o.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {matches.length ? (
-        <div className="space-y-2">
-          {(torcida?.participacoes || obras.length) ? <h3 className="text-[15px] font-medium text-ink">{M.ranked}</h3> : null}
-          <ShowcaseList>
-            {matches.slice(0, shown).map((m) => (
-              <li key={`${m.game}-${m.id}`} className={rowClass}>
-                <GameIcon game={m.game} size={16} />
-                <Badge tone={m.result === "win" ? "win" : m.result === "loss" ? "loss" : "soft"}>
-                  {m.result === "win" ? M.win : m.result === "loss" ? M.loss : M.draw}
-                </Badge>
-                {m.score && <span className="text-ink tabular-nums">{m.score.join("–")}</span>}
-                <span className="text-[13px] text-muted">
-                  {m.label} · {dateBR(m.date)}
-                </span>
-                {m.live && <PlayButton label={`${M.watch}: ${m.label} · ${dateBR(m.date)}`} href={`${livePath(m.live.date)}#t=${m.live.at}`} />}
-              </li>
-            ))}
-          </ShowcaseList>
-          {toggle}
-        </div>
-      ) : !torcida?.participacoes && !obras.length ? (
-        <EmptyState>{M.none}</EmptyState>
-      ) : null}
-    </Showcase>
-  )
-}
-

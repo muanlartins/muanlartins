@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, ChevronDown, Star } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useId, useState } from "react";
 import { FanFigure, Name } from "@/components/site/minigames/shared";
 import {
@@ -8,8 +8,8 @@ import {
   Moment,
   type Hung,
 } from "@/components/site/museu/museu-wall";
+import { Placar, type LiveClock } from "@/components/site/museu/placar";
 import {
-  Badge,
   Dialog,
   EmptyState,
   ErrorLine,
@@ -17,37 +17,18 @@ import {
 } from "@/components/site/ui";
 import { MUSEU } from "@/content/museu";
 import { ancora } from "@/lib/campeonatos";
-import { livePath } from "@/lib/channel";
-import {
-  final,
-  naLive,
-  nomeDaPartida,
-  nomeDe,
-  serie,
-  type Disputa,
-  type Jogo,
-  type Partida,
-  type Titulo,
-} from "@/lib/disputas";
+import { nomeDe, type Titulo } from "@/lib/disputas";
 import type { SavedFan } from "@/lib/profile";
 
 const T = MUSEU.titulos;
 const fill = (s: string, slots: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k) => String(slots[k] ?? ""));
 
-/** Where the games are in their lives' videos (lib/disputas.ts, naLive). */
-export interface LiveClock {
-  gravacoes: Record<string, number>;
-  lives: string[];
-  /** The co-stream days' VOD edits, by day (Live.edicao). */
-  edicoes?: Record<string, [number, number][]>;
-}
-
 /**
  * A trophy, drawn: the cup, its handles, the stem and a plinth cut at 45° (the identity's corner). Gold on the navy
  * wall, lit from above like the paintings' frames (`ouro`, a reward on a dark ground: brand/interface.md).
  */
-function Trophy({ className }: { className?: string }) {
+export function Trophy({ className }: { className?: string }) {
   const id = useId();
   return (
     <svg viewBox="0 0 64 84" aria-hidden className={className}>
@@ -147,7 +128,7 @@ export function TrophyRoom({
         width={56}
         flush
       >
-        {open && <Series titulo={open} obra={obraDe(open)} clock={clock} />}
+        {open && <Series titulo={open} obra={obraDe(open)} fans={fans} clock={clock} />}
       </Dialog>
     </>
   );
@@ -246,20 +227,18 @@ function Case({
   );
 }
 
-/** The series in full: the title's play when it's a work, then every match of the draw with its games and numbers. */
+/** A title up close: its play when it's a work, its decisive match as a scoreboard, and the way to the whole draw. */
 function Series({
   titulo: t,
   obra,
+  fans,
   clock,
 }: {
   titulo: Titulo;
   obra?: Hung;
+  fans: Record<string, SavedFan> | null;
   clock: LiveClock;
 }) {
-  const d = t.disputa;
-  const partidas = [...d.partidas].sort(
-    (x, y) => y.rodada - x.rodada || x.id.localeCompare(y.id),
-  );
   return (
     <div className="flex min-h-0 flex-col overflow-y-auto">
       {/* its own size: the dialog scrolls the whole series, the work doesn't shrink to fit */}
@@ -268,196 +247,18 @@ function Series({
           <Moment obra={obra} />
         </div>
       )}
-      <div className="space-y-8 px-5 py-5">
+      <div className="space-y-5 px-5 py-5">
+        {t.partida && (
+          <Placar d={t.disputa} p={t.partida} fans={fans} clock={clock} />
+        )}
         <a
-          href={`#${ancora(d)}`}
+          href={`#${ancora(t.disputa)}`}
           className="inline-flex items-center gap-1.5 text-[15px] font-medium text-klein hover:underline"
         >
           {MUSEU.campeonatos.full}
           <ArrowRight aria-hidden className="h-4 w-4" />
         </a>
-        {partidas.map((p) => (
-          <Match
-            key={p.id}
-            d={d}
-            p={p}
-            decisive={p === final(d)}
-            clock={clock}
-          />
-        ))}
       </div>
     </div>
-  );
-}
-
-export function Match({
-  d,
-  p,
-  decisive,
-  clock,
-}: {
-  d: Disputa;
-  p: Partida;
-  decisive: boolean;
-  clock: LiveClock;
-}) {
-  if (p.a === null || p.b === null) return null;
-  const [wa, wb] = serie(p);
-  const [ta, tb] = [d.times[p.a], d.times[p.b]];
-  return (
-    <section className="space-y-3">
-      <h3 className="flex flex-wrap items-baseline gap-x-2 text-[17px] font-medium text-ink">
-        <span className="text-[13px] font-medium tracking-[0.06em] text-muted uppercase">
-          {nomeDaPartida(d, p)}
-        </span>
-        <span className={p.vencedor === p.a ? "text-klein" : undefined}>
-          {ta.nome}
-        </span>
-        <span className="tabular-nums">
-          {wa}–{wb}
-        </span>
-        <span className={p.vencedor === p.b ? "text-klein" : undefined}>
-          {tb.nome}
-        </span>
-        {decisive && p.vencedor !== null && (
-          <Badge tone="soft">{T.champion}</Badge>
-        )}
-      </h3>
-      <ol className="space-y-4">
-        {p.jogos.map((j, n) => (
-          <Game
-            key={n}
-            d={d}
-            p={p}
-            j={j}
-            n={n}
-            clock={clock}
-            open={decisive && n === p.jogos.length - 1}
-          />
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-/** A game: its score, its MVP and its moment in the live, and everyone's numbers folded under it (the decisive one open). */
-function Game({
-  d,
-  p,
-  j,
-  n,
-  clock,
-  open,
-}: {
-  d: Disputa;
-  p: Partida;
-  j: Jogo;
-  n: number;
-  clock: LiveClock;
-  open: boolean;
-}) {
-  const moment = naLive(j.em, clock.gravacoes, clock.lives, clock.edicoes);
-  const [ta, tb] = [d.times[p.a!], d.times[p.b!]];
-  const lado = (l: "a" | "b") =>
-    (j.jogadores ?? [])
-      .filter((x) => x.lado === l)
-      .sort((x, y) => y.pontos - x.pontos);
-  const C = T.columns;
-  const mvp = j.jogadores?.find((x) => x.mvp);
-  return (
-    <li className="space-y-2">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ink">
-        <span className="font-medium">{fill(T.game, { n: n + 1 })}</span>
-        <span className="tabular-nums">
-          <span className={j.a > j.b ? "text-klein" : undefined}>
-            {ta.nome}
-          </span>{" "}
-          {j.a}–{j.b}{" "}
-          <span className={j.b > j.a ? "text-klein" : undefined}>
-            {tb.nome}
-          </span>
-        </span>
-        {mvp && (
-          <span className="inline-flex items-center gap-1 text-[13px] text-muted">
-            <Star aria-hidden className="h-3 w-3 fill-klein text-klein" />
-            {T.mvp} {mvp.login ? nomeDe(d, mvp.login) : mvp.nome}
-          </span>
-        )}
-        {moment && (
-          <a
-            href={`${livePath(moment.date)}#t=${moment.at}`}
-            className="inline-flex items-center gap-1 text-[13px] font-medium text-klein underline decoration-line-strong underline-offset-4 hover:decoration-klein"
-          >
-            {T.watch}
-            <ArrowUpRight aria-hidden className="h-3.5 w-3.5" />
-          </a>
-        )}
-      </p>
-      {j.jogadores?.length ? (
-        <details className="group" open={open}>
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-klein underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
-            {T.numbers}
-            <ChevronDown
-              aria-hidden
-              className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
-            />
-          </summary>
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-[13px] sm:min-w-[26rem] tabular-nums">
-              <thead className="text-muted">
-                <tr className="border-b border-line">
-                  <th className="py-1.5 text-left font-medium">{C.player}</th>
-                  {(
-                    ["goals", "assists", "saves", "shots", "points"] as const
-                  ).map((k) => (
-                    <th key={k} className="w-9 py-1.5 text-right sm:w-12 font-medium">
-                      <abbr title={T.columnTitles[k]} className="no-underline">
-                        {C[k]}
-                      </abbr>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              {(["a", "b"] as const).map((l) => (
-                <tbody key={l} className="border-b border-line">
-                  {lado(l).map((x, i) => (
-                    <tr key={`${x.nome}-${i}`}>
-                      <td className="py-1.5 pr-2 text-ink">
-                        <span className="inline-flex items-center gap-1.5">
-                          {x.login ? (
-                            <Name login={x.login}>{nomeDe(d, x.login)}</Name>
-                          ) : (
-                            x.nome
-                          )}
-                          {x.mvp && (
-                            <span
-                              className="inline-flex items-center gap-0.5 text-[12px] font-medium text-klein"
-                              title={T.mvp}
-                            >
-                              <Star
-                                aria-hidden
-                                className="h-3 w-3 fill-current"
-                              />
-                              {T.mvp}
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="py-1.5 text-right">{x.gols}</td>
-                      <td className="py-1.5 text-right">{x.assistencias}</td>
-                      <td className="py-1.5 text-right">{x.defesas}</td>
-                      <td className="py-1.5 text-right">{x.chutes}</td>
-                      <td className="py-1.5 text-right text-muted">
-                        {x.pontos}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              ))}
-            </table>
-          </div>
-        </details>
-      ) : null}
-    </li>
   );
 }
