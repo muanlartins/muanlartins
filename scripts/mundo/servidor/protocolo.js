@@ -13,7 +13,7 @@ export const PARADO = 0, ANDANDO = 1, CORRENDO = 2, SENTADO = 3
 export const DENTRO = 4, NO_TREM = 5
 /** States from here up are gestures: GESTO + the place in GESTOS. */
 export const GESTO = 16
-export const ANDAR = 2.2, CORRER = 4.6 // metres per second
+export const ANDAR = 2.6, CORRER = 5 // metres per second
 
 export const GESTOS = [
   { id: "aceno", clipe: "dar_tchau", texto: "Acenar", dura: 2.6 },

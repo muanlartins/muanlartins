@@ -18,6 +18,13 @@ export function criarChao(nx, nz, chao, teto) {
   const cel = (x, z) => { const i = Math.floor((x - AREA.x0) / CEL), j = Math.floor((z - AREA.z0) / CEL); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i }
   const ocupados = [] // what isn't in the models: { x, z, r }
   const livre = (x, z) => { const k = cel(x, z); return k >= 0 && chao[k] > 0 && !ocupados.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < o.r * o.r) }
+  /** How walled in a spot is, 0 to 1, the cells' corners smoothed away: a slanting wall is a line, not a stair. */
+  const muro = (x, z) => {
+    const fx = (x - AREA.x0) / CEL - 0.5, fz = (z - AREA.z0) / CEL - 0.5, I = Math.round(fx), J = Math.round(fz); let s = 0, p = 0
+    for (let j = J - 2; j <= J + 2; j++) for (let i = I - 2; i <= I + 2; i++) { const w = Math.max(0, 1 - Math.hypot(i - fx, j - fz) / 2.3); if (!w) continue; p += w; if (i < 0 || j < 0 || i >= nx || j >= nz || !chao[j * nx + i]) s += w }
+    return s / p
+  }
+  const cabe = (x, z) => livre(x, z) || (muro(x, z) < 0.5 && !ocupados.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < o.r * o.r))
   const bruto = (k) => BASE_Y + (chao[k] - 1) * PASSO_Y
   // between cells the floor slopes, so steps and the bridge don't jolt
   const altura = (x, z) => {
@@ -34,13 +41,28 @@ export function criarChao(nx, nz, chao, teto) {
   return {
     livre, altura, perto, ocupados, nx, nz, CEL,
     teto: (x, z) => { const k = cel(x, z); return k < 0 || !teto[k] ? 0 : teto[k] * 0.08 + sobe(z) },
-    /** One step from `p` by (dx, dz): along a wall when it's in the way. True if it moved. */
+    /** One step from `p` by (dx, dz): along what's in the way, and round it when it's small. True if it moved. */
     andar(p, dx, dz) {
-      const ok = (x, z) => { if (!livre(x, z)) return false; const a = altura(x, z), b = altura(p.x, p.z); return b === null || Math.abs(a - b) < DEGRAU }
-      if (ok(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; return true }
+      const aqui = altura(p.x, p.z), ok = (x, z) => { if (!cabe(x, z)) return false; const a = altura(x, z); return a !== null && (aqui === null || Math.abs(a - aqui) < DEGRAU) }
+      const vai = (X, Z) => { if (!ok(p.x + X, p.z + Z)) return false; p.x += X; p.z += Z; return true }
       const d = Math.hypot(dx, dz); if (!d) return false
+      const ux = dx / d, uz = dz / d, m = muro(p.x + dx, p.z + dz)
+      if (m < 0.3) { p.lado = 0; if (vai(dx, dz)) return true }
+      // the wall's own line there, whatever the cells' corners say
+      const e = CEL * 0.75, gx = muro(p.x + e, p.z) - muro(p.x - e, p.z), gz = muro(p.x, p.z + e) - muro(p.x, p.z - e), g = Math.hypot(gx, gz)
+      if (g > 0.02) {
+        const nx = gx / g, nz = gz / g, f = ux * nx + uz * nz; let tx = ux - nx * f, tz = uz - nz * f; const t = Math.hypot(tx, tz)
+        // the closer, the less of the step goes into the wall: one comes to lean along it, never bumps
+        if (f > 0 && cabe(p.x + dx, p.z + dz)) { const q = f * Math.min(1, Math.max(0, (m - 0.3) / 0.18)); if (t > 0.26 || q < f * 0.9) { if (vai(dx - nx * d * q, dz - nz * d * q)) return true } }
+        else if (f <= 0 && vai(dx, dz)) return true
+        if (t > 0.26) { const k = d * Math.min(1, t * 1.12); tx *= k / t; tz *= k / t; for (const fora of [0, 0.25, 0.6]) if (vai(tx - nx * d * fora, tz - nz * d * fora)) return true }
+      }
+      // head on: round it if there's a way past within a step or so, else it's a wall
+      for (const r of [0.35, 0.6, 0.85]) for (const l of p.lado ? [p.lado] : [1, -1]) if (ok(p.x + ux * 0.45 - uz * l * r, p.z + uz * 0.45 + ux * l * r) && ok(p.x - uz * l * r * 0.5, p.z + ux * l * r * 0.5))
+        for (const a of [0.6, 1.1, 1.57, 1.9]) { const c = Math.cos(a), n = Math.sin(a) * l, k = 0.7; if (vai((dx * c - dz * n) * k, (dz * c + dx * n) * k)) { p.lado = l; return true } }
+      if (vai(dx, dz)) return true
       // the nearest turn to either side that goes through
-      for (const g of [0.35, 0.7, 1.05, 1.35]) for (const s of [1, -1]) { const c = Math.cos(g * s), n = Math.sin(g * s), k = Math.cos(g), X = (dx * c - dz * n) * k, Z = (dx * n + dz * c) * k; if (ok(p.x + X, p.z + Z)) { p.x += X; p.z += Z; return true } }
+      for (const a of [0.35, 0.7, 1.05, 1.35]) for (const l of [1, -1]) { const c = Math.cos(a * l), n = Math.sin(a * l), k = Math.cos(a); if (vai((dx * c - dz * n) * k, (dx * n + dz * c) * k)) return true }
       return false
     },
     /** The way from one place to another, as points, or null. */

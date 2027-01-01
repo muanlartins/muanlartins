@@ -13,7 +13,7 @@ const req = createRequire(process.env.MUNDO_MODULOS ?? join(LAR, "repos/muanlart
 const { chromium } = req("playwright-core")
 const D = join(LAR, ".cache/ms-playwright")
 const exe = join(D, readdirSync(D).filter((d) => d.startsWith("chromium_headless_shell")).sort().at(-1), "chrome-headless-shell-linux64/chrome-headless-shell")
-export const CLIPES = ["em_pe", "trocar_peso", "andar", "correr", "trote", "conversar", "dar_tchau", "bater_palmas", "danca", "passinho", "comemora", "pular_de_alegria", "vibrar", "rir", "triste", "reclamar", "sim", "nao", "reverencia", "emburrado", "beber", "no_telefone", "sentar", "levantar", "sentado_quieto", "sentado_falando", "sentado_comendo", "sentado_jogando", "deitado", "pulo_sobe", "pulo_ar", "pulo_pousa", "boxe_guarda", "boxe_um_dois", "boxe_bloqueio", "apanhar_peito", "nocaute", "levantar_do_chao", "invocar_pakkun", "arremessar"]
+export const CLIPES = ["em_pe", "trocar_peso", "andar", "correr", "trote", "passear", "corrida", "salto_sobe", "salto_ar", "salto_pousa", "conversar", "dar_tchau", "bater_palmas", "danca", "passinho", "comemora", "pular_de_alegria", "vibrar", "rir", "triste", "reclamar", "sim", "nao", "reverencia", "emburrado", "beber", "no_telefone", "sentar", "levantar", "sentado_quieto", "sentado_falando", "sentado_comendo", "sentado_jogando", "deitado", "pulo_sobe", "pulo_ar", "pulo_pousa", "boxe_guarda", "boxe_um_dois", "boxe_bloqueio", "apanhar_peito", "nocaute", "levantar_do_chao", "invocar_pakkun", "arremessar"]
 
 const [, , oque, ...resto] = process.argv
 const b = await chromium.launch({ executablePath: exe, args: ["--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu", "--no-sandbox"] })

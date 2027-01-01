@@ -48,13 +48,15 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   }
   /** Puts someone where their numbers say. */
   function assentar(p) {
-    p.raiz.position.set(p.x, p.y, p.z); p.raiz.rotation.y = p.giro
+    p.raiz.position.set(p.x, p.y, p.z); p.raiz.rotation.set(p.tomba ?? 0, p.giro, p.rola ?? 0, "YXZ")
     if (Math.hypot(p.x - p.naLuz[0], p.z - p.naLuz[1]) > 0.3) { p.naLuz = [p.x, p.z]; palco.acender(p.luz, p.x, p.z) }
   }
   /** The clip for a speed, its feet on the ground. */
   function andando(p, v) {
-    const c = v > 1.6 ? "correr" : "andar"
-    p.g.tocar(c, { velocidade: Math.min(3, v / passada(c, p.g.escala)), mistura: 0.22 })
+    // three gaits, each kept a little past where it began so nobody flickers between two; in step with each other (`fase`)
+    const era = p.g.clipe, c = v > (era === "corrida" ? 3.1 : 3.5) ? "corrida" : v > (era === "passear" ? 1.75 : 1.5) ? "trote" : "passear"
+    // a run spends most of its stride in the air, where no foot tells how fast the floor goes by
+    p.g.tocar(c, { velocidade: Math.max(0.6, Math.min(2.1, v / (c === "corrida" ? 2 * p.g.escala : passada(c, p.g.escala)))), mistura: 0.24, fase: true })
   }
 
   // a few never get off: they love the train

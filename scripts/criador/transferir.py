@@ -368,12 +368,36 @@ def fazer_clipe(fonte, nome, spec, fontes=None):
     ajuste = {t: (ajuste_peito if t != PEITO and not no_mundo else 0) - medias[t] * pesos[t] for t in pesos}
     print("  endireitar", nome, {t[6:]: round(math.degrees(v), 1) for t, v in ajuste.items()})
 
+    # `amplo`: the legs' (and a little the arms') swing bigger than the take's, each off its own mean: a short-legged
+    # body covers ground without its steps turning into a blur
+    amplo, meio = spec.get("amplo"), {}
+    if amplo:
+        todos = [fonte.amostra(acao, a + (b - a) * i / n)[0] for i in range(n)]
+        for t, w in {**{f"J_Bip_{x}_{o}": 1 for x in "LR" for o in ("UpperLeg", "LowerLeg")}, **{f"J_Bip_{x}_{o}": 0.4 for x in "LR" for o in ("UpperArm", "LowerArm")}}.items():
+            if t in fonte.de:
+                o = fonte.de[t]
+                m, ref = Quaternion((0, 0, 0, 0)), todos[0][o]
+                for g in todos:
+                    m += g[o] if g[o].dot(ref) >= 0 else -g[o]
+                meio[o] = (m.normalized(), 1 + (amplo - 1) * w)
+
+    def abrir(giros):
+        giros = dict(giros)
+        for o, (m, k) in meio.items():
+            d = giros[o] @ m.inverted()
+            if d.w < 0:
+                d.negate()
+            giros[o] = Quaternion(d.axis, d.angle * k) @ m
+        return giros
+
     quadros = []
     for i in range(n + 1):
         q = a + (b - a) * i / n
 
         def fazer(q=q, i=i):
             giros, pelvis = fonte.amostra(acao, q)
+            if amplo:
+                giros = abrir(giros)
             ida = None
             if spec.get("no_lugar"):
                 deriva = (p1 - p0) * (i / n)

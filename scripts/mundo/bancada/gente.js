@@ -121,6 +121,7 @@ const CARAS = Object.keys(ROSTOS)
  * thighs are shorter than most seats: people sit by the edge, or the shins would go through it. */
 const BORDA = 0.23, PANTURRILHA = -0.045
 const sentadoEm = (n, b) => (n.startsWith("sentado") ? b - PANTURRILHA : 0)
+const MARCHAS = new Set(["andar", "passear", "trote", "correr", "corrida"])
 const ALEGRES = new Set(["danca", "passinho", "comemora", "pular_de_alegria", "vibrar", "rir", "bater_palmas", "dar_tchau"])
 
 export async function criarPessoa(url, mov, { luz = {}, casca = 0.0042, escala = 1.62 } = {}) {
@@ -148,10 +149,11 @@ export async function criarPessoa(url, mov, { luz = {}, casca = 0.0042, escala =
     raiz, malha, cab, luz, falando: false, altura: (cab.topo - cab.baixo) * 1, escala: escala * cab.escala,
     get clipe() { return nome }, get info() { return clipe },
     tem: (n) => n in mov.clipes, duracao: (n) => mov.clipes[n]?.dur ?? 0,
-    /** Move `n`. `borda`: the seat's front edge, from its middle. `vez`: once, then `fim()` (else the last picture stays) · `mistura`: seconds from the last move to this one. */
-    tocar(n, { mistura = 0.25, vez = false, denovo = false, velocidade = 1, desde = 0, fim = null, borda: b } = {}) {
+    /** Move `n`. `borda`: the seat's front edge, from its middle · `fase`: in step with the gait before. `vez`: once, then `fim()` (else the last picture stays) · `mistura`: seconds from the last move to this one. */
+    tocar(n, { mistura = 0.25, vez = false, denovo = false, velocidade = 1, desde = 0, fim = null, borda: b, fase = false } = {}) {
       ritmo = velocidade; if (n.startsWith("sentado")) borda = b ?? (nome.startsWith("sentado") ? borda : BORDA)
       if ((n === nome && !denovo) || !mov.clipes[n]) return
+      if (fase && clipe && MARCHAS.has(nome)) desde = (t / clipe.dur) * mov.clipes[n].dur
       if (clipe) { u.uAgora.value.y = linhaDe(); resta = dura = mistura; pisoAntes = u.uPiso.value; avancoAntes = avanco }
       clipe = mov.clipes[n]; nome = n; t = desde; uma = vez; aoFim = fim
       caraPara[2] = ALEGRES.has(n) ? 0.8 : 0; caraPara[3] = n === "triste" || n === "reclamar" ? 1 : 0
@@ -179,6 +181,8 @@ export async function criarPessoa(url, mov, { luz = {}, casca = 0.0042, escala =
       const livre = 1 - Math.max(cara[2], cara[3] * 0.6)
       u.uRosto.value.set((piscar < 0 ? Math.sin((-piscar / 0.14) * Math.PI) : 0) * livre, boca * livre, cara[2], cara[3])
     },
+    /** Squash (below 0) and stretch. */
+    esticar(k) { const e = p.escala; raiz.scale.set(e * (1 - k * 0.45), e * (1 + k), e * (1 - k * 0.45)) },
     nivel(k) { malha.geometry = linha.geometry = geos[Math.min(k, geos.length - 1)] },
     contorno(sim) { linha.visible = sim },
     descartar() { raiz.removeFromParent(); material.dispose(); tinta.dispose(); malha.customDepthMaterial.dispose() },

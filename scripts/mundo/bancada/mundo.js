@@ -100,7 +100,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const onde = () => new THREE.Vector3(eu.x, eu.y, eu.z)
 
   // ---------------------------------------------------------------- walking
-  const ANDAR = 2.2, CORRER = 4.6, PULO = 3.4, PESO = 11.5 // the server lets nobody go faster (servidor/protocolo.js)
+  const ANDAR = 2.6, CORRER = 5, PULO = 4.1, PESO = 13 // the server lets nobody go faster (servidor/protocolo.js)
   Object.assign(eu, { vx: 0, vz: 0, vy: 0, ar: false, sentado: null, gesto: null, rumo: null })
   const livre = () => !filme && !chegada?.ativa && !menu.aberto && !viagem && !passando && janela.hidden
   const bancos = assentos().map((b) => ({ ...b, tipo: "sentar", texto: "Sentar" }))
@@ -108,7 +108,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const controle = criarControle(tela, {
     livre,
     agarrar: (x, y) => casa?.agarrar(x, y, camera), arrastar: (x, y) => casa.arrastar(x, y, camera), soltar: () => casa.soltar(),
-    aoPular() { if (eu.ar || eu.lugar || casa?.editando) return; if (eu.sentado) return levantar(); eu.gesto = null; eu.ar = true; eu.vy = PULO; eu.g.tocar("pulo_ar", { mistura: 0.1 }); som.tocar("passar") },
+    aoPular() { if (eu.ar || eu.lugar || casa?.editando) return; if (eu.sentado) return levantar(); eu.gesto = null; eu.ar = true; eu.vy = PULO; eu.mola = 0.16; eu.vmola = 0.6; eu.g.tocar("salto_ar", { mistura: 0.16 }); som.tocar("passar") },
     aoFazer: () => fazer(),
     // a click on the floor: where the ray first goes under it
     aoTocar(px, py) {
@@ -129,7 +129,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   marca.visible = false; cena.add(marca)
   const alvoNoChao = (x, z) => { marca.position.set(x, (chao.altura(x, z) ?? 0) + 0.06, z); marca.visible = true }
   const levantar = () => { const b = eu.sentado; if (!dentro?.casa || dentro.rede) rede?.levantar(); eu.sentado = null; const [x, z] = chao.perto(b.x + Math.sin(b.giro) * 0.6, b.z + Math.cos(b.giro) * 0.6, 1.5) ?? [eu.x, eu.z]; eu.x = x; eu.z = z; eu.g.tocar("em_pe", { mistura: 0.4 }) }
-  const sentar = (b) => { if (!dentro?.casa || dentro.rede) rede?.sentar(b); if (b.plateia) { controle.giro = b.giro; controle.queda = 0.13; controle.longe = 4.4 } eu.sentado = b; eu.gesto = eu.rumo = null; eu.vx = eu.vz = 0; eu.quer = b.giro; eu.g.tocar(b.deita ? "deitado" : "sentado_quieto", { mistura: 0.45, borda: b.borda }) }
+  const aprumar = () => { eu.tomba = eu.rola = eu.mola = eu.vmola = eu.pousa = 0; eu.g.esticar?.(0) }
+  const sentar = (b) => { aprumar(); if (!dentro?.casa || dentro.rede) rede?.sentar(b); if (b.plateia) { controle.giro = b.giro; controle.queda = 0.13; controle.longe = 4.4 } eu.sentado = b; eu.gesto = eu.rumo = null; eu.vx = eu.vz = 0; eu.quer = b.giro; eu.g.tocar(b.deita ? "deitado" : "sentado_quieto", { mistura: 0.45, borda: b.borda }) }
   // what can be done from here: a seat free, and whatever a place adds (`pontos`)
   const pontos = []
   function aoAlcance() {
@@ -154,7 +155,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   // the train: you sit in it and it carries you, the camera round you as you like
   const nomeDaParada = (i) => LUGARES[["estacao", "estacaoMirante", "estacaoVizinhanca"][i]]
   // seen from the side, under the roof, the islands beyond you
-  const embarcar = (l) => { eu.lugar = l; trem.ocupado.add(trem.nome(l)); eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.sobe = { x: eu.x, y: eu.y, z: eu.z, k: 0 }; eu.g.tocar("sentado_quieto", { mistura: 0.45 }); rede?.embarcar(l); Object.assign(controle, { longe: 5.2, queda: 0.1, giro: trem.assento(l).giro - 0.95 }); som.tocar("escolher") }
+  const embarcar = (l) => { aprumar(); eu.lugar = l; trem.ocupado.add(trem.nome(l)); eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.sobe = { x: eu.x, y: eu.y, z: eu.z, k: 0 }; eu.g.tocar("sentado_quieto", { mistura: 0.45 }); rede?.embarcar(l); Object.assign(controle, { longe: 5.2, queda: 0.1, giro: trem.assento(l).giro - 0.95 }); som.tocar("escolher") }
   const descer = (i, posta = null) => {
     trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null
     const l = nomeDaParada(i), [x, z] = posta ? [posta.x, posta.z] : chao.perto(l.pos.x, l.pos.z) ?? [l.pos.x, l.pos.z]
@@ -195,7 +196,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
       if (Math.hypot(a.de.x - eu.x, a.de.z - eu.z) > 0.75) { if (a.saiu === false && Math.hypot(a.de.x - eu.x, a.de.z - eu.z) > 1.3) a.saiu = true; continue }
       if (a.saiu === false) continue
       const fim = [a.para.x + Math.sin(a.giro) * 2.2, a.para.z + Math.cos(a.giro) * 2.2], [x, z] = chao.perto(...fim) ?? fim
-      eu.salto = { de: [eu.x, eu.y, eu.z], ate: [x, chao.altura(x, z) ?? a.para.y, z], t: 0, s: 2.1, a }; eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.g.tocar("pulo_ar", { mistura: 0.1 }); som.tocar("entrar"); rede?.ir({ x, z, giro: a.giro }); return
+      eu.salto = { de: [eu.x, eu.y, eu.z], ate: [x, chao.altura(x, z) ?? a.para.y, z], t: 0, s: 2.1, a }; eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.g.tocar("salto_ar", { mistura: 0.14 }); aprumar(); som.tocar("entrar"); rede?.ir({ x, z, giro: a.giro }); return
     }
   }
   function saltando(dt) {
@@ -203,7 +204,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     eu.x = x + (X - x) * k; eu.z = z + (Z - z) * k; eu.y = y + (Y - y) * k + 4 * k * (1 - k) * 13; eu.quer = Math.atan2(X - x, Z - z); eu.giro += volta(eu.quer - eu.giro) * Math.min(1, dt * 7); eu.v = 0
     if (controle.quieto > 0.3) { controle.giro += volta(eu.quer - controle.giro) * Math.min(1, dt * 3); controle.queda += (0.3 - controle.queda) * Math.min(1, dt * 3) }
     if (k < 1) return
-    eu.salto = null; eu.y = Y; eu.g.tocar("em_pe", { mistura: 0.2 }); som.passo?.(1); bicho?.juntar(); s.a.saiu = true
+    eu.salto = null; eu.y = Y; eu.pousa = 0.6; eu.vmola = -3.2; eu.g.tocar("salto_pousa", { mistura: 0.08, desde: 0.2, velocidade: 1.6, vez: true, denovo: true }); som.passo?.(1); bicho?.juntar(); s.a.saiu = true
     aqui = s.a.id === "anelMirante" ? "mirante" : "praca"; menu.chegada(LUGARES[aqui].nome, LUGARES[aqui].sub); relogio()
   }
   const fazer = () => aoAlcance()?.fazer?.()
@@ -231,22 +232,28 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     } else forca = 0
     if (!eu.rumo) marca.visible = false
     const L = Math.hypot(dx, dz) || 1, k = Math.min(1, dt * (eu.ar ? 3 : 11))
-    eu.vx += ((dx / L) * ate * forca - eu.vx) * k; eu.vz += ((dz / L) * ate * forca - eu.vz) * k
+    const ax = eu.vx, az = eu.vz; eu.vx += ((dx / L) * ate * forca - eu.vx) * k; eu.vz += ((dz / L) * ate * forca - eu.vz) * k
     let v = Math.hypot(eu.vx, eu.vz)
     if (v > 0.05) { // short steps, so a slow frame never jumps a fence
       const n = Math.ceil((v * dt) / 0.12), X = eu.x, Z = eu.z
       for (let i = 0; i < n; i++) if (!chao.andar(eu, (eu.vx * dt) / n, (eu.vz * dt) / n)) { eu.vx *= 0.4; eu.vz *= 0.4; if (eu.rumo) { eu.preso2 = (eu.preso2 ?? 0) + dt; if (eu.preso2 > 0.5) { eu.rumo = null; eu.preso2 = 0 } } break }
       if (!dentro && cenas.fechado(eu.x, eu.z) && !cenas.fechado(X, Z)) { eu.x = X; eu.z = Z; eu.vx = eu.vz = 0 }
       v = Math.hypot(eu.x - X, eu.z - Z) / dt
-      if (forca > 0.1) eu.giro += volta(Math.atan2(eu.vx, eu.vz) - eu.giro) * Math.min(1, dt * 11)
+      // the body faces where it really goes, along a wall too
+      if (forca > 0.1) { const real = v > 0.5, g = real ? Math.atan2(eu.x - X, eu.z - Z) : Math.atan2(eu.vx, eu.vz); eu.giro += volta(g - eu.giro) * Math.min(1, dt * 11) }
     }
     const h = chao.altura(eu.x, eu.z) ?? eu.y
-    if (eu.ar) { eu.vy -= PESO * dt; eu.y += eu.vy * dt; if (eu.y <= h && eu.vy < 0) { eu.y = h; eu.ar = false; eu.g.tocar(v > 0.4 ? "correr" : "em_pe", { mistura: 0.14 }); som.passo?.(1) } }
+    if (eu.ar) { eu.vy -= PESO * dt; eu.y += eu.vy * dt; if (eu.y <= h && eu.vy < 0) { eu.y = h; eu.ar = false; eu.vmola = -Math.min(3.4, 1.4 - eu.vy * 0.45); if (v <= 0.5) { eu.pousa = 0.55; eu.g.tocar("salto_pousa", { mistura: 0.07, desde: 0.2, velocidade: 1.75, vez: true, denovo: true }) } som.passo?.(1) } }
     else eu.y += (h - eu.y) * Math.min(1, dt * 16)
+    // leaning: into a start, back at a stop, into a turn; and a body that gives a little at a jump and its landing
+    { const s = Math.sin(eu.giro), c = Math.cos(eu.giro), frente = ((eu.vx - ax) * s + (eu.vz - az) * c) / Math.max(dt, 1e-3), lado = ((eu.vx - ax) * c - (eu.vz - az) * s) / Math.max(dt, 1e-3), m = Math.min(1, dt * 9)
+      eu.tomba = (eu.tomba ?? 0) + (Math.max(-0.13, Math.min(0.17, frente * 0.012 + (v > 3.4 ? 0.05 : 0))) - (eu.tomba ?? 0)) * m; eu.rola = (eu.rola ?? 0) + (Math.max(-0.2, Math.min(0.2, -lado * 0.014)) - (eu.rola ?? 0)) * m
+      eu.vmola = (eu.vmola ?? 0) + (-(eu.mola ?? 0) * 260 - (eu.vmola ?? 0) * 19) * dt; eu.mola = Math.max(-0.22, Math.min(0.2, (eu.mola ?? 0) + eu.vmola * dt)); eu.g.esticar?.(eu.mola) }
     if (eu.ar) return
+    if (eu.pousa > 0) eu.pousa -= dt
     if (v > 0.35) { eu.gesto = null; moradores.andando(eu, v) }
     else if (eu.gesto) { eu.gesto.resta -= dt; if (eu.gesto.resta <= 0) { eu.gesto = null; eu.g.tocar("em_pe", { mistura: 0.35 }) } }
-    else eu.g.tocar("em_pe", { mistura: 0.22 })
+    else if (!(eu.pousa > 0)) eu.g.tocar("em_pe", { mistura: 0.26 })
     eu.v = v
   }
   // ---------------------------------------------------------------- the camera that follows

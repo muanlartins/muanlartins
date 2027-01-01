@@ -61,6 +61,8 @@ window.__movimentos = async (clipes) => {
         return M.clone()
       })
       const sola = pes.map((vs, s) => { const pe = ms[OSSOS.indexOf(`J_Bip_${"LR"[s]}_Foot`)]; let y = Infinity, z = 0; for (const i of vs) { V.fromArray(P, i * 3).applyMatrix4(pe); y = Math.min(y, V.y); z += V.z / vs.length } return [y, z] })
+      // a walk never leaves the floor: wider steps than the take's would lift it, so the body comes down to it
+      if (nome === "passear") { const y = Math.min(...sola.map((x) => x[0])); for (let i = 0; i < OSSOS.length; i++) linha[(i * 3 + 1) * 4 + 3] -= y; for (const x of sola) x[0] -= y }
       pisos.push(Math.min(...sola.map((x) => x[0]))); solas.push(sola)
       quadros.push(linha)
     }

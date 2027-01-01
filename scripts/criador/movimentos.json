@@ -2478,6 +2478,38 @@
       "clipe": "LayToIdle",
       "no_lugar": true,
       "prumo": false
+    },
+    "passear": {
+      "fonte": "ual1",
+      "clipe": "Walk_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "amplo": 1.45
+    },
+    "corrida": {
+      "fonte": "ual1",
+      "clipe": "Sprint_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "amplo": 1.12
+    },
+    "salto_sobe": {
+      "fonte": "ual2",
+      "clipe": "NinjaJump_Start"
+    },
+    "salto_ar": {
+      "fonte": "ual2",
+      "clipe": "NinjaJump_Idle_Loop"
+    },
+    "salto_pousa": {
+      "fonte": "ual2",
+      "clipe": "NinjaJump_Land"
     }
   }
 }
