@@ -8,7 +8,7 @@ import { number } from "@/components/site/minigames/shared"
 import { Button, EmptyState } from "@/components/site/ui"
 import { Showcase } from "@/components/site/viewer/showcase"
 import { MUSEU } from "@/content/museu"
-import { gamePath } from "@/lib/game"
+import { channelPath } from "@/lib/channel"
 import { carreiras, type JogoGuardado } from "@/lib/jogos"
 
 const T = MUSEU.jogos
@@ -33,7 +33,7 @@ export function JogosShowcase({ login, jogos, error, wide }: { login: string; jo
               {all ? T.less : T.more(jogos.length)}
             </Button>
           )}
-          <Link href={`${gamePath({ id: "rocket-league" }, "museu")}#jogos`} className="inline-flex items-center gap-1.5 text-[15px] font-medium text-klein hover:underline">
+          <Link href={`${channelPath("museu")}#jogos`} className="inline-flex items-center gap-1.5 text-[15px] font-medium text-klein hover:underline">
             {T.see}
             <ArrowRight aria-hidden className="h-4 w-4" />
           </Link>

@@ -212,6 +212,23 @@ export const mural = {
   countPeople: { pt: "{n} pessoas na torcida", en: "{n} people in the crowd" },
   countHours: { pt: "{n} horas assistidas", en: "{n} hours watched" },
   ranking: { pt: "Ranking", en: "Ranking" },
+  // TODO(Luan): rascunho da ordem de chegada, revisar
+  /** The crowd in two orders: the ranking by Σ and who came first (Luan, 2027-01-01). */
+  crowd: { pt: "Quem é da torcida", en: "Who is in the crowd" },
+  orderLabel: { pt: "Ordem da torcida", en: "The crowd's order" },
+  orderSigma: { pt: "Mais Σ", en: "Most Σ" },
+  orderArrival: { pt: "Ordem de chegada", en: "Order of arrival" },
+  /** Its address: /mural#chegada. */
+  arrivalHash: { pt: "chegada", en: "arrival" },
+  arrivalNote: {
+    pt: "Pelo dia da primeira live de cada pessoa. Quem já vinha antes de 07/11 está desde o começo.",
+    en: "By the day of each person's first live. Whoever came before 11/07 has been here from the start.",
+  },
+  arrivalStart: { pt: "Desde o começo", en: "From the start" },
+  arrivalYou: { pt: "Você chegou em {d}.", en: "You arrived on {d}." },
+  arrivalYouStart: { pt: "Você está aqui desde o começo.", en: "You've been here from the start." },
+  /** Singular|plural. */
+  arrivalAfter: { pt: "Depois de você chegou mais {n} pessoa.|Depois de você chegaram mais {n} pessoas.", en: "{n} more person came after you.|{n} more people came after you." },
   rankingNote: {
     pt: "Σ, os pontos do site: 1 por minuto de live, mais um bônus a cada live e a cada live seguida.",
     en: "Σ, the site's points: 1 per minute of a live, plus a bonus for each live and each live in a row.",
