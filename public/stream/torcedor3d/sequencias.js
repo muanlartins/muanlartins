@@ -27,7 +27,7 @@ export const SEQUENCIAS = {
   // the same jump, once round while it lasts
   gira: filme("comemora", 0, 0.708, 12, { fps: 13, exp: "grito", giro: (i) => 0.12 + (i / 12) * Math.PI * 2, folga: true }),
   danca: filme("danca", 0, 2.88, 26, { fps: 10, exp: (i) => (Math.floor(i / 6) % 2 ? "grito" : "sorriso"), folga: true }),
-  acena: filme("dar_tchau", 0, 1.875, 18, { fps: 9.6, exp: "grito", folga: true }),
+  acena: filme("dar_tchau", 0, 2.125, 20, { fps: 9.4, exp: "grito", folga: true }),
   // four claps, from one meeting of the hands to another
   palmas: filme("bater_palmas", 0.63, 1.53, 11, { fps: 12.2, exp: "grito", giro: 0.12 }),
   // --- Theirs ---

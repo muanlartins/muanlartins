@@ -85,7 +85,15 @@ for S in "LR":
     for i, vr in enumerate(("Thumb", "Index", "Middle", "Ring", "Little")):
         for j, fim in enumerate(("", "1", "2")):
             MAPA_BIPED[f"Bip01 {S} Finger{i}{fim}"] = f"J_Bip_{S}_{vr}{j + 1}"
-MAPAS = {"ue": MAPA_UE, "cmu": MAPA_CMU, "biped": MAPA_BIPED}
+# KayKit's Rig_Medium (a big-headed toy of a person: no neck, no shoulders, a hand of one piece).
+MAPA_KAYKIT = {"hips": "J_Bip_C_Hips", "spine": "J_Bip_C_Spine", "chest": "J_Bip_C_UpperChest", "head": "J_Bip_C_Head"}
+for s, S in (("l", "L"), ("r", "R")):
+    MAPA_KAYKIT.update({
+        f"upperarm.{s}": f"J_Bip_{S}_UpperArm", f"lowerarm.{s}": f"J_Bip_{S}_LowerArm", f"wrist.{s}": f"J_Bip_{S}_Hand",
+        f"upperleg.{s}": f"J_Bip_{S}_UpperLeg", f"lowerleg.{s}": f"J_Bip_{S}_LowerLeg", f"foot.{s}": f"J_Bip_{S}_Foot",
+        f"toes.{s}": f"J_Bip_{S}_ToeBase",
+    })
+MAPAS = {"ue": MAPA_UE, "cmu": MAPA_CMU, "biped": MAPA_BIPED, "kaykit": MAPA_KAYKIT}
 # Which joint a bone points at (its direction in both rests). A bone not here keeps its rest's lie (the head).
 # Only the limbs: the spine and the head keep our posture and take only the source's motion (the source's rest spine
 # leans another way, and laid like it our chibi hunched over).
@@ -197,6 +205,11 @@ class Fonte:
                 d_deles = ((mw @ SB[self.de[p]].head_local) - (mw @ SB[s].head_local)).normalized()
                 nosso = d_nosso.rotation_difference(d_deles) @ nosso
             self.deitado[t] = nosso
+        # a hand with no fingers to point at goes on straight from its forearm
+        for S in "LR":
+            m, c = f"J_Bip_{S}_Hand", f"J_Bip_{S}_LowerArm"
+            if m in self.deitado and c in self.deitado and PONTA[m] not in self.de:
+                self.deitado[m] = self.deitado[c] @ rot(TB[c].matrix_local).inverted() @ rot(TB[m].matrix_local)
 
     def amostra(self, acao, quadro):
         """The source's mapped bones in the world (rotations) and the pelvis's place, at a frame (fractional)."""
@@ -419,6 +432,7 @@ def gravar(nome, quadros):
 # the bones a `tronco` clip moves (the spine up: the chest, the arms and fingers, the neck and the head); the hips and
 # the legs stay the base clip's
 TRONCO_UE = "spine_01"
+TRONCO = "J_Bip_C_Spine"
 
 
 def do_tronco(fonte):
@@ -518,12 +532,39 @@ def fazer_misturado(fonte, nome, spec, fontes):
     n = max(1, round((b - a) / vel))
     cima = do_tronco(alto)
     pel_b, pel_a = fonte.pelvis, alto.pelvis
+    # from another rig (`alto` maps other bones): by our bones, each put in the base's terms; what the trunk's rig lacks
+    # (fingers, neck, shoulders), and with `braco` (the side that gestures, its hand open) the other arm, keeps the base's own pose on the parent that moved
+    outra = not cima
+    braco = t.get("braco")
+    fora = {"L": "J_Bip_R_", "R": "J_Bip_L_"}.get(braco)
+    acima = [b for b in cadeia(TB) if b.name in fonte.de and (b.name == TRONCO or any(p.name == TRONCO for p in b.parent_recursive))]
+    voltas = max(1, round(n / (b1 - b0))) if outra else 0
+
+    def de_outra(gb, ga):
+        g, giro = dict(gb), {}
+        for b in acima:
+            s_ = fonte.de[b.name]
+            if b.name in alto.de and not (fora and b.name.startswith(fora)):
+                q = mundo_de(alto, ga, b.name) @ fonte.deitado[b.name].inverted() @ fonte.rest[s_]
+            elif braco and b.name.startswith(f"J_Bip_{braco}_") and b.parent.name in giro and f"J_Bip_{braco}_Hand" in giro:
+                # the gesture's fingers: open, as our rest has them
+                T = mundo_de(fonte, g, b.parent.name) @ rot(b.parent.matrix_local).inverted() @ rot(b.matrix_local)
+                q = T @ fonte.deitado[b.name].inverted() @ fonte.rest[s_]
+            else:
+                pai = next((p.name for p in b.parent_recursive if p.name in giro), None)
+                q = (giro[pai] if pai else Quaternion()) @ gb[s_]
+            giro[b.name] = q @ gb[s_].inverted()
+            g[s_] = q
+        return g
     # straighten the head as a seated clip does (the base's own rule, measured on the mix)
     pesos = {k: w for k, w in {**ENDIREITAR, **spec.get("endireitar", {})}.items() if w and k in fonte.de}
 
     def giros_em(i):
-        gb, pelvis = fonte.amostra(base_acao, b0 + ((i * vel) % max(1, b1 - b0)))
+        passo = (i / n * voltas % 1) * (b1 - b0) if outra else (i * vel) % max(1, b1 - b0)
+        gb, pelvis = fonte.amostra(base_acao, b0 + passo)
         ga, _ = alto.amostra(acao, a + (b - a) * i / n)
+        if outra:
+            return de_outra(gb, ga), pelvis
         sobre = gb[pel_b] @ ga[pel_a].inverted()
         g = dict(gb)
         for s_ in cima:

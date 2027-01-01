@@ -18,6 +18,12 @@
       "licenca": "CMU Graphics Lab Motion Capture Database (NSF EIA-0196217): free for any use, the raw files aren't to be sold; BVH by B. Hahne (cgspeed)",
       "url": "https://github.com/una-dinosauria/cmu-mocap"
     },
+    "kaykit": {
+      "arquivo": "kaykit/pacote/KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb",
+      "mapa": "kaykit",
+      "licenca": "CC0 1.0, Kay Lousberg (KayKit Character Animations 1.1)",
+      "url": "https://kaylousberg.itch.io/kaykit-character-animations"
+    },
     "rocketbox": {
       "pasta": "rocketbox",
       "extensao": ".fbx",
@@ -2148,17 +2154,13 @@
       "maos": { "palmas": { "frente": 0.24, "altura": 0.03, "abre": 1.8 } }
     },
     "dar_tchau": {
-      "fonte": "rocketbox",
-      "clipe": "f_wave_02",
-      "de": 4.9,
-      "ate": 6.5,
-      "velocidade": 0.85,
+      "fonte": "ual1",
+      "clipe": "Idle_Loop",
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
       "olhar": "frente",
-      "laco": 0.3,
-      "maos": { "aceno": { "lado": "R", "fora": 0.37, "frente": 0.1, "altura": 0.2, "ganho": 0.62 } }
+      "tronco": { "fonte": "kaykit", "clipe": "Waving", "braco": "R" }
     },
     "acenar": {
       "fonte": "cmu",
