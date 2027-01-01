@@ -78,6 +78,8 @@ export function criarPodio({ c, som, plateia, etiquetas, gritar, grupo, degraus,
           a.cara(i ? "feliz" : "grito").tocar(["pular_de_alegria", "acenar_alto", "vibrar"][i], { transicao: 0.2 })
         }
         som?.aplauso(i ? 2.5 : 6, 0.8)
+        // the three of them, close, before the picture with everybody
+        if (!i) c.desliza([x + 0.2, y + 2.3, z + 7.6], [x, y + 1.82, z], 21, 1)
         if (i) c.confete({ x: topo(i).x, y: y + 4.2, z, w: 1.8, d: 1, n: 50 })
         await c.espera(i ? 0.7 : 0.1)
       }

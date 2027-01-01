@@ -623,15 +623,15 @@ export async function montar({ c, som, hud, sala, foto }) {
       if (!a) return
       pintar(a, true)
       a.onde = "podio"
-      const s = i % 2 ? 1 : -1
-      const k = Math.ceil(i / 2)
-      const fila = Math.floor(k / 4)
-      plateia.pular(a, V(MEIO + s * (k % 4) * 0.98 + (fila % 2) * 0.45, 0, 0.9 - fila * 0.95), { giro: -s * (k % 4) * 0.06, atraso: i * 0.05, cara: "triste" }).then((ok) => ok && a.tocar(um(["inconformado", "emburrado", "reclamar"]), { exp: "triste", de: sorte(0, 1) }))
+      // rows of five, each one's people in the gaps of the row before
+      const fila = Math.floor(i / 5)
+      const n = Math.min(5, longe.length - fila * 5)
+      const dx = ((i % 5) - (n - 1) / 2) * 0.86 + (fila % 2 && n === 5 ? 0.43 : 0)
+      plateia.pular(a, V(MEIO + dx, 0, 1.2 - fila * 0.9), { giro: -dx * 0.07, atraso: i * 0.05, cara: "triste" }).then((ok) => ok && a.tocar(um(["inconformado", "emburrado", "reclamar"]), { exp: "triste", de: sorte(0, 1) }))
       etiquetas.por(a, l, { classe: "caiu miuda" })
     })
     await c.espera(2.7)
-    const n = Math.min(4, Math.ceil((longe.length + 1) / 2))
-    const quadro = [[MEIO, 2.5, 9.6], [MEIO, 1.75, 0], limitar(20 + n * 3.4, 22, 34)]
+    const quadro = [[MEIO, 2.3, 9.6], [MEIO, 1.55, 0], 24]
     c.desliza(...quadro, 1.2)
     const p = de.get(longe[0])
     if (p) gritar(`${p.login} foi mais longe: ${Math.min(99, Math.floor((p.andou / j.pista) * 100))}%`, "ganhou", 3600)
