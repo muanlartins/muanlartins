@@ -2,7 +2,7 @@
 // to, the trip with no loading screen, what's said and waved, the hour and the picture's quality. Everybody here is made up.
 import * as THREE from "three"
 import { MIRANTE } from "../servidor/lugares.js"
-import { HORAS, entreHoras } from "./visual.js"
+import { HORAS, entreHoras, seguido } from "./visual.js"
 import { criarMenu } from "./menu.js"
 import { icone } from "./icones.js"
 import { criarSom } from "./som.js"
@@ -511,6 +511,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
       if (voo.t >= voo.s) voo = null
     } else if (!menu.aberto && !viagem && !visita) { Object.assign(agoraCam, seguindo(dt)); por(agoraCam) }
     else if (visita && !menu.aberto && !viagem && (eu.v > 0.5 || controle.quieto < 0.1)) { visita = null; volver(0.7) }
+    seguido.value.set(eu.x, eu.y + 1, eu.z, voo || menu.aberto || viagem || visita || dentro ? 0 : 1)
     destacar(dt)
     if (mudando) { mudando.t += dt / 2.2; const k = Math.min(1, mudando.t); H = entreHoras(mudando.de, mudando.para, macio(k)); if (k === 1) { H = mudando.para; mudando = null; relogio() } aplicarHora(H); dentro?.sala.hora(H) }
     if (dentro) dentro.passo(camera, agora, eu)

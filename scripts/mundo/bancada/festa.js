@@ -82,12 +82,17 @@ export async function criarFesta(k, { pintura, hora, alinhar }) {
   sala.marcarChao(AREA.x0, AREA.z0, AREA.x1, AREA.z1, (x, z) => { const q = cel(x, z); return q >= 0 && vai[q] === 1 })
 
   // ---------------------------------------------------------------- seats and who's already there
-  const gente = []
+  const gente = [], P = new THREE.Vector3()
   for (const l of casa.lugares) {
     if (l.sentado !== undefined) { const b = { x: l.x, z: l.z, giro: l.giro, alto: Math.max(0, l.sentado - QUADRIL), texto: "Sentar", r: 1.3 }; sala.assentos.push(b); gente.push({ ...b, clipe: "sentado_falando", comodo: l.comodo }) }
     else if (FAZ[l.acao] && vai[cel(l.x, l.z)]) gente.push({ x: l.x, z: l.z, giro: l.giro, alto: 0, clipe: FAZ[l.acao], comodo: l.comodo })
   }
   sala.luzes(LUZES.map(([x, y, z, r]) => ({ p: new THREE.Vector3(x, y, z), cor: c("#ffc98a"), raio: r * 1.3, forca: 0.8 })))
+  for (const m of casa.marcas) { // the dance floor and its DJ, who the live's own party brings by itself
+    const u = m.userData; m.getWorldPosition(P)
+    if (u.tipo === "dj") gente.push({ x: P.x, z: P.z + 0.75, giro: Math.PI, alto: 0, clipe: "danca", comodo: "pista" })
+    if (u.tipo === "pista") for (const [a, b, g, n] of [[-2.6, 0.6, 0.5, "passinho"], [-1.5, 1.5, 2.4, "danca"], [1.3, 1.2, -0.5, "danca"], [2.5, 0.2, -2, "passinho"], [-0.4, 2.3, 0.1, "passinho"], [3.4, 1.9, 3.4, "danca"]]) gente.push({ x: P.x + a, z: P.z + b, giro: g, alto: 0, clipe: n, comodo: "pista" })
+  }
   const onde = new THREE.Vector3(), olhar = new THREE.Vector3()
   return {
     ...k, id: "festa", sala, porta: { x: ENTRADA.x, z: ENTRADA.z }, entrada: { x: ENTRADA.x, z: ENTRADA.z + 0.6, giro: 0 }, filme: null, gente,

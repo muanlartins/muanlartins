@@ -21,6 +21,8 @@ export function entreHoras(a, b, k) {
 }
 export const LUZ = new THREE.Vector3(-0.55, 0.65, 0.75).normalize()
 export const tempo = { value: 0 }
+/** Who the camera follows (x, y, z of the chest; w 1 while it does): the treetops in between open up. */
+export const seguido = { value: new THREE.Vector4() }
 
 /** The painted tiles as one array texture. */
 export async function carregarPintura(url, n = 10) {
@@ -130,12 +132,16 @@ vec3 comBruma(vec3 cor, vec3 p){
   return mix(cor, uBruma, max(0.72 * smoothstep(60.0, 210.0, d), baixo));
 }`
 const FRAG = /* glsl */ `${CABECA}
-uniform float uGiro; uniform float uAgua; uniform float uFolha; uniform float uPinta;
+uniform float uGiro; uniform float uAgua; uniform float uFolha; uniform float uPinta; uniform vec4 uSeguido;
 varying vec4 vCor; varying vec3 vN; varying vec3 vW; varying vec2 vPeca;
 const float TAM[10] = float[10](1.0, 2.4, 1.1, 1.95, 1.9, 7.0, 3.0, 1.7, 2.0, 2.3);
 const float FORCA[10] = float[10](0.0, 0.34, 0.8, 0.85, 0.5, 0.5, 0.6, 0.45, 0.9, 0.9);
 const float RELEVO[10] = float[10](0.0, 0.015, 0.05, 0.15, 0.03, 0.10, 0.0, 0.0, 0.10, 0.12);
 void main(){
+  if (uFolha > 0.5 && uSeguido.w > 0.5 && vW.y > uSeguido.y - 0.2) {
+    vec3 k = uSeguido.xyz - cameraPosition; float t = dot(vW - cameraPosition, k) / dot(k, k);
+    if (t < 0.96 && length(vW - cameraPosition - k * clamp(t, 0.0, 1.0)) < 0.85 + 0.6 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+  }
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
   float dist = distance(cameraPosition, vW);
   vec3 base = vCor.rgb;
@@ -191,7 +197,7 @@ void main(){
 
 /** Every material of an island turned `giro` radians. */
 export function criarMateriais({ H, pintura, luzes, pinta = 1 }) {
-  const comuns = { uPintura: pintura, uLmCor: luzes.uLmCor, uLmDir: luzes.uLmDir, uLampadas: { value: H.lampadas }, uLuz: { value: LUZ }, uCorLuz: { value: H.luz }, uSombra: { value: H.sombra }, uBruma: { value: H.bruma }, uRim: { value: H.rim }, uNuvens: { value: H.nuvens }, uPinta: { value: pinta }, uTempo: tempo }
+  const comuns = { uPintura: pintura, uLmCor: luzes.uLmCor, uLmDir: luzes.uLmDir, uLampadas: { value: H.lampadas }, uLuz: { value: LUZ }, uCorLuz: { value: H.luz }, uSombra: { value: H.sombra }, uBruma: { value: H.bruma }, uRim: { value: H.rim }, uNuvens: { value: H.nuvens }, uPinta: { value: pinta }, uTempo: tempo, uSeguido: seguido }
   const pintado = (x, giro) => {
     const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.lights), vertexShader: VERT, fragmentShader: FRAG, lights: true })
     Object.assign(m.uniforms, comuns, { uGiro: { value: giro } }, Object.fromEntries(Object.entries({ uMacio: 0, uVento: 0, uAgua: 0, uFolha: 0, ...x }).map(([k, v]) => [k, { value: v }])))
