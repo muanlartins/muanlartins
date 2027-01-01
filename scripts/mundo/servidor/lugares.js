@@ -6,6 +6,9 @@ import { DAS_SALAS } from "./assentos.js"
 const rad = (g) => (g * Math.PI) / 180
 /** The high island (blender/mirante.py): `y`, how much higher its ground is (bancada/chao.js's ALTO). */
 export const MIRANTE = { x: 16, z: -88, y: 9 }
+/** The party's pool, and how deep one stands in it: its water is at -0.12. */
+export const PISCINA = { x0: -9.2, z0: 69.8, x1: 5.2, z1: 77.2, agua: -0.12 } // to the floor round it, over the rim
+export const naPiscina = (x, z) => x > PISCINA.x0 && x < PISCINA.x1 && z > PISCINA.z0 && z < PISCINA.z1
 const noAlto = (x, z, olhar) => ({ sala: "centro", x: MIRANTE.x + x, z: MIRANTE.z + z, giro: rad(olhar) })
 /**
  * The live's places, each an island of its own (blender/mapa.py has the same numbers): the island's middle and half its

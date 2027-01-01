@@ -9,6 +9,7 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 - [Ilhas por rank](ilhas.md): as ilhas de moradia e de como os ranks de Σ crescem.
 - [Bichinhos](bichinhos.md): quem são, como se mexem e como fazer outro.
 - [A torre](aincrad.md): os andares e o combate, com um protótipo pra jogar.
+- [As próximas sessões](sessoes.md): como o trabalho se divide daqui, e o que cada parte precisa.
 - [Menu](menu.md): o menu rápido, o que já faz e o que falta.
 
 ## O que está decidido
@@ -102,6 +103,12 @@ no WSL; no Windows e no celular ainda não medi.
   no Estúdio quando alguém senta, três visões de uma jogada de exemplo na Análise, respirar junto no Consultório. Os quadros são contas sobre o
   relógio. **A bola do Estádio** (`bancada/estadio.js`) ainda é só do navegador de quem chuta: os outros não a veem andar.
 - **Os assentos das salas novas** saem dos modelos (`node scripts/mundo/blender/assentos.mjs`). A ordem deles é o que o servidor manda: assento novo vai no fim.
+- **Pular em cima das coisas:** `chao.mundo` guarda também a altura do que não é chão (`cima`: borda da fonte, banco, mureta). `pe` é onde o pé fica e
+  `solto` é o passo no ar, na água e em cima de algo (`chao.js`). Os moradores e os caminhos só usam o chão.
+- **Piscina da Festa** (`PISCINA`, em `servidor/lugares.js`): entra-se andando ou pulando; `nadar` e `boiar` são os do kit. O bichinho espera na beira.
+- **Portas da Festa** (`bancada/portas.js`): as do modelo vinham abertas no meio do vão; saem da malha ao carregar e entram outras, que abrem pra longe
+  de quem chega. O batente desce inteiro com a parede.
+- **Carregamento:** `#carga`, em `ilha.html`, até a praça aparecer; depois a entrada, com os botões só quando todas as ilhas chegaram (ou em 60 s).
 - **Lugar fechado** é uma cena própria (`sala.js`), com luz e chão próprios. A parede entre você e a câmera some, como numa
   casa de boneca. Só carrega quando alguém entra.
 - **Cinema:** a live é o player do YouTube atrás da imagem, com um furo na tela por onde ele aparece. Conta como

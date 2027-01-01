@@ -1,20 +1,25 @@
 // Where one can walk: a picture of the islands from above (scripts/mundo/assar/chao.js draws it), a cell every 20 cm, each
 // with the floor's height or "no". No three.js here: the worker that finds the ways (rumos.js) reads it too.
+// Over what nobody walks into, `cima` keeps how high its top is when a jump could land there: a rim, a bench, a hedge.
 //   carregarChao(url) → { altura(x, z) | null, andar(pos, dx, dz), caminho(de, para), livre(x, z), teto(x, z) }
 import { abrir } from "../assar/comum.js"
+import { PISCINA, naPiscina } from "../servidor/lugares.js"
 
 export const CEL = 0.2, CORPO = 0.26, DEGRAU = 0.25, PASSO_Y = 0.02, BASE_Y = -2
+/** How high the feet of whoever swims are. */
+export const NADANDO = PISCINA.agua - 0.62
 export const AREA = { x0: -100, z0: -116, w: 210, d: 240 }
 /** The high island: past this line to the north everything stands this much higher than the file says. */
 export const ALTO = { z: -58, y: 9 }
 const sobe = (z) => (z < ALTO.z ? ALTO.y : 0)
 
 export async function carregarChao(url) {
-  const { cab: { nx, nz }, bloco } = abrir(await (await fetch(url)).arrayBuffer())
+  const { cab, bloco } = abrir(await (await fetch(url)).arrayBuffer())
+  const { nx, nz } = cab
   const abre = async (n) => new Uint8Array(await new Response(new Blob([bloco(n)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())
-  return criarChao(nx, nz, await abre("chao"), await abre("teto"))
+  return criarChao(nx, nz, await abre("chao"), await abre("teto"), cab.blocos?.cima ? await abre("cima") : null, true)
 }
-export function criarChao(nx, nz, chao, teto) {
+export function criarChao(nx, nz, chao, teto, cima = null, mundo = false) {
   const cel = (x, z) => { const i = Math.floor((x - AREA.x0) / CEL), j = Math.floor((z - AREA.z0) / CEL); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i }
   const ocupados = [] // what isn't in the models: { x, z, r }
   const livre = (x, z) => { const k = cel(x, z); return k >= 0 && chao[k] > 0 && !ocupados.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < o.r * o.r) }
@@ -38,7 +43,30 @@ export function criarChao(nx, nz, chao, teto) {
     for (let r = CEL; r <= raio; r += CEL) for (let a = 0; a < 6.28; a += CEL / r) { const X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (livre(X, Z)) return [X, Z] }
     return null
   }
+  const agua = (x, z) => mundo && naPiscina(x, z)
+  /** What one's feet are on, a jump's landings and the pool too. */
+  const pe = (x, z) => {
+    if (agua(x, z)) return NADANDO
+    const k = cel(x, z); if (k < 0) return null
+    if (!chao[k] && cima?.[k]) return BASE_Y + (cima[k] - 1) * PASSO_Y + sobe(z)
+    return altura(x, z)
+  }
   return {
+    agua, pe,
+    /** Standing on what isn't floor. */
+    emCima: (x, z) => { const k = cel(x, z); return k >= 0 && !chao[k] && Boolean(cima?.[k]) },
+    /** A step in the air, in the water or over something: onto whatever isn't higher than the feet and a bit. */
+    solto(p, dx, dz, folga = 0.25) {
+      const ok = (x, z) => {
+        const h = pe(x, z); if (h === null || h > p.y + folga || ocupados.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < o.r * o.r)) return false
+        for (const [a, b] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) { const q = pe(x + a, z + b); if (q === null ? this.teto(x + a, z + b) > p.y + folga : q > p.y + folga) return false }
+        return true
+      }
+      for (const [a, b] of [[dx, dz], [dx, 0], [0, dz]]) if ((a || b) && ok(p.x + a, p.z + b)) { p.x += a; p.z += b; return true }
+      // squeezed already (a landing by a wall): any way that isn't deeper in
+      const h = pe(p.x + dx, p.z + dz); if (!ok(p.x, p.z) && h !== null && h <= p.y + folga) { p.x += dx; p.z += dz; return true }
+      return false
+    },
     livre, altura, perto, ocupados, nx, nz, CEL,
     teto: (x, z) => { const k = cel(x, z); return k < 0 || !teto[k] ? 0 : teto[k] * 0.08 + sobe(z) },
     /** One step from `p` by (dx, dz): along what's in the way, and round it when it's small. True if it moved. */

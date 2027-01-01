@@ -23,7 +23,7 @@ const daPraca = (g, r, olhar = g) => ({ pos: new THREE.Vector3(Math.sin(rad(g)) 
 
 // the street's last doors: how far each is from its house's middle, and where the houses round the circle stand (degrees)
 const PORTAS = [-0.42 * 1.22, 0], RODA = [[-62, 0], [-20.5, -0.85 * 1.22], [20.5, 0], [62, 0]]
-export async function ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela, aplicarHora, fotografar, qualidade, casa, q, cenas, novaLuz }) {
+export async function ligarMundo({ carregado = () => 1, cena, camera, moradores, chao, acender, bairro, trem, tela, aplicarHora, fotografar, qualidade, casa, q, cenas, novaLuz }) {
   const { gente } = moradores
   const noAlto = (x, z, olhar) => ({ pos: new THREE.Vector3(MIRANTE.x + x, MIRANTE.y + 0.13, MIRANTE.z + z), olhar: rad(olhar) })
   const naRua = (x, z, olhar) => ({ pos: bairro.localToWorld(new THREE.Vector3(x, 0, z)).setY(0.19), olhar: rad(olhar) + bairro.rotation.y })
@@ -108,7 +108,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const onde = () => new THREE.Vector3(eu.x, eu.y, eu.z)
 
   // ---------------------------------------------------------------- walking
-  const ANDAR = 2.6, CORRER = 5, PULO = 4.1, PESO = 13 // the server lets nobody go faster (servidor/protocolo.js)
+  const ANDAR = 2.6, CORRER = 5, PULO = 4.6, PESO = 13 // the server lets nobody go faster (servidor/protocolo.js)
   Object.assign(eu, { vx: 0, vz: 0, vy: 0, ar: false, sentado: null, gesto: null, rumo: null })
   const livre = () => !filme && !chegada?.ativa && !menu.aberto && !viagem && !passando && janela.hidden
   const bancos = assentos().map((b) => ({ ...b, tipo: "sentar", texto: "Sentar" }))
@@ -116,7 +116,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const controle = criarControle(tela, {
     livre,
     agarrar: (x, y) => casa?.agarrar(x, y, camera), arrastar: (x, y) => casa.arrastar(x, y, camera), soltar: () => casa.soltar(),
-    aoPular() { if (eu.ar || eu.lugar || casa?.editando) return; if (eu.sentado) return levantar(); eu.gesto = null; eu.ar = true; eu.vy = PULO; eu.mola = 0.16; eu.vmola = 0.6; eu.g.tocar("salto_ar", { mistura: 0.16 }); som.tocar("passar") },
+    aoPular() { if (eu.ar || eu.lugar || casa?.editando) return; if (eu.sentado) return levantar(); eu.gesto = null; eu.ar = true; eu.vy = PULO; eu.mola = 0.16; eu.vmola = 0.6; eu.g.tocar("salto_ar", { mistura: 0.16 }); som.tocar(chao.agua?.(eu.x, eu.z) ? "agua" : "pulo", 0.5) },
     aoFazer: () => fazer(),
     // a click on the floor: where the ray first goes under it
     aoTocar(px, py) {
@@ -217,6 +217,15 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     aqui = s.a.id === "anelMirante" ? "mirante" : "praca"; menu.chegada(LUGARES[aqui].nome, LUGARES[aqui].sub); relogio()
   }
   const fazer = () => aoAlcance()?.fazer?.()
+  /** A step: along the floor, or freely in the air, in the water and on top of things. */
+  function mover(dx, dz) {
+    if (dentro || !chao.solto) return chao.andar(eu, dx, dz)
+    const nada = chao.agua(eu.x, eu.z)
+    if (eu.ar || nada || chao.emCima(eu.x, eu.z)) return chao.solto(eu, dx, dz, nada && !eu.ar ? 0.95 : eu.ar ? 0.5 : 0.25)
+    const d = Math.hypot(dx, dz) || 1, k = 0.45 / d // the pool's edge: one walks in
+    if (chao.agua(eu.x + dx * k, eu.z + dz * k)) return chao.solto(eu, dx, dz)
+    return chao.andar(eu, dx, dz)
+  }
   function moverEu(dt) {
     let [x, y] = controle.quer(dt), forca = Math.min(1, Math.hypot(x, y))
     if (viagem || casa?.editando) { x = y = forca = 0 }
@@ -240,20 +249,24 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
       if (!eu.rumo.length) { const f = eu.rumo.fim; eu.rumo = null; f?.() }
     } else forca = 0
     if (!eu.rumo) marca.visible = false
-    const L = Math.hypot(dx, dz) || 1, k = Math.min(1, dt * (eu.ar ? 3 : 11))
+    const molhado = !dentro && !eu.ar && chao.agua?.(eu.x, eu.z), naFonte = !dentro && !eu.ar && Math.hypot(eu.x, eu.z) < 2.32 && eu.y > 0.14 && eu.y < 0.5
+    if (molhado) ate = Math.min(ate, controle.correr ? 2.6 : 1.7); else if (naFonte) ate = Math.min(ate, 1.9)
+    const L = Math.hypot(dx, dz) || 1, k = Math.min(1, dt * (eu.ar ? 5 : molhado ? 5 : 11))
     const ax = eu.vx, az = eu.vz; eu.vx += ((dx / L) * ate * forca - eu.vx) * k; eu.vz += ((dz / L) * ate * forca - eu.vz) * k
     let v = Math.hypot(eu.vx, eu.vz)
     if (v > 0.05) { // short steps, so a slow frame never jumps a fence
       const n = Math.ceil((v * dt) / 0.12), X = eu.x, Z = eu.z
-      for (let i = 0; i < n; i++) if (!chao.andar(eu, (eu.vx * dt) / n, (eu.vz * dt) / n)) { eu.vx *= 0.4; eu.vz *= 0.4; if (eu.rumo) { eu.preso2 = (eu.preso2 ?? 0) + dt; if (eu.preso2 > 0.5) { eu.rumo = null; eu.preso2 = 0 } } break }
+      for (let i = 0; i < n; i++) if (!mover((eu.vx * dt) / n, (eu.vz * dt) / n)) { eu.vx *= 0.4; eu.vz *= 0.4; if (eu.rumo) { eu.preso2 = (eu.preso2 ?? 0) + dt; if (eu.preso2 > 0.5) { eu.rumo = null; eu.preso2 = 0 } } break }
       if (!dentro && cenas.fechado(eu.x, eu.z) && !cenas.fechado(X, Z)) { eu.x = X; eu.z = Z; eu.vx = eu.vz = 0 }
       v = Math.hypot(eu.x - X, eu.z - Z) / dt
       // the body faces where it really goes, along a wall too
       if (forca > 0.1) { const real = v > 0.5, g = real ? Math.atan2(eu.x - X, eu.z - Z) : Math.atan2(eu.vx, eu.vz); eu.giro += volta(g - eu.giro) * Math.min(1, dt * 11) }
     }
-    const h = chao.altura(eu.x, eu.z) ?? eu.y
-    if (eu.ar) { eu.vy -= PESO * dt; eu.y += eu.vy * dt; if (eu.y <= h && eu.vy < 0) { eu.y = h; eu.ar = false; eu.vmola = -Math.min(3.4, 1.4 - eu.vy * 0.45); if (v <= 0.5) { eu.pousa = 0.55; eu.g.tocar("salto_pousa", { mistura: 0.07, desde: 0.2, velocidade: 1.75, vez: true, denovo: true }) } som.passo?.(1) } }
-    else eu.y += (h - eu.y) * Math.min(1, dt * 16)
+    const h = (!dentro && chao.pe ? chao.pe(eu.x, eu.z) : chao.altura(eu.x, eu.z)) ?? eu.y
+    if (!eu.ar && !molhado && !dentro && h < eu.y - 0.3) { eu.ar = true; eu.vy = 0; eu.g.tocar("salto_ar", { mistura: 0.2 }) } // off an edge
+    if ((molhado || naFonte) && v > 0.5 && (eu.pinga = (eu.pinga ?? 0) + dt * v) > (molhado ? 1.3 : 0.75)) { eu.pinga = 0; som.tocar("agua", 0.25) }
+    if (eu.ar) { eu.vy -= PESO * dt; eu.y += eu.vy * dt; if (eu.y <= h && eu.vy < 0) { if (h - eu.y < 0.12) eu.y = h; eu.ar = false; const splash = !dentro && (chao.agua?.(eu.x, eu.z) || (Math.hypot(eu.x, eu.z) < 2.32 && h > 0.14 && h < 0.5)); som.tocar(splash ? "agua" : "pouso", splash ? 1 : Math.min(1, -eu.vy / 8)); eu.vmola = -Math.min(3.4, 1.4 - eu.vy * 0.45); if (v <= 0.5 && !chao.agua?.(eu.x, eu.z)) { eu.pousa = 0.55; eu.g.tocar("salto_pousa", { mistura: 0.07, desde: 0.2, velocidade: 1.75, vez: true, denovo: true }) } som.passo?.(1) } }
+    else eu.y += (h + (molhado ? Math.sin(agora * 1.7) * 0.03 : 0) - eu.y) * Math.min(1, dt * (molhado ? 6 : 16))
     // leaning: into a start, back at a stop, into a turn; and a body that gives a little at a jump and its landing
     { const s = Math.sin(eu.giro), c = Math.cos(eu.giro), frente = ((eu.vx - ax) * s + (eu.vz - az) * c) / Math.max(dt, 1e-3), lado = ((eu.vx - ax) * c - (eu.vz - az) * s) / Math.max(dt, 1e-3), m = Math.min(1, dt * 9)
       eu.tomba = (eu.tomba ?? 0) + (Math.max(-0.13, Math.min(0.17, frente * 0.012 + (v > 3.4 ? 0.05 : 0))) - (eu.tomba ?? 0)) * m; eu.rola = (eu.rola ?? 0) + (Math.max(-0.2, Math.min(0.2, -lado * 0.014)) - (eu.rola ?? 0)) * m
@@ -262,7 +275,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     if (eu.pousa > 0) eu.pousa -= dt
     if (v > 0.35) { eu.gesto = null; moradores.andando(eu, v) }
     else if (eu.gesto) { eu.gesto.resta -= dt; if (eu.gesto.resta <= 0) { eu.gesto = null; eu.g.tocar("em_pe", { mistura: 0.35 }) } }
-    else if (!(eu.pousa > 0)) eu.g.tocar("em_pe", { mistura: 0.26 })
+    else if (!(eu.pousa > 0)) { if (dentro) eu.g.tocar("em_pe", { mistura: 0.26 }); else moradores.parado(eu) }
     eu.v = v
   }
   // ---------------------------------------------------------------- the camera that follows
@@ -494,7 +507,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
       let caiu = 0
       eu.raiz.visible = false; if (bicho) bicho.raiz.visible = false
       chegada = criarChegada({
-        eu, gatas, som, dePe, onde, calmo: ajustes.movimento === "nao", costas: seguindo, olhar: virarLuz,
+        carregado, eu, gatas, som, dePe, onde, calmo: ajustes.movimento === "nao", costas: seguindo, olhar: virarLuz,
         conhece: () => { try { return !q.has("chegada") && localStorage.getItem("mundo:chegou") === "sim" } catch { return false } },
         cair(s) { const l = LUGARES.praca; posto(l.pos, l.olhar); eu.raiz.visible = false; eu.caindo = { s, t: 0 }; feixe.position.copy(l.pos); caiu = s },
         fezCarinho: () => carinhos > 0, emCasa: () => Boolean(dentro?.casa),
@@ -622,6 +635,6 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     })
   }
   menu.aoFazer = fazer
-  const api = { passo, escrever, gente, get cena() { return dentro?.sala.cena ?? cena }, get dentro() { return dentro }, chegouLugar, abrirTela, verRoadmap, entrar: () => pontos.find((p) => p.texto === "Entrar em casa").fazer(), casa, menu, mundo, som, eu, controle, pontos, olhos: eu, parar: () => { voo = null }, get voando() { return Boolean(voo || viagem) }, get bicho() { return bicho }, get gatas() { return gatas }, get chegada() { return chegada } }
+  const api = { aoPorta: (p, abre) => som.tocar("porta", abre), passo, escrever, gente, get cena() { return dentro?.sala.cena ?? cena }, get dentro() { return dentro }, chegouLugar, abrirTela, verRoadmap, entrar: () => pontos.find((p) => p.texto === "Entrar em casa").fazer(), casa, menu, mundo, som, eu, controle, pontos, olhos: eu, parar: () => { voo = null }, get voando() { return Boolean(voo || viagem) }, get bicho() { return bicho }, get gatas() { return gatas }, get chegada() { return chegada } }
   return api
 }

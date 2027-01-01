@@ -411,7 +411,7 @@ export function criarBicho(tipo, pelo, { luz = {}, casca = 0.0036, escala = 1 } 
 
 // ---------------------------------------------------------------- living beside someone
 function companhia(b) {
-  let modo = "junto", espera = 1, parado = 0, preso = 0, lado = Math.random() < 0.5 ? 1 : -1, v = 0, alvo = null, gesto = null, nasceu = false, carinho = 0, aoLado = false
+  let modo = "junto", espera = 1, parado = 0, preso = 0, lado = Math.random() < 0.5 ? 1 : -1, v = 0, alvo = null, gesto = null, nasceu = false, naBeira = false, carinho = 0, aoLado = false
   const calmas = ["sentar", "sentar", "sentar", "deitar", "espreguicar", "brincar", "coçar", "passear", "passear"]
   return {
     /** It was put somewhere else with its owner: beside them at once. */
@@ -423,12 +423,13 @@ function companhia(b) {
     seguir(dono, chao, dt) {
       const dx = dono.x - b.x, dz = dono.z - b.z, d = Math.hypot(dx, dz), vd = dono.v ?? 0, paraDono = Math.atan2(dx, dz)
       const por = (x, z) => { const q = chao.perto(x, z, 2.5) ?? [dono.x, dono.z]; b.x = q[0]; b.z = q[1]; b.y = chao.altura(b.x, b.z) ?? dono.y; b.giro = dono.giro; v = 0; preso = 0 }
+      const nada = chao.agua?.(dono.x, dono.z); if (nada) preso = 0; else naBeira = false // its owner swims: it waits at the edge, watching
       if (!nasceu || d > 14 || preso > 1.6) { por(dono.x - S(dono.giro) * 1.1, dono.z - Math.cos(dono.giro) * 1.1); nasceu = true; modo = "junto" }
       parado = vd > 0.3 ? 0 : parado + dt
       const g = dono.gesto?.nome ?? dono.gesto ?? null; if (g !== gesto) { gesto = g; if (["comemora", "danca", "passinho", "pular_de_alegria", "vibrar", "bater_palmas"].includes(g) && d < 4) this.festejar() }
       if (modo === "carinho") { carinho -= dt; b.giro += volta(paraDono - b.giro) * min(1, dt * 4); if (carinho <= 0) { modo = "parado"; espera = 2; b.acao("sentar") } }
       // the owner leaves: it gets up after a moment, faster the further it is
-      else if (d > (vd > 0.3 ? 1.5 : 3.4) && modo !== "junto") { espera = min(espera, 0.35); if (espera <= 0 || d > 3) { modo = "junto"; alvo = null } }
+      else if (!naBeira && d > (vd > 0.3 ? 1.5 : 3.4) && modo !== "junto") { espera = min(espera, 0.35); if (espera <= 0 || d > 3) { modo = "junto"; alvo = null } }
       let quer = 0, tx = dono.x, tz = dono.z, chega = 0.95
       if (modo === "junto") {
         if (vd > 0.3) { tx += -S(dono.giro) * 0.55 + Math.cos(dono.giro) * 0.75 * lado; tz += -Math.cos(dono.giro) * 0.55 - S(dono.giro) * 0.75 * lado; chega = 0.12 }
@@ -452,7 +453,7 @@ function companhia(b) {
         const a = Math.atan2(tx - b.x, tz - b.z), perto = Math.hypot(tx - b.x, tz - b.z)
         if (perto > 0.25) b.giro += volta(a - b.giro) * min(1, dt * 9); else b.giro += volta(dono.giro - b.giro) * min(1, dt * 5)
         const n = Math.ceil((v * dt) / 0.12); let ok = true; for (let i = 0; i < n && ok; i++) ok = chao.andar(b, (S(perto > 0.25 ? b.giro : a) * v * dt) / n, (Math.cos(perto > 0.25 ? b.giro : a) * v * dt) / n)
-        preso = ok || modo === "passear" ? max(0, preso - dt) : preso + dt; if (!ok && modo === "passear") { modo = "parado"; espera = 1; b.andar(0) } else b.andar(v)
+        preso = ok || modo === "passear" ? max(0, preso - dt) : preso + dt; if (!ok && modo === "passear") { modo = "parado"; espera = 1; b.andar(0) } else if (!ok && nada) { naBeira = true; modo = "parado"; espera = 6; b.andar(0); b.acao("sentar") } else b.andar(v)
       } else if (modo !== "parado" && modo !== "carinho") b.andar(0)
       // stopped, it turns to its owner and watches them
       const q = volta(paraDono - b.giro); if (modo === "parado" && abs(q) > 1.1 && ["em_pe", "sentar"].includes(b.acaoAtual) && espera > 0.3) b.giro += q * min(1, dt * 1.6)

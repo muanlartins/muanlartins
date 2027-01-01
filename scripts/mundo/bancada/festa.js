@@ -6,6 +6,7 @@ import * as THREE from "three"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { montarCasaAssada } from "/stream/festa/casa_assada.js"
 import { abrirVista, noMundo, soDentro } from "./assado.js"
+import { trocarPortas } from "./portas.js"
 import { criarSala } from "./sala.js"
 import { c } from "./visual.js"
 
@@ -16,12 +17,13 @@ const LUZES = [[7.5, 2.2, 10, 5], [14.5, 2.2, 9.5, 3.6], [21.5, 2.2, 10, 5], [28
 /** What the party's people do on a spot, in the world's clips. */
 const FAZ = { passinho: "passinho", danca: "danca", conversar: "conversar", beber: "beber", em_pe: "trocar_peso" }
 
-export async function criarFesta(k, { pintura, hora, alinhar, mundo }) {
+export async function criarFesta(k, { pintura, hora, alinhar, mundo, pessoas = () => [], aoPorta }) {
   const uAcesa = { value: 0 } // how dark it is out, so how lit in here
   const sala = criarSala({ pintura, hora, w: 8, d: 8, mundo })
   const [OX, OY, OZ] = mundo.origem, longe = new THREE.Object3D(), noChao = `- vec3(${[OX, OY, OZ].map((v) => v.toFixed(3)).join(", ")})`
   const casa = await montarCasaAssada({ base: "/modelos/festa/", meshopt: MeshoptDecoder, largura: innerWidth, altura: innerHeight })
   soDentro(casa.grupo, { x0: -8, z0: -7.6, x1: 38.4, z1: 43.4 })
+  const portas = trocarPortas(casa, casa.corte.tinta)
   const tons = noMundo(casa.grupo, alinhar)
   const tinta = casa.corte.tinta.uniforms // the live's black outline, thinner and plum: nothing else in the world has one
   tinta.uPx.value = 0.9; tinta.uTinta.value = c("#3a2b4c"); tinta.uTampa.value = c("#cdb7c9")
@@ -67,7 +69,7 @@ export async function criarFesta(k, { pintura, hora, alinhar, mundo }) {
   // ---------------------------------------------------------------- where one can walk: no wall, no furniture, no pool, and a way from the street
   const nx = Math.ceil((AREA.x1 - AREA.x0) / CEL), nz = Math.ceil((AREA.z1 - AREA.z0) / CEL), cheio = new Uint8Array(nx * nz), vai = new Uint8Array(nx * nz)
   const cel = (x, z) => { const i = Math.floor((x - AREA.x0) / CEL), j = Math.floor((z - AREA.z0) / CEL); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i }
-  for (let i = 0; i < casa.solidos.length; i += 2) for (const [a, b] of [[0, 0], [0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]]) { const q = cel(casa.solidos[i] + a, casa.solidos[i + 1] + b); if (q >= 0) cheio[q] = 1 }
+  for (let i = 0; i < casa.solidos.length; i += 2) if (!portas.livre(casa.solidos[i], casa.solidos[i + 1])) for (const [a, b] of [[0, 0], [0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]]) { const q = cel(casa.solidos[i] + a, casa.solidos[i + 1] + b); if (q >= 0) cheio[q] = 1 }
   const A = casa.agua, naAgua = (x, z) => A && x > A.x0 - 0.15 && x < A.x1 + 0.15 && z > A.z0 - 0.15 && z < A.z1 + 0.15
   const fila = [cel(ENTRADA.x, ENTRADA.z)]; vai[fila[0]] = 1
   while (fila.length) { const q = fila.pop(), i = q % nx; for (const n of [i && q - 1, i < nx - 1 && q + 1, q - nx, q + nx]) if (n > 0 && n < vai.length && !vai[n] && !cheio[n] && !naAgua(AREA.x0 + ((n % nx) + 0.5) * CEL, AREA.z0 + (Math.floor(n / nx) + 0.5) * CEL)) { vai[n] = 1; fila.push(n) } }
@@ -92,6 +94,7 @@ export async function criarFesta(k, { pintura, hora, alinhar, mundo }) {
     passo(camera, seg, eu) {
       sala.passo(camera, seg)
       if (eu) onde.set(eu.x, 1, eu.z); else { camera.getWorldDirection(olhar); onde.copy(camera.position).addScaledVector(olhar, 6) }
+      { const s = Math.min(0.1, Math.max(0, seg - (this.antes ?? seg))), l = []; for (const p of pessoas()) if (!p.foi && !p.lugar) { const x = p.x - OX, z = p.z - OZ; if (x > -8 && x < 39 && z > -3 && z < 44) l.push({ x, z }) } portas.passo(s, l, eu && aoPorta) }
       vista.mirar(camera, peito.copy(onde).setY(1.3))
       longe.position.set(camera.position.x - OX, camera.position.y - OY, camera.position.z - OZ); onde.x -= OX; onde.z -= OZ
       casa.corte.atualizar(longe, onde, Math.min(0.1, Math.max(0, seg - (this.antes ?? seg)))); this.antes = seg

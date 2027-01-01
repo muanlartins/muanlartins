@@ -18,7 +18,7 @@ export function criarChegada(w) {
   const el = document.createElement("div"); el.className = "recepcao"; document.body.append(el)
   let fase = "porta", t = 0, k = 0, falaN = -1, escrito = 0, aoFim = null, tarefas = null
   document.body.classList.add("chegando")
-  el.innerHTML = `<section class="porta"><img src="/marca/mark-on-klein.svg" alt=""><h1>Mundo<br>muanlartins</h1><p>A torcida mora aqui. Aberto 24 horas.</p><div><button class="cortado principal">Entrar com a Twitch</button><button class="cortado">Só dar uma olhada</button></div></section>
+  el.innerHTML = `<section class="porta"><img src="/marca/mark-on-klein.svg" alt=""><h1>Mundo<br>muanlartins</h1><p>A torcida mora aqui. Aberto 24 horas.</p><div><button class="cortado principal">Entrar com a Twitch</button><button class="cortado">Só dar uma olhada</button></div><div class="vindo" role="status"><span>Trazendo as ilhas</span><i><u></u></i></div></section>
     <section class="fala" hidden aria-live="polite"><b></b><p></p><button class="seguir cortado">Continuar<kbd>E</kbd></button><button class="pular">Pular</button></section>`
   const porta = el.querySelector(".porta"), fala = el.querySelector(".fala")
   const longe = () => { const a = 0.52 + t * 0.018, r = w.dePe() ? 104 : 60; return { p: new THREE.Vector3(Math.sin(a) * r + 14, 15 + Math.sin(t * 0.2) * 0.8, Math.cos(a) * r), a: new THREE.Vector3(w.dePe() ? 12 : 4 - r * 0.12, w.dePe() ? 8 : 1.5, 0), f: 40 } }
@@ -27,11 +27,16 @@ export function criarChegada(w) {
   const entre = (A, B, q, arco = 0) => { const p = A.p.clone().lerp(B.p, q); p.y += Math.sin(q * Math.PI) * arco; return { p, a: A.a.clone().lerp(B.a, q), f: A.f + (B.f - A.f) * q } }
   let de = null
   function entrar(olhando) {
-    if (fase !== "porta") return
+    if (fase !== "porta" || !chegou) return
     som.acordar(); som.tocar("viajar"); porta.classList.add("sai"); de = longe(); fase = "queda"; k = 0
     aoFim = olhando || w.conhece() ? acabar : receber; w.cair(calmo ? 0.3 : 3.4)
   }
-  const [b1, b2] = porta.querySelectorAll("button"); b1.onclick = () => entrar(false); b2.onclick = () => { w.olhar(); entrar(true) }; b1.focus({ preventScroll: true })
+  const [b1, b2] = porta.querySelectorAll("button"); b1.onclick = () => entrar(false); b2.onclick = () => { w.olhar(); entrar(true) }; botoes(false)
+  // nobody falls into a world that's half there: the buttons come once every island has
+  let chegou = false, barra = 0
+  const vindo = porta.querySelector(".vindo")
+  function botoes(sim) { b1.parentElement.hidden = !sim }
+  function esperar(dt) { const k = w.carregado?.() ?? 1; barra += (k - barra) * Math.min(1, dt * 4); vindo.querySelector("u").style.scale = `${barra} 1`; if (k < 1) return; chegou = true; vindo.hidden = true; botoes(true); b1.focus({ preventScroll: true }) }
   function receber() {
     fase = "encontro"; k = 0; de = null
     const a = eu.giro, f = [Math.sin(a), Math.cos(a)], l = [f[1], -f[0]]
@@ -61,7 +66,7 @@ export function criarChegada(w) {
     passo(dt) {
       t += dt
       if (tarefas) { for (const x of tarefas) if (!x.ok && x.feita()) { x.ok = true; x.li.className = "feita"; som.tocar("escolher") } if (tarefas.every((x) => x.ok)) { const o = tarefas.o; tarefas = null; setTimeout(() => o.classList.add("sai"), 1800); setTimeout(() => o.remove(), 2600) } }
-      if (fase === "porta") return longe()
+      if (fase === "porta") { if (!chegou) esperar(dt); return longe() }
       if (fase === "queda") { k = Math.min(1, k + dt / (calmo ? 0.3 : 3.8)); const r = entre(de, aoFim === receber ? junto() : w.costas(), macio(k), calmo ? 0 : 7); if (k === 1) aoFim(); return r }
       if (fase === "encontro") { if (falaN >= 0) { const f = FALAS[falaN][1]; if (escrito < f.length) { escrito = Math.min(f.length, escrito + dt * 42); fala.querySelector("p").textContent = f.slice(0, Math.floor(escrito)) } } return junto() }
       return null

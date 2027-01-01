@@ -9,6 +9,7 @@ export const MODELOS = 28 // the sample residents baked so far: gente/g0…g27
 
 export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, novaLuz, acender, trem, eu = false, sozinhos = false }) {
   const mov = await carregarMovimentos("/modelos/movimentos.mundo")
+  if (mov.clipes.nadar) mov.clipes.nadar.piso = mov.clipes.boiar.piso // a swimmer's and a floater's feet hang from the same water
   const obreiro = new Worker(new URL("./rumos.js", import.meta.url), { type: "module" }), pedidos = new Map()
   let n = 0
   obreiro.onmessage = ({ data }) => { pedidos.get(data.n)?.(data.rumo); pedidos.delete(data.n) }
@@ -51,8 +52,11 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
     p.raiz.position.set(p.x, p.y, p.z); p.raiz.rotation.set(p.tomba ?? 0, p.giro, p.rola ?? 0, "YXZ")
     if (Math.hypot(p.x - p.naLuz[0], p.z - p.naLuz[1]) > 0.3) { p.naLuz = [p.x, p.z]; palco.acender(p.luz, p.x, p.z) }
   }
+  /** Standing still, or afloat. */
+  const parado = (p, mistura = 0.26) => p.g.tocar(chao.agua?.(p.x, p.z) && p.g.tem("boiar") ? "boiar" : "em_pe", { mistura })
   /** The clip for a speed, its feet on the ground. */
   function andando(p, v) {
+    if (chao.agua?.(p.x, p.z) && p.g.tem("nadar")) return p.g.tocar("nadar", { velocidade: Math.max(0.7, Math.min(1.5, v / 1.5)), mistura: 0.3 })
     // three gaits, each kept a little past where it began so nobody flickers between two; in step with each other (`fase`)
     const era = p.g.clipe, c = v > (era === "corrida" ? 3.1 : 3.5) ? "corrida" : v > (era === "passear" ? 1.75 : 1.5) ? "trote" : "passear"
     // a run spends most of its stride in the air, where no foot tells how fast the floor goes by
@@ -121,5 +125,5 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
     }
     manchas.count = m; manchas.instanceMatrix.needsUpdate = true
   }
-  return { gente, palco, mov, vestirTodos, viver, assentar, andando, achar, nova, passada }
+  return { gente, palco, mov, vestirTodos, viver, assentar, andando, parado, achar, nova, passada }
 }

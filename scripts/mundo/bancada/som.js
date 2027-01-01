@@ -38,7 +38,19 @@ export function criarSom({ contexto = null } = {}) {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(forca, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
     s.buffer = b; s.connect(f).connect(g).connect(menu); s.start(t)
   }
+  /** A soft knock of something on something: noise through a closing filter over a low note. */
+  const baque = (f, dur, forca, grave = 0) => {
+    const t = ac.currentTime, s = ac.createBufferSource(), n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2.5
+    const fl = ac.createBiquadFilter(), g = ac.createGain(); fl.type = "lowpass"; fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(f * 0.3, t + dur); g.gain.value = forca; s.buffer = b; s.connect(fl).connect(g).connect(lugar); s.start(t)
+    if (!grave) return
+    const o = ac.createOscillator(), v = ac.createGain(); o.frequency.setValueAtTime(grave, t); o.frequency.exponentialRampToValueAtTime(grave * 0.55, t + dur); v.gain.setValueAtTime(forca * 0.6, t); v.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(v).connect(lugar); o.start(t); o.stop(t + dur)
+  }
   const TOQUES = {
+    // a jump is cloth and a foot leaving the ground, no note to it; coming down, how hard (0 to 1)
+    pulo: () => { baque(900, 0.07, 0.22); sopro(0.2, 420, 900, 0.06) },
+    pouso: (k = 0.5) => baque(480, 0.1 + k * 0.05, 0.25 + k * 0.3, 92),
+    agua: (k = 1) => { for (let i = 0; i < 1 + Math.round(k * 4); i++) setTimeout(() => saida && baque(1500 + Math.random() * 1700, 0.16 + Math.random() * 0.2 * k, 0.1 + 0.16 * k), i * 34) },
+    porta: (abre) => abre ? baque(750, 0.08, 0.3, 210) : setTimeout(() => saida && baque(520, 0.1, 0.34, 120), 380),
     abrir: () => [659.3, 987.8, 1318.5].forEach((f, i) => nota(f, i * 0.07, 1.1, 0.15)),
     icone: (i = 0) => nota([784, 880, 987.8, 1174.7, 1318.5, 1568][i % 6], 0, 0.45, 0.17),
     passar: () => nota(1975.5, 0, 0.12, 0.13),

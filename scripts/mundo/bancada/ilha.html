@@ -4,6 +4,13 @@
 <link rel="stylesheet" href="./menu.css" />
 <script src="/stream/sigma.js"></script>
 <style>html,body{margin:0;height:100%;background:#8fd0ff;overflow:hidden}canvas{display:block}body>canvas{position:fixed;inset:0;z-index:1}</style>
+<div id="carga" role="status"><img src="/marca/mark-on-klein.svg" alt=""><b>Mundo<br>muanlartins</b><p>Abrindo o mundo</p><i><u></u></i></div>
+<script>
+// the first thing one sees, until there's a world to draw: how far it is, never going back
+window.__carga = (k, texto) => { const e = document.querySelector("#carga"); if (!e) return; e.querySelector("u").style.scale = `${k} 1`; if (texto) e.querySelector("p").textContent = texto }
+addEventListener("error", (e) => { if (window.__aberto || !e.message) return; window.__carga(1, "Não deu pra abrir o mundo. Atualize a página.") })
+addEventListener("unhandledrejection", () => { if (!window.__aberto) window.__carga(1, "Não deu pra abrir o mundo. Atualize a página.") })
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
 <script type="module">
 // The first islands, drawn as the world will be (visual.js). Drag to turn, wheel to come closer.
@@ -56,6 +63,7 @@ function seguirSol() {
 // ---------------------------------------------------------------- the islands
 const leitor = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), sufixo = q.get("modelo") ?? "-leve"
 const ler = (n) => leitor.loadAsync(`/modelos/${n}${sufixo}.glb`).then((g) => g.scene)
+__carga(0.12, "Montando a praça")
 // Only the square is waited for; the other islands are fetched once it opens and come up out of the clouds (trazer, below).
 const [pintura, modeloPraca] = await Promise.all([carregarPintura("/modelos/pintura.webp"), ler("praca")])
 const [praca, bairro, mirante] = [0, 0, 0].map(() => new THREE.Group())
@@ -87,6 +95,7 @@ function luzesDe(raiz) {
   })
   return luzes
 }
+__carga(0.45, "Pondo os trilhos")
 praca.add(modeloPraca); praca.updateMatrixWorld(true)
 const LM = mapaDeLuz(luzesDe(praca))
 const M = criarMateriais({ H, pintura, luzes: LM, pinta: Number(q.get("pinta") ?? 1) })
@@ -116,6 +125,7 @@ const trilho = await ler("trilho"); vestirTrem(trilho); cena.add(trilho)
 const trem = await criarTrem({ cena, ler, url: "/modelos/trilho.json", vestir: vestirTrem, mats: M.de(0) })
 /** The second of the world's day: the same for everybody; a fixed one for pictures. */
 let segundo = Number(q.get("s") ?? (navigator.webdriver ? 1000 : (Date.now() / 1000) % 864000))
+__carga(0.6, "Plantando a grama")
 const ceu = criarCeu({ H, pintura })
 cena.add(ceu)
 const gramas = []
@@ -134,6 +144,7 @@ const ar = criarAr({ H, fumacas, alvo })
 cena.add(ar)
 
 // ---------------------------------------------------------------- people
+__carga(0.72, "Chamando a torcida")
 const LAMPADA = new THREE.Color()
 let cenas = null
 /** The hour's light on someone, with the lamps near where they stand. */
@@ -228,7 +239,7 @@ async function aquecer(grupo) {
 }
 // a place's room, built when somebody comes near it
 const INTERIORES = (await import("./interiores.js"))
-const criarLugar = async (nome, mundo) => nome === "festa" ? (await import("./festa.js")).criarFesta(INTERIORES.INTERIORES.festa, { pintura, hora: H, alinhar, mundo }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio(INTERIORES.INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores?.mov ?? (await (await import("./gente.js")).carregarMovimentos("/modelos/movimentos.mundo")), novaLuz: luzDaGente, mundo }) : INTERIORES.criarInterior(nome, { ler, pintura, hora: H, alinhar, final, mundo, abrirTela: (...a) => jogo?.abrirTela(...a), verRoadmap: () => jogo?.verRoadmap(), som: () => jogo?.som })
+const criarLugar = async (nome, mundo) => nome === "festa" ? (await import("./festa.js")).criarFesta(INTERIORES.INTERIORES.festa, { pessoas: () => gente, aoPorta: (p, abre) => jogo?.aoPorta?.(p, abre), pintura, hora: H, alinhar, mundo }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio(INTERIORES.INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores?.mov ?? (await (await import("./gente.js")).carregarMovimentos("/modelos/movimentos.mundo")), novaLuz: luzDaGente, mundo }) : INTERIORES.criarInterior(nome, { ler, pintura, hora: H, alinhar, final, mundo, abrirTela: (...a) => jogo?.abrirTela(...a), verRoadmap: () => jogo?.verRoadmap(), som: () => jogo?.som })
 cenas = criarCenas({ inteiras: q.has("inteiras") || !sufixo, cena, trazer: (n, raiz, modo) => trazer(n, raiz, 0, modo), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
 window.__cenas = cenas
 window.__plano = (nome) => { mirar(nome); quadro(0) }
@@ -266,7 +277,10 @@ window.__medir = (k = 20) => {
   const ms = (performance.now() - a) / k
   return { ms: +ms.toFixed(1), gente: gente.length, chamadas: final.info.chamadas, triangulos: final.info.triangulos }
 }
-if (q.has("menu")) { const [{ ligarMundo }, { criarCasa }] = await Promise.all([import("./mundo.js"), import("./casa.js")]); const casa = await criarCasa({ ler, pintura, hora: H, render, alinhar, sigma: 2310 }); jogo = window.__jogo = await ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela: render.domElement, aplicarHora, fotografar, qualidade, casa, q, novaLuz: luzDaGente, cenas }); }
+__carga(0.88, "Abrindo as portas")
+/** How much of what's seen from the entrance is in, 0 to 1. */
+const TOTAL = faltam.size, de0 = performance.now(), carregado = () => window.__pronto || performance.now() - de0 > 60000 ? 1 : Math.min(0.99, 1 - faltam.size / TOTAL)
+if (q.has("menu")) { const [{ ligarMundo }, { criarCasa }] = await Promise.all([import("./mundo.js"), import("./casa.js")]); const casa = await criarCasa({ ler, pintura, hora: H, render, alinhar, sigma: 2310 }); jogo = window.__jogo = await ligarMundo({ carregado, cena, camera, moradores, chao, acender, bairro, trem, tela: render.domElement, aplicarHora, fotografar, qualidade, casa, q, novaLuz: luzDaGente, cenas }); }
 // for the tests: some seconds of the world, with room for the paths' worker to answer
 window.__andar = async (s, passo = 1 / 30) => { for (let k = 0; k < s / passo; k++) { quadro(passo); if (k % 8 === 7) await new Promise((r) => setTimeout(r)) } }
 // the floor, drawn from the models by assar.mjs
@@ -298,6 +312,7 @@ window.__chao = async () => {
 }
 quadro()
 window.__aberto = true
+__carga(1); { const e = document.querySelector("#carga"); e.classList.add("sai"); setTimeout(() => e.remove(), 700) }
 if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); else if (!faltam.size) jogo.mundo.sentir((n - antes) / 1000); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
 await moradores?.vestirTodos()
 await Promise.all([trazer("bairro", bairro, GIRO), trazer("mirante", mirante, 0), cenas.chegar(jogo?.eu)])

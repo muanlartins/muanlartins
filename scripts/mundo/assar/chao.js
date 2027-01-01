@@ -47,6 +47,15 @@ export async function assarChao(render, malhas, partida, agua = [], remendo = ()
     }
     for (const k of dentro) chao[k] = 0
   }
+  // what a jump could land on: a top in the open, neither ground nor higher than one could get to
+  const baixa = fatia(0.72, molhada), cima = new Uint8Array(nx * nz), cru = chao.slice()
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const v = meio(i * S, j * S), w = meio(i * S + 1, j * S + 1), t = tudo(i * S, j * S), a = baixa(i * S, j * S), q = poca(i * S, j * S); let h = v && w && v[1] < 0.5 && w[1] < 0.5 ? Math.max(v[0], w[0]) : 0
+    if (a && a[0] > 0.3 && !(h > a[0])) h = a[0] - 0.3 // a fountain's basin: one wades in it
+    else if (q && q[0] > 1.4 && q[0] < 1.7 && t && t[0] < 1.9) h = Math.max(1.22, Math.min(h, 1.6))
+    else if (h < 0.3) h = 0
+    if (h > 0 && h < 2.05) cima[j * nx + i] = Math.round((h - BASE_Y) / PASSO_Y) + 1
+  }
   // a cell is good when a body fits there: nothing steps up within its width
   const bom = new Uint8Array(nx * nz), R = Math.ceil(CORPO / CEL)
   const h = (i, j) => (i < 0 || j < 0 || i >= nx || j >= nz ? 0 : chao[j * nx + i])
@@ -58,14 +67,16 @@ export async function assarChao(render, malhas, partida, agua = [], remendo = ()
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const r = remendo(AREA.x0 + (i + 0.5) * CEL, AREA.z0 + (j + 0.5) * CEL); if (!r) continue
-    const k = j * nx + i; bom[k] = r.livre ? 1 : 0; vista[k] = Math.round(r.teto / 0.08); if (r.livre) chao[k] = Math.round((r.y - BASE_Y) / PASSO_Y) + 1
+    const k = j * nx + i; bom[k] = r.livre ? 1 : 0; vista[k] = Math.round(r.teto / 0.08); cima[k] = cru[k] = 0; if (r.livre) chao[k] = Math.round((r.y - BASE_Y) / PASSO_Y) + 1
   }
   // and only what's reached on foot from the square
   const fica = new Uint8Array(nx * nz), fila = []
   for (const [x, z] of partida) { const i = Math.floor((x - AREA.x0) / CEL), j = Math.floor((z - AREA.z0) / CEL); if (bom[j * nx + i]) { fica[j * nx + i] = 1; fila.push(j * nx + i) } else console.warn("partida fora do chão", x, z) }
   while (fila.length) { const k = fila.pop(), i = k % nx, j = (k / nx) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (j + b) * nx + i + a; if (i + a < 0 || i + a >= nx || j + b < 0 || j + b >= nz || fica[n] || !bom[n] || Math.abs(chao[n] - chao[k]) * PASSO_Y > DEGRAU) continue; fica[n] = 1; fila.push(n) } }
   for (let k = 0; k < chao.length; k++) if (!fica[k]) chao[k] = 0
+  // between the floor and what stands on it there's a body's width where nobody walks: there one comes down to the ground
+  for (let j = 2; j < nz - 2; j++) for (let i = 2; i < nx - 2; i++) { const k = j * nx + i; if (chao[k]) { cima[k] = 0; continue } if (cima[k] || !cru[k]) continue; let p = 0, c = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const n = k + b * nx + a; if (chao[n] && Math.abs(chao[n] - cru[k]) * PASSO_Y < DEGRAU) p = 1; if (cima[n] && cima[n] !== cru[n]) c = 1 } if (p && c) cima[k] = cru[k] }
   alvo.dispose(); mat.dispose()
   const comprimir = async (d) => new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer())
-  return { bytes: escrever({ v: 1, nx, nz }, { chao: { dados: await comprimir(chao) }, teto: { dados: await comprimir(vista) } }), livres: fica.reduce((a, b) => a + b, 0), nx, nz, chao, teto }
+  return { bytes: escrever({ v: 1, nx, nz }, { chao: { dados: await comprimir(chao) }, teto: { dados: await comprimir(vista) }, cima: { dados: await comprimir(cima) } }), livres: fica.reduce((a, b) => a + b, 0), nx, nz, chao, teto }
 }

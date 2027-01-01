@@ -108,11 +108,11 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
         const de = p.de, k = p.t; p.x = de.x + (p.ate.x - de.x) * k; p.z = de.z + (p.ate.z - de.z) * k
         const v = Math.hypot(p.x - X, p.z - Z) / Math.max(dt, 1e-3); p.v += (v - p.v) * Math.min(1, dt * 10)
         p.giro += volta(p.quer - p.giro) * Math.min(1, dt * 9)
-        p.y += ((chao().altura(p.x, p.z) ?? p.y) - p.y) * Math.min(1, dt * 14)
+        p.y += (((chao().pe ?? chao().altura)(p.x, p.z) ?? p.y) - p.y) * Math.min(1, dt * 14)
         const clipe = clipeDe(p.estado)
         if (p.v > 0.3) moradores.andando(p, p.v)
         else if (clipe) { if (p.novo) p.g.tocar(clipe, { denovo: true }) }
-        else p.g.tocar("em_pe", { mistura: 0.25 })
+        else moradores.parado(p, 0.25)
         p.novo = false; moradores.assentar(p)
       }
     },
