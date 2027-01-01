@@ -33,7 +33,7 @@ function treino(n) {
   return { f, golpes, queda: t + 0.5, ganha, nomes: [NOMES[n % 6], NOMES[(n + 1 + Math.floor(sorte(n) * 4)) % 6]] }
 }
 
-export async function criarGinasio(k, { pintura, hora, render, mov, novaLuz, final }) {
+export async function criarGinasio(k, { pintura, hora, render, mov, novaLuz }) {
   const sala = criarSala({ pintura, hora, w: 8, d: 8, meiaLuz: 0.86 }), tone = render.toneMapping, sombra = render.shadowMap.type
   const arena = await montarArena({ THREE, cena: sala.cena, render, leve: true, base: "/stream/ringue/arena/" })
   render.toneMapping = tone; render.shadowMap.type = sombra; sala.cena.fog = null; sala.cena.background = c("#0a0f2e") // the page's own, not the world's
@@ -104,8 +104,8 @@ export async function criarGinasio(k, { pintura, hora, render, mov, novaLuz, fin
   torcida.forEach((d, i) => multidao.setMatrixAt(i, M.compose(A.set(d.x * K, d.y * K, d.z * K), Q.setFromAxisAngle(CIMA, d.giro), B.setScalar(0.94 + sorte(i + 3) * 0.12))))
   sala.cena.add(multidao)
 
-  // the front of the house is made of residents (mundo.js puts them there when there's no server): half in the chairs, half on their feet
-  const gente = [...sala.assentos.map((b, i) => ({ ...b, clipe: i % 3 ? "sentado_quieto" : "sentado_falando" })), ...arena.lugares.filter((l) => !l.sentado && Math.abs(l.z) > 4).map((l, i) => ({ x: l.x * K, z: l.z * K, giro: l.giro, alto: l.y * K, clipe: ["trocar_peso", "bater_palmas", "em_pe", "vibrar"][i % 4] }))]
+  // the front of the house is made of residents (mundo.js puts them there when there's no server): some in the chairs, every other one left free, some on their feet
+  const gente = [...sala.assentos.filter((_, i) => i % 2).map((b, i) => ({ ...b, clipe: i % 3 ? "sentado_quieto" : "sentado_falando" })), ...arena.lugares.filter((l) => !l.sentado && Math.abs(l.z) > 4).map((l, i) => ({ x: l.x * K, z: l.z * K, giro: l.giro, alto: l.y * K, clipe: ["trocar_peso", "bater_palmas", "em_pe", "vibrar"][i % 4] }))]
 
   // ---------------------------------------------------------------- the clock's training
   let n = -1, T = null, dito = "", ante = 0; const animo = { a: 0, b: 0 }, meio = new THREE.Vector3(), olhar = new THREE.Vector3()
