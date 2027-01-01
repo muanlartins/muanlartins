@@ -11,7 +11,7 @@ export const SALA = "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
  * the drawing so far, for a scene that comes up in the middle of it.
  */
 export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
-  const estado = { ligada: false, recusada: false, gente: [], querem: [], anonimos: [], vinculo: null, jogo: null, conjuntos: [], tracos: null }
+  const estado = { ligada: false, recusada: false, gente: [], querem: [], anonimos: [], vinculo: null, jogo: null, conjuntos: [], temas: [], tracos: null }
   let s = null
   let tentou = 0
   const abrir = () => {
@@ -39,6 +39,7 @@ export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
       else if (m.t === "presentes") Object.assign(estado, { gente: m.gente, querem: m.querem ?? [], anonimos: m.anonimos ?? [] })
       else if (m.t === "vinculo") estado.vinculo = { de: m.de, para: m.para, erro: m.erro, em: Date.now() }
       else if (m.t === "conjuntos") estado.conjuntos = m.lista
+      else if (m.t === "temas") estado.temas = m.lista
       else if (m.t === "erro" && m.codigo === "chave") estado.recusada = true
       else if (m.t === "erro" && m.codigo === "fora") return s.close()
       else if (m.t === "erro") return console.warn("Jogos:", m.codigo)
