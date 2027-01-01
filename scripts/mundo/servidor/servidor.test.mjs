@@ -6,6 +6,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { Cliente, ORIGEM } from "./cliente.mjs"
+import { Casas, limpar } from "./casas.mjs"
+import { PRONTAS } from "../bancada/catalogo.js"
 import { Registro } from "./disco.mjs"
 import { Balde, Orcamento, chaveDoIp, ipDe } from "./guardas.mjs"
 import { criarTwitch, fichaDeTeste } from "./identidade.mjs"
@@ -432,4 +434,63 @@ test("blocks and expulsions survive a restart", () => {
   const de_novo = new Registro(pasta)
   assert.ok(de_novo.separados("dev:b", "dev:a")); assert.ok(de_novo.expulso("dev:c")); assert.ok(!de_novo.expulso("dev:a"))
   assert.ok(JSON.parse(readFileSync(join(pasta, "denuncias.jsonl"), "utf8")).quando)
+})
+
+// ---------------------------------------------------------------- houses
+
+const PLANTA = { parede: 2, piso: 1, pecas: [["cama", -2.95, -1.75, 0, 1], ["sofa", 0, 0, 2, 3], ["relogio", "n", 0.4, 1.75, 0]] }
+test("a house's plan is only what the catalogue has", () => {
+  assert.deepEqual(limpar({ ...PLANTA, recado: "oi" }), PLANTA)
+  for (const ruim of [null, {}, [], { ...PLANTA, parede: 99 }, { ...PLANTA, piso: 1.5 }, { ...PLANTA, pecas: "x" }, { ...PLANTA, pecas: Array(61).fill(PLANTA.pecas[0]) },
+    ...[["constructor", 0, 0, 0, 0], ["cama", 9, 0, 0, 0], ["cama", null, 0, 0, 0], ["cama", 0, 0, 8, 0], ["cama", 0, 0, 0, 99], ["cama", "n", 0, 1, 0], ["relogio", 0, 0, 0, 0], ["relogio", "toString", 0, 1, 0], ["relogio", "n", 9, 1, 0], ["relogio", "n", 0, "1e9", 0], ["cama", 0, 0, 0], [{}, 0, 0, 0, 0]].map((p) => ({ ...PLANTA, pecas: [p] }))]) assert.equal(limpar(ruim), null, JSON.stringify(ruim))
+  for (const p of PRONTAS) assert.deepEqual(limpar(p), p) // the ready-made ones pass their own rule
+  const cheia = { parede: 0, piso: 0, pecas: Array(60).fill(["caixa_brinquedos", -3.95, -3.15, 7, 7]) }
+  assert.ok(limpar(cheia) && JSON.stringify({ t: "decorar", planta: cheia }).length < 3072)
+})
+prova("visiting: in, the same seats for both, and back to the same doorstep", {}, async ({ s, entrar }) => {
+  const ana = await entrar("ana"), bia = await entrar("bia"), rua = { x: bia.x, z: bia.z }
+  ana.pedir({ t: "decorar", planta: PLANTA }); ana.pedir({ t: "casa" })
+  const dela = await ana.esperar((m) => m.t === "sala" && m.casa)
+  assert.deepEqual([dela.casa.minha, dela.casa.aberta, dela.casa.dono], [true, true, "ana"]); assert.deepEqual(dela.casa.planta, PLANTA)
+  assert.deepEqual(await bia.esperar("emcasa"), { t: "emcasa", i: ana.eu.i, sim: true, nome: "ana" })
+  const cau = await entrar("cau"); assert.ok((await cau.esperar("emcasa")).sim) // who comes later knows too
+  bia.pedir({ t: "visitar", i: ana.eu.i })
+  const vista = await bia.esperar((m) => m.t === "sala" && m.casa)
+  assert.deepEqual(vista.casa, { dono: "ana", minha: false, planta: PLANTA }) // whether it locks is the owner's
+  assert.equal(vista.pessoas[0].nome, "ana"); await ana.esperar((m) => m.t === "entrou" && m.p.nome === "bia")
+  const lugar = pessoaDe(s, "bia").sala.assentos.findIndex((a) => !a.deita); pessoaDe(s, "bia").x = pessoaDe(s, "ana").x = 0; pessoaDe(s, "bia").z = pessoaDe(s, "ana").z = 0.5
+  bia.pedir({ t: "sentar", a: lugar }); await ana.esperar((m) => m.t === "sentou" && m.a === lugar)
+  ana.pedir({ t: "sentar", a: lugar }); assert.equal((await ana.esperar("recusado")).motivo, "ocupado")
+  ana.pedir({ t: "decorar", planta: { ...PLANTA, pecas: [] } }) // the sofa goes: whoever sat is up
+  await bia.esperar("planta"); await bia.esperar("levantou"); assert.equal(pessoaDe(s, "bia").assento, -1); assert.equal(s.mundo.assentos.size, 0)
+  bia.pedir({ t: "ir", ...rua, giro: 0 }); await bia.esperar((m) => m.t === "sala" && m.sala === "centro" && m.epoca > 1)
+  assert.ok(Math.hypot(bia.x - rua.x, bia.z - rua.z) < 0.01)
+  ana.pedir({ t: "porta", aberta: false }); await cau.esperar((m) => m.t === "emcasa" && !m.sim)
+})
+prova("a locked door, a block and a full house keep people out; a ghost never comes in", {}, async ({ s, entrar }) => {
+  const ana = await entrar("ana"), bia = await entrar("bia"), luz = await entrar(null)
+  bia.pedir({ t: "visitar", i: ana.eu.i }); await bia.esperar((m) => m.t === "sala" && m.casa)
+  const rua = s.mundo.salas.centro
+  ana.pedir({ t: "porta", aberta: false }); await bia.esperar("trancou"); assert.equal(pessoaDe(s, "bia").sala, rua); assert.equal(s.mundo.abertas.size, 0)
+  bia.pedir({ t: "visitar", i: ana.eu.i }); assert.equal((await bia.esperar("recusado")).motivo, "trancada")
+  ana.pedir({ t: "porta", aberta: true }); await ana.esperar((m) => m.t === "porta" && m.aberta)
+  s.mundo.entrarEmCasa(pessoaDe(s, "bia"), "dev:ana", "ana"); assert.equal(pessoaDe(s, "bia").sala.casa, "dev:ana")
+  s.mundo.entrarEmCasa(pessoaDe(s, "ana"), "dev:ana", "ana"); await ana.esperar((m) => m.t === "sala" && m.casa)
+  ana.pedir({ t: "bloquear", i: bia.eu.i }); await ana.esperar("bloqueado"); assert.equal(pessoaDe(s, "bia").sala, rua)
+  assert.equal(s.mundo.entrarEmCasa(pessoaDe(s, "bia"), "dev:ana", "ana"), "pessoa")
+  for (const t of ["casa", "visitar", "porta", "decorar"]) luz.pedir({ t })
+  await dormir(150); assert.equal(luz.mensagens.filter((m) => m.t === "recusado" && m.motivo === "fantasma").length, 4)
+  for (let k = 0; k < 12; k++) { const c = await entrar(`v${k}`); assert.equal(s.mundo.entrarEmCasa(pessoaDe(s, `v${k}`), "dev:ana", "ana"), k < 11 ? undefined : "cheio"); void c }
+})
+prova("only a house may be a long message, and only from someone who came in", {}, async ({ porta, entrar }) => {
+  const longa = { t: "frase", f: 1, x: "y".repeat(700) }
+  const ana = await entrar("ana"); ana.pedir(longa); assert.equal(await ana.fechado, 1009)
+  const c = new Cliente({ porta }); await c.aberto; c.pedir({ t: "decorar", x: "y".repeat(700) }); assert.equal(await c.fechado, 1009)
+  const bia = await entrar("bia"); bia.pedir({ t: "decorar", planta: { ...PLANTA, pecas: Array(50).fill(PLANTA.pecas[0]) } }); bia.pedir({ t: "casa" })
+  assert.equal((await bia.esperar((m) => m.t === "sala" && m.casa)).casa.planta.pecas.length, 50)
+})
+test("houses are on disk when the world comes back", () => {
+  const pasta = mkdtempSync(join(tmpdir(), "mundo-")), a = new Casas(pasta)
+  a.mudar("dev:ana", { planta: PLANTA }); a.mudar("dev:ana", { aberta: false }); a.salvar()
+  assert.deepEqual(new Casas(pasta).de("dev:ana"), { aberta: false, planta: PLANTA })
 })

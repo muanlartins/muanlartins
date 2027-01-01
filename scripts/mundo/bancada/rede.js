@@ -8,12 +8,12 @@ const volta = (d) => Math.atan2(Math.sin(d), Math.cos(d))
 /** Until the server sends each one's character: one of the sample residents, always the same for a name. */
 const modeloDe = (nome) => { let h = 2166136261; for (const c of nome) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return "g" + ((h >>> 0) % MODELOS) }
 
-export async function criarRede({ porta = 8191, ficha = null, moradores, chao, eu, trem, lugar = "praca", aoFalar, aoMudar, aoSerPosto }) {
+export async function criarRede({ porta = 8191, ficha = null, moradores, chao, eu, trem, lugar = "praca", aoFalar, aoMudar, aoSerPosto, aoCasa, assentosDaCasa }) {
   const http = `http://${location.hostname}:${porta}`
   const P = await import(`${http}/protocolo.js`), L = await import(`${http}/lugares.js`)
   const { gente } = moradores, pessoas = new Map()
   let ws = null, hz = P.HZ, epoca = 0, mandado = "", resto = 0, tentativas = 0, vivo = true, sentado = -1, espera = null
-  const r = { pessoas, estado: "ligando", texto: "", fantasmas: 0, fantasma: !ficha, P, L, bloqueadas: [], visual: null }
+  const r = { pessoas, estado: "ligando", texto: "", fantasmas: 0, fantasma: !ficha, P, L, bloqueadas: [], visual: null, emCasa: new Map() }
   const mudar = (estado, texto = "") => { r.estado = estado; r.texto = texto; aoMudar?.() }
   const pedir = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)) }
 
@@ -31,8 +31,8 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
   }
   function saiu(i) { const p = pessoas.get(i); if (!p) return; pessoas.delete(i); p.foi = true; soltar(p); if (p.raiz) { p.raiz.visible = false; p.raiz.removeFromParent(); p.g.descartar?.() } aoMudar?.() }
   /** A seat by its number: a bench's, or one of the train's. */
-  function lugarDe(a) { const l = a - L.ASSENTOS.length; return l < 0 ? { banco: L.ASSENTOS[a] } : { trem: { t: l >> 3, c: (l >> 2) & 1, a: l & 3 } } }
-  function sentar(p, a) { soltar(p); const q = lugarDe(a); if (q.trem) { p.lugar = q.trem; trem.ocupado.add(trem.nome(q.trem)) } else p.banco = q.banco; p.g?.tocar("sentado_quieto", { mistura: 0.4 }) }
+  function lugarDe(a) { if (r.sala === "casa") return { banco: assentosDaCasa()[a] }; const l = a - L.ASSENTOS.length; return l < 0 ? { banco: L.ASSENTOS[a] } : { trem: { t: l >> 3, c: (l >> 2) & 1, a: l & 3 } } }
+  function sentar(p, a) { soltar(p); const q = lugarDe(a); if (q.trem) { p.lugar = q.trem; trem.ocupado.add(trem.nome(q.trem)) } else p.banco = q.banco; p.g?.tocar(p.banco?.deita ? "deitado" : "sentado_quieto", { mistura: 0.4 }) }
   function soltar(p) { if (p.lugar) trem.ocupado.delete(trem.nome(p.lugar)); p.lugar = p.banco = null }
   const pular = (p, m) => { soltar(p); Object.assign(p, { x: m.x, z: m.z, giro: m.giro, quer: m.giro, estado: P.PARADO, t: 1 }); p.de = p.ate = { x: m.x, z: m.z }; p.y = chao().altura(m.x, m.z) ?? p.y }
   function mexeu({ i, x, z, giro, estado }) {
@@ -47,7 +47,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
   // ---------------------------------------------------------------- the line
   const receber = {
     bemvindo(m) { hz = m.hz; r.eu = m.i; r.bloqueadas = m.bloqueados; tentativas = 0; mudar("dentro") },
-    sala(m) { r.sala = m.sala; for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
+    sala(m) { r.sala = m.sala; r.emCasa.clear(); sentado = -1; for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
     entrou: (m) => entrou(m.p), saiu: (m) => saiu(m.i),
     viajou(m) { const p = pessoas.get(m.i); if (p?.raiz) pular(p, m) },
     chegou(m) { epoca = m.epoca; aoSerPosto?.(m, "viagem") },
@@ -55,7 +55,9 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     sentou(m) { if (m.epoca !== undefined) { epoca = m.epoca; sentado = m.a; return } const p = pessoas.get(m.i); if (p) sentar(p, m.a) },
     levantou(m) { if (m.epoca !== undefined) { epoca = m.epoca; sentado = -1; return } const p = pessoas.get(m.i); if (p) soltar(p) },
     fantasmas(m) { r.fantasmas = m.n; aoMudar?.() }, ritmo(m) { hz = m.hz },
-    recusado(m) { if (m.de === "sentar" || m.de === "embarcar") aoSerPosto?.(null, m.motivo) },
+    emcasa(m) { if (m.sim) r.emCasa.set(m.i, m.nome); else r.emCasa.delete(m.i); aoMudar?.() },
+    planta: (m) => aoCasa?.("planta", m.planta), porta: (m) => aoCasa?.("porta", m.aberta), trancou: () => aoCasa?.("trancou"),
+    recusado(m) { if (["casa", "visitar", "decorar"].includes(m.de)) aoCasa?.("recusado", m.motivo); if (m.de === "sentar" || m.de === "embarcar") aoSerPosto?.(null, m.motivo) },
   }
   function ligar() {
     ws = new WebSocket(`ws://${location.hostname}:${porta}/mundo`); ws.binaryType = "arraybuffer"; mudar("ligando")
@@ -81,7 +83,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     frase(texto) { const f = P.FRASES.findIndex((x) => x.texto === texto); if (f >= 0) pedir({ t: "frase", f }); return f >= 0 },
     gesto(clipe) { const g = P.GESTOS.findIndex((x) => x.clipe === clipe); if (g >= 0) pedir({ t: "gesto", g }) },
     ir(onde) { sentado = -1; pedir({ t: "ir", ...onde }) },
-    sentar(b) { const a = L.ASSENTOS.findIndex((s) => s.sala === r.sala && Math.hypot(s.x - b.x, s.z - b.z) < 0.35); if (a >= 0) pedir({ t: "sentar", a }) },
+    sentar(b) { const a = r.sala === "casa" ? assentosDaCasa().indexOf(b) : L.ASSENTOS.findIndex((s) => s.sala === r.sala && Math.hypot(s.x - b.x, s.z - b.z) < 0.35); if (a >= 0) pedir({ t: "sentar", a }) },
     embarcar: ({ t, c, a }) => pedir({ t: "embarcar", l: t * 8 + c * 4 + a }),
     levantar() { if (sentado >= 0) pedir({ t: "levantar" }) },
     tomado: (b) => [...pessoas.values()].some((p) => p.banco && Math.hypot(p.banco.x - b.x, p.banco.z - b.z) < 0.35),
@@ -97,7 +99,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
       for (const p of pessoas.values()) {
         if (!p.raiz || p.lugar) continue
         p.escondida = p.estado === P.DENTRO
-        if (p.banco) { const k = Math.min(1, dt * 6); p.x += (p.banco.x - p.x) * k; p.z += (p.banco.z - p.z) * k; p.giro += volta(p.banco.giro - p.giro) * k; p.y += ((p.banco.y ?? (r.sala === "centro" ? 0.23 : 0.06)) - p.y) * k; p.sentado = true; moradores.assentar(p); continue }
+        if (p.banco) { const k = Math.min(1, dt * 6); p.x += (p.banco.x - p.x) * k; p.z += (p.banco.z - p.z) * k; p.giro += volta(p.banco.giro - p.giro) * k; p.y += ((p.banco.y ?? p.banco.alto ?? (r.sala === "centro" ? 0.23 : 0.06)) - p.y) * k; p.sentado = true; moradores.assentar(p); continue }
         p.sentado = false
         const X = p.x, Z = p.z; p.t = Math.min(1, p.t + dt / p.dura)
         // a turn in place of a jump, the feet following how far it really went

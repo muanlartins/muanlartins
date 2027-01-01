@@ -16,6 +16,7 @@ node scripts/mundo/servidor/inundar.mjs             # carga e ataque, cerca de u
 | `protocolo.js` | os bytes, as frases, os gestos e os códigos de saída. Serve pro navegador e pro Node |
 | `lugares.js` | salas, destinos de viagem e assentos. Também serve pros dois |
 | `mundo.mjs` | as regras |
+| `casas.mjs` | a decoração e a porta de cada casa, conferidas com o catálogo da página |
 | `rede.mjs`, `ws.mjs` | a porta: HTTP, WebSocket, limites |
 | `guardas.mjs`, `disco.mjs`, `identidade.mjs` | baldes e bytes do mês · o que fica salvo · quem é quem |
 | `cliente.mjs`, `moradores.mjs`, `inundar.mjs` | jogador sem navegador, passeantes, carga e ataque |
@@ -104,7 +105,7 @@ estava a caminho durante uma viagem não conta.
 
 ### JSON
 
-O cliente manda um objeto por quadro, até 512 bytes. O servidor manda sempre uma **lista** de objetos.
+O cliente manda um objeto por quadro, até 512 bytes; só `decorar` pode ter até 3 KB. O servidor manda sempre uma **lista** de objetos.
 
 | Cliente manda | |
 |---|---|
@@ -114,6 +115,8 @@ O cliente manda um objeto por quadro, até 512 bytes. O servidor manda sempre um
 | `{t:"embarcar", l}` | lugar `l` do trem, a até 8 m de uma estação. Um por pessoa |
 | `{t:"frase", f}` · `{t:"gesto", g}` | números em `FRASES` e `GESTOS` |
 | `{t:"sentar", a}` · `{t:"levantar"}` | `a` em `ASSENTOS`, a até 3 m |
+| `{t:"casa"}` · `{t:"visitar", i}` ou `m` | entra na própria casa · na de alguém |
+| `{t:"porta", aberta}` · `{t:"decorar", planta}` | só da própria casa. Trancar põe as visitas na rua |
 | `{t:"bloquear", i}` ou `m` · `{t:"desbloquear", b}` | `i` pessoa, `m` morador, `b` da lista de bloqueados |
 | `{t:"denunciar", i, motivo}` ou `m` | número em `MOTIVOS`. Vale até 5 min depois que a pessoa saiu |
 
@@ -126,6 +129,8 @@ O cliente manda um objeto por quadro, até 512 bytes. O servidor manda sempre um
 | `frase {i, f}` · `sentou {i, a}` · `levantou {i}` | os meus vêm com posição e época |
 | `morador {m, online}` · `{m, fora:true}` · `{m, nome, …}` | mudou · some da lista · volta pra lista |
 | `bloqueado {b, nome}` · `desbloqueado {b}` · `denunciado` | |
+| `emcasa {i, nome, sim}` | quem está em casa com a porta aberta. Só pra quem está nas ilhas |
+| `planta {planta}` · `porta {aberta}` · `trancou` | o dono mudou a casa · a minha porta · fui pra rua |
 | `fantasmas {n}` · `ritmo {hz}` · `visita` | |
 | `recusado {de, motivo}` | `calma`, `fantasma`, `cheio`, `longe`, `ocupado`, `sentado`, `em_pe`, `pessoa`, `lugar`… |
 
@@ -137,6 +142,10 @@ Os códigos de fechamento e o texto de cada um estão em `FECHOS`.
   engasga; passou disso, volta pro último lugar bom. Vinte correções seguidas derrubam.
 - **Uma conexão por conta**, a mais nova fica. Assento é de quem pediu primeiro e fica livre quando a pessoa sai.
 - **Bloqueio** vale pros dois lados e fica salvo. Some a pessoa, as frases dela e a casa de morador dela.
+- **Casa**: 12 pessoas, sem fantasma. Até 60 peças, só do catálogo, então ninguém põe texto nem imagem própria na parede.
+  Numa casa, `sala` traz `casa {dono, minha, planta, aberta?}` e os assentos são contados pela ordem das peças
+  (`assentosDe`, em `bancada/catalogo.js`). Sair é `ir {x, z, giro}`, a calçada de onde a pessoa veio. O servidor ainda
+  não sabe o Σ de ninguém, então não confere se a decoração cabe no saldo.
 - **Vagas**: 100 pessoas e 40 fantasmas, contados à parte; cada sala tem o seu limite em `lugares.js`. Por endereço, 8
   conexões e 3 fantasmas.
 - **Bytes do mês** (UTC), entrada e saída, com IP, TCP e TLS estimados. Em 70% o ritmo cai pela metade. Em 90% todo mundo
@@ -150,7 +159,7 @@ Nenhum valor secreto entra no repositório.
 | Variável | Padrão | |
 |---|---|---|
 | `MUNDO_PORTA` | 8191 | ou o primeiro argumento |
-| `MUNDO_PASTA` | `~/.local/share/muanlartins/mundo` | `bytes.json`, `pessoas.json`, `denuncias.jsonl`. `memoria` não salva nada |
+| `MUNDO_PASTA` | `~/.local/share/muanlartins/mundo` | `bytes.json`, `pessoas.json`, `casas.json`, `denuncias.jsonl`. `memoria` não salva nada |
 | `MUNDO_LIMITE_GB` | 1000 | por mês |
 | `MUNDO_ORIGENS` | porta 8190 | separadas por vírgula |
 | `MUNDO_MORADORES` | `moradores.exemplo.json` | gente inventada no exemplo |

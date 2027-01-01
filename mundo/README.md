@@ -37,13 +37,15 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 | Mirante, a ilha de quem chegou no Diamante | pra ver ([ilhas.md](ilhas.md)) |
 | Entrada com a Zosia e a Lumi, e três tarefas pra começar | pra ver; os textos são rascunho |
 | Cinema, fliperama e oficina por dentro | pra ver |
-| Casa com 39 móveis, decorar, visitar vizinho | pra ver; salva só no navegador |
+| Casa com 39 móveis, decorar, visitar vizinho | pra ver |
+| Visitar a casa de quem está online, com porta que tranca | pra ver; precisa do servidor |
 | Bichinhos: gato, cachorro, nuvelo e dragãozinho | pra ver ([bichinhos.md](bichinhos.md)) |
 | Várias pessoas juntas, visitante sem corpo | funciona no servidor desta máquina |
 | Câmera pra live | pra ver, ainda fora do OBS |
 | Torre e combate | proposta com um andar jogável ([aincrad.md](aincrad.md)) |
 | Entrar com a Twitch de verdade | falta: no teste, o nome vem do endereço |
-| Casa e bicho salvos na conta | falta |
+| Casa salva na conta | o servidor já guarda; falta a conta de verdade (Twitch) |
+| Bicho e ilha salvos na conta | falta |
 | Celular e notebook fraco de verdade | falta medir |
 | Servidor na AWS | nada contratado |
 

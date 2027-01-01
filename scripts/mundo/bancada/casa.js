@@ -4,7 +4,7 @@
 import * as THREE from "three"
 import { criarSala } from "./sala.js"
 import { c } from "./visual.js"
-import { CATALOGO, CATEGORIAS, PAREDES, PISOS, PRONTAS, QUARTO } from "./catalogo.js"
+import { CATALOGO, CATEGORIAS, PAREDES, PISOS, PRONTAS, QUARTO, assentosDe } from "./catalogo.js"
 import { icone } from "./icones.js"
 
 const OITAVO = Math.PI / 4, GRADE = 0.1, { w: W, d: D } = QUARTO
@@ -72,12 +72,7 @@ export async function criarCasa({ ler, pintura, hora, render, alinhar, sigma }) 
   function acabou() { // after any change: where one can walk and sit, and the lamps' light
     sala.obstaculos(pecas.filter((p) => !p.lado && !p.sobre && CATALOGO[p.id].onde !== "tapete").map(retangulo))
     sala.assentos.length = 0
-    const aqui = (p, x, z) => { const a = giroDe(p); return [p.x + x * Math.cos(a) + z * Math.sin(a), p.z - x * Math.sin(a) + z * Math.cos(a), a] }
-    for (const p of pecas) {
-      const k = CATALOGO[p.id]
-      for (const [x, z, g, alto] of k.senta ?? []) { const [X, Z, a] = aqui(p, x, z); sala.assentos.push({ x: X, z: Z, giro: a + g, alto, texto: "Sentar" }) }
-      if (k.deita) { const [X, Z, a] = aqui(p, k.deita[0], k.deita[1]); sala.assentos.push({ x: X, z: Z, giro: a, alto: k.deita[2], deita: true, texto: "Deitar", r: 1.7 }) }
-    }
+    sala.assentos.push(...assentosDe(pecas.filter((p) => !p.lado)))
     const luzes = []
     raiz.updateMatrixWorld(true); quarto.updateMatrixWorld(true)
     raiz.traverse((o) => { if (o.userData.tipo === "luz") luzes.push({ p: o.getWorldPosition(new THREE.Vector3()), cor: c(o.userData.cor), raio: o.userData.raio * 1.25, forca: FORCA.luz }) })
@@ -98,7 +93,7 @@ export async function criarCasa({ ler, pintura, hora, render, alinhar, sigma }) 
     acabou()
   }
   const CHAVE = "mundo:casa"
-  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(guardar())) } catch { /* private window: it lasts while the page does */ } }
+  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(guardar())) } catch { /* private window: it lasts while the page does */ } casa.aoSalvar?.(guardar()) }
 
   // ---------------------------------------------------------------- decorating
   let editando = false, sel = null, cat = "moveis", antes = null, arrasta = null
@@ -127,7 +122,7 @@ export async function criarCasa({ ler, pintura, hora, render, alinhar, sigma }) 
     for (const b of gaveta.querySelectorAll("[data-cat]")) b.setAttribute("aria-selected", b.dataset.cat === cat)
     const cores = (titulo, lista, qual, agora) => `<h3>${titulo}</h3><div class="cores">${lista.map((k, i) => `<button data-${qual}="${i}" aria-label="Cor ${i + 1}" aria-pressed="${i === agora}" style="--c:${k}"></button>`).join("")}</div>`
     const falta = (k) => sigma < k.abre, rank = (k) => window.Sigma.ranque(k.abre).nome
-    $(".pecas").innerHTML = cat === "sala" ? cores("Parede", PAREDES, "parede", planta.parede) + cores("Piso", PISOS, "piso", planta.piso) + `<h3>Recomeçar</h3><div class="frases">${PRONTAS.map((_, i) => `<button class="cortado" data-pronta="${i}">${["Primeira casa", "Casa rosa", "Casa verde"][i]}</button>`).join("")}</div>`
+    $(".pecas").innerHTML = cat === "sala" ? cores("Parede", PAREDES, "parede", planta.parede) + cores("Piso", PISOS, "piso", planta.piso) + (casa.aberta === null ? "" : `<h3>Porta</h3><div class="frases">${[["sim", "Aberta pra visita"], ["nao", "Trancada"]].map(([v, t]) => `<button class="cortado" data-porta="${v}" aria-pressed="${(v === "sim") === casa.aberta}">${t}</button>`).join("")}</div>`) + `<h3>Recomeçar</h3><div class="frases">${PRONTAS.map((_, i) => `<button class="cortado" data-pronta="${i}">${["Primeira casa", "Casa rosa", "Casa verde"][i]}</button>`).join("")}</div>`
       : `<div class="grade">${Object.entries(CATALOGO).filter(([, k]) => k.cat === cat).sort((a, b) => a[1].abre - b[1].abre || a[1].vale - b[1].vale).map(([id, k]) => `<button class="peca cortado" data-peca="${id}" ${falta(k) ? "aria-disabled=true" : ""}><img src="${fotografar(id)}" alt=""><b>${k.nome}</b><small>${falta(k) ? `Abre no ${rank(k)}` : k.vale ? `${num(k.vale)} Σ` : "Livre"}</small></button>`).join("")}</div>`
   }
   const aviso = (t) => { const s = $(".saldo small"); s.innerHTML = `<span class="aviso">${t}</span>`; clearTimeout(aviso.t); aviso.t = setTimeout(saldo, 2600); som.tocar("voltar") }
@@ -167,6 +162,7 @@ export async function criarCasa({ ler, pintura, hora, render, alinhar, sigma }) 
     if (b.matches(".fechar")) casa.editar(false)
     else if (d.cat) { cat = d.cat; gavetas(); som.tocar("passar") }
     else if (d.peca) colocar(d.peca)
+    else if (d.porta) { casa.aoTrancar(d.porta === "nao"); som.tocar("escolher") }
     else if (d.pronta) { lembrar(); escolher(null); abrir(PRONTAS[d.pronta]); if (total() > sigma) { voltar(); return aviso("Essa casa não cabe no seu saldo") } saldo(); gavetas(); salvar(); som.tocar("escolher") }
     else for (const q of ["parede", "piso"]) if (d[q]) { lembrar(); planta[q] = Number(d[q]); if (q === "piso") sala.pintar(lados.piso, PISOS[planta.piso]); else for (const k of "nsol") sala.pintar(lados[k], PAREDES[planta.parede]); gavetas(); salvar(); som.tocar("passar") }
   })
@@ -193,14 +189,19 @@ export async function criarCasa({ ler, pintura, hora, render, alinhar, sigma }) 
     ligar(s, t) { som = s; tela = t; t.append(gaveta, barra) },
     get pecas() { return pecas.length }, total,
     /** Opens someone's: yours from this browser, or a neighbour's. */
-    entrar(quem, semente = 0) {
+    entrar(quem, semente = 0, daRede = null) {
       dono = quem; minha = !quem; voltas = []
+      if (daRede) return abrir(daRede)
       let pl = PRONTAS[semente % PRONTAS.length]
       if (minha) { pl = PRONTAS[0]; try { pl = JSON.parse(localStorage.getItem(CHAVE)) ?? pl } catch { /* a broken one: the first again */ } }
       else pl = { parede: (semente * 3 + 1) % PAREDES.length, piso: semente % PISOS.length, pecas: pl.pecas.map(([id, a, b, g, k], i) => [id, a, b, g, CATALOGO[id].cores ? (k + semente + (i % 2)) % CATALOGO[id].cores.length : 0]) }
       abrir(pl)
     },
     get dono() { return dono },
+    guardar, abrir,
+    /** The door, when there's a world for it to open to: null without one. */
+    aberta: null, aoTrancar: null, aoSalvar: null,
+    trancar(nao) { casa.aberta = nao; if (editando) gavetas() },
     /** For the tests: every piece's picture. */
     folha: (L) => { foto.clear(); return Object.keys(CATALOGO).map((id) => [id, fotografar(id, L)]) },
     editar(sim) {

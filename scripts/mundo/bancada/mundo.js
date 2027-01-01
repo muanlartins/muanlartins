@@ -10,6 +10,7 @@ import { criarControle } from "./controle.js"
 import { assentos } from "./rotina.js"
 import { criarGatas } from "./gatas.js"
 import { criarChegada } from "./chegada.js"
+import { PRONTAS } from "./catalogo.js"
 import { criarCamera } from "./camera.js"
 import { TIPOS as BICHOS, carregarBichos, criarBicho } from "./bichos.js"
 
@@ -122,8 +123,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const marca = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.28, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.5, 1.6), transparent: true, depthWrite: false }))
   marca.visible = false; cena.add(marca)
   const alvoNoChao = (x, z) => { marca.position.set(x, (chao.altura(x, z) ?? 0) + 0.06, z); marca.visible = true }
-  const levantar = () => { const b = eu.sentado; if (!dentro?.casa) rede?.levantar(); eu.sentado = null; const [x, z] = chao.perto(b.x + Math.sin(b.giro) * 0.6, b.z + Math.cos(b.giro) * 0.6, 1.5) ?? [eu.x, eu.z]; eu.x = x; eu.z = z; eu.g.tocar("em_pe", { mistura: 0.4 }) }
-  const sentar = (b) => { if (!dentro?.casa) rede?.sentar(b); if (b.plateia) { controle.giro = b.giro; controle.queda = 0.13; controle.longe = 4.4 } eu.sentado = b; eu.gesto = eu.rumo = null; eu.vx = eu.vz = 0; eu.quer = b.giro; eu.g.tocar(b.deita ? "deitado" : "sentado_quieto", { mistura: 0.45 }) }
+  const levantar = () => { const b = eu.sentado; if (!dentro?.casa || dentro.rede) rede?.levantar(); eu.sentado = null; const [x, z] = chao.perto(b.x + Math.sin(b.giro) * 0.6, b.z + Math.cos(b.giro) * 0.6, 1.5) ?? [eu.x, eu.z]; eu.x = x; eu.z = z; eu.g.tocar("em_pe", { mistura: 0.4 }) }
+  const sentar = (b) => { if (!dentro?.casa || dentro.rede) rede?.sentar(b); if (b.plateia) { controle.giro = b.giro; controle.queda = 0.13; controle.longe = 4.4 } eu.sentado = b; eu.gesto = eu.rumo = null; eu.vx = eu.vz = 0; eu.quer = b.giro; eu.g.tocar(b.deita ? "deitado" : "sentado_quieto", { mistura: 0.45 }) }
   // what can be done from here: a seat free, and whatever a place adds (`pontos`)
   const pontos = []
   function aoAlcance() {
@@ -222,14 +223,19 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     await troca(); await espera(0.12); pano.classList.remove("cobre"); passando = false
   }
   const emCena = (c) => { for (const o of [eu.raiz, marca, ...(bicho ? [bicho.raiz] : [])]) c.add(o); bicho?.juntar(); marca.visible = false; voo = null; eu.ar = false; visita = null }
-  const sairJa = () => { if (!dentro) return; casa.editar(false); dentro.sair?.(); for (const p of gente) if (p.dentro) p.escondida = true; Object.assign(moradores.palco, { cena, acender }); const v = dentro.volta; dentro = null; chao = fora; emCena(cena); controle.longe = v.longe; eu.naLuz = [1e9, 0]; posto(v.pos, v.a); controle.giro = v.a + Math.PI + 0.3; if (v.aqui) aqui = v.aqui // out in front of the door, seen from the street
+  /** The world's server is there and knows me: houses are rooms of its own, where others come in too. */
+  const naRede = () => Boolean(rede && !rede.fantasma && rede.estado === "dentro")
+  const depois = async (f) => { while (passando) await new Promise((ok) => setTimeout(ok, 30)); return passar(f) }
+  const sairJa = () => { if (!dentro) return; casa.editar(false); dentro.sair?.(); for (const p of gente) if (p.dentro && !p.remoto) p.escondida = true; Object.assign(moradores.palco, { cena, acender }); const v = dentro.volta; dentro = null; chao = fora; emCena(cena); controle.longe = v.longe; eu.naLuz = [1e9, 0]; posto(v.pos, v.a); controle.giro = v.a + Math.PI + 0.3; if (v.aqui) aqui = v.aqui // out in front of the door, seen from the street
     Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(LUGARES[aqui].nome, LUGARES[aqui].sub); relogio() }
   /** Into a house: yours with no name, or somebody's. */
-  const entrar = (quem, semente, porta) => passar(() => {
-    casa.entrar(quem, semente)
-    dentro = { casa: true, sala: casa.sala, passo: casa.passo, nome: quem ? `Casa de ${quem}` : "Sua casa", sub: quem ? "Pode entrar!" : "Lar, doce lar", volta: { aqui: porta.pos.y > 5 ? "mirante" : "vizinhanca", pos: porta.pos, a: porta.olhar + Math.PI, longe: controle.longe } }
+  const entrar = (quem, semente, porta, m = null) => depois(() => {
+    if (dentro) sairJa()
+    casa.entrar(quem, semente, m && (m.casa.planta ?? (quem ? PRONTAS[0] : null)))
+    dentro = { rede: Boolean(m), casa: true, sala: casa.sala, passo: casa.passo, nome: quem ? `Casa de ${quem}` : "Sua casa", sub: quem ? "Pode entrar!" : "Lar, doce lar", volta: { aqui: porta.pos.y > 5 ? "mirante" : "vizinhanca", pos: porta.pos, a: porta.olhar + Math.PI, longe: controle.longe } }
+    if (m) Object.assign(moradores.palco, { cena: casa.sala.cena, acender: casa.sala.acender })
     chao = casa.sala.piso; casa.sala.hora(H); emCena(casa.sala.cena); eu.naLuz = [1e9, 0]
-    const [x, z] = chao.perto(casa.porta.x, casa.porta.z - 0.5) ?? [0, 0]
+    const [x, z] = chao.perto(m?.x ?? casa.porta.x, m?.z ?? casa.porta.z - 0.5) ?? [0, 0]
     posto(new THREE.Vector3(x, 0, z), Math.PI - 0.35); controle.longe = 6.6; controle.queda = 0.5
     Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(dentro.nome, dentro.sub); relogio()
   })
@@ -279,7 +285,9 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   if (casa) {
     // the cinema and the arcade, each made the first time
     for (const [id, x, z] of [["cinema", 138, 11.5], ["fliperama", 219, 11.3], ["oficina", 97, 12]]) { const l = daPraca(x, z); pontos.push({ x: l.pos.x, z: l.pos.z, r: 2.1, texto: `Entrar ${id === "oficina" ? "na" : "no"} ${LUGARES[id].nome}`, fazer: () => adentrar(id) }) }
-    casa.sala.pontos.push({ x: casa.porta.x, z: casa.porta.z, r: 1.3, texto: "Sair", fazer: () => passar(sairJa) })
+    casa.sala.pontos.push({ x: casa.porta.x, z: casa.porta.z, r: 1.3, texto: "Sair", fazer: () => passar(() => { const naCasa = dentro?.rede; sairJa(); if (naCasa) rede?.ir({ x: eu.x, z: eu.z, giro: eu.giro }) }) })
+    casa.aoSalvar = (pl) => { clearTimeout(casa.depois); casa.depois = setTimeout(() => { if (naRede()) rede.pedir({ t: "decorar", planta: pl }) }, 900) }
+    casa.aoTrancar = (nao) => rede?.pedir({ t: "porta", aberta: !nao })
     casa.aoEditar = (sim) => {
       eu.raiz.visible = !sim; eu.rumo = null; if (eu.sentado) levantar()
       if (sim) { casa.antes = { longe: controle.longe, queda: controle.queda, giro: controle.giro }; controle.longe = 10.5; controle.queda = 0.85; controle.giro = Math.PI - 0.5 }
@@ -303,7 +311,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
       if (p.quem) { b.texto = `Visitar ${p.quem}`; b.fazer = () => entrar(p.quem, p.i, p.l); continue }
       const falta = p.meu === "mirante" ? DIAMANTE - eu.sigma : 0, minha = () => LUGARES.casa.ilha === p.meu
       Object.defineProperty(b, "texto", { get: () => (minha() ? "Entrar em casa" : falta > 0 ? `Casa livre pra quem chega no Diamante. Faltam ${falta.toLocaleString("pt-BR")} Σ.` : "Morar aqui") })
-      Object.defineProperty(b, "fazer", { get: () => (minha() ? () => entrar(null, MEU, p.l) : falta > 0 || fantasma ? undefined : () => { morar(p); som.tocar("entrar"); menu.chegada("Casa nova!", `Agora você mora ${p.meu === "mirante" ? "no Mirante" : "na Vizinhança"}`) }) })
+      Object.defineProperty(b, "fazer", { get: () => (minha() ? () => (naRede() ? rede.pedir({ t: "casa" }) : entrar(null, MEU, p.l)) : falta > 0 || fantasma ? undefined : () => { morar(p); som.tocar("entrar"); menu.chegada("Casa nova!", `Agora você mora ${p.meu === "mirante" ? "no Mirante" : "na Vizinhança"}`) }) })
     }
   }
   const posto = (pos, a) => { if (eu.lugar) { trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null }
@@ -338,7 +346,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     lugares: LUGARES, planta, ajustes, aqui: () => aqui,
     pessoas: () => gente.flatMap((p, i) => (i && !p.foi && !p.escondida ? [{ i, nome: p.nome, sigma: p.sigma, onde: perto(p.raiz.position) }] : [])),
     olharPraMim(sim) { abertoParaMim = sim; visita = null; if (!viagem) if (sim) voar(deFrente(onde(), eu.giro), ajustes.movimento === "nao" ? 0.01 : 0.75); else volver(ajustes.movimento === "nao" ? 0.01 : 0.6) },
-    viajar(id) { const l = LUGARES[id]; if (dentro) return void passar(() => { sairJa(); posto(l.pos, l.olhar); rede?.ir({ lugar: id }); aqui = id; menu.chegada(l.nome, l.sub); relogio() }); abertoParaMim = false; visita = null; partir(l.pos, l.olhar, l.nome, l.sub, id) },
+    viajar(id) { const l = LUGARES[id]; if (dentro) return void passar(() => { sairJa(); posto(l.pos, l.olhar); rede?.ir(id === "casa" ? { x: l.pos.x, z: l.pos.z, giro: l.olhar } : { lugar: id }); aqui = id; menu.chegada(l.nome, l.sub); relogio() }); abertoParaMim = false; visita = null; partir(l.pos, l.olhar, l.nome, l.sub, id) },
     irAte(i) {
       if (dentro) return void passar(() => { sairJa(); mundo.irAte(i) })
       const p = gente[i], a = p.giro; p.preso = 7; p.gesto = null
@@ -347,6 +355,9 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
       visita = p
       if (!p.remoto) viagem.chegou = () => { encarar(p, eu); agir(p, "dar_tchau"); menu.falar(i, "Oi!") }
     },
+    /** Who's at home with the door open, and how one goes in. */
+    emCasa: () => [...(rede?.emCasa ?? [])].map(([i, nome]) => ({ i, nome })),
+    visitar(i) { if (rede?.fantasma) return menu.chegada("Só olhando", "Entre com a Twitch pra visitar alguém"); rede?.pedir({ t: "visitar", i }) },
     acenar(i) { const p = gente[i]; agir(eu, "dar_tchau"); rede?.gesto("dar_tchau"); if (p.remoto) return; p.preso = 3; p.gesto = null; encarar(p, eu); setTimeout(() => { agir(p, "dar_tchau"); menu.falar(i, "Oi!") }, 700) },
     dizer(texto, gesto) { if (rede) { if (rede.fantasma) return menu.chegada("Só olhando", "Entre com a Twitch pra falar e acenar"); if (texto) rede.frase(texto); else rede.gesto(gesto) } if (texto) menu.falar(0, texto); agir(eu, gesto, gesto === "danca" ? 12 : 3) },
     ajustar(nome, v) {
@@ -429,9 +440,25 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
         porta: Number(q.get("servidor")) || 8191, ficha: fantasma ? null : `dev:${eu.nome}${meuBicho}`, moradores, chao: () => chao, eu, trem,
         aoMudar: () => { if (rede) contar(); for (const p of gente) if (p.remoto && !p.comBicho && prontos && !p.dentro) { p.comBicho = true; const m = /^(\w+)\/(\w+)$/.exec(p.visual ?? ""); if (m && BICHOS[m[1]]?.pelos[m[2]]) darBicho(p, m[1], m[2]) } },
         aoFalar: (p, texto) => menu.falar(gente.indexOf(p), texto),
+        assentosDaCasa: () => casa.sala.assentos,
+        aoCasa(que, v) {
+          if (que === "planta") { if (dentro?.rede && !casa.minha) casa.abrir(v) }
+          else if (que === "porta") { casa.trancar(v); menu.chegada(v ? "Porta aberta" : "Porta trancada", v ? "Quem quiser pode visitar" : "Só você entra") }
+          else if (que === "trancou") setTimeout(() => menu.chegada("Até a próxima!", "A casa fechou pra visita"), 1600) // after the street's own name
+
+          else if (v !== "ja") menu.chegada("Não deu", { trancada: "A porta está trancada", cheio: "A casa está cheia", calma: "Espera um pouquinho e tenta de novo" }[v] ?? "Tenta de novo")
+        },
         // the server put me somewhere, or said no
         aoSerPosto(m, motivo) {
           if (!m) { if (eu.lugar) { trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null; eu.g.tocar("em_pe") } else if (eu.sentado && !dentro?.casa) { eu.sentado = null; eu.g.tocar("em_pe") } return menu.chegada(motivo === "ocupado" ? "Ocupado" : "Não deu", motivo === "ocupado" ? "Alguém sentou primeiro" : "Tenta de novo") }
+          if (m.casa) { // into a house: whoever is there is drawn in its room from now on
+            const { minha, dono, planta: pl, aberta } = m.casa, porta = minha ? LUGARES.casa : dentro ? { pos: dentro.volta.pos, olhar: dentro.volta.a - Math.PI } : { pos: new THREE.Vector3(eu.x, eu.y, eu.z), olhar: eu.giro }
+            Object.assign(moradores.palco, { cena: casa.sala.cena, acender: casa.sala.acender })
+            if (minha) { casa.aberta = aberta; if (!pl) casa.aoSalvar(casa.guardar()) }
+            return void entrar(minha ? null : dono, 1, porta, m)
+          }
+          if (dentro?.rede && m.sala === "centro") { Object.assign(moradores.palco, { cena, acender }); return void depois(() => { if (!dentro) return; sairJa(); posto(new THREE.Vector3(m.x, 0, m.z), m.giro) }) }
+          if (dentro?.rede) { if (motivo === "correcao") { eu.x = m.x; eu.z = m.z } return }
           if (dentro) { if (dentro.interior && motivo !== "correcao" && m.sala) { eu.x = m.x; eu.z = m.z } else if (dentro.interior) { eu.x = m.x; eu.z = m.z } return }
           if (viagem && !viagem.foi) { viagem.pos = new THREE.Vector3(m.x, 0, m.z); return }
           if (motivo === "entrada") posto(new THREE.Vector3(m.x, 0, m.z), m.giro)
@@ -449,13 +476,13 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   function passo(dt) {
     agora += dt
     moverEu(dt)
-    rede?.passo(dt, { calado: Boolean(viagem || eu.lugar || (eu.sentado && !dentro?.casa)), fora: dentro?.casa ? dentro.volta.pos : null })
+    rede?.passo(dt, { calado: Boolean(viagem || eu.lugar || (eu.sentado && (!dentro?.casa || dentro.rede)) || passando), fora: dentro?.casa && !dentro.rede ? dentro.volta.pos : null })
     if (dt) bichinhos(dt)
     if (dt) gatas?.passo(dt, camera)
     if (eu.caindo) { // the beam one comes down in
       const c = eu.caindo; c.t += dt; feixe.visible = true; eu.raiz.visible = c.t > c.s; feixe.material.uniforms.k.value = Math.max(0, 1 - Math.abs(c.t - c.s) / 0.8); if (c.t > c.s + 0.9) { eu.caindo = null; feixe.visible = false; bicho?.juntar() }
     } else if (chegada?.ativa && !eu.raiz.visible && !eu.caindo && camera.position.length() > 30) eu.raiz.visible = false
-    if (dentro) { if (dentro.interior) for (const p of gente) if (p.remoto && p.dentro && !p.foi && !p.escondida) p.raiz.visible = true
+    if (dentro) { if (dentro.interior || dentro.rede) for (const p of gente) if (p.remoto && p.dentro && !p.foi && !p.escondida) p.raiz.visible = true
       eu.raiz.position.set(eu.x, eu.y, eu.z); eu.raiz.rotation.y = eu.giro; dentro.sala.acender(eu.luz, eu.x, eu.z, casa.editando ? 9 : eu.y) } else moradores.assentar(eu)
     if (viagem) {
       const v = viagem; v.t += dt

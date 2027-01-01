@@ -63,3 +63,14 @@ export const PRONTAS = [
   { parede: 2, piso: 2, pecas: [["cama", 3.05, -1.85, 0, 3], ["criado", 1.95, -2.75, 0, 2], ["luzinha", 1.95, -2.75, 0, 3], ["tapete", -1.4, -0.4, 0, 3], ["sofa", -1.4, -2.3, 0, 3], ["mesinha", -1.4, -0.5, 0, 3], ["planta", -3.5, -2.7, 0, 1], ["estante", -3.72, 1.1, 2, 3], ["quadro_gatas", "l", 0.6, 1.75, 2], ["caminha_pet", -3.2, -1.2, 0, 4], ["varal_luzes", "l", 0.6, 2.72, 0]] },
   { parede: 1, piso: 1, pecas: [["cama", -3.1, -1.8, 0, 2], ["setup", 1.2, -2.75, 0, 0], ["cadeira_gamer", 1.2, -1.95, 4, 1], ["televisao", 3.65, 0.3, 6, 5], ["poltrona", 1.6, 0.4, 2, 2], ["tapete_redondo", 1.9, 0.3, 0, 2], ["planta", 3.5, -2.7, 0, 0], ["prateleira", "o", -1.9, 1.7, 0], ["quadro_bola", "n", 0, 1.8, 4], ["bola_grande", 0.2, 1.9, 0, 1], ["cadeira", -3.2, 1.6, 1, 2]] },
 ]
+
+/** Every seat and bed of a list of floor pieces ({ id, x, z, g }), in their order: the page and the server count the same. */
+export function assentosDe(pecas) {
+  const lugares = []
+  for (const p of pecas) {
+    const k = CATALOGO[p.id], a = (p.g ?? 0) * (Math.PI / 4), em = (x, z) => ({ x: p.x + x * Math.cos(a) + z * Math.sin(a), z: p.z - x * Math.sin(a) + z * Math.cos(a) })
+    for (const [x, z, g, alto] of k.senta ?? []) lugares.push({ ...em(x, z), giro: a + g, alto, texto: "Sentar" })
+    if (k.deita) lugares.push({ ...em(k.deita[0], k.deita[1]), giro: a, alto: k.deita[2], deita: true, texto: "Deitar", r: 1.7 })
+  }
+  return lugares
+}
