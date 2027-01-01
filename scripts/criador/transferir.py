@@ -70,7 +70,30 @@ for lado, S in (("Left", "L"), ("Right", "R")):
         f"{lado}UpLeg": f"J_Bip_{S}_UpperLeg", f"{lado}Leg": f"J_Bip_{S}_LowerLeg", f"{lado}Foot": f"J_Bip_{S}_Foot",
         f"{lado}ToeBase": f"J_Bip_{S}_ToeBase",
     })
-MAPAS = {"ue": MAPA_UE, "cmu": MAPA_CMU}
+# 3ds Max's Biped, as Microsoft's Rocketbox takes name it (one FBX a take, 30 a second, a real standing rest).
+MAPA_BIPED = {
+    "Bip01 Pelvis": "J_Bip_C_Hips", "Bip01 Spine": "J_Bip_C_Spine", "Bip01 Spine1": "J_Bip_C_Chest",
+    "Bip01 Spine2": "J_Bip_C_UpperChest", "Bip01 Neck": "J_Bip_C_Neck", "Bip01 Head": "J_Bip_C_Head",
+}
+for S in "LR":
+    MAPA_BIPED.update({
+        f"Bip01 {S} Clavicle": f"J_Bip_{S}_Shoulder", f"Bip01 {S} UpperArm": f"J_Bip_{S}_UpperArm",
+        f"Bip01 {S} Forearm": f"J_Bip_{S}_LowerArm", f"Bip01 {S} Hand": f"J_Bip_{S}_Hand",
+        f"Bip01 {S} Thigh": f"J_Bip_{S}_UpperLeg", f"Bip01 {S} Calf": f"J_Bip_{S}_LowerLeg",
+        f"Bip01 {S} Foot": f"J_Bip_{S}_Foot", f"Bip01 {S} Toe0": f"J_Bip_{S}_ToeBase",
+    })
+    for i, vr in enumerate(("Thumb", "Index", "Middle", "Ring", "Little")):
+        for j, fim in enumerate(("", "1", "2")):
+            MAPA_BIPED[f"Bip01 {S} Finger{i}{fim}"] = f"J_Bip_{S}_{vr}{j + 1}"
+# KayKit's Rig_Medium (a big-headed toy of a person: no neck, no shoulders, a hand of one piece).
+MAPA_KAYKIT = {"hips": "J_Bip_C_Hips", "spine": "J_Bip_C_Spine", "chest": "J_Bip_C_UpperChest", "head": "J_Bip_C_Head"}
+for s, S in (("l", "L"), ("r", "R")):
+    MAPA_KAYKIT.update({
+        f"upperarm.{s}": f"J_Bip_{S}_UpperArm", f"lowerarm.{s}": f"J_Bip_{S}_LowerArm", f"wrist.{s}": f"J_Bip_{S}_Hand",
+        f"upperleg.{s}": f"J_Bip_{S}_UpperLeg", f"lowerleg.{s}": f"J_Bip_{S}_LowerLeg", f"foot.{s}": f"J_Bip_{S}_Foot",
+        f"toes.{s}": f"J_Bip_{S}_ToeBase",
+    })
+MAPAS = {"ue": MAPA_UE, "cmu": MAPA_CMU, "biped": MAPA_BIPED, "kaykit": MAPA_KAYKIT}
 # Which joint a bone points at (its direction in both rests). A bone not here keeps its rest's lie (the head).
 # Only the limbs: the spine and the head keep our posture and take only the source's motion (the source's rest spine
 # leans another way, and laid like it our chibi hunched over).
@@ -110,6 +133,9 @@ def importar(arquivo):
     if arquivo.endswith(".bvh"):
         # a capture's take: y up, facing +z as a glTF; its seconds laid on our frames
         bpy.ops.import_anim.bvh(filepath=arquivo, axis_forward="-Z", axis_up="Y", use_fps_scale=True, rotate_mode="QUATERNION")
+    elif arquivo.endswith(".fbx"):
+        # its keys stay on its own frames (`Fonte.fps`); the importer changes the scene's rate to the file's
+        bpy.ops.import_scene.fbx(filepath=arquivo)
     else:
         bpy.ops.import_scene.gltf(filepath=arquivo)
     novos = [o for o in bpy.data.objects if o not in antes]
@@ -118,6 +144,12 @@ def importar(arquivo):
         if o.type == "MESH":
             o.hide_render = True
     acoes = {a.name: a for a in bpy.data.actions if a not in acoes_antes}
+    if arquivo.endswith(".fbx"):
+        # the footsteps and the helper come as takes of their own: only the skeleton's counts
+        acoes = {arm.animation_data.action.name: arm.animation_data.action}
+        for o in novos:
+            if o is not arm:
+                bpy.data.objects.remove(o)
     return arm, acoes
 
 
@@ -141,6 +173,10 @@ def cadeia(bones):
 class Fonte:
     def __init__(self, arquivo, mapa):
         self.arm, self.acoes = importar(arquivo)
+        self.fps = FPS
+        if arquivo.endswith(".fbx"):
+            self.fps = cena.render.fps / cena.render.fps_base
+            cena.render.fps, cena.render.fps_base = FPS, 1.0
         self.mapa = {s: t for s, t in MAPAS[mapa].items() if s in self.arm.data.bones and t in TB}
         self.de = {t: s for s, t in self.mapa.items()}
         mw = self.arm.matrix_world
@@ -152,6 +188,7 @@ class Fonte:
         self.pelvis_rest = mw @ SB[pelvis].head_local
         self.giro = Quaternion()
         self.bvh = arquivo.endswith(".bvh")
+        self.captura = self.bvh or arquivo.endswith(".fbx")
         if self.bvh:
             # a capture's rest has its hips at the origin: their height is what the legs measure under them (its
             # sole a little under the toes' joint)
@@ -168,6 +205,11 @@ class Fonte:
                 d_deles = ((mw @ SB[self.de[p]].head_local) - (mw @ SB[s].head_local)).normalized()
                 nosso = d_nosso.rotation_difference(d_deles) @ nosso
             self.deitado[t] = nosso
+        # a hand with no fingers to point at goes on straight from its forearm
+        for S in "LR":
+            m, c = f"J_Bip_{S}_Hand", f"J_Bip_{S}_LowerArm"
+            if m in self.deitado and c in self.deitado and PONTA[m] not in self.de:
+                self.deitado[m] = self.deitado[c] @ rot(TB[c].matrix_local).inverted() @ rot(TB[m].matrix_local)
 
     def amostra(self, acao, quadro):
         """The source's mapped bones in the world (rotations) and the pelvis's place, at a frame (fractional)."""
@@ -203,7 +245,7 @@ class Fonte:
         for i in range(9):
             _, p = self.amostra(acao, a + (b - a) * i / 8)
             mw = self.arm.matrix_world
-            pes = [self.giro @ (mw @ P[n].head) for n in ("LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase")]
+            pes = [self.giro @ (mw @ P[n].head) for n in (self.de[f"J_Bip_{x}"] for x in ("L_Foot", "R_Foot", "L_ToeBase", "R_ToeBase"))]
             desvio += p.y - sum(x.y for x in pes) / 4
             altura += p.z - sum(x.z for x in pes) / 4
         if prumo:
@@ -242,12 +284,87 @@ def mundo_de(fonte, giros, t):
     return giros[s] @ fonte.rest[s].inverted() @ fonte.deitado[t]
 
 
-def posar(fonte, giros, pelvis, tirar_ida=None, endireitar=None):
+# ---- the hands of a chibi (`maos`): its head is wide and its arms short, so a wave copied angle by angle passes
+# before the face and a clap crosses the forearms. The body, the rhythm and the hands' turns stay the take's; only
+# where the wrists are is moved, the arm following by IK with its elbow on the side it was.
+def juntas(mundo, ida):
+    """Where each joint is, from the bones' turns in the world."""
+    onde = {}
+    for b in cadeia(TB):
+        if b.parent:
+            pai = b.parent
+            onde[b.name] = onde[pai.name] + mundo[pai.name] @ rot(pai.matrix_local).inverted() @ (b.head_local - pai.head_local)
+        else:
+            onde[b.name] = b.head_local + (ida if b.name == QUADRIL else Vector())
+    return onde
+
+
+def palma(S, mundo, onde):
+    """The palm's middle: between the wrist and the middle finger's knuckle."""
+    return onde[f"J_Bip_{S}_Hand"].lerp(onde[f"J_Bip_{S}_Middle1"], 0.75)
+
+
+def levar(S, destino, mundo, onde):
+    """The wrist to `destino`: the upper arm and the forearm turned the shortest way, the hand's own turn kept."""
+    o, c, m = (f"J_Bip_{S}_{x}" for x in ("UpperArm", "LowerArm", "Hand"))
+    ombro, cotovelo, punho = onde[o], onde[c], onde[m]
+    a, b = (cotovelo - ombro).length, (punho - cotovelo).length
+    d = destino - ombro
+    L = min(max(d.length, abs(a - b) + 1e-3), (a + b) * 0.985)
+    d = d.normalized()
+    fora = (cotovelo - ombro) - d * (cotovelo - ombro).dot(d)
+    if fora.length < 1e-4:
+        fora = Vector((0, 0, -1)) - d * -d.z
+    k = (a * a + L * L - b * b) / (2 * L)
+    novo = ombro + d * k + fora.normalized() * math.sqrt(max(0, a * a - k * k))
+    mundo[o] = (cotovelo - ombro).rotation_difference(novo - ombro) @ mundo[o]
+    mundo[c] = (punho - cotovelo).rotation_difference(ombro + d * L - novo) @ mundo[c]
+
+
+class Maos:
+    """`maos` of a clip. `{"palmas": {...}}`: both hands brought before the chest, as far apart as the take's are over
+    their closest (times `abre`), so they touch when the actor's do; `frente` and `altura`: metres from the chest's
+    joint. `{"aceno": {...}}`: the `lado` hand's path moved out to `fora` metres from the head's middle (times
+    `ganho`), `altura` over the chin."""
+
+    def __init__(self, spec, medir):
+        self.palmas, self.aceno = spec.get("palmas"), spec.get("aceno")
+        m = [medir(i) for i in range(medir.n + 1)]
+        onde = [juntas(*x) for x in m]
+        if self.palmas:
+            v = [palma("L", x[0], o) - palma("R", x[0], o) for x, o in zip(m, onde)]
+            self.longe = sorted(x.length for x in v)
+            self.longe = self.longe[len(self.longe) // 12]
+            self.meio = sum(((palma("L", x[0], o) + palma("R", x[0], o)) / 2 - o[PEITO] for x, o in zip(m, onde)), Vector()) / len(m)
+        if self.aceno:
+            S = self.aceno["lado"]
+            self.media = sum((o[f"J_Bip_{S}_Hand"] - o[CABECA] for o in onde), Vector()) / len(m)
+
+    def __call__(self, mundo, ida):
+        onde = juntas(mundo, ida)
+        if self.palmas:
+            e = self.palmas
+            l, r_ = palma("L", mundo, onde), palma("R", mundo, onde)
+            v = l - r_
+            # the palms meet across: the take's line between them, kept mostly sideways
+            u = Vector((max(abs(v.x), 0.6 * v.length), v.y, v.z)).normalized()
+            vao = e.get("grossura", 0.045) + max(0, v.length - self.longe) * e.get("abre", 1.6)
+            meio = onde[PEITO] + Vector((0, -e["frente"], e["altura"])) + ((l + r_) / 2 - onde[PEITO] - self.meio) * 0.6
+            for S, c, k in (("L", l, 0.5), ("R", r_, -0.5)):
+                levar(S, meio + u * (vao * k) - (c - onde[f"J_Bip_{S}_Hand"]), mundo, onde)
+        if self.aceno:
+            e = self.aceno
+            S, k = e["lado"], -1 if e["lado"] == "R" else 1
+            p = onde[f"J_Bip_{S}_Hand"] - onde[CABECA] - self.media
+            centro = onde[CABECA] + Vector((k * e["fora"], -e.get("frente", 0.06), e["altura"]))
+            levar(S, centro + p * e.get("ganho", 1.0), mundo, onde)
+
+
+def posar(fonte, giros, pelvis, tirar_ida=None, endireitar=None, maos=None, so_medir=False):
     """Our bones in the world from the source's: T = S(t) · S(rest)⁻¹ · laid. Then each local from its parent's."""
     mundo = {}
     PB = alvo.pose.bones
     for b in cadeia(TB):
-        pb = PB[b.name]
         if b.name in fonte.de:
             s = fonte.de[b.name]
             T = giros[s] @ fonte.rest[s].inverted() @ fonte.deitado[b.name]
@@ -263,6 +380,16 @@ def posar(fonte, giros, pelvis, tirar_ida=None, endireitar=None):
             rel = rot(b.parent.matrix_local).inverted() @ rot(b.matrix_local) if b.parent else rot(b.matrix_local)
             T = pai @ rel
         mundo[b.name] = T
+    # the hips' travel, scaled to our legs
+    ida = (pelvis - fonte.pelvis_rest) * fonte.escala
+    if tirar_ida is not None:
+        ida = ida - tirar_ida
+    if so_medir:
+        return mundo, ida
+    if maos:
+        maos(mundo, ida)
+    for b in cadeia(TB):
+        pb, T = PB[b.name], mundo[b.name]
         if b.parent:
             rel = rot(b.parent.matrix_local).inverted() @ rot(b.matrix_local)
             base = mundo[b.parent.name] @ rel
@@ -270,10 +397,6 @@ def posar(fonte, giros, pelvis, tirar_ida=None, endireitar=None):
             base = rot(b.matrix_local)
         pb.rotation_mode = "QUATERNION"
         pb.rotation_quaternion = (base.inverted() @ T).normalized()
-    # the hips' travel, scaled to our legs, in the hips' rest frame
-    ida = (pelvis - fonte.pelvis_rest) * fonte.escala
-    if tirar_ida is not None:
-        ida = ida - tirar_ida
     PB[QUADRIL].location = rot(TB[QUADRIL].matrix_local).inverted() @ ida
 
 
@@ -309,6 +432,7 @@ def gravar(nome, quadros):
 # the bones a `tronco` clip moves (the spine up: the chest, the arms and fingers, the neck and the head); the hips and
 # the legs stay the base clip's
 TRONCO_UE = "spine_01"
+TRONCO = "J_Bip_C_Spine"
 
 
 def do_tronco(fonte):
@@ -323,14 +447,14 @@ def do_tronco(fonte):
 def fazer_clipe(fonte, nome, spec, fontes=None):
     if spec.get("tronco"):
         return fazer_misturado(fonte, nome, spec, fontes)
-    acao = next(iter(fonte.acoes.values())) if fonte.bvh else fonte.acoes[spec["clipe"]]
+    acao = next(iter(fonte.acoes.values())) if fonte.captura else fonte.acoes[spec["clipe"]]
     ini, fim = acao.frame_range
-    fps_fonte = FPS  # the importer laid the source's seconds on our frames (scene fps set before importing)
+    fps_fonte = fonte.fps  # ours but for an FBX: the other importers lay the source's seconds on our frames
     a = ini + spec.get("de", 0) * fps_fonte
     b = fim if spec.get("ate") is None else ini + spec["ate"] * fps_fonte
     vel = spec.get("velocidade", 1.0)
-    n = max(1, round((b - a) / vel))
-    if fonte.bvh:
+    n = max(1, round((b - a) * FPS / fps_fonte / vel))
+    if fonte.captura:
         fonte.aprumar(acao, a, b, spec.get("piso", 0), spec.get("prumo", True))
     # a loop out of a capture (`laco`: seconds): its end melts into what came before its start, so it wraps
     laco = spec.get("laco", 0) * fps_fonte
@@ -368,6 +492,14 @@ def fazer_clipe(fonte, nome, spec, fontes=None):
     ajuste = {t: (ajuste_peito if t != PEITO and not no_mundo else 0) - medias[t] * pesos[t] for t in pesos}
     print("  endireitar", nome, {t[6:]: round(math.degrees(v), 1) for t, v in ajuste.items()})
 
+    maos = None
+    if spec.get("maos"):
+        def medir(i):
+            giros, pelvis = fonte.amostra(acao, a + (b - a) * i / n)
+            return posar(fonte, giros, pelvis, None, ajuste, so_medir=True)
+        medir.n = n
+        maos = Maos(spec["maos"], medir)
+
     quadros = []
     for i in range(n + 1):
         q = a + (b - a) * i / n
@@ -378,7 +510,7 @@ def fazer_clipe(fonte, nome, spec, fontes=None):
             if spec.get("no_lugar"):
                 deriva = (p1 - p0) * (i / n)
                 ida = Vector((deriva.x, deriva.y, 0)) * fonte.escala
-            posar(fonte, giros, pelvis, ida, ajuste)
+            posar(fonte, giros, pelvis, ida, ajuste, maos)
         quadros.append((i, fazer))
     gravar(nome, quadros)
 
@@ -400,12 +532,39 @@ def fazer_misturado(fonte, nome, spec, fontes):
     n = max(1, round((b - a) / vel))
     cima = do_tronco(alto)
     pel_b, pel_a = fonte.pelvis, alto.pelvis
+    # from another rig (`alto` maps other bones): by our bones, each put in the base's terms; what the trunk's rig lacks
+    # (fingers, neck, shoulders), and with `braco` (the side that gestures, its hand open) the other arm, keeps the base's own pose on the parent that moved
+    outra = not cima
+    braco = t.get("braco")
+    fora = {"L": "J_Bip_R_", "R": "J_Bip_L_"}.get(braco)
+    acima = [b for b in cadeia(TB) if b.name in fonte.de and (b.name == TRONCO or any(p.name == TRONCO for p in b.parent_recursive))]
+    voltas = max(1, round(n / (b1 - b0))) if outra else 0
+
+    def de_outra(gb, ga):
+        g, giro = dict(gb), {}
+        for b in acima:
+            s_ = fonte.de[b.name]
+            if b.name in alto.de and not (fora and b.name.startswith(fora)):
+                q = mundo_de(alto, ga, b.name) @ fonte.deitado[b.name].inverted() @ fonte.rest[s_]
+            elif braco and b.name.startswith(f"J_Bip_{braco}_") and b.parent.name in giro and f"J_Bip_{braco}_Hand" in giro:
+                # the gesture's fingers: open, as our rest has them
+                T = mundo_de(fonte, g, b.parent.name) @ rot(b.parent.matrix_local).inverted() @ rot(b.matrix_local)
+                q = T @ fonte.deitado[b.name].inverted() @ fonte.rest[s_]
+            else:
+                pai = next((p.name for p in b.parent_recursive if p.name in giro), None)
+                q = (giro[pai] if pai else Quaternion()) @ gb[s_]
+            giro[b.name] = q @ gb[s_].inverted()
+            g[s_] = q
+        return g
     # straighten the head as a seated clip does (the base's own rule, measured on the mix)
     pesos = {k: w for k, w in {**ENDIREITAR, **spec.get("endireitar", {})}.items() if w and k in fonte.de}
 
     def giros_em(i):
-        gb, pelvis = fonte.amostra(base_acao, b0 + ((i * vel) % max(1, b1 - b0)))
+        passo = (i / n * voltas % 1) * (b1 - b0) if outra else (i * vel) % max(1, b1 - b0)
+        gb, pelvis = fonte.amostra(base_acao, b0 + passo)
         ga, _ = alto.amostra(acao, a + (b - a) * i / n)
+        if outra:
+            return de_outra(gb, ga), pelvis
         sobre = gb[pel_b] @ ga[pel_a].inverted()
         g = dict(gb)
         for s_ in cima:
@@ -443,7 +602,7 @@ for nome in nomes:
     f = LISTA["fontes"][spec["fonte"]]
     if "pasta" in f:
         # a capture's library: a file a take, each with its own actor's skeleton
-        fonte = Fonte(os.path.join(FONTES, f["pasta"], spec["clipe"] + ".bvh"), f["mapa"])
+        fonte = Fonte(os.path.join(FONTES, f["pasta"], spec["clipe"] + f.get("extensao", ".bvh")), f["mapa"])
         fazer_clipe(fonte, nome, spec, fontes)
         bpy.data.objects.remove(fonte.arm)
     else:

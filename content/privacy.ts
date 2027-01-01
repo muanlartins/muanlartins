@@ -14,7 +14,7 @@ export const privacy = {
     en: "What this site, the live and the channel's tools do with data.",
   },
   /** The day this policy last changed (YYYY-MM-DD). */
-  updated: "2026-12-31",
+  updated: "2027-01-01",
   meta: {
     updated: { pt: "Atualizada em", en: "Updated" },
     covers: { pt: "Vale para", en: "Covers" },
@@ -90,6 +90,10 @@ export const privacy = {
         {
           pt: "Os comandos do chat são respondidos pelo StreamElements, um bot que lê o chat da Twitch.",
           en: "The chat's commands are answered by StreamElements, a bot that reads Twitch's chat.",
+        },
+        {
+          pt: "O Galvão, a voz de inteligência artificial da live, lê o chat enquanto está ligado. As mensagens recentes vão para o Claude, da Anthropic, que escreve as respostas, sob a política dela: https://www.anthropic.com/legal/privacy. De quem fala com ele, ficam guardados no meu computador o número da conta e o nome na Twitch, quando a pessoa apareceu e até cinco coisas leves que ela contou, como o time. Ele pode falar disso na live. Para apagar, escreva “Galvão, me esquece” no chat com a live no ar, ou fale comigo (abaixo): fica só o número da conta, para ele não guardar de novo. Sem aparecer no chat por 180 dias, tudo é apagado.",
+          en: "Galvão, the live's artificial intelligence voice, reads the chat while it's on. Recent messages go to Claude, by Anthropic, which writes the answers, under its policy: https://www.anthropic.com/legal/privacy. Of whoever talks to it, my computer keeps the Twitch account number and name, when the person came and up to five light things they told it, such as their team. It may mention them on the live. To erase it, write “Galvão, me esquece” in the chat with the live on, or reach me (below): only the account number stays, so it isn't kept again. After 180 days without showing up, everything is erased.",
         },
       ],
     },

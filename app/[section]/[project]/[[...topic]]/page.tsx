@@ -21,6 +21,7 @@ import { InventoryPage } from "@/components/site/inventory/inventory-page"
 import { LivePage } from "@/components/site/lives/live-page"
 import { LivesPage } from "@/components/site/lives/lives-page"
 import { MinigamesPage } from "@/components/site/minigames/minigames-page"
+import { MuseuMoved } from "@/components/site/museu/museu-moved"
 import { MuseuPage } from "@/components/site/museu/museu-page"
 import { SigmaPage } from "@/components/site/channel/sigma-page"
 import { fullDate } from "@/components/site/ranked/format"
@@ -65,7 +66,7 @@ const EVERY_SEASON = { pt: "Todas", en: "All" }
  * /conteudo/diversos/<game> (Celeste's is its roadmap, each fundamental at /conteudo/diversos/celeste/<id>, its bibliography at /conteudo/diversos/celeste/referencias, its story's pages at /conteudo/diversos/celeste/<slug>: the game's and each chapter he finished). In the channel, its lives
  * at /canal/lives, each at /canal/lives/<date>, its agenda at /canal/agenda, the chat's commands at /canal/comandos, Σ at
  * /canal/sigma, its
- * minigames at /canal/minijogos, its backstage at
+ * minigames at /canal/minijogos, the Museu at /canal/museu, its backstage at
  * /canal/backstage and its roadmap at /canal/roadmap. One route for all, so a roadmap with no topics yet still
  * builds.
  */
@@ -118,6 +119,7 @@ export function generateStaticParams() {
     { section, project: "agenda", topic: [] },
     { section, project: "comandos", topic: [] },
     { section, project: "sigma", topic: [] },
+    { section, project: "museu", topic: [] },
     { section, project: "minijogos", topic: [] },
     { section, project: "backstage", topic: [] },
     { section, project: "roadmap", topic: [] },
@@ -135,7 +137,7 @@ type Found =
 async function find(params: Props["params"]): Promise<Found | undefined> {
   const { section, project, topic: [id, ...rest] = [] } = await params
   if (sectionFromSlug(section) === "channel") {
-    if ((project === "agenda" || project === "comandos" || project === "sigma" || project === "minijogos" || project === "backstage" || project === "roadmap") && !id) return { channel: project }
+    if ((project === "agenda" || project === "comandos" || project === "sigma" || project === "museu" || project === "minijogos" || project === "backstage" || project === "roadmap") && !id) return { channel: project }
     if (project !== "lives" || rest.length > 0) return undefined
     if (!id) return { channel: "lives" }
     const live = lives().find((live) => live.date === id)
@@ -251,7 +253,8 @@ export async function generateMetadata({ params }: Props) {
   }
   if (page === "museu" && game.museu) {
     const title = `${localize(game.museu.title)} · ${localize(game.title)}`
-    return sectionMetadata("content", { title, description: game.museu.description }, `/${game.id}/museu`)
+    // Its address until 2027-01-01: the page is the channel's now.
+    return { ...sectionMetadata("channel", { title, description: channel.museu.description }, "/museu"), robots: { index: false } }
   }
   if (entry && roadmap) {
     return sectionMetadata(
@@ -274,6 +277,10 @@ export default async function SectionSubpage({ params }: Props) {
     if (found.channel === "comandos") return <CommandsPage />
     if (found.channel === "sigma") return <SigmaPage />
     if (found.channel === "minijogos") return <MinigamesPage />
+    if (found.channel === "museu") {
+      const rocketLeague = games.find((game) => game.museu)
+      return <MuseuPage title={localize(channel.museu.title)} description={localize(channel.museu.description)} credits={rocketLeague ? localize(rocketLeague.credits) : ""} lives={lives().map((live) => live.date)} edicoes={Object.fromEntries(lives().flatMap((live) => (live.edicao ? [[live.date, live.edicao]] : [])))} />
+    }
     return <BackstagePage />
   }
   if ("diversos" in found) {
@@ -302,7 +309,7 @@ export default async function SectionSubpage({ params }: Props) {
     return <UniversoPage />
   }
   if (page === "museu" && game.museu) {
-    return <MuseuPage title={localize(game.museu.title)} description={localize(game.museu.description)} credits={localize(game.credits)} lives={lives().map((live) => live.date)} edicoes={Object.fromEntries(lives().flatMap((live) => (live.edicao ? [[live.date, live.edicao]] : [])))} />
+    return <MuseuMoved />
   }
   if (page === "inventory" && game.inventory) {
     return <InventoryPage title={localize(game.inventory.title)} description={localize(game.inventory.description)} credits={localize(game.credits)} />

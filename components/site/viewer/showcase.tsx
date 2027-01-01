@@ -25,7 +25,7 @@ export function Showcase({
   children: ReactNode
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className={cn(cardClass, "flex scroll-mt-24 flex-col", wide && "sm:col-span-2")}>
+    <section id={id} aria-labelledby={`${id}-titulo`} className={cn(cardClass, "flex min-w-0 scroll-mt-24 flex-col", wide && "sm:col-span-2")}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-klein/[0.045] px-5 py-3">
         <h2 id={`${id}-titulo`} className="flex items-center gap-2.5 text-xl font-medium tracking-[-0.02em] text-klein">
           <span aria-hidden className="grid h-5 w-5 place-items-center [&>svg]:h-5 [&>svg]:w-5">

@@ -28,6 +28,14 @@ TAKES = {
     "lingua-2": (332172, "332/332172_3616957", 2.4, 1.3, -23, 0.01, 0.1),
     "lingua-3": (332172, "332/332172_3616957", 47.4, 2.0, -23, 0.01, 0.1),
     "encher": (760346, "760/760346_13504080", 0.2, 6, -31, 0.05, 0.4),  # xkeril, somebody blowing up a balloon
+    # the gifts and the toast (2027-01-01, festa/presentes.js)
+    "papel": (173939, "173/173939_3229685", 1.6, 2.6, -20, 0.05, 0.5),  # JohnsonBrandEditing, a gift torn open
+    "rufo": (191718, "191/191718_185249", 1.0, 3.7, -20, 0.3, 0.25),  # adriann, a drum roll that grows into its hit
+    "oooh": (870652, "870/870652_18412227", 0.35, 2.3, -18, 0.05, 0.5),  # CHallSmith, a group's ooh
+    "aaah": (870652, "870/870652_18412227", 3.9, 2.2, -18, 0.05, 0.5),  # the same group's aah
+    "risada": (138112, "138/138112_1572282", 0.6, 2.6, -20, 0.05, 0.7),  # snakebarney, a small crowd laughing
+    "susto": (264376, "264/264376_1654262", 0.3, 3.2, -19, 0.05, 1.2),  # HowardV, a small crowd's gasp
+    "tintim": (458408, "458/458408_9159316", 0.4, 2.6, -20, 0.01, 0.8),  # Breviceps, champagne glasses meeting
 }
 
 

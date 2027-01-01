@@ -306,7 +306,7 @@ export async function GameHome({
             ...(game.museu
               ? [
                   {
-                    href: gamePath(game, "museu"),
+                    href: channelPath("museu"),
                     icon: "museu" as const,
                     title: localize(game.museu.title),
                     summary: localize(game.museu.description),

@@ -93,6 +93,7 @@
       import { criarBanheiro } from "./festa/banheiro.js"
       import { criarAneis } from "./festa/destaque.js"
       import { criarAniversario } from "./festa/aniversario.js"
+      import { criarVaral } from "./festa/varal.js"
       import { criarTv } from "./festa/tv.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
@@ -467,7 +468,7 @@
           eu.x += (eu.dirX ?? 0) * eu.vel * dt
           eu.z += (eu.dirZ ?? 0) * eu.vel * dt
         }
-        nav.empurrar(eu, 0.3, bordaDaPiscina)
+        if (!rota?.livre) nav.empurrar(eu, 0.3, bordaDaPiscina)
         eu.andando = eu.vel > 0.2
         // the pool: in it, he swims
         const dentro = naPiscina(eu.x, eu.z)
@@ -509,7 +510,7 @@
       // the activities' commands (textos.js): !sinuca → "sinuca"
       const ATIVIDADE_DE = Object.fromEntries(Object.entries(ATIVIDADES).flatMap(([id, a]) => a.cmd.map((c) => [c, id])))
       const COMODO_DE = { sala: "sala", cozinha: "cozinha", jogos: "jogos", salao: "jogos", "salão": "jogos", sinuca: "jogos", varanda: "varanda", churrasco: "varanda", piscina: "piscina", pista: "pista", danca: "pista", "dança": "pista", hall: "hall", jardim: "jardim", frente: "jardim", rua: "rua", calcada: "rua", "calçada": "rua", quintal: "quintal", garagem: "garagem" }
-      async function comando(login, texto) {
+      async function comando(login, texto, id = null) {
         const [cmd, arg = ""] = texto.trim().toLowerCase().split(/\s+/)
         if (!gente.pessoas.has(login)) return false
         // the lavabo (festa/banheiro.js): !banheiro, !xixi, !cocô
@@ -517,7 +518,7 @@
         // the birthday (festa/aniversario.js): a gift, a balloon, the first slice (only whose birthday it is)
         if (cmd === "!presente" || cmd === "!balao" || cmd === "!balão" || cmd === "!fatia") {
           if (cmd === "!fatia") return aniversario.fatia(login, arg)
-          const r = cmd === "!presente" ? aniversario.presente(login) : aniversario.balao(login)
+          const r = cmd === "!presente" ? aniversario.presente(login, texto.trim().replace(/^\S+\s*/, ""), id) : aniversario.balao(login)
           if (cmd === "!presente" && r === "ja") avisar(ANIVERSARIO.presenteJa, { nome: login })
           return r === "ok"
         }
@@ -618,15 +619,15 @@
         if (avisos.length > 4) avisos.shift()
       }
 
-      function falou(login, nome, texto) {
+      function falou(login, nome, texto, id = null) {
         if (login === QUEM) return
         if (COMANDOS_DA_FESTA.has(texto.trim().toLowerCase().split(/\s+/)[0])) {
-          if (gente.pessoas.has(login)) comando(login, texto)
+          if (gente.pessoas.has(login)) comando(login, texto, id)
           // someone new: in first, then what they asked for once their character is in
           else
             entrar(login).then(async () => {
               for (let i = 0; i < 40 && !gente.pessoas.get(login)?.carregado; i++) await new Promise((ok) => setTimeout(ok, 250))
-              if (gente.pessoas.get(login)?.carregado) comando(login, texto)
+              if (gente.pessoas.get(login)?.carregado) comando(login, texto, id)
             })
           return
         }
@@ -664,13 +665,16 @@
         irc(
           (linha) => {
             const { tags, prefix, command, trailing } = parseIrc(linha)
+            // what the moderators take off the chat goes off the gifts' cards too
+            if (command === "CLEARMSG") return aniversario?.semRecado({ id: tags["target-msg-id"] })
+            if (command === "CLEARCHAT") return aniversario?.semRecado({ login: trailing ? trailing.toLowerCase() : null })
             const login = prefix.split("!")[0]
             if (!login || BOTS.has(login) || login.startsWith("justinfan")) return
             if (command === "JOIN" || command === "PRIVMSG") sinal.set(login, Date.now())
             if (command === "JOIN") online.add(login), entrar(login)
             else if (command === "PART") sair(login)
             else if (command === "353") for (const l of trailing.split(" ")) l && !BOTS.has(l) && l !== CHANNEL && (online.add(l), entrar(l))
-            else if (command === "PRIVMSG") online.add(login), falou(login, tags["display-name"] || login, trailing)
+            else if (command === "PRIVMSG") online.add(login), falou(login, tags["display-name"] || login, trailing, tags.id)
           },
           { membership: true },
         )
@@ -1049,7 +1053,7 @@
         hud.clearRect(0, 0, W, H)
         const festaNaMesa = aniversario.emCena
         // the dark, the wish and the picture: nothing over them but the birthday's own words
-        if (festaNaMesa && ["apagando", "cantando", "gritos", "pedido", "foto"].includes(aniversario.ativo.fase)) return aniversario.desenhar(hud, t, { W, H, placa, naTela, OURO, NAVY, PAPEL, KLEIN })
+        if (festaNaMesa && ["apagando", "cantando", "gritos", "pedido", "foto", "presentes", "brinde"].includes(aniversario.ativo.fase)) return aniversario.desenhar(hud, t, { W, H, placa, naTela, OURO, NAVY, PAPEL, KLEIN })
         if (!festaNaMesa) desenharAtividades()
         const doDia = (p) => p.login === aniversario.login
         const lista = [...gente.pessoas.values()].filter((p) => p.carregado && p.dist < 26 && !p.saindo)
@@ -1171,9 +1175,26 @@
       }
 
       // ---------- the birthday (festa/aniversario.js): the Sala dock runs it ----------
-      aniversario = criarAniversario({ cena, nav, gente, cam, camera, base: BASE_CASA, dono: QUEM, bonecoDoDono: eu.boneco, atividades: () => atividades, narrador: params.get("narrador") ?? undefined })
-      // the dock's: { acao: "arrumar"|"cantar"|"proxima"|"encerrar"|"fatia", nome, motivo, minutos, para }
-      async function mexerNoAniversario({ acao, nome, motivo, minutos, para }) {
+      aniversario = criarAniversario({ cena, nav, gente, cam, camera, base: BASE_CASA, dono: QUEM, bonecoDoDono: eu.boneco, atividades: () => atividades, narrador: params.get("narrador") ?? undefined,
+        historia: (login) => fetch(`${SIGMA_API}/pessoa?login=${encodeURIComponent(login)}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)),
+        aoFotografar: () => varal?.mostrar(),
+      })
+      // his character by the points the birthday gives, then facing `giro`: round the table from behind it, where the
+      // free floor's map has no way through (`livre`), or straight to the last one from anywhere else
+      aniversario.moverDono = (pontos, giro) => {
+        const daMesa = Math.hypot(pontos[0][0] - eu.x, pontos[0][1] - eu.z) < 3 && aniversario.atrasDaMesa(eu)
+        const alvo = daMesa ? null : nav.maisPerto(...pontos.at(-1), 3)
+        rota = daMesa ? pontos : alvo && nav.caminho(eu.x, eu.z, ...alvo)
+        if (!rota) return
+        rota.passo = daMesa ? 0 : 1
+        rota.livre = daMesa
+        rota.giroFinal = giro
+      }
+      // the birthdays' photographs, in the yard all year (festa/varal.js)
+      let varal = null
+      if (ASSADA) criarVaral({ cena, nav, base: BASE_CASA }).then((v) => (varal = v)).catch((e) => console.error("varal", e))
+      // the dock's: { acao: "arrumar"|"cantar"|"proxima"|"encerrar"|"fatia"|"refazer" (fase)|"presente" (the next one), nome, motivo, minutos, para }
+      async function mexerNoAniversario({ acao, nome, motivo, minutos, para, fase }) {
         if (acao === "arrumar") {
           const login = /^@?[a-zA-Z0-9_]{3,25}$/.test(String(nome).trim()) ? String(nome).trim().replace(/^@/, "").toLowerCase() : null
           // whose birthday it is comes to the party even out of the chat (a Twitch login: anything else is only a name)
@@ -1185,6 +1206,8 @@
         } else if (acao === "cantar") aniversario.cantar() && luanNaMesa()
         else if (acao === "proxima") aniversario.proxima()
         else if (acao === "encerrar") aniversario.encerrar()
+        else if (acao === "refazer") aniversario.refazer(fase) && luanNaMesa()
+        else if (acao === "presente") aniversario.proximoPresente()
         else if (acao === "fatia") aniversario.fatia(null, para, { painel: true })
       }
       // he walks behind the cake's table, by whose birthday it is
@@ -1399,6 +1422,7 @@
         aneis.atualizar(t, [...gente.pessoas.values()].filter((p) => p.login === aniversario.login && p.carregado && !p.saindo))
         if (!aniversario.emCena) conversas.atualizar(t)
         aniversario.atualizar(t, dt)
+        varal?.atualizar(t)
         entrega.atualizar(t, dt)
         seguirEntrega()
         if (vida) {
