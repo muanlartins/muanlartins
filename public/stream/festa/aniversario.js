@@ -1610,7 +1610,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     hud.textAlign = "center"
     hud.textBaseline = "middle"
     // the banner while the party gathers, dances and eats; the song in the dark keeps the picture clean
-    if (["montando", "esperando", "festa", "bolo"].includes(a.fase) && (a.fase !== "bolo" || k > 8.2)) {
+    if (["montando", "esperando", "festa", "bolo"].includes(a.fase) && (a.fase !== "bolo" || k > 6.6)) {
       const titulo = T.titulo.replace("{nome}", a.nome)
       const sub = a.fase === "montando" ? T.montando : a.fase === "esperando" ? (a.contagem ? T.contagem.replace("{tempo}", tempo(a.contagem - Date.now())) : T.esperando) : a.fase === "bolo" ? T.servindo : a.motivo
       fonte(46)
@@ -1690,8 +1690,8 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     } else if (a.fase === "foto") {
       if (k < 2.6) contorno(T.foto, W / 2, H * 0.86, 76, PAPEL)
       else if (k < 5.6) contorno(String(3 - Math.floor(k - 2.6)), W / 2, H * 0.82, 200 * (1 + Math.max(0, 0.2 - ((k - 2.6) % 1))), OURO)
-    } else if (a.fase === "bolo" && k > 1 && k < 8 && a.primeiro) {
-      hud.globalAlpha = Math.min(1, (k - 1) / 0.3, (8 - k) / 0.5)
+    } else if (a.fase === "bolo" && k > 0.6 && k < 6.4 && a.primeiro) {
+      hud.globalAlpha = Math.min(1, (k - 0.6) / 0.3, (6.4 - k) / 0.4)
       contorno(T.primeiro.replace("{nome}", a.primeiro), W / 2, H * 0.86, 68, OURO)
     } else if (a.fase === "brinde") {
       hud.globalAlpha = Math.min(1, k / 0.4, Math.max(0, a.durBrinde - k) / 0.4)
