@@ -631,7 +631,7 @@ export async function montar({ c, som, hud, sala, foto }) {
       etiquetas.por(a, l, { classe: "caiu miuda" })
     })
     await c.espera(2.7)
-    const quadro = [[MEIO, 2.3, 9.6], [MEIO, 1.55, 0], 24]
+    const quadro = [[MEIO, 2.3, 9.6], [MEIO, 1.95, 0], 28]
     c.desliza(...quadro, 1.2)
     const p = de.get(longe[0])
     if (p) gritar(`${p.login} foi mais longe: ${Math.min(99, Math.floor((p.andou / j.pista) * 100))}%`, "ganhou", 3600)

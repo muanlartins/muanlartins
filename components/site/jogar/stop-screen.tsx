@@ -163,7 +163,7 @@ function Folha({ jogo, room, login, estilo, baixa }: { jogo: StopGame; room: Roo
         disabled={faltam > 0 || parou}
         onPointerDown={(e) => e.preventDefault()}
         onClick={gritar}
-        className={cn("cut w-full shrink-0 font-bold", baixa ? "mt-2 py-2 text-xl" : "mt-4 py-5 text-4xl", faltam || parou ? "bg-navy text-paper/80" : "bg-ouro text-navy motion-safe:animate-pulse")}
+        className={cn("cut w-full shrink-0 font-bold", baixa ? "mt-2 py-2 text-xl" : "mt-4 py-5 text-4xl", faltam || parou ? "bg-navy text-paper/80" : "bg-ouro text-navy")}
       >
         {parou || !faltam ? T.shout : faltam === 1 ? T.missingOne : com(T.missing, { n: faltam })}
       </button>
