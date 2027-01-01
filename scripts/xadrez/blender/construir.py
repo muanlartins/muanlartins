@@ -123,6 +123,7 @@ if "--preparar" in args:
         v = chao.vertices[l.vertex_index].co
         uv.data[l.index].uv = ((v.x + 9) / 18, (v.y + 7) / 15.2)
     bpy.ops.wm.save_as_mainfile(filepath=PRONTO)
+    print("pronto", flush=True)
     sys.exit(0)
 
 bpy.ops.wm.open_mainfile(filepath=PRONTO)

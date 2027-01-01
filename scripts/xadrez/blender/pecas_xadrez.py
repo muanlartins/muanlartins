@@ -112,7 +112,22 @@ def objeto(nome, f):
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(42))
     o.select_set(False)
     return o
-todas = [objeto(n, f) for n, f in (("p", peao), ("n", cavalo), ("b", bispo), ("r", torre), ("q", dama), ("k", rei))]
+def relogio():
+    """The table's double clock: a wooden wedge, its dark face (the page draws the times over it: 1 wide, 0.44 tall,
+    leaning back, centred at z 0.27) and a button over each side."""
+    bm = bmesh.new()
+    perfil = [(-0.26, 0), (0.2, 0), (0.2, 0.08), (0.06, 0.52), (-0.2, 0.52)]
+    a, b = ([bm.verts.new((x, -y, z)) for y, z in perfil] for x in (-0.58, 0.58))
+    n = len(perfil)
+    bm.faces.new(a); bm.faces.new(b[::-1])
+    for i in range(n): bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.03, segments=3, affect="EDGES")
+    for s in (-1, 1):
+        c = bmesh.new(); bmesh.ops.create_cone(c, cap_ends=True, segments=24, radius1=0.075, radius2=0.065, depth=0.09)
+        bmesh.ops.translate(c, verts=c.verts, vec=(s * 0.36, 0.07, 0.55)); juntar(bm, c)
+    return bm
+todas = [objeto(n, f) for n, f in (("p", peao), ("n", cavalo), ("b", bispo), ("r", torre), ("q", dama), ("k", rei), ("relogio", relogio))]
 if "--previa" in args:
     sc = bpy.context.scene
     for i, o in enumerate(todas): o.location.x = (i - 2.5) * 1.25; o.rotation_euler.z = -0.9

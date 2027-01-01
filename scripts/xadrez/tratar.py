@@ -27,5 +27,5 @@ def uma(a):
 
 if __name__ == "__main__":
     partes = sys.argv[1:] or ["praca", "mesa", "chao"]
-    with ProcessPoolExecutor(3) as ex:
+    with ProcessPoolExecutor(1) as ex:
         for r in ex.map(uma, [(p, e) for p in partes for e in TONS]): print(*r)
