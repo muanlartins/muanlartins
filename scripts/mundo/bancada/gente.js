@@ -117,6 +117,10 @@ function molde(url) {
 
 const PADRAO = { uLuz: comum.uLuz, uRimDir: comum.uRimDir, uSombra: comum.uSombra, uRim: comum.uRim, uCorLuz: comum.uCorLuz, uPontos: comum.uPontos }
 const CARAS = Object.keys(ROSTOS)
+/** From a seat's middle to its front edge, when nobody says; from a seated person's middle to the back of the calves. The
+ * thighs are shorter than most seats: people sit by the edge, or the shins would go through it. */
+const BORDA = 0.23, PANTURRILHA = -0.045
+const sentadoEm = (n, b) => (n.startsWith("sentado") ? b - PANTURRILHA : 0)
 const ALEGRES = new Set(["danca", "passinho", "comemora", "pular_de_alegria", "vibrar", "rir", "bater_palmas", "dar_tchau"])
 
 export async function criarPessoa(url, mov, { luz = {}, casca = 0.0042, escala = 1.62 } = {}) {
@@ -135,6 +139,7 @@ export async function criarPessoa(url, mov, { luz = {}, casca = 0.0042, escala =
   raiz.add(malha, linha)
   raiz.scale.setScalar(escala * cab.escala)
 
+  let borda = BORDA, avanco = 0, avancoAntes = 0 // seated: how far the seat goes ahead of its middle, and how far that brings whoever sits
   let clipe = null, nome = "", t = 0, ritmo = 1, uma = false, resta = 0, dura = 0.25, pisoAntes = 0, aoFim = null
   let piscar = 1 + Math.random() * 4, olhar = 0, olharPara = 0, boca = 0
   const cara = [0, 0, 0, 0], caraPara = [0, 0, 0, 0]
@@ -143,11 +148,11 @@ export async function criarPessoa(url, mov, { luz = {}, casca = 0.0042, escala =
     raiz, malha, cab, luz, falando: false, altura: (cab.topo - cab.baixo) * 1, escala: escala * cab.escala,
     get clipe() { return nome }, get info() { return clipe },
     tem: (n) => n in mov.clipes, duracao: (n) => mov.clipes[n]?.dur ?? 0,
-    /** Move `n`. `vez`: once, then `fim()` (else the last picture stays) · `mistura`: seconds from the last move to this one. */
-    tocar(n, { mistura = 0.25, vez = false, denovo = false, velocidade = 1, desde = 0, fim = null } = {}) {
-      ritmo = velocidade
+    /** Move `n`. `borda`: the seat's front edge, from its middle. `vez`: once, then `fim()` (else the last picture stays) · `mistura`: seconds from the last move to this one. */
+    tocar(n, { mistura = 0.25, vez = false, denovo = false, velocidade = 1, desde = 0, fim = null, borda: b } = {}) {
+      ritmo = velocidade; if (n.startsWith("sentado")) borda = b ?? (nome.startsWith("sentado") ? borda : BORDA)
       if ((n === nome && !denovo) || !mov.clipes[n]) return
-      if (clipe) { u.uAgora.value.y = linhaDe(); resta = dura = mistura; pisoAntes = u.uPiso.value }
+      if (clipe) { u.uAgora.value.y = linhaDe(); resta = dura = mistura; pisoAntes = u.uPiso.value; avancoAntes = avanco }
       clipe = mov.clipes[n]; nome = n; t = desde; uma = vez; aoFim = fim
       caraPara[2] = ALEGRES.has(n) ? 0.8 : 0; caraPara[3] = n === "triste" || n === "reclamar" ? 1 : 0
     },
@@ -163,6 +168,7 @@ export async function criarPessoa(url, mov, { luz = {}, casca = 0.0042, escala =
       const k = resta / dura
       a.z = k > 0 ? k * k * (3 - 2 * k) : 0
       u.uPiso.value = clipe.piso + (pisoAntes - clipe.piso) * a.z
+      const ate = sentadoEm(nome, borda); avanco = ate + (avancoAntes - ate) * a.z; malha.position.z = linha.position.z = avanco / raiz.scale.z
       olhar += (olharPara - olhar) * Math.min(1, dt * 6)
       u.uOlhar.value = Math.abs(olhar) < 0.004 ? 0 : olhar
       // a blink every few seconds; a mouth that opens and shuts while it talks
@@ -193,7 +199,7 @@ export async function criarPessoa(url, mov, { luz = {}, casca = 0.0042, escala =
     const g = u.uAgora.value; let m = L(g.x); if (g.z > 0) { const b = L(g.y); m = m.map((x, j) => x + (b[j] - x) * g.z) }
     out.set(r.x * m[0] + r.y * m[1] + r.z * m[2] + m[3], r.x * m[4] + r.y * m[5] + r.z * m[6] + m[7], r.x * m[8] + r.y * m[9] + r.z * m[10] + m[11])
     if (cab.pernas !== 1) { const h = 0.415; out.y -= h * (1 - cab.pernas) } // as the shader does to what's over the hips
-    out.y -= u.uPiso.value
+    out.y -= u.uPiso.value; out.z += malha.position.z
     return out
   }
   p.repouso = (nome) => { const i = OSSOS.indexOf("J_Bip_" + nome); return { i, v: emRepouso(i) } }

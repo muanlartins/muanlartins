@@ -37,8 +37,9 @@ test("breaking its posture takes the big blow away", () => {
   assert.ok(quebrou); assert.equal(s.inimigos[0].plano.golpe, "tonto"); assert.equal(proximoGolpe(s).batidas, 0)
   inimigoAge(s, []); assert.equal(s.inimigos[0].postura, s.inimigos[0].posturaMax)
 })
-test("a perfect guard takes no damage and gives boost", () => {
+test("a perfect guard lets a little through, far less than a good one, and gives boost", () => {
   const s = criarLuta({ semente: 9 }); for (const h of s.grupo) { void h; agir(s, { acao: "defender" }) }
   const antes = s.grupo.map((h) => h.vida), i = s.impulso
-  inimigoAge(s, [2, 2]); assert.deepEqual(s.grupo.map((h) => h.vida), antes); assert.ok(s.impulso > i)
+  const igual = structuredClone(s), perdeu = (x) => antes.reduce((t, v, j) => t + v - x.grupo[j].vida, 0)
+  inimigoAge(s, [2, 2]); inimigoAge(igual, [1, 1]); assert.ok(perdeu(s) > 0 && perdeu(s) <= perdeu(igual) / 2); assert.ok(s.impulso > i)
 })

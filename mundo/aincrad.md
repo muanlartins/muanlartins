@@ -69,8 +69,8 @@ sua vez, e foi equilibrado olhando os números de muitas partidas [3]. O protót
 ## Como é o do protótipo
 
 - **Você sempre vê o que vem.** Cada inimigo mostra o próximo golpe, o dano e em quem.
-- **Losango fechando.** Aperte quando os dois se encontram. No ataque, perfeito dá 30% a mais. Na defesa, bom corta metade e
-  perfeito não deixa passar nada.
+- **Losango fechando.** Aperte quando os dois se encontram. No ataque, perfeito dá 15% a mais. Na defesa, bom corta metade e
+  perfeito deixa passar só um quinto: bloquear bem ajuda muito, mas a luta continua cobrando (Luan, 2027-01-01).
 - **Impulso.** Uma barra do grupo todo, como o boost: golpes simples enchem, os especiais gastam.
 - **Postura.** Golpes perfeitos quebram a postura. Quebrou, o inimigo perde a vez e toma mais dano.
 - **O guardião avisa.** O Sineiro puxa o sino um turno antes da Grande badalada. Quebrar a postura dele cancela.

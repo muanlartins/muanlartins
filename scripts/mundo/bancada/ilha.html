@@ -227,6 +227,7 @@ const criarLugar = async (nome, mundo) => nome === "festa" ? (await import("./fe
 cenas = criarCenas({ cena, trazer: (n, raiz) => trazer(n, raiz, 0), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
 window.__cenas = cenas
 window.__plano = (nome) => { mirar(nome); quadro(0) }
+window.__olho = (p, a) => { camera.position.set(...p); camera.lookAt(...a); camera.updateMatrixWorld(); final.desenhar(jogo?.cena ?? cena, camera) } // a look from anywhere, the world standing still
 addEventListener("resize", ajustar)
 const P = new THREE.Vector3()
 let t = 0

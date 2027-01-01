@@ -129,7 +129,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   marca.visible = false; cena.add(marca)
   const alvoNoChao = (x, z) => { marca.position.set(x, (chao.altura(x, z) ?? 0) + 0.06, z); marca.visible = true }
   const levantar = () => { const b = eu.sentado; if (!dentro?.casa || dentro.rede) rede?.levantar(); eu.sentado = null; const [x, z] = chao.perto(b.x + Math.sin(b.giro) * 0.6, b.z + Math.cos(b.giro) * 0.6, 1.5) ?? [eu.x, eu.z]; eu.x = x; eu.z = z; eu.g.tocar("em_pe", { mistura: 0.4 }) }
-  const sentar = (b) => { if (!dentro?.casa || dentro.rede) rede?.sentar(b); if (b.plateia) { controle.giro = b.giro; controle.queda = 0.13; controle.longe = 4.4 } eu.sentado = b; eu.gesto = eu.rumo = null; eu.vx = eu.vz = 0; eu.quer = b.giro; eu.g.tocar(b.deita ? "deitado" : "sentado_quieto", { mistura: 0.45 }) }
+  const sentar = (b) => { if (!dentro?.casa || dentro.rede) rede?.sentar(b); if (b.plateia) { controle.giro = b.giro; controle.queda = 0.13; controle.longe = 4.4 } eu.sentado = b; eu.gesto = eu.rumo = null; eu.vx = eu.vz = 0; eu.quer = b.giro; eu.g.tocar(b.deita ? "deitado" : "sentado_quieto", { mistura: 0.45, borda: b.borda }) }
   // what can be done from here: a seat free, and whatever a place adds (`pontos`)
   const pontos = []
   function aoAlcance() {
@@ -314,11 +314,11 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   async function chegouLugar(c, I) {
     if (q.has("servidor")) return
     const id = c.id, acaso = (i, a) => Math.sin(i * a) * 1e4 % 1
-    const quem = I.gente ? I.gente.map((g, i) => [g, acaso(i, 47.3) - (/danca|passinho/.test(g.clipe) ? 2 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(([g]) => ({ x: g.x + c.origem[0], z: g.z + c.origem[2], y: g.alto + c.origem[1], giro: g.giro, clipe: g.clipe }))
+    const quem = I.gente ? I.gente.map((g, i) => [g, acaso(i, 47.3) - (/danca|passinho/.test(g.clipe) ? 2 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(([g]) => ({ x: g.x + c.origem[0], z: g.z + c.origem[2], y: g.alto + c.origem[1], giro: g.giro, clipe: g.clipe, borda: g.borda }))
       : I.sala.assentos.map((b, i) => [b, acaso(i + id.length, 91.7)]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(([b], i) => ({ x: b.x, z: b.z, y: b.base + b.alto, giro: b.giro, clipe: i % 3 ? "sentado_quieto" : id === "cinema" ? "sentado_comendo" : "sentado_falando" }))
     for (const [i, g] of quem.entries()) { // one at a time: whoever comes near never feels it
       const p = await moradores.nova("g" + ((i * 5 + id.length) % 28)); Object.assign(p, { k: -3, em_: id, sentado: true, base: c.origem[1], nome: NOMES[(i * 3 + id.length) % NOMES.length], sigma: [320, 1480, 90, 5100, 760, 40, 2200, 410, 9800][i % 9], x: g.x, z: g.z, y: g.y, giro: g.giro })
-      p.g.tocar(p.g.tem?.(g.clipe) === false ? "em_pe" : g.clipe); moradores.assentar(p); gente.push(p)
+      p.g.tocar(p.g.tem?.(g.clipe) === false ? "em_pe" : g.clipe, { borda: g.borda }); moradores.assentar(p); gente.push(p)
       await new Promise((ok) => setTimeout(ok, 30))
     }
   }

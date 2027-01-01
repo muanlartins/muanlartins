@@ -84,8 +84,8 @@ export function assentos() {
   const out = []
   for (const g of [40, 118, 240, 305, 325]) {
     const a = rad(g), bx = Math.sin(a) * 9.2, bz = Math.cos(a) * 9.2, ux = Math.cos(a), uz = -Math.sin(a)
-    for (const l of [-0.4, 0.4]) out.push({ x: bx + ux * l - Math.sin(a) * 0.02, z: bz + uz * l - Math.cos(a) * 0.02, giro: a + Math.PI, alto: 0.1, banco: g })
+    for (const l of [-0.4, 0.4]) out.push({ x: bx + ux * l - Math.sin(a) * 0.02, z: bz + uz * l - Math.cos(a) * 0.02, giro: a + Math.PI, alto: 0.17, banco: g })
   }
-  for (const b of ASSENTOS) if (b.y && !b.lugar) out.push({ x: b.x, z: b.z, giro: b.giro, alto: 0.1, base: b.y - 0.1 })
+  for (const b of ASSENTOS) if (b.y && !b.lugar) out.push({ x: b.x, z: b.z, giro: b.giro, alto: 0.18, base: b.y - 0.18 })
   return out
 }

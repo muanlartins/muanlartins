@@ -5,9 +5,9 @@
 //   const s = criarLuta({ semente, grupo: ["punho", "arremesso", "torcida"], onda: "chefe" })
 //   agir(s, { acao, alvo, tempos }) → events        the hero whose turn it is; tempos: 0 missed · 1 good · 2 perfect, one a hit
 //   inimigoAge(s, tempos) → events                  the enemy whose turn it is; tempos: one a blow it lands
-export const VERSAO = 1
+export const VERSAO = 2
 export const IMPULSO_MAX = 6, ERROU = 0, BOM = 1, PERFEITO = 2
-const ATAQUE = [0.8, 1, 1.3], DEFESA = [1, 0.5, 0]
+const ATAQUE = [0.8, 1, 1.15], DEFESA = [1, 0.5, 0.2] // a perfect block always lets a little through
 
 /** What each can do. `golpes`: moments the player times · `postura`: what a perfect one takes off it. */
 export const OFICIOS = {

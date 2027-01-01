@@ -79,6 +79,8 @@ export const LUGARES = {
 }
 
 /** The party's house, read off its model (bancada/festa.js, whose seats are found here by where they are): x, z, degrees, height. */
+/** From a seat's middle to its front edge, by its place in the list: whoever sits goes up to it (bancada/gente.js). */
+const bordaN = (n) => (n < 2 || n === 11 || n === 14 || n === 15 ? 0.12 : n > 2 && n < 6 ? 0.28 : n < 6 || n === 8 || n === 9 || n === 12 ? 0.22 : n === 38 || n === 39 ? 0.26 : n < 14 ? 0.27 : n > 46 ? 0.06 : 0.16)
 const DA_FESTA = [
   [3.26, 11.96, 90, 0.03], [3.26, 12.45, 90, 0.03], [4.04, 8.82, 107, 0.05], [5.02, 10.42, -180, 0.05], [5.8, 10.42, -180, 0.05], [6.58, 10.42, -180, 0.05], [8.57, 4.04, 104, 0.2], [8.82, 16.38, 103, 0.2],
   [9.01, 11.52, 119, 0.03], [9.75, 12.7, -180, 0.02], [9.84, 15.44, -17, 0.2], [10.14, 16.78, -137, 0.2], [10.49, 11.52, -119, 0.03], [11.23, 4.04, -104, 0.2], [12.38, 7.61, 90, 0.03], [12.38, 8.1, 90, 0.03],
@@ -90,6 +92,8 @@ const DA_FESTA = [
 ]
 
 /** The gym's ringside chairs (bancada/ginasio.js). */
+/** The same, for a seat at a spot of the house. */
+export const bordaDaFesta = (x, z) => { let m = 1, r = 0.2; DA_FESTA.forEach((s, n) => { const d = Math.hypot(s[0] - x, s[1] - z); if (d < m) { m = d; r = bordaN(n) } }); return r }
 const DO_GINASIO = [
   [-5.37, -2.29, 90, 0.22], [-5.37, -1.38, 90, 0.22], [-5.37, -0.46, 90, 0.22], [-5.37, 0.46, 90, 0.22], [-5.37, 1.38, 90, 0.22], [-5.37, 2.29, 90, 0.22], [-4.46, -2.29, 90, 0.22], [-4.46, -1.38, 90, 0.22],
   [-4.46, -0.46, 90, 0.22], [-4.46, 0.46, 90, 0.22], [-4.46, 1.38, 90, 0.22], [-4.46, 2.29, 90, 0.22], [-2.19, -5.02, 0, 0.22], [-0.57, -5.02, 0, 0.22], [0.57, -5.02, 0, 0.22], [2.19, -5.02, 0, 0.22],
@@ -104,9 +108,9 @@ export const ASSENTOS = [
     return { ...b, x: b.x + Math.cos(rad(g)) * lado, z: b.z - Math.sin(rad(g)) * lado }
   })),
   ...[-1.9, -0.2, 1.5, 3.2].flatMap((z) => [-3.9, -2.8, -1.7, 1.7, 2.8, 3.9].map((x) => ({ lugar: "cinema", ...dentroDe("cinema", x, z - 0.03, Math.PI), y: ILHAS.cinema.origem[1] + 0.1 }))),
-  ...[[-5.9, 2.6, 110, 0.1], [7.2, -4.6, -50, 0.1], [-3.4, -5.3, 42, 0.1], [-12.75, 13, 180, 1.28]].flatMap(([x, z, g, y]) => [-0.4, 0.4].map((lado) => ({ ...noAlto(x + Math.cos(rad(g)) * lado, z - Math.sin(rad(g)) * lado, g), y: MIRANTE.y + y }))),
-  ...DA_FESTA.map(([x, z, g, y]) => ({ lugar: "festa", ...dentroDe("festa", x, z, rad(g)), y })),
-  ...DO_GINASIO.map(([x, z, g, y]) => ({ lugar: "ginasio", ...dentroDe("ginasio", x, z, rad(g)), y: y + ILHAS.ginasio.origem[1] })),
+  ...[[-5.9, 2.6, 110, 0.18], [7.2, -4.6, -50, 0.18], [-3.4, -5.3, 42, 0.18], [-12.75, 13, 180, 1.36]].flatMap(([x, z, g, y]) => [-0.4, 0.4].map((lado) => ({ ...noAlto(x + Math.cos(rad(g)) * lado, z - Math.sin(rad(g)) * lado, g), y: MIRANTE.y + y }))),
+  ...DA_FESTA.map(([x, z, g, y], n) => ({ lugar: "festa", ...dentroDe("festa", x, z, rad(g)), y: y + 0.03, borda: bordaN(n) })),
+  ...DO_GINASIO.map(([x, z, g, y]) => ({ lugar: "ginasio", ...dentroDe("ginasio", x, z, rad(g)), y: y + 0.03 + ILHAS.ginasio.origem[1] })),
 ]
 /** The sky train's seats, numbered train by train (trens.js): six trains of two carriages with four. */
 export const LUGARES_DO_TREM = 48

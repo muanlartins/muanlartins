@@ -93,7 +93,7 @@ export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, 
     if (u.tipo === "luz") luzes.push({ p: onde.clone(), cor: c(u.cor), raio: u.raio * 1.3, forca: 1.1 })
     if (u.tipo === "solido") solidos.push({ x: onde.x, z: onde.z, w: u.larg, d: u.fundo, giro })
     if (u.tipo === "sair") porta = { x: onde.x, z: onde.z }
-    if (u.tipo === "assento") sala.assentos.push({ x: onde.x, z: onde.z, giro: giro + u.giro, alto: u.alto, texto: "Sentar", r: 1.3, plateia: nome === "cinema" })
+    if (u.tipo === "assento") sala.assentos.push({ x: onde.x, z: onde.z, giro: giro + u.giro, alto: u.alto + 0.04, texto: "Sentar", r: 1.3, plateia: nome === "cinema" })
     if (u.tipo === "quadro") { o.add(new THREE.Mesh(new THREE.PlaneGeometry(u.larg, u.alto), mural(u.larg, u.alto))); sala.pontos.push({ x: onde.x, z: onde.z + 1.1, r: 1.7, texto: k.acao, fazer: () => verRoadmap() }) }
     if (u.tipo === "maquina") {
       const obra = u.jogo.startsWith("obra"), t = telinha(u.jogo, n++), p = new THREE.Mesh(new THREE.PlaneGeometry(u.larg, u.alto), t.mat); if (!obra) p.rotation.x = -0.21; o.add(p); telas.push(t)

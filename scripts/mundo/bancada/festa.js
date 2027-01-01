@@ -1,6 +1,7 @@
 // The party's house as a place one goes into: the live's own (public/stream/festa/casa_assada.js, baked in Blender), its
 // walls going down as the camera needs, with the world's people, floor and seats. In the house's own coordinates: the
 // street at z < 0, the yard at the back.
+import { bordaDaFesta } from "../servidor/lugares.js"
 import * as THREE from "three"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { montarCasaAssada } from "/stream/festa/casa_assada.js"
@@ -8,7 +9,7 @@ import { abrirVista, noMundo, soDentro } from "./assado.js"
 import { criarSala } from "./sala.js"
 import { c } from "./visual.js"
 
-const AREA = { x0: -7, z0: -7, x1: 38, z1: 43 }, CEL = 0.2, QUADRIL = 0.33 // a seat's height over where the kit's sitting hips are
+const AREA = { x0: -7, z0: -7, x1: 38, z1: 43 }, CEL = 0.2, QUADRIL = 0.3 // a seat's height over where the kit's sitting hips are
 const ENTRADA = { x: 15, z: -2.4 }
 /** Lit at dusk: x, y, z and how far. */
 const LUZES = [[7.5, 2.2, 10, 5], [14.5, 2.2, 9.5, 3.6], [21.5, 2.2, 10, 5], [28, 2.2, 9.5, 5], [7, 2.2, 16.4, 4], [14.5, 2.2, 16.4, 3.6], [20.5, 2.2, 16.4, 4.4], [28.5, 2.2, 16.4, 4], [26.5, 2.2, 26, 4.6], [32, 2.2, 26, 4.6], [9, 2.6, 37.5, 5], [17, 2.6, 37.5, 5], [30, 1, 36.5, 3.4], [15, 2.2, -1, 4]]
@@ -75,7 +76,7 @@ export async function criarFesta(k, { pintura, hora, alinhar, mundo }) {
   // ---------------------------------------------------------------- seats and who's already there
   const gente = [], P = new THREE.Vector3()
   for (const l of casa.lugares) {
-    if (l.sentado !== undefined) { const b = { x: l.x, z: l.z, giro: l.giro, alto: Math.max(0, l.sentado - QUADRIL), texto: "Sentar", r: 1.3 }; sala.assentos.push(b); gente.push({ ...b, clipe: "sentado_falando", comodo: l.comodo }) }
+    if (l.sentado !== undefined) { const b = { borda: bordaDaFesta(l.x, l.z), x: l.x, z: l.z, giro: l.giro, alto: Math.max(0, l.sentado - QUADRIL), texto: "Sentar", r: 1.3 }; sala.assentos.push(b); gente.push({ ...b, clipe: "sentado_falando", comodo: l.comodo }) }
     else if (FAZ[l.acao] && vai[cel(l.x, l.z)]) gente.push({ x: l.x, z: l.z, giro: l.giro, alto: 0, clipe: FAZ[l.acao], comodo: l.comodo })
   }
   sala.luzes(LUZES.map(([x, y, z, r]) => ({ p: new THREE.Vector3(x, y, z), cor: c("#ffc98a"), raio: r * 1.3, forca: 0.8 })))

@@ -32,7 +32,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
   function saiu(i) { const p = pessoas.get(i); if (!p) return; pessoas.delete(i); p.foi = true; soltar(p); if (p.raiz) { p.raiz.visible = false; p.raiz.removeFromParent(); p.g.descartar?.() } aoMudar?.() }
   /** A seat by its number: a bench's, or one of the train's. */
   function lugarDe(a) { if (r.sala === "casa") return { banco: assentosDaCasa()[a] }; const l = a - L.ASSENTOS.length; return l < 0 ? { banco: L.ASSENTOS[a] } : { trem: { t: l >> 3, c: (l >> 2) & 1, a: l & 3 } } }
-  function sentar(p, a) { soltar(p); const q = lugarDe(a); if (q.trem) { p.lugar = q.trem; trem.ocupado.add(trem.nome(q.trem)) } else p.banco = q.banco; p.g?.tocar(p.banco?.deita ? "deitado" : "sentado_quieto", { mistura: 0.4 }) }
+  function sentar(p, a) { soltar(p); const q = lugarDe(a); if (q.trem) { p.lugar = q.trem; trem.ocupado.add(trem.nome(q.trem)) } else p.banco = q.banco; p.g?.tocar(p.banco?.deita ? "deitado" : "sentado_quieto", { mistura: 0.4, borda: p.banco?.borda }) }
   function soltar(p) { if (p.lugar) trem.ocupado.delete(trem.nome(p.lugar)); p.lugar = p.banco = null }
   const pular = (p, m) => { soltar(p); Object.assign(p, { x: m.x, z: m.z, giro: m.giro, quer: m.giro, estado: P.PARADO, t: 1 }); p.de = p.ate = { x: m.x, z: m.z }; p.y = chao().altura(m.x, m.z) ?? p.y }
   function mexeu({ i, x, z, giro, estado }) {
@@ -101,7 +101,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
       for (const p of pessoas.values()) {
         if (!p.raiz || p.lugar) continue
         p.escondida = p.estado === P.DENTRO
-        if (p.banco) { const k = Math.min(1, dt * 6); p.x += (p.banco.x - p.x) * k; p.z += (p.banco.z - p.z) * k; p.giro += volta(p.banco.giro - p.giro) * k; p.y += ((p.banco.y ?? p.banco.alto ?? (r.sala === "centro" ? 0.23 : 0.06)) - p.y) * k; p.sentado = true; moradores.assentar(p); continue }
+        if (p.banco) { const k = Math.min(1, dt * 6); p.x += (p.banco.x - p.x) * k; p.z += (p.banco.z - p.z) * k; p.giro += volta(p.banco.giro - p.giro) * k; p.y += ((p.banco.y ?? p.banco.alto ?? (r.sala === "centro" ? 0.3 : 0.1)) - p.y) * k; p.sentado = true; moradores.assentar(p); continue }
         p.sentado = false
         const X = p.x, Z = p.z; p.t = Math.min(1, p.t + dt / p.dura)
         // a turn in place of a jump, the feet following how far it really went

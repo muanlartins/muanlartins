@@ -10,7 +10,7 @@ import { criarSala } from "./sala.js"
 import { c, relogio } from "./visual.js"
 
 export const K = 1.35
-const LONA = 0.5 * K, QUADRIL = 0.33, CICLO = 49, NOMES = ["BENTO", "PITANGA", "KIKO", "CACAU", "TUCA", "JUBA"]
+const LONA = 0.5 * K, QUADRIL = 0.3, CICLO = 49, NOMES = ["BENTO", "PITANGA", "KIKO", "CACAU", "TUCA", "JUBA"]
 const sorte = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x) }
 /** Rectangles nobody walks through: [x, z, half a width, half a depth]. */
 const CHEIO = [[0, 0, 2.62, 2.62], [0.55, -3.42, 2.5, 0.52]]
