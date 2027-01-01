@@ -1,11 +1,14 @@
 <!doctype html>
 <meta charset="utf-8" />
 <title>Bancada: a praça</title>
+<link rel="stylesheet" href="./menu.css" />
+<script src="/stream/sigma.js"></script>
 <style>html,body{margin:0;height:100%;background:#8fd0ff;overflow:hidden}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/","simplificador":"https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js"}}</script>
 <script type="module">
 // The first islands, drawn as the world will be (visual.js). Drag to turn, wheel to come closer.
 // ?plano=<name> one of PLANOS · ?gente=24 people · ?hora=dia|tarde|noite · ?quem=<refs> · ?modelo= (empty) the uncompressed ones · ?grama=0…1 · ?pinta=0…1
+// ?menu the quick menu and you in the world (mundo.js) · ?forma=circulo its icons round
 // window.__medir() → milliseconds a frame, draws, triangles
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
@@ -29,7 +32,7 @@ document.body.append(render.domElement)
 const cena = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.2, 900)
 const final = criarFinal(render, H)
-const DPR = Number(q.get("dpr") ?? Math.min(devicePixelRatio, 1.5))
+let DPR = Number(q.get("dpr") ?? Math.min(devicePixelRatio, 1.5))
 const ajustar = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); render.setSize(Math.round(innerWidth * DPR), Math.round(innerHeight * DPR), false); Object.assign(render.domElement.style, { width: "100%", height: "100%" }); final.tamanho(Math.round(innerWidth * DPR), Math.round(innerHeight * DPR)) }
 ajustar()
 // the sun follows what's being looked at, a step of its map at a time so the shadows' edges don't crawl
@@ -98,9 +101,11 @@ if (SIGMA) { const eixo = new THREE.Group(); praca.add(eixo); eixo.add(SIGMA); S
 cena.add(ilha)
 const ceu = criarCeu({ H, pintura })
 cena.add(ceu)
-if (q.get("grama") !== "0") for (const [n, o] of [["praca", praca], ["bairro", bairro]]) cena.add(await plantar(`/modelos/${n}.grama`, { comuns: M.comuns, matriz: o.matrixWorld, parte: Number(q.get("grama") ?? 1) }))
+const gramas = []
+if (q.get("grama") !== "0") for (const [n, o] of [["praca", praca], ["bairro", bairro]]) { const g = await plantar(`/modelos/${n}.grama`, { comuns: M.comuns, matriz: o.matrixWorld, parte: Number(q.get("grama") ?? 1) }); g.userData.toda = g.geometry.instanceCount; gramas.push(g); cena.add(g) }
 const alvo = new THREE.Vector3()
-cena.add(criarAr({ hora, H, fumacas, alvo }))
+const ar = criarAr({ H, fumacas, alvo })
+cena.add(ar)
 
 // ---------------------------------------------------------------- people
 await MeshoptSimplifier.ready
@@ -109,8 +114,9 @@ const ESPECIAIS = ["30f93a09eb", "ktac3b14c1a3", "ktf126ffb1d4", "kt70067a9a18",
 const LAMPADA = new THREE.Color()
 /** The hour's light on someone, with the lamps near where they stand. */
 const luzDaGente = () => ({ uSombra: { value: new THREE.Color() }, uRim: { value: c(H.rim) }, uCorLuz: { value: new THREE.Color() }, uPontos: { value: 0 } })
+let noite = H.lampadas
 const S0 = c(H.sombra).lerp(c("#ffffff"), 0.08), L0 = c(H.luz)
-function acender(l, x, z) { LM.em(x, z, LAMPADA).multiplyScalar(H.lampadas * 0.55); l.uSombra.value.copy(S0).add(LAMPADA); l.uCorLuz.value.copy(L0).add(LAMPADA) }
+function acender(l, x, z) { LM.em(x, z, LAMPADA).multiplyScalar(noite * 0.55); l.uSombra.value.copy(S0).add(LAMPADA); l.uCorLuz.value.copy(L0).add(LAMPADA) }
 const refs = q.get("quem")?.split(",") ?? []
 const nG = Number(q.get("gente") ?? 34)
 const gente = []
@@ -121,8 +127,16 @@ const achar = (raiz) => { let corpo = null; raiz.traverse((o) => { if (!corpo &&
 // [angle in degrees, radius, facing (null: the middle), clip]
 const POSTOS = [[14, 7.6, 194, "andar"], [-12, 5.6, 150, "conversar"], [-19, 6.3, 60, "conversar"], [30, 5.2, 20, "aceno"], [48, 7.2, 230, "andar"], [70, 5.0, 300, "em_pe"], [77, 5.8, 230, "conversar"], [104, 8.2, 40, "andar"], [128, 8.0, 138, "em_pe"], [135, 9.0, 150, "aceno"], [150, 6.2, 0, "danca"], [165, 7.0, 330, "danca"], [178, 5.2, 10, "palmas"], [196, 8.4, 200, "andar"], [214, 7.6, 220, "em_pe"], [222, 8.6, 200, "comemorar"], [240, 5.4, 60, "andar"], [262, 7.4, 90, "andar"], [275, 5.2, 130, "conversar"], [283, 5.9, 60, "conversar"], [300, 8.0, 100, "andar"], [318, 6.6, 0, "aceno"], [338, 8.6, 160, "andar"], [350, 9.2, 200, "andar"], [2, 9.8, 180, "andar"], [58, 9.0, 60, "em_pe"],
   [0, 0, 20, "aceno", [-21.6, 0, 3.2]], [0, 0, 100, "andar", [-12, 0, -3.2]], [0, 0, 60, "conversar", [-7.6, 0, 3.1]], [0, 0, 250, "conversar", [-6.7, 0, 3.3]], [0, 0, 300, "andar", [2.5, 0, 0.4]], [0, 0, 250, "danca", [9.0, 0, 5.2]], [0, 0, 280, "em_pe", [8.2, 0, -5.4]], [0, 0, 100, "andar", [-26, 0, -0.9]]]
+// feet on the ground: how far the soles get under the hips along a clip
+function medirPe(p, clipe) {
+  p.v.acao(clipe, { transicao: 0 })
+  let pe = Infinity
+  for (let k = 0; k < 4; k++) { p.v.atualizar(k * 0.31); p.v.raiz.updateMatrixWorld(true); pe = Math.min(pe, CAIXA.setFromObject(p.leve.malha, true).min.y) }
+  p.pes[clipe] = pe - p.v.raiz.position.y
+}
+function assentar(p, clipe, ja = false) { p.altoCerto = p.chao - (p.pes[clipe] ?? 0); if (ja) p.v.raiz.position.y = p.altoCerto }
 await Promise.all(Array.from({ length: nG }, async (_, i) => {
-  const ref = refs[i] ?? (i % 5 === 1 ? ESPECIAIS[Math.floor(i / 5) % 5] : `KP:morador_${i * 7}`)
+  const ref = refs[i] ?? (q.has("menu") && i === 0 ? PRONTOS.ktf126ffb1d4 : i % 5 === 1 ? ESPECIAIS[q.has("menu") ? [0, 1, 3, 4][Math.floor(i / 5) % 4] : Math.floor(i / 5) % 5] : `KP:morador_${i * 7}`)
   const v = criarVivo(ref, { escala: 1, contorno: 0 })
   if (!(await v.pronto)) return
   v.emocao(i % 3 === 2 ? "feliz" : "sorriso"); v.acao("em_pe", { transicao: 0 }); v.atualizar(0); v.emocao(i % 3 === 2 ? "feliz" : "sorriso")
@@ -142,16 +156,13 @@ await Promise.all(Array.from({ length: nG }, async (_, i) => {
   v.raiz.rotation.y = THREE.MathUtils.degToRad(olhar)
   acender(luz, v.raiz.position.x, v.raiz.position.z)
   v.acao(v.tem(clipe) ? clipe : "em_pe", { transicao: 0 })
-  // feet on the ground: the lowest its soles get along the clip it plays
-  let pe = Infinity
-  for (let k = 0; k < 4; k++) {
-    v.atualizar(k * 0.31)
-    v.raiz.updateMatrixWorld(true)
-    pe = Math.min(pe, CAIXA.setFromObject(leve.malha, true).min.y)
-  }
-  v.raiz.position.y -= pe - CHAO
   leve.malha.castShadow = true
-  gente.push({ v, leve, fase: rnd() * 9, altura })
+  const p = { v, leve, luz, fase: rnd() * 9, altura, clipe: v.tem(clipe) ? clipe : "em_pe", chao: v.raiz.position.y, pes: {} }
+  medirPe(p, p.clipe)
+  // the quick menu's gestures, measured now so none is mid-wave
+  if (q.has("menu")) { for (const c of i ? ["aceno"] : ["em_pe", "aceno", "danca", "palmas", "comemorar"]) if (v.tem(c)) medirPe(p, c); if (!i) p.clipe = "em_pe"; v.acao(p.clipe, { transicao: 0 }) }
+  assentar(p, p.clipe, true)
+  gente[i] = p
 }))
 
 // ---------------------------------------------------------------- the shots
@@ -160,6 +171,29 @@ const PLANOS = {
   chegada: [[4.5, 6.2, 29], [-0.6, 3.9, 0], 46], cartao: [[30, 13, 52], [-1, -1.5, -2], 38], rosto: [[3.7, 1.15, 8.4], [2.55, 0.8, 4.6], 24], arvore: [[6, 2.2, 20], [16, 2.5, 12], 44], caminho: [[0.5, 1.7, 22], [0, 1.2, 0], 50], fonte: [[3.6, 2.2, 10.5], [-0.3, 2.0, 0], 38], cinema: [[1.5, 2.4, 0.5], [9.6, 3.2, -10.5], 46],
   estacao: [[-9, 4.4, 13], [-20.5, 2.2, 0], 44], cima: [[0, 62, 26], [0, 0, 0], 36], baixo: [[38, -9, 42], [0, -2, 0], 40], borda: [[-24, 1.5, 34], [-16, -1, 14], 44], trem: [[-29, 3.2, 15], [-20.5, 1.8, 3], 44], fim: [[4.5, 6.2, 29], [-0.6, 3.9, 0], 46], fliperama: [[-1.5, 2.6, 0], [-9, 3.2, -11], 48], casas: [[3, 3.0, 5], [15, 2.4, -1], 44], tras: [[-26, 15, -34], [0, 1, 0], 40],
 }
+function aplicarHora(h) {
+  noite = h.lampadas; M.hora(h); ceu.hora(h); ar.hora(h); final.hora(h)
+  S0.copy(h.sombra).lerp(c("#ffffff"), 0.08); L0.copy(h.luz)
+  for (const p of gente) { p.luz.uRim.value.copy(h.rim); acender(p.luz, p.v.raiz.position.x, p.v.raiz.position.z) }
+}
+/** The islands from straight above, drawn by the world itself: the menu's map. */
+function fotografar(w = 1360, h = 780) {
+  const x0 = -33, z0 = -26, W = 136, D = 78, k = new THREE.OrthographicCamera(-W / 2, W / 2, D / 2, -D / 2, 1, 900)
+  k.position.set(x0 + W / 2, 34, z0 + D / 2); k.up.set(0, 0, -1); k.lookAt(k.position.x, 0, k.position.z); k.updateMatrixWorld()
+  const s = sol.shadow.camera, antes = { left: s.left, right: s.right, top: s.top, bottom: s.bottom }
+  Object.assign(s, { left: -70, right: 70, top: 70, bottom: -70 }); s.updateProjectionMatrix()
+  sol.target.position.set(k.position.x, 0, k.position.z); sol.position.copy(sol.target.position).addScaledVector(LUZ, 75)
+  const nuvens = M.comuns.uNuvens.value; M.comuns.uNuvens.value = 0
+  for (const p of gente) p.v.raiz.visible = false
+  ar.visible = false; ceu.position.copy(k.position); render.setSize(w, h, false); final.tamanho(w, h)
+  final.desenhar(cena, k)
+  const url = render.domElement.toDataURL("image/webp", 0.9)
+  for (const p of gente) p.v.raiz.visible = true
+  ar.visible = true; M.comuns.uNuvens.value = nuvens; Object.assign(s, antes); s.updateProjectionMatrix(); ajustar()
+  return { url, w, h, em: (p) => [((p.x - x0) / W) * 100, ((p.z - z0) / D) * 100] }
+}
+// what gives first on a weak machine: the grass, then the pixels
+function qualidade(v) { const [g, d] = { leve: [0.3, 1], media: [0.65, 1.25], alta: [1, 1.5] }[v] ?? [1, 1.5]; for (const o of gramas) o.geometry.instanceCount = Math.round(o.userData.toda * g); DPR = q.has("dpr") ? Number(q.get("dpr")) : Math.min(devicePixelRatio, d) * (v === "leve" ? 0.75 : 1); ajustar() }
 const mirar = (nome) => {
   const [p, a, f] = PLANOS[nome] ?? PLANOS.chegada
   camera.position.set(...p); camera.fov = f; camera.updateProjectionMatrix(); camera.lookAt(...a); controle.target.set(...a)
@@ -168,6 +202,7 @@ const controle = new OrbitControls(camera, render.domElement)
 controle.maxDistance = 120
 controle.minDistance = 2
 mirar(q.get("plano") ?? "chegada")
+let jogo = null
 window.__plano = (nome) => { mirar(nome); quadro(0) }
 addEventListener("resize", ajustar)
 const P = new THREE.Vector3()
@@ -175,6 +210,8 @@ let t = 0
 function quadro(dt = 1 / 30) {
   t += dt
   tempo.value = t
+  jogo?.passo(dt)
+  camera.updateMatrixWorld()
   ceu.position.copy(camera.position)
   for (const p of gente) {
     p.v.atualizar(t + p.fase)
@@ -187,6 +224,7 @@ function quadro(dt = 1 / 30) {
   alvo.copy(camera.position).add(camera.getWorldDirection(P).multiplyScalar(18))
   seguirSol()
   final.desenhar(cena, camera)
+  jogo?.escrever()
 }
 const gl = render.getContext(), px = new Uint8Array(4)
 window.__medir = (k = 20) => {
@@ -198,7 +236,8 @@ window.__medir = (k = 20) => {
   const ms = (performance.now() - a) / k
   return { ms: +ms.toFixed(1), gente: gente.length, chamadas: final.info.chamadas, triangulos: final.info.triangulos, alturas: gente.slice(0, 3).map((p) => +p.altura.toFixed(2)) }
 }
+if (q.has("menu")) { const { ligarMundo } = await import("./mundo.js"); jogo = window.__jogo = await ligarMundo({ cena, camera, gente, assentar, acender, bairro, aplicarHora, fotografar, qualidade, controle, q }); window.__andar = (s, passo = 1 / 30) => { for (let k = 0; k < s / passo; k++) quadro(passo) } }
 quadro()
 window.__pronto = true
-if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { controle.update(); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
+if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
 </script>

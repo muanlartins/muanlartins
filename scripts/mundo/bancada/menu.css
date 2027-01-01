@@ -1,0 +1,126 @@
+/* The world's quick menu and what stays on the screen. SAO's choreography (icons fall in, a panel opens from a line), the
+   channel's shapes: diamonds, 45° cuts, Klein for what's picked. Sizes and colours from brand/interface.md. */
+@font-face { font-family: "Space Grotesk"; src: url("/stream/space-grotesk.ttf"); font-weight: 300 700; font-display: swap }
+:root { --klein: #002fa7; --claro: #85a7ff; --papel: #f4f5f7; --navy: #001447; --chao: #d6e2ff; --ouro: #ffd166; --suave: rgb(0 20 71 / .72); --linha: rgb(0 47 167 / .2); --linha-forte: rgb(0 47 167 / .55); --ease: cubic-bezier(.65, 0, .35, 1); --sai: cubic-bezier(.2, .9, .25, 1) }
+#tela { position: fixed; inset: 0; overflow: hidden; font: 400 15px/1.45 "Space Grotesk", sans-serif; color: var(--navy); pointer-events: none; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none }
+#tela * { box-sizing: border-box }
+:where(#tela) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; pointer-events: auto; touch-action: manipulation }
+#tela :focus-visible { outline: 2px solid var(--klein); outline-offset: 2px }
+#tela [hidden] { display: none !important }
+.cortado { clip-path: polygon(var(--k, 12px) 0, 100% 0, 100% calc(100% - var(--k, 12px)), calc(100% - var(--k, 12px)) 100%, 0 100%, 0 var(--k, 12px)) }
+
+/* always there: who you are, where you are, the two ways in */
+.placa { position: absolute; left: max(24px, env(safe-area-inset-left)); top: 24px; display: flex; align-items: center; gap: 12px; filter: drop-shadow(0 4px 14px rgb(0 20 71 / .3)); transition: opacity .3s, translate .45s var(--ease) }
+.placa > div { --k: 12px; display: flex; align-items: center; gap: 12px; padding: 9px 22px 9px 14px; background: rgb(0 20 71 / .84); color: var(--papel) }
+.placa img { width: 40px; height: 40px; object-fit: contain }
+.placa b { display: block; font-weight: 500; font-size: 17px; line-height: 1.2 }
+.barra { position: relative; width: 190px; height: 8px; margin-top: 6px; background: rgb(133 167 255 / .26); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%) }
+.barra i { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); background: linear-gradient(90deg, #4f7dff, var(--claro)); transition: width .9s var(--ease) }
+.lugar { position: absolute; right: max(24px, env(safe-area-inset-right)); top: 24px; text-align: right; color: var(--papel); text-shadow: 0 1px 2px rgb(0 20 71 / .7), 0 2px 16px rgb(0 20 71 / .65); transition: opacity .3s }
+.lugar b { display: block; font-weight: 500; font-size: 20px; letter-spacing: -.02em }
+.lugar span { font-size: 15px }
+.atalhos { position: absolute; left: max(24px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); display: flex; gap: 12px; transition: opacity .3s, translate .45s var(--ease) }
+.atalhos button { --k: 12px; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px; background: rgb(0 20 71 / .84); color: var(--papel); font-weight: 500; transition: background .15s }
+.atalhos button:hover { background: var(--klein) }
+.atalhos kbd { font: 500 13px/20px "Space Grotesk"; min-width: 22px; text-align: center; padding: 0 5px; border: 1px solid var(--claro); color: var(--claro) }
+.aberto .atalhos { opacity: 0; translate: 0 16px } .aberto .atalhos button { pointer-events: none; visibility: hidden }
+.aberto :is(.lugar, .placa) { opacity: 0 }
+@media (hover: none) { .atalhos kbd { display: none } }
+
+/* names and balloons over heads */
+.nome { position: absolute; left: 0; top: 0; translate: -50% -100%; display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 13px; font-weight: 500; line-height: 20px; padding: 0 8px 0 5px; background: rgb(0 20 71 / .72); color: var(--papel); will-change: transform }
+.nome img { width: 16px; height: 16px; object-fit: contain }
+.nome.eu { background: var(--klein) }
+.balao { position: absolute; left: 0; top: 0; will-change: transform; z-index: 2 }
+.balao div { position: relative; translate: -50% calc(-100% - 12px); padding: 9px 16px; background: var(--papel); font-size: 17px; font-weight: 500; white-space: nowrap; animation: salta .4s var(--sai); filter: drop-shadow(0 4px 10px rgb(0 20 71 / .3)) }
+.balao div::after { content: ""; position: absolute; left: 50%; top: 100%; width: 16px; height: 9px; margin-left: -8px; background: var(--papel); clip-path: polygon(0 0, 100% 0, 50% 100%) }
+@keyframes salta { from { opacity: 0; scale: .6; transform-origin: 50% 100% } 60% { scale: 1.06 } }
+
+/* arriving: the place's name across the middle */
+.chegada { position: absolute; left: 50%; top: 21%; width: min(900px, 100vw); margin-left: max(-450px, -50vw); padding: 18px 24px 20px; text-align: center; color: var(--papel); opacity: 0 }
+.chegada::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, transparent, rgb(0 20 71 / .8) 26%, rgb(0 20 71 / .8) 74%, transparent); border-block: 1.5px solid; border-image: linear-gradient(90deg, transparent, var(--claro) 30%, var(--claro) 70%, transparent) 1 }
+.chegada b { display: block; font-weight: 500; font-size: clamp(34px, 4vw, 60px); line-height: 1.12; letter-spacing: -.03em } .chegada span { font-size: 17px }
+.chegada.vai { animation: chega 3.2s both } .chegada.vai::before { animation: risca .7s var(--ease) both }
+@keyframes chega { 0% { opacity: 0 } 12%, 80% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes risca { from { scale: .2 1 } }
+
+/* ------------------------------------------------------------ the menu */
+.menu { position: absolute; inset: 0; perspective: 1500px; visibility: hidden; transition: visibility 0s .35s }
+.aberto .menu { visibility: visible; transition: none }
+.menu::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 20%, rgb(0 20 71 / .34) 75%); opacity: 0; transition: opacity .4s }
+.aberto .menu::before { opacity: 1 }
+.plano { position: absolute; top: 50%; left: 37%; width: min(880px, 61vw); height: min(720px, 86vh); translate: 0 -50%; transform: rotateY(calc(-6deg + var(--mx, 0) * 3deg)) rotateX(calc(var(--my, 0) * -2deg)); transform-origin: 0 50%; transition: transform .25s ease-out }
+.icones { position: absolute; left: 0; top: 0; bottom: 0; width: 92px; display: flex; flex-direction: column; justify-content: center; gap: 12px }
+.icones button { position: relative; width: 84px; height: 84px; display: grid; place-items: center; opacity: 0; translate: 0 -70vh; transition: translate .25s ease-in, opacity .2s }
+.icones button::before, .icones button::after { content: ""; position: absolute; inset: 13px; rotate: 45deg; transition: background .15s, scale .25s var(--sai), border-color .15s }
+.icones button::before { background: rgb(244 245 247 / .93); box-shadow: 0 6px 18px rgb(0 20 71 / .3) }
+.icones button::after { inset: 8px; border: 1.5px solid rgb(244 245 247 / .6) }
+.icones svg { position: relative; z-index: 1 }
+.icones button:hover::before { scale: 1.06 }
+.icones button[aria-selected=true] { color: var(--papel) }
+.icones button[aria-selected=true]::before { background: var(--klein); scale: 1.08 }
+.icones button[aria-selected=true]::after { border-color: var(--claro); scale: 1.08 }
+#tela .icones button:focus-visible { outline: none } .icones button:focus-visible::after { border: 2.5px solid #fff !important }
+.aberto .icones button { opacity: 1; translate: 0 0; transition: translate .6s cubic-bezier(.2, 1.25, .35, 1) calc(var(--i) * 65ms), opacity .2s calc(var(--i) * 65ms) }
+.menu.circulo .icones button::before, .menu.circulo .icones button::after { rotate: 0deg; border-radius: 50%; inset: 9px } .menu.circulo .icones button::after { inset: 4px }
+
+.painel { position: absolute; left: 116px; right: 0; top: 0; bottom: 0; display: flex; align-items: center; filter: drop-shadow(0 14px 34px rgb(0 20 71 / .34)); opacity: 0; transition: opacity .18s }
+.aberto .painel { opacity: 1; transition: opacity .2s .38s }
+.painel > .folha { --k: 24px; position: relative; width: 100%; min-height: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; background: rgb(244 245 247 / .95) }
+.painel.abre > .folha { animation: desdobra .42s var(--ease) both } .painel.abre.primeira > .folha { animation-delay: .38s }
+.painel.abre .folha > * { animation: aparece .25s .24s both } .painel.abre.primeira .folha > * { animation-delay: .6s }
+@keyframes desdobra { 0% { clip-path: polygon(0 var(--yf), 0 var(--yf), 0 var(--yf), 0 var(--yf), 0 var(--yf), 0 var(--yf)) } 35% { clip-path: polygon(0 calc(var(--yf) - 1px), 100% calc(var(--yf) - 1px), 100% calc(var(--yf) + 1px), 100% calc(var(--yf) + 1px), 0 calc(var(--yf) + 1px), 0 var(--yf)) } }
+@keyframes aparece { from { opacity: 0 } }
+.bico { position: absolute; left: -15px; top: var(--y); width: 16px; height: 28px; margin-top: -14px; background: rgb(244 245 247 / .95); clip-path: polygon(100% 0, 100% 100%, 0 50%); transition: top .3s var(--ease) }
+.folha header { display: flex; align-items: baseline; gap: 12px; padding: 20px 28px 14px 34px; border-bottom: 1px solid var(--linha) }
+.folha h2 { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: -.02em; color: var(--klein) }
+.folha header span { color: var(--suave); font-size: 15px }
+#tela .fechar { margin-left: auto; align-self: center; width: 44px; height: 44px; margin-block: -8px; display: grid; place-items: center }
+.fechar:hover { color: var(--klein) }
+.corpo { flex: 1; min-height: 0; overflow: auto; padding: 18px 28px 24px 34px; scrollbar-width: thin; scrollbar-color: var(--linha-forte) transparent; pointer-events: auto; touch-action: pan-y }
+.corpo h3 { margin: 22px 0 8px; font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--suave) } .corpo h3:first-child { margin-top: 0 }
+.linhas { display: grid; gap: 6px }
+#tela .linha { --k: 12px; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 6px 18px 6px 16px; background: rgb(0 47 167 / .065); transition: background .15s, color .15s }
+.linha > svg:first-child { color: var(--klein); flex: none; transition: color .15s }
+.linha > span { flex: 1; min-width: 0 } .linha b { display: block; font-weight: 500; line-height: 1.3 } .linha small { display: block; font-size: 13px; line-height: 1.35; color: var(--suave); transition: color .15s }
+.linha .ir { opacity: .45 }
+#tela button.linha:hover, #tela button.linha:focus-visible { background: var(--klein); color: var(--papel); outline-color: transparent }
+button.linha:is(:hover, :focus-visible) :is(small, svg) { color: var(--papel) !important; opacity: 1 }
+
+.eu-topo { display: flex; align-items: center; gap: 18px } .eu-topo > img { width: 92px; height: 92px; object-fit: contain }
+.eu-topo strong { display: block; font-size: 24px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2 } .eu-topo .barra { width: 100%; height: 12px; background: rgb(0 47 167 / .14); margin: 9px 0 6px } .eu-topo .barra i { background: linear-gradient(90deg, var(--klein), #3f6ff0) } .eu-topo > div { flex: 1 }
+.eu-topo small { font-size: 13px; color: var(--suave); display: flex; justify-content: space-between }
+.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px } .tres div { --k: 12px; padding: 12px 16px; background: rgb(0 47 167 / .065) } .tres b { display: block; font-size: 24px; font-weight: 600; line-height: 1.15 } .tres small { font-size: 13px; color: var(--suave) }
+
+.mapa { display: grid; grid-template-rows: auto 1fr; gap: 10px } .corpo:has(.mapa) { padding-block: 14px 12px }
+.planta { position: relative; aspect-ratio: var(--asp); background: var(--chao) center/100% 100%; --k: 12px }
+#tela .pino { position: absolute; width: 40px; height: 40px; margin: -20px; display: grid; place-items: center; color: var(--klein) }
+.pino::before { content: ""; position: absolute; inset: 7px; rotate: 45deg; background: var(--papel); box-shadow: 0 2px 8px rgb(0 20 71 / .5); transition: .15s } .pino svg { position: relative }
+#tela .pino:is(:hover, :focus-visible, .sobre) { color: var(--papel); z-index: 3; outline: none } .pino:is(:hover, :focus-visible, .sobre)::before { background: var(--klein); scale: 1.3; box-shadow: 0 0 0 1.5px #fff, 0 2px 10px rgb(0 20 71 / .6) }
+.pino.aqui::after { content: ""; position: absolute; inset: 1px; rotate: 45deg; border: 2px solid #fff; animation: pulsa 1.8s infinite } @keyframes pulsa { to { scale: 1.6; opacity: 0 } }
+.mapa .linhas { grid-template-columns: repeat(3, 1fr); align-content: start; gap: 4px } #tela .mapa .linha { --k: 6px; min-height: 37px; padding: 2px 8px 2px 12px; gap: 9px; font-size: 14px } .mapa .ir { display: none } .mapa .linha b { white-space: nowrap }
+
+#tela .pessoa { padding-block: 4px } .pessoa img { width: 32px; height: 32px; object-fit: contain } .pessoa .acao { --k: 6px; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; font-weight: 500; font-size: 14px; color: var(--klein); transition: .15s }
+#tela .pessoa .acao { color: var(--klein); padding: 0 12px } #tela .pessoa .acao:is(:hover, :focus-visible) { background: var(--klein); color: var(--papel); outline: none }
+.frases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px } #tela .frases button { --k: 6px; min-height: 46px; padding: 0 12px; background: rgb(0 47 167 / .065); font-weight: 500; transition: .15s; display: flex; align-items: center; gap: 9px } .frases svg { color: var(--klein); flex: none } #tela .frases button:is(:hover, :focus-visible) { background: var(--klein); color: var(--papel); outline: none } .frases button:is(:hover, :focus-visible) svg { color: inherit }
+.proxima { --k: 24px; padding: 20px 24px; background: var(--klein); color: var(--papel); margin-bottom: 18px } .proxima small { font-size: 13px; color: #c9d7ff } .proxima b { display: block; font-size: 24px; font-weight: 500; letter-spacing: -.02em; margin: 2px 0 }
+.ajuste { display: flex; align-items: center; gap: 14px; min-height: 56px; border-bottom: 1px solid var(--linha) } .ajuste > svg { color: var(--klein); flex: none } .ajuste > b { flex: 1; font-weight: 500 }
+.opcoes { display: flex; gap: 4px } #tela .opcoes button { --k: 6px; min-height: 40px; padding: 0 14px; background: rgb(0 47 167 / .065); font-size: 14px; font-weight: 500; transition: .15s } #tela .opcoes button:hover { background: rgb(0 47 167 / .16) } #tela .opcoes button[aria-pressed=true] { background: var(--klein); color: var(--papel) } #tela .opcoes button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--claro) }
+input[type=range] { width: 200px; height: 40px; accent-color: var(--klein); pointer-events: auto; cursor: pointer }
+
+/* a phone standing up: you above, the menu below, the icons in a row */
+@media (max-aspect-ratio: 1/1) {
+  .placa { left: 12px; top: 12px } .lugar { right: 12px; top: 16px } .lugar b { font-size: 17px } .barra { width: 110px } .placa > div { padding-right: 16px } .atalhos { left: 12px; right: 12px; bottom: max(16px, env(safe-area-inset-bottom)) } .atalhos button { flex: 1; justify-content: center }
+  .menu::before { background: linear-gradient(transparent 25%, rgb(0 20 71 / .4) 70%) }
+  .plano { left: 10px; right: 10px; width: auto; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); height: 64vh; height: 64dvh; translate: none; transform: none }
+  .icones { right: 0; bottom: auto; width: auto; flex-direction: row; gap: 0; justify-content: space-between } .icones button { width: 58px; height: 58px } .icones button::before { inset: 10px } .icones button::after { inset: 6px } .icones svg { width: 22px; height: 22px }
+  .painel { left: 0; top: 74px; align-items: stretch } .bico { left: var(--x); top: -13px; width: 26px; height: 14px; margin: 0 0 0 -13px; clip-path: polygon(50% 0, 100% 100%, 0 100%) } .painel .folha { --yf: 0px !important }
+  .folha header { padding: 14px 12px 10px 24px } .corpo { padding: 14px 16px 18px } .frases { grid-template-columns: 1fr 1fr } .ajuste { flex-wrap: wrap; padding: 6px 0 } .ajuste > b { flex: 1 0 60% } .pessoa .acao span { display: none } .folha header span { font-size: 13px } .mapa .linhas { grid-template-columns: 1fr 1fr } #tela .pino { width: 24px; height: 24px; margin: -12px } .pino::before { inset: 4px } .pino svg { width: 10px; height: 10px } #tela .mapa .linha { min-height: 44px }
+}
+/* and lying down */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .plano { height: 94vh; height: 94dvh; left: 33%; width: 65vw } .icones { gap: 0; width: 60px; justify-content: space-between } .icones button { width: 56px; height: 56px } .icones button::before { inset: 10px } .icones button::after { inset: 6px } .icones svg { width: 20px; height: 20px } .painel { left: 74px; align-items: stretch }
+  .folha header { padding: 8px 14px 6px 28px } .corpo { padding: 12px 18px 14px 24px } .placa { left: 12px; top: 12px } .lugar { top: 12px; right: 16px } .atalhos { left: 12px; bottom: 12px }
+  .mapa { grid-template: 1fr / 1.3fr 1fr } .planta { align-self: start } .mapa .linhas { grid-template-columns: 1fr } #tela .pino { width: 24px; height: 24px; margin: -12px } .pino::before { inset: 4px } .pino svg { width: 10px; height: 10px } #tela .mapa .linha { min-height: 44px }
+}
+.calmo *, .calmo *::before, .calmo *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important } .calmo .chegada.vai { animation: some 3s !important } @keyframes some { 0%, 90% { opacity: 1 } 100% { opacity: 0 } } .calmo .plano { transform: none }

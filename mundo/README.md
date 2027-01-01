@@ -6,11 +6,14 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 - [Estilo](estilo.md): como o mundo se parece, com as regras de cor, forma e luz.
 - [Segurança e custo](seguranca-e-custo.md): o que nunca pode acontecer e o que impede.
 - [Inventário](inventario.md): cada página e cena de hoje e o lugar dela no mundo.
+- [Ilhas por rank](ilhas.md): a proposta das ilhas de moradia e de como os ranks de Σ crescem.
+- [Menu](menu.md): o menu rápido, o que já faz e o que falta.
 
 ## O que está decidido
 
 - **É surpresa.** Tudo fica local até ficar pronto: nada de push, PR, roadmap ou menção em público.
 - Um bairro pequeno e denso que cresce, em ilhas no céu ligadas por um trem. Viajar não tem tela de carregamento.
+- Várias ilhas de moradia, as mais privilegiadas conforme o rank de Σ. Os ranks crescem junto com a torcida.
 - Servidor de preço fixo, na região mais barata (`us-east-1`). Nunca pagar por mensagem.
 - Σ é a moeda e nunca é gasta: o rank abre o catálogo e o total de Σ é quanto cabe montado. O do Pix conta igual.
 - Mora no mundo, mesmo fora do ar, quem segue o canal e fez um personagem. Quem não fez aparece só quando entra. Sem
@@ -26,10 +29,12 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 |---|---|
 | Desempenho dos personagens | provado (abaixo) |
 | Primeira imagem da praça | vista e aprovada na direção |
-| Segunda imagem: praça sem rostos, vizinhança, luz, textura e bloom | pronta, esperando o Luan |
+| Segunda imagem: praça sem rostos, vizinhança, luz, textura e bloom | aprovada |
 | Segurança e custo | desenhado, nada contratado |
 | Inventário | primeira versão |
-| Prova do menu, som, mapa das ilhas | falta |
+| Prova do menu, com som e mapa | pronta, esperando o Luan |
+| Ilhas por rank | proposta, esperando o Luan |
+| Medir em celular e notebook fraco | falta |
 
 ## Desempenho
 
@@ -52,6 +57,10 @@ A primeira imagem:
 A praça inteira com 26 personagens, em 1600×900: 8 a 14 ms, 52 desenhos, 1,15 milhão de triângulos. O arquivo dela tem
 33 MB e cai pra 5,3 MB comprimido (2,7 MB com gzip).
 
+**Com o menu** (34 personagens, 1920×1080, mesma hora): 18,4 ms, contra 18,9 sem ele. Num navegador rodando de verdade,
+1600×900, 47 a 60 quadros por segundo. "Imagem leve" corta grama e pixels e não acelerou nada aqui (22,2 ms): nesta máquina
+quem segura é o processador, animando os ossos.
+
 O que ainda pesa: metade do tempo é animar os ossos no processador (longe, dá pra animar menos vezes por segundo); o
 rosto da malha única não muda de expressão (perto, entra o personagem completo); juntar cada um leva de 70 a 90 ms e
 trava a página, então tem que ir pra um worker ou vir pronto.
@@ -71,7 +80,7 @@ for i in praca bairro; do
   blender -b --factory-startup --python scripts/mundo/blender/$i.py -- $M/$i.glb
   npx -y @gltf-transform/cli@4 meshopt $M/$i.glb $M/$i-leve.glb --level high
 done
-node scripts/mundo/bancada/servidor.mjs   # http://localhost:8190/bancada/ilha.html (?hora=tarde, ?hora=noite)
+node scripts/mundo/bancada/servidor.mjs   # http://localhost:8190/bancada/ilha.html (?menu, ?hora=tarde, ?hora=noite)
 ```
 
 `--rapido` assa a luz com menos qualidade. `scripts/mundo/bancada/medir.mjs` mede e fotografa; `personagens.html` compara

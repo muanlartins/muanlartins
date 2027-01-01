@@ -1,0 +1,156 @@
+// The world's quick menu: every page of the site as a shortcut to its place, opened with M wherever one is.
+// It draws and listens; what happens in the world is `mundo`'s (mundo.js). Everything in it works with the mouse, a
+// finger or the keyboard alone: arrows walk the icons and the panel, Enter picks, Escape steps back.
+import { icone } from "./icones.js"
+
+const ICONES = [["eu", "Eu"], ["mapa", "Mapa"], ["torcida", "Torcida"], ["falar", "Falar"], ["live", "Live"], ["ajustes", "Ajustes"]]
+// No free text in the first version: what can be said is written here, and only its number would travel.
+const FRASES = [
+  ["Cumprimentar", [["Oi, galera!", "aceno"], ["Cheguei!", "aceno"], ["Já volto!"], ["Tchau!", "aceno"]]],
+  ["Torcer", [["Bora!", "comemorar"], ["GOOOL!", "comemorar"], ["Que defesa!", "palmas"], ["GG!", "palmas"]]],
+  ["Chamar", [["Bora jogar?", "aceno"], ["Vem ver a live!", "aceno"], ["Vem cá!", "aceno"], ["Cadê todo mundo?"]]],
+  ["Responder", [["Boa!", "palmas"], ["Kkkkk"], ["Errei feio."], ["Valeu!", "aceno"]]],
+]
+const GESTOS = [["aceno", "Acenar"], ["danca", "Dançar"], ["palmas", "Bater palma"], ["comemorar", "Comemorar"]]
+const num = (n) => n.toLocaleString("pt-BR")
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild }
+const esc = (s) => String(s).replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[x])
+
+export function criarMenu({ mundo, som, eu, forma = "losango" }) {
+  const R = (s) => window.Sigma.ranque(s)
+  const meu = R(eu.sigma), parte = meu.ate ? (eu.sigma - meu.desde) / (meu.ate - meu.desde) : 1
+  const tela = el(`<div id="tela">
+    <div class="placa"><div class="cortado"><img src="${meu.emblema}" alt=""><span><b>${esc(eu.nome)}</b><div class="barra" style="--p:${parte}"><i></i></div></span></div></div>
+    <div class="lugar"><b></b><span></span></div>
+    <div class="nomes" aria-hidden="true"></div>
+    <div class="chegada" aria-live="polite"><b></b><span></span></div>
+    <div class="menu ${forma}" role="dialog" aria-label="Menu"><div class="plano">
+      <div class="icones" role="tablist" aria-orientation="vertical">${ICONES.map(([id, nome], i) => `<button role="tab" id="aba-${id}" data-id="${id}" aria-label="${nome}" aria-selected="false" aria-controls="painel" style="--i:${ICONES.length - 1 - i}">${icone(id, 28)}</button>`).join("")}</div>
+      <div class="painel" id="painel" role="tabpanel"><span class="bico"></span><div class="folha cortado"></div></div>
+    </div></div>
+    <div class="atalhos"><button class="cortado" data-abrir="">${icone("menu")}Menu<kbd>M</kbd></button><button class="cortado" data-abrir="falar">${icone("falar")}Falar<kbd>T</kbd></button></div>
+  </div>`)
+  document.body.append(tela)
+  const $ = (s) => tela.querySelector(s), $$ = (s) => [...tela.querySelectorAll(s)]
+  const painel = $(".painel"), folha = $(".folha")
+  let aberto = false, atual = "eu"
+
+  // ---------------------------------------------------------------- the panels
+  const linha = (ic, titulo, sub, attr) => `<button class="linha cortado" ${attr}>${icone(ic)}<span><b>${esc(titulo)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="ir" style="flex:none">${icone("ir", 16)}</span></button>`
+  const atalho = (ic, titulo, id) => linha(ic, titulo, mundo.lugares[id].nome, `data-ir="${id}"`)
+  const opcoes = (nome, valores, agora) => `<div class="opcoes" role="group">${valores.map(([v, t]) => `<button class="cortado" data-ajuste="${nome}" data-valor="${v}" aria-pressed="${v === agora}">${t}</button>`).join("")}</div>`
+  const PAINEIS = {
+    eu: () => [eu.nome, "", `<div class="eu-topo"><img src="${meu.emblema}" alt=""><div><strong>${meu.nome}</strong><div class="barra" style="--p:${parte}"><i></i></div><small><span>${num(eu.sigma)} Σ</span>${meu.ate ? `<span>faltam ${num(meu.ate - eu.sigma)} Σ pra ${meu.proximo}</span>` : ""}</small></div></div>
+      <div class="tres">${[[eu.horas, "horas assistidas"], [eu.lives, "lives"], [eu.seguidas, "lives seguidas"]].map(([n, t]) => `<div class="cortado"><b>${num(n)}</b><small>${t}</small></div>`).join("")}</div>
+      <h3>Atalhos</h3><div class="linhas">${linha("casa", "Minha casa", "Vizinhança", 'data-ir="casa"')}${linha("personagem", "Mudar o personagem", "No espelho da sua casa", 'data-ir="casa"')}${atalho("praca", "Como ganhar Σ", "praca")}</div>`],
+    mapa: () => ["Mapa", mundo.lugares[mundo.aqui()].nome, `<div class="mapa"><div class="planta cortado" style="--asp:${mundo.planta.w}/${mundo.planta.h};background-image:url(${mundo.planta.url})">${Object.entries(mundo.lugares).map(([id, l]) => { const [x, y] = mundo.planta.em(l.pino ?? l.pos); return `<button class="pino${id === mundo.aqui() ? " aqui" : ""}" tabindex="-1" data-ir="${id}" aria-label="${esc(l.nome)}" style="left:${x}%;top:${y}%">${icone(l.icone, 15)}</button>` }).join("")}</div>
+      <div class="linhas">${Object.entries(mundo.lugares).map(([id, l]) => linha(l.icone, l.nome, "", `data-ir="${id}"`)).join("")}</div></div>`],
+    torcida: () => { const g = mundo.pessoas(); return ["Torcida", `${g.length + 1} no mundo agora`, `<div class="linhas">${g.sort((a, b) => b.sigma - a.sigma).map((p) => `<div class="linha cortado pessoa"><img src="${R(p.sigma).emblema}" alt=""><span><b>${esc(p.nome)}</b><small>${esc(p.onde)}</small></span><button class="acao cortado" data-acenar="${p.i}" aria-label="Acenar pra ${esc(p.nome)}">${icone("aceno", 16)}<span>Acenar</span></button><button class="acao cortado" data-ate="${p.i}" aria-label="Ir até ${esc(p.nome)}">${icone("ir", 16)}<span>Ir até</span></button></div>`).join("")}</div>`] },
+    falar: () => ["Falar", "", FRASES.map(([t, f]) => `<h3>${t}</h3><div class="frases">${f.map(([x, g]) => `<button class="cortado" data-frase="${esc(x)}" data-gesto="${g ?? ""}">${esc(x)}</button>`).join("")}</div>`).join("") + `<h3>Gestos</h3><div class="frases">${GESTOS.map(([g, t]) => `<button class="cortado" data-gesto="${g}">${icone(g, 18)}${t}</button>`).join("")}</div>`],
+    live: () => ["Live", "", `<div class="proxima cortado"><small>Próxima live (exemplo)</small><b>Hoje, 21h</b><span>Rocket League com a torcida</span></div><div class="linhas">${atalho("acervo", "Lives gravadas", "cinema")}${atalho("agenda", "Agenda da semana", "torre")}${atalho("jogar", "Minijogos", "fliperama")}${atalho("pix", "Mandar um Pix", "correio")}${atalho("frase", "Mural da torcida", "arvore")}${atalho("obra", "Próximos passos", "obra")}</div>`],
+    ajustes: () => ["Ajustes", "", `<div class="ajuste">${icone("som")}<b>Som</b><input type="range" min="0" max="100" value="${Math.round(som.volume() * 100)}" aria-label="Volume"></div>
+      <div class="ajuste">${icone("hora")}<b>Hora do dia</b>${opcoes("hora", [["real", "De verdade"], ["dia", "Dia"], ["tarde", "Tarde"], ["noite", "Noite"]], mundo.ajustes.hora)}</div>
+      <div class="ajuste">${icone("imagem")}<b>Imagem</b>${opcoes("imagem", [["leve", "Leve"], ["media", "Média"], ["alta", "Alta"]], mundo.ajustes.imagem)}</div>
+      <div class="ajuste">${icone("torcida")}<b>Nomes sobre as pessoas</b>${opcoes("nomes", [["sim", "Mostrar"], ["nao", "Esconder"]], mundo.ajustes.nomes)}</div>
+      <div class="ajuste">${icone("movimento")}<b>Movimento do menu</b>${opcoes("movimento", [["sim", "Normal"], ["nao", "Reduzido"]], mundo.ajustes.movimento)}</div>
+      <h3>Sair</h3><div class="linhas">${linha("estacao", "Sair do mundo", "Esse menu tem o botão", 'data-ir="estacao"')}</div>`],
+  }
+  // where the panel's beak points: the icon picked
+  const apontar = () => { const b = $(`#aba-${atual}`), y = b.offsetTop + b.offsetHeight / 2; painel.style.setProperty("--y", y + "px"); painel.style.setProperty("--yf", y - folha.offsetTop + "px"); painel.style.setProperty("--x", b.offsetLeft + b.offsetWidth / 2 + "px") }
+  function mostrar(id, primeira = false) {
+    atual = id
+    for (const b of $$(".icones button")) { const s = b.dataset.id === id; b.setAttribute("aria-selected", s); b.tabIndex = s ? 0 : -1 }
+    const [titulo, sub, corpo] = PAINEIS[id]()
+    folha.innerHTML = `<header><h2>${esc(titulo)}</h2><span>${esc(sub)}</span><button class="fechar" aria-label="Fechar o menu">${icone("fechar")}</button></header><div class="corpo">${corpo}</div>`
+    painel.setAttribute("aria-labelledby", "aba-" + id)
+    apontar()
+    painel.classList.remove("abre", "primeira"); void painel.offsetWidth; painel.classList.add("abre"); painel.classList.toggle("primeira", primeira)
+  }
+  function abrir(id = atual) {
+    som.acordar()
+    if (aberto) return id !== atual && escolher(id)
+    aberto = true; tela.classList.add("aberto"); mostrar(id, true); som.tocar("abrir"); mundo.olharPraMim(true)
+    $(`#aba-${id}`).focus({ preventScroll: true, focusVisible: false })
+  }
+  function fechar(calado = false) { if (!aberto) return; aberto = false; tela.classList.remove("aberto"); if (!calado) som.tocar("fechar"); document.activeElement?.blur(); mundo.olharPraMim(false) }
+  function escolher(id) { if (id === atual) return; som.tocar("icone", ICONES.findIndex(([x]) => x === id)); mostrar(id) }
+  const viajar = (fn) => { fechar(true); som.tocar("viajar"); fn() }
+
+  tela.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return
+    const d = b.dataset
+    if ("abrir" in d) abrir(d.abrir || atual)
+    else if (b.matches(".fechar")) fechar()
+    else if (d.id) { escolher(d.id); b.focus() }
+    else if (d.ir) viajar(() => mundo.viajar(d.ir))
+    else if (d.ate) viajar(() => mundo.irAte(Number(d.ate)))
+    else if (d.acenar) { som.tocar("escolher"); mundo.acenar(Number(d.acenar)) }
+    else if (d.frase || d.gesto) { som.tocar("frase"); mundo.dizer(d.frase ?? "", d.gesto) }
+    else if (d.ajuste) { som.tocar("escolher"); for (const x of b.parentElement.children) x.setAttribute("aria-pressed", x === b); mundo.ajustar(d.ajuste, d.valor); tela.classList.toggle("calmo", mundo.ajustes.movimento === "nao") }
+  })
+  tela.addEventListener("input", (e) => e.target.type === "range" && som.volume(e.target.value / 100))
+  let sobre = null
+  tela.addEventListener("pointerover", (e) => {
+    const b = e.target.closest("#painel button"); if (b === sobre) return
+    sobre = b; if (b && e.pointerType === "mouse") som.tocar("passar"); acenderPino(b)
+  })
+  // a place lit in the list lights on the map, and the other way round
+  const acenderPino = (b) => { for (const p of $$(".pino")) p.classList.toggle("sobre", Boolean(b?.dataset.ir) && p.dataset.ir === b.dataset.ir) }
+  tela.addEventListener("focusin", (e) => acenderPino(e.target.closest("button")))
+  addEventListener("pointermove", (e) => { if (!aberto || e.pointerType !== "mouse") return; tela.style.setProperty("--mx", (e.clientX / innerWidth) * 2 - 1); tela.style.setProperty("--my", (e.clientY / innerHeight) * 2 - 1) })
+  addEventListener("resize", () => aberto && apontar())
+
+  // the arrows go to whatever is nearest that way
+  function andar(dx, dy) {
+    const a = document.activeElement, todos = $$(".corpo button:not(.pino), .corpo input"), r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
+    let melhor = null, nota = Infinity
+    for (const o of todos) {
+      if (o === a) continue
+      const q = o.getBoundingClientRect(), vx = q.left + q.width / 2 - x, vy = q.top + q.height / 2 - y, f = vx * dx + vy * dy
+      if (f < 4) continue
+      const lado = Math.abs(vx * dy + vy * dx)
+      if (dx && lado > q.height) continue // sideways stays on its row
+      const n = f + lado * 2.5
+      if (n < nota) { nota = n; melhor = o }
+    }
+    if (!melhor) return false
+    melhor.focus({ focusVisible: true }); melhor.scrollIntoView({ block: "nearest" }); som.tocar("passar"); return true
+  }
+  addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const k = e.key.toLowerCase(), dentro = folha.contains(document.activeElement)
+    if (k === "m") { e.preventDefault(); if (!e.repeat) { if (aberto) fechar(); else abrir() } return }
+    if (k === "t" && !e.repeat) { e.preventDefault(); return abrir("falar") }
+    if (!aberto) return
+    if (k === "escape") { e.preventDefault(); if (dentro) { som.tocar("voltar"); $(`#aba-${atual}`).focus({ focusVisible: true }) } else fechar(); return }
+    const seta = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[k]
+    if (!seta || document.activeElement?.type === "range" && seta[0]) return
+    e.preventDefault()
+    const deitado = innerWidth <= innerHeight, [ao, entra] = deitado ? [seta[0], seta[1] > 0] : [seta[1], seta[0] > 0]
+    if (!dentro) {
+      if (entra) { const o = $(".corpo button:not(.pino), .corpo input"); o?.focus({ focusVisible: true }); som.tocar("passar") }
+      else if (ao) { const i = (ICONES.findIndex(([x]) => x === atual) + ao + ICONES.length) % ICONES.length; escolher(ICONES[i][0]); $(`#aba-${atual}`).focus({ focusVisible: true }) }
+    } else if (!andar(...seta) && (deitado ? seta[1] < 0 : seta[0] < 0)) { som.tocar("voltar"); $(`#aba-${atual}`).focus({ focusVisible: true }) }
+  })
+  // on a touch screen, a swipe down with the menu closed calls it, as in SAO
+  let toque = null
+  addEventListener("pointerdown", (e) => { som.acordar(); toque = !aberto && e.pointerType === "touch" && e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null })
+  addEventListener("pointerup", (e) => { if (toque && e.timeStamp - toque.t < 500 && e.clientY - toque.y > 90 && Math.abs(e.clientX - toque.x) < 70) abrir(); toque = null })
+
+  // ---------------------------------------------------------------- what the world writes over itself
+  const nomes = $(".nomes"), etiquetas = new Map(), baloes = new Map()
+  return {
+    tela, abrir, fechar, escolher, get aberto() { return aberto },
+    lugar(nome, hora) { $(".lugar b").textContent = nome; $(".lugar span").textContent = hora },
+    chegada(nome, sub) { const c = $(".chegada"); c.classList.remove("vai"); void c.offsetWidth; c.querySelector("b").textContent = nome; c.querySelector("span").textContent = sub; c.classList.add("vai") },
+    /** A name over a head, at pixels; `null` takes it away. */
+    nome(i, p, em) {
+      let e = etiquetas.get(i)
+      if (!em) { if (e) e.hidden = true; return }
+      if (!e) { e = el(`<div class="nome${p.eu ? " eu" : ""}"><img src="${R(p.sigma).emblema}" alt="">${esc(p.nome)}</div>`); etiquetas.set(i, e); nomes.append(e) }
+      e.hidden = false; e.style.transform = `translate(${em[0].toFixed(1)}px, ${em[1].toFixed(1)}px)`
+    },
+    falar(i, texto) { baloes.get(i)?.e.remove(); const e = el(`<div class="balao"><div>${esc(texto)}</div></div>`); nomes.append(e); baloes.set(i, { e, ate: performance.now() + 4200 }) },
+    balao(i, em) { const b = baloes.get(i); if (!b) return; if (performance.now() > b.ate) { b.e.remove(); baloes.delete(i); return } b.e.hidden = !em; if (em) b.e.style.transform = `translate(${em[0].toFixed(1)}px, ${em[1].toFixed(1)}px)` },
+  }
+}

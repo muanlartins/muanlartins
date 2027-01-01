@@ -3,12 +3,21 @@
 import * as THREE from "three"
 
 const LIN = THREE.LinearSRGBColorSpace
-export const c = (h) => new THREE.Color().setStyle(h, LIN)
+export const c = (h) => h.isColor ? h.clone() : new THREE.Color().setStyle(h, LIN)
 // The hours: the light's colour, the shadow's, the sky from top to bottom, how much the lamps count and glow
 export const HORAS = {
   dia: { luz: "#fffaf0", sombra: "#b3aaf0", ceu: ["#2f8df2", "#86cfff", "#fff0d2", "#b9e2ff"], bruma: "#c6e8ff", rim: "#fff6d8", lampadas: 0.0, brilho: 1.06, nuvens: 0.5, estrelas: 0, nuvemCeu: "#ffffff", satura: 1.06 },
   tarde: { luz: "#ffddb8", sombra: "#9a78cc", ceu: ["#5f74e6", "#ffab9f", "#ffd9b4", "#c9a3e6"], bruma: "#ffcdb8", rim: "#ffd9a0", lampadas: 0.38, brilho: 1.3, nuvens: 0.35, estrelas: 0, nuvemCeu: "#ffd9c4", satura: 1.08 },
   noite: { luz: "#7c8ae6", sombra: "#3d4093", ceu: ["#0e1444", "#2f3688", "#8a76cf", "#242a70"], bruma: "#4b4fa4", rim: "#9db6ff", lampadas: 0.95, brilho: 1.5, nuvens: 0, estrelas: 1, nuvemCeu: "#6d72c4", satura: 1.06 },
+}
+for (const h of Object.values(HORAS)) for (const k of ["luz", "sombra", "bruma", "rim", "nuvemCeu"]) h[k] = c(h[k])
+for (const h of Object.values(HORAS)) h.ceu = h.ceu.map(c)
+HORAS.noite.escuro = 1; HORAS.dia.escuro = 0; HORAS.tarde.escuro = 0.25
+/** The hour between two: `k` 0 is `a`, 1 is `b`. */
+export function entreHoras(a, b, k) {
+  const h = {}
+  for (const n in a) h[n] = n === "ceu" ? a.ceu.map((x, i) => x.clone().lerp(b.ceu[i], k)) : a[n].isColor ? a[n].clone().lerp(b[n], k) : a[n] + (b[n] - a[n]) * k
+  return h
 }
 export const LUZ = new THREE.Vector3(-0.55, 0.65, 0.75).normalize()
 export const tempo = { value: 0 }
@@ -182,7 +191,7 @@ void main(){
 
 /** Every material of an island turned `giro` radians. */
 export function criarMateriais({ H, pintura, luzes, pinta = 1 }) {
-  const comuns = { uPintura: pintura, uLmCor: luzes.uLmCor, uLmDir: luzes.uLmDir, uLampadas: { value: H.lampadas }, uLuz: { value: LUZ }, uCorLuz: { value: c(H.luz) }, uSombra: { value: c(H.sombra) }, uBruma: { value: c(H.bruma) }, uRim: { value: c(H.rim) }, uNuvens: { value: H.nuvens }, uPinta: { value: pinta }, uTempo: tempo }
+  const comuns = { uPintura: pintura, uLmCor: luzes.uLmCor, uLmDir: luzes.uLmDir, uLampadas: { value: H.lampadas }, uLuz: { value: LUZ }, uCorLuz: { value: H.luz }, uSombra: { value: H.sombra }, uBruma: { value: H.bruma }, uRim: { value: H.rim }, uNuvens: { value: H.nuvens }, uPinta: { value: pinta }, uTempo: tempo }
   const pintado = (x, giro) => {
     const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.lights), vertexShader: VERT, fragmentShader: FRAG, lights: true })
     Object.assign(m.uniforms, comuns, { uGiro: { value: giro } }, Object.fromEntries(Object.entries({ uMacio: 0, uVento: 0, uAgua: 0, uFolha: 0, ...x }).map(([k, v]) => [k, { value: v }])))
@@ -216,6 +225,10 @@ export function criarMateriais({ H, pintura, luzes, pinta = 1 }) {
       gl_FragColor = vec4(k * uForca + varre * 0.55, 1.0); }` })
   return {
     comuns, pintado,
+    hora(h) {
+      comuns.uLampadas.value = h.lampadas; comuns.uCorLuz.value = h.luz; comuns.uSombra.value = h.sombra; comuns.uBruma.value = h.bruma; comuns.uRim.value = h.rim; comuns.uNuvens.value = h.nuvens
+      brilho.uniforms.uForca.value = h.brilho; magia.uniforms.uForca.value = 1 + (h.brilho - 1) * 0.35; sigma.uniforms.uForca.value = 1 + (h.brilho - 1) * 0.3
+    },
     de: (giro = 0) => ({
       solido: pintado({}, giro), vento: pintado({ uMacio: 0.16, uVento: 1, uFolha: 1 }, giro), pedra: pintado({ uMacio: 0.22 }, giro), nuvem: pintado({ uMacio: 0.35 }, giro), agua: pintado({ uAgua: 1 }, giro), brilho, magia, sigma,
     }),
@@ -291,9 +304,10 @@ void main(){
 
 // ---------------------------------------------------------------- the sky
 export function criarCeu({ H, pintura }) {
-  return new THREE.Mesh(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({
+  const u = { a: {}, b: {}, d: {}, e: {}, n: {}, uPintura: pintura, uTempo: tempo, uEstrelas: {} }
+  const o = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { a: { value: c(H.ceu[0]) }, b: { value: c(H.ceu[1]) }, d: { value: c(H.ceu[2]) }, e: { value: c(H.ceu[3]) }, n: { value: c(H.nuvemCeu) }, uPintura: pintura, uTempo: tempo, uEstrelas: { value: H.estrelas } },
+    uniforms: u,
     vertexShader: "varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `precision highp sampler2DArray; uniform sampler2DArray uPintura; uniform vec3 a; uniform vec3 b; uniform vec3 d; uniform vec3 e; uniform vec3 n; uniform float uTempo; uniform float uEstrelas; varying vec3 p;
     float h21(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
@@ -315,31 +329,40 @@ export function criarCeu({ H, pintura }) {
       }
       gl_FragColor = vec4(k, 1.0); }`,
   }))
+  o.hora = (h) => { ["a", "b", "d", "e"].forEach((k, i) => (u[k].value = h.ceu[i])); u.n.value = h.nuvemCeu; u.uEstrelas.value = h.estrelas }
+  o.hora(H)
+  return o
 }
 
 // ---------------------------------------------------------------- in the air: petals by day, fireflies by night, smoke
-export function criarAr({ hora, H, fumacas, alvo }) {
-  const g = new THREE.Group(), noite = hora === "noite"
+export function criarAr({ H, fumacas, alvo }) {
+  const g = new THREE.Group()
   const pontos = (n, fazer) => { const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set(fazer(i), i * 4); const b = new THREE.BufferGeometry(); b.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); b.setAttribute("dado", new THREE.BufferAttribute(a, 4)); return b }
   const r = Math.random
   const u = { uTempo: tempo, uAlvo: { value: alvo }, uAltura: { value: innerHeight } }
-  const voam = new THREE.Points(pontos(noite ? 150 : 260, () => [r(), r(), r(), r()]), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: u,
+  const [petalas, vagalumes] = [false, true].map((noite) => new THREE.Points(pontos(noite ? 150 : 260, () => [r(), r(), r(), r()]), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { ...u, uK: { value: 1 } },
     vertexShader: noite
       ? `attribute vec4 dado; uniform float uTempo; uniform vec3 uAlvo; uniform float uAltura; varying float vK; void main(){ vec3 b = vec3(46.0, 3.4, 46.0); vec3 p = uAlvo + mod(dado.xyz * b - uAlvo, b) - vec3(23.0, uAlvo.y - 0.3, 23.0) ; p.y = 0.35 + dado.y * 3.0 + 0.4 * sin(uTempo * 0.7 + dado.w * 30.0); p.xz += 0.9 * vec2(sin(uTempo * 0.33 + dado.w * 40.0), cos(uTempo * 0.27 + dado.x * 40.0)); vK = smoothstep(0.1, 1.0, sin(uTempo * (0.8 + dado.w) + dado.w * 50.0)); vec4 v = viewMatrix * vec4(p, 1.0); gl_PointSize = 0.24 * uAltura / -v.z; gl_Position = projectionMatrix * v; }`
       : `attribute vec4 dado; uniform float uTempo; uniform vec3 uAlvo; uniform float uAltura; varying float vK; varying float vG; void main(){ vec3 b = vec3(50.0, 13.0, 50.0); vec3 q = dado.xyz * b + vec3(uTempo * (0.7 + dado.w * 0.5), -uTempo * (0.35 + 0.25 * dado.w), uTempo * 0.45); vec3 p = mod(q - uAlvo, b) + uAlvo - vec3(25.0, uAlvo.y + 0.5, 25.0); p.x += 0.6 * sin(uTempo * 0.9 + dado.w * 40.0); vG = uTempo * (1.0 + dado.w * 1.6) + dado.w * 60.0; vK = dado.x; vec4 v = viewMatrix * vec4(p, 1.0); gl_PointSize = 0.13 * uAltura / -v.z; gl_Position = projectionMatrix * v; }`,
     fragmentShader: noite
-      ? `varying float vK; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.9, 1.7, 0.75), vK * (smoothstep(0.35, 0.0, d) + 0.25 * smoothstep(1.0, 0.0, d))); }`
-      : `varying float vK; varying float vG; void main(){ vec2 q = gl_PointCoord - 0.5; float a = vG; q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q; q.y /= 0.35 + 0.4 * abs(sin(vG * 0.7)); float d = length(q * vec2(1.0, 1.0)) * 2.0; if (d > 0.95) discard; gl_FragColor = vec4(mix(vec3(1.0, 0.72, 0.83), vec3(1.0, 0.86, 0.92), vK), 0.95); }`,
-  }))
-  voam.frustumCulled = false; g.add(voam)
+      ? `uniform float uK; varying float vK; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.9, 1.7, 0.75), uK * vK * (smoothstep(0.35, 0.0, d) + 0.25 * smoothstep(1.0, 0.0, d))); }`
+      : `uniform float uK; varying float vK; varying float vG; void main(){ vec2 q = gl_PointCoord - 0.5; float a = vG; q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q; q.y /= 0.35 + 0.4 * abs(sin(vG * 0.7)); float d = length(q * vec2(1.0, 1.0)) * 2.0; if (d > 0.95) discard; gl_FragColor = vec4(mix(vec3(1.0, 0.72, 0.83), vec3(1.0, 0.86, 0.92), vK), 0.95 * uK); }`,
+  })))
+  for (const v of [petalas, vagalumes]) { v.frustumCulled = false; g.add(v) }
   const F = 9
   const fumo = new THREE.Points(pontos(fumacas.length * F, (i) => [...fumacas[Math.floor(i / F)].toArray(), (i % F) / F + Math.floor(i / F) * 0.137]), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { ...u, uCor: { value: c(H.nuvemCeu).lerp(c(H.sombra), hora === "dia" ? 0.12 : 0.3) } },
+    transparent: true, depthWrite: false, uniforms: { ...u, uCor: { value: new THREE.Color() } },
     vertexShader: `attribute vec4 dado; uniform float uTempo; uniform float uAltura; varying float vK; void main(){ float t = fract(uTempo * 0.11 + dado.w); vec3 p = dado.xyz + vec3(t * t * 1.5 + 0.1 * sin(uTempo + dado.w * 20.0), t * 2.7, t * 0.6); vK = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.55, 1.0, t)); vec4 v = viewMatrix * vec4(p, 1.0); gl_PointSize = (0.35 + 0.95 * t) * uAltura / -v.z * 1.2; gl_Position = projectionMatrix * v; }`,
     fragmentShader: `uniform vec3 uCor; varying float vK; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(uCor + 0.10 * (0.5 - gl_PointCoord.y), vK * 0.75 * smoothstep(1.0, 0.72, d)); }`,
   }))
   fumo.frustumCulled = false; if (fumacas.length) g.add(fumo)
+  g.hora = (h) => {
+    const k = THREE.MathUtils.smoothstep(h.escuro, 0.4, 0.9)
+    petalas.material.uniforms.uK.value = 1 - k; petalas.visible = k < 1; vagalumes.material.uniforms.uK.value = k; vagalumes.visible = k > 0
+    fumo.material.uniforms.uCor.value.copy(h.nuvemCeu).lerp(h.sombra, 0.12 + 0.18 * h.escuro)
+  }
+  g.hora(H)
   return g
 }
 
@@ -368,6 +391,7 @@ export function criarFinal(render, H) {
   const info = { chamadas: 0, triangulos: 0 }
   return {
     info,
+    hora(h) { fim.uniforms.satura.value = h.satura },
     tamanho(w, h) { cheio.setSize(w, h); let x = w, y = h; for (let i = 0; i < N; i++) { x = Math.max(1, x >> 1); y = Math.max(1, y >> 1); desce[i].setSize(x, y); if (i < N - 1) sobe[i].setSize(x, y) } },
     desenhar(cena, camera) {
       render.setRenderTarget(cheio); render.render(cena, camera)
