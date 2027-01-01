@@ -10,7 +10,7 @@
   ],
   "encaixe": {
    "ponto": "topo",
-   "cabelo": "aperta",
+   "cabelo": "contorna",
    "minimo": 1.06
   },
   "padrao": false

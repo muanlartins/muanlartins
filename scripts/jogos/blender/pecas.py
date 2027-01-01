@@ -145,7 +145,12 @@ def cano(nome, pontos, raio, material, verts=10):
 
 
 def sigma(nome, altura, prof, pos, material, rot=0.0):
-    """The channel's Σ standing up, facing +z (the letters' font hasn't got one), its foot at pos."""
-    k = altura
-    pts = [(-0.36, 0), (0.38, 0), (0.38, 0.24), (0.24, 0.24), (0.24, 0.15), (-0.1, 0.15), (0.16, 0.5), (-0.1, 0.85), (0.24, 0.85), (0.24, 0.76), (0.38, 0.76), (0.38, 1), (-0.36, 1), (-0.36, 0.87), (-0.07, 0.5), (-0.36, 0.13)]
-    return base.contorno_plano(nome, [(x * k, y * k) for x, y in pts], prof, pos, material, rot=rot, rx=math.pi / 2)
+    """The channel's Σ standing up, facing +z (the letters' font hasn't got one), its foot at pos. In convex pieces: one
+    outline this hollow comes out with its faces turned, and bakes dark."""
+    x, z, y = pos
+    for k, pts in enumerate((
+        [(-0.36, 0), (0.38, 0), (0.38, 0.15), (-0.36, 0.15)], [(0.24, 0.1), (0.38, 0.1), (0.38, 0.24), (0.24, 0.24)],
+        [(-0.36, 0.85), (0.38, 0.85), (0.38, 1), (-0.36, 1)], [(0.24, 0.76), (0.38, 0.76), (0.38, 0.9), (0.24, 0.9)],
+        [(-0.36, 0.13), (-0.11, 0.13), (0.16, 0.5), (-0.08, 0.5)], [(-0.08, 0.5), (0.16, 0.5), (-0.11, 0.87), (-0.36, 0.87)],
+    )):
+        base.contorno_plano(nome, [(a * altura, b * altura) for a, b in pts], prof, (x, z + 0.0005 * k, y), material, rot=rot, rx=math.pi / 2)

@@ -108,7 +108,7 @@ export function criarLobby(palco) {
     if (g?.length) return filmar(g)
     alvo = []
     fila = grupos()
-    c.corte(...larga)
+    c.corte(...larga())
   }
   function etiquetar() {
     for (const [a, e] of etiquetas) if (!alvo.includes(a)) e.remove(), etiquetas.delete(a)
@@ -128,15 +128,16 @@ export function criarLobby(palco) {
 
   return {
     por,
-    /** `aberta`: the scene's own wide shot for this; without one, the shot it's on, moved to the middle of what the list leaves. */
+    /** `aberta`: the scene's own wide shot for this (or a function that gives it, for one that follows who's there); without one, the shot it's on, moved to the middle of what the list leaves. */
     ligar(cena, aberta) {
       if (c === cena) return
       this.desligar()
       c = cena
       palco.append(caixa, nomes)
       const { olho, alvo: mira, fov } = c.cam
-      larga = aberta ?? [[olho.x - mira.x, olho.y, olho.z], [0, mira.y, mira.z], fov]
-      c.corte(...larga)
+      const parada = [[olho.x - mira.x, olho.y, olho.z], [0, mira.y, mira.z], fov]
+      larga = typeof aberta === "function" ? aberta : () => aberta ?? parada
+      c.corte(...larga())
       resta = 2.5 // the first round comes soon
       por(agora)
       solta = [

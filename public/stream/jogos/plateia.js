@@ -131,7 +131,7 @@ export function criarEtiquetas({ c, hud, sobe = 0.05 }) {
   const caixa = el("div", "etiquetas")
   hud.append(caixa)
   const todas = new Map()
-  function por(a, conteudo, { seg = Infinity, classe = "", chave = "nome", peso = 0 } = {}) {
+  function por(a, conteudo, { seg = Infinity, classe = "", chave = "nome", peso = 0, em = null } = {}) {
     const id = `${a.login}|${chave}`
     let e = todas.get(id)
     if (conteudo === null) return e?.e.remove(), void todas.delete(id)
@@ -141,6 +141,7 @@ export function criarEtiquetas({ c, hud, sobe = 0.05 }) {
       todas.set(id, e)
     }
     e.a = a
+    e.em = em // somewhere of its own (a desk's front), not over their head
     e.e.replaceChildren(conteudo)
     e.e.className = `etiqueta ${classe}`
     e.w = e.h = null
@@ -156,7 +157,7 @@ export function criarEtiquetas({ c, hud, sobe = 0.05 }) {
         todas.delete(id)
         continue
       }
-      const p = c.naTela([a.pos.x, a.pos.y + a.altura + sobe, a.pos.z])
+      const p = c.naTela(e.em ?? [a.pos.x, a.pos.y + a.altura + sobe, a.pos.z])
       e.w ??= e.e.offsetWidth
       e.h ??= e.e.offsetHeight
       const x = Math.min(1910 - e.w / 2, Math.max(10 + e.w / 2, p.x))

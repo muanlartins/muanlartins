@@ -9,11 +9,14 @@ import { criarConvite, criarGrito, criarPlacar, el, mostrar } from "./tela.js"
 import { vestirReporter } from "./stop/roupa.js"
 import { sonsDaRedacao } from "./stop/som.js"
 
-export const ESCALA = 1.65
-const SOBE = 0.3 // on a box behind the desk: the typewriter would hide their face
+export const ESCALA = 2.05
+const TOPO = 2.2 // how high over the desk's floor everyone's head comes: the short ones on a taller box, or the typewriter hides their face
 const CHEGANDO = 450
 const LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-const CONVITE = [[-0.9, 3.1, 8.6], [-0.9, 2.15, -2], 38]
+// the desks in the order they fill: the middle ones of the nearest rows first, so the camera stays close on few
+const ORDEM = [2, 7, 3, 1, 6, 8, 12, 13, 11, 4, 0, 5, 9, 17, 16, 18, 14, 10, 15, 19]
+// what the page leaves free of the picture (0 to 1, from the top left) in each moment
+const LIVRE = { convite: [0.25, 0.2, 0.63, 0.99], faixa: [0.02, 0.24, 0.98, 0.98], placar: [0.02, 0.27, 0.62, 0.97] }
 
 export async function montar({ c, som, hud, sala, auto, foto }) {
   const { THREE } = c
@@ -72,9 +75,9 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
 
   // ---------- the people ----------
   const olhar = V(0, 2, 4)
-  const mesas = set.de("mesa").map((m) => ({ ...m, nota: Math.abs(m.x + 0.1) * 0.8 - m.z * 0.95 })).sort((a, b) => a.nota - b.nota)
+  const mesas = set.de("mesa").sort((a, b) => ORDEM.indexOf(a.i) - ORDEM.indexOf(b.i))
   const balcao = set.de("plateia").map((m) => ({ ...m, giro: m.x < 0 ? 0.95 : -0.95 })).sort((a, b) => b.z - a.z)
-  const plateia = criarPlateia({ c, som, lugares: balcao, max: 36, olhar, aoChegar: (a) => (c.semSombra(a), postos.has(a.login) && (sentar(a), true)) })
+  const plateia = criarPlateia({ c, som, lugares: balcao, max: 36, olhar, aoChegar: (a) => (c.semSombra(a), postos.has(a.login) && jogo?.fase !== "fim" && (sentar(a), true)) })
   // (more people than places on the balcony: whoever plays has a desk, so their own place may be shared)
   while (balcao.length < 36) balcao.push({ ...balcao[balcao.length % 16], z: balcao[balcao.length % 16].z - 0.45, x: balcao[balcao.length % 16].x * 1.07 })
   const etiquetas = criarEtiquetas({ c, hud })
@@ -115,7 +118,7 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
     a.onde = "indo"
     if (!a.antes) datilografar(a)
     a.olha(olhar)
-    if (!(await plateia.pular(a, V(m.x, m.y + SOBE, m.z), { giro: 0, alto: 1.3, atraso: sorte(0, 0.3), dur: 0.7 }))) return
+    if (!(await plateia.pular(a, V(m.x, m.y + limitar(TOPO - a.altura, 0.1, 0.68), m.z), { giro: 0, alto: 1.3, atraso: sorte(0, 0.3), dur: 0.7 }))) return
     if (postos.get(a.login) !== m) return
     a.onde = "mesa"
     descansar(a)
@@ -133,9 +136,12 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
     plateia.gente(sala.estado.gente, j.mesa)
     for (const l of j.mesa) {
       const a = ator(l)
-      if (a?.onde === "casa") sentar(a)
+      if (a?.onde === "casa" && j.fase !== "fim") sentar(a)
     }
   }
+  /** Their name is the plate on their desk's front: over their head it would hide whoever sits behind. From the third row
+   *  back it goes up to the typewriter, clear of the heads in front. */
+  const placa = (l) => ((m) => (m.i < 10 ? [m.x, m.y + 0.36, m.mz + 0.42] : [m.x, m.y + 0.92, m.mz + 0.2]))(postos.get(l))
   function rotular() {
     if (!jogo || jogo.fase === "fim") return
     for (const l of postos.keys()) {
@@ -148,7 +154,7 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
         for (let i = 0; i < jogo.categorias.length; i++) pips.append(el("i", i < (jogo.feitas[l] ?? 0) ? "tem" : ""))
         e.append(pips)
       }
-      etiquetas.por(a, e, { classe: `mesa${jogo.parou === l && jogo.fase === "parou" ? " parou" : ""}${postos.size > 10 ? " miuda" : ""}` })
+      etiquetas.por(a, e, { classe: `mesa${jogo.parou === l && jogo.fase === "parou" ? " parou" : ""}${postos.size > 10 ? " miuda" : ""}`, em: placa(l) })
     }
   }
 
@@ -188,12 +194,14 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
     return e
   }
   const nas = new Map() // key → its card
+  const colunasDe = (j) => (j.itens.length > 8 ? 3 : j.itens.length > 1 ? 2 : 1)
+  const filasDe = (j) => Math.max(1, Math.ceil(j.itens.length / colunasDe(j)))
+  const alturaDe = (j) => (filasDe(j) > 3 ? 102 : 118)
   /** The category's clippings; the same ones are kept as the votes come, so nothing jumps. */
   function porCartas(j) {
     const n = j.itens.length
-    const col = n > 12 ? 3 : n > 1 ? 2 : 1
-    const filas = Math.ceil(n / col)
-    const alt = Math.min(128, Math.floor((812 - (filas - 1) * 12) / Math.max(1, filas)))
+    const col = colunasDe(j)
+    const alt = alturaDe(j)
     cartas.style.setProperty("--col", col)
     cartas.style.setProperty("--alt", `${alt}px`)
     cartas.style.setProperty("--corpo", `${Math.min(col === 3 ? 36 : 50, Math.floor(alt * 0.44))}px`)
@@ -213,7 +221,7 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
       e.contra = x.contra
       if (x.contra > antes) redacao?.voto()
       e.className = `s-carta cortado${!x.vale ? " nao" : ""}${x.vale && x.contra && x.contra >= x.precisa - 1 && !contado && x.juiz === null ? " quase" : ""}${contado ? (x.ganho === 10 ? " unica" : x.ganho ? " vale" : " zero") : ""}`
-      e.replaceChildren(el("b", "", x.texto), el("small", "", `${x.donos.join(", ")}${!x.serve ? ` · não começa com ${j.letra}` : x.juiz === true ? " · o juiz aceitou" : x.juiz === false ? " · o juiz recusou" : ""}`), ...(x.serve && x.juiz === null ? [contras(x)] : []), ...(contado ? [el("em", "ganho", x.ganho ? `+${x.ganho}` : "0")] : []))
+      e.replaceChildren(el("b", "", x.texto), el("small", "", `${!x.serve ? `Não começa com ${j.letra} · ` : x.juiz === true ? "O juiz aceitou · " : x.juiz === false ? "O juiz recusou · " : ""}${x.donos.join(", ")}`), ...(x.serve && x.juiz === null ? [contras(x)] : []), ...(contado ? [el("em", "ganho", x.ganho ? `+${x.ganho}` : "0")] : []))
     })
   }
   /** The time left, on the strip, the category's bar and the wall. */
@@ -236,17 +244,49 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
   }
 
   // ---------- the camera ----------
-  /** Everyone at a desk, the board over them: no wider than who's there takes. */
-  function geral(lado = 0) {
-    const l = [...postos.values()]
-    const meio = l.length ? Math.max(...l.map((m) => Math.abs(m.x))) + 1 : 3
-    const d = limitar((meio * 1.15) / (Math.tan((34 * Math.PI) / 360) * 1.777) + 0.8, 7.4, 11.6)
-    return [[lado, 2.5 + d * 0.15, d], [lado * 0.5, 2.35 + (d - 7.4) * 0.03, -2.2], 34]
+  const sonda = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 100)
+  /**
+   * The closest shot that holds these desks and whoever's at them inside a part of the picture (LIVRE's [x0, y0, x1, y1]):
+   * the faces are what it's for. `lado` walks the camera sideways; `longe` gives it air.
+   */
+  function enquadrar(quais, [x0, y0, x1, y1], { lado = 0, fov = 30, longe = 1 } = {}) {
+    const pontos = quais.flatMap((m) => [-1, 1].flatMap((s) => [V(m.x + s * 0.72, m.y + TOPO + 0.08, m.z), V(m.x + s * 0.72, m.y + 0.2, m.mz + 0.42)]))
+    const meio = pontos.reduce((t, p) => t.add(p), V(0, 0, 0)).divideScalar(pontos.length)
+    const alvo = meio.clone()
+    const dir = V(lado * 0.13, 0.17, 1)
+    const passo = V(0, 0, 0)
+    let d = 9
+    sonda.fov = fov
+    sonda.updateProjectionMatrix()
+    // near enough in a few turns: distance by the size it comes out with, then slide it to the middle of what's free
+    for (let k = 0; k < 9; k++) {
+      sonda.position.copy(alvo).addScaledVector(dir, d)
+      sonda.lookAt(alvo)
+      sonda.updateMatrixWorld()
+      const na = pontos.map((p) => p.clone().project(sonda))
+      const [a, b] = [Math.min(...na.map((p) => p.x)), Math.max(...na.map((p) => p.x))]
+      const [e, f] = [Math.min(...na.map((p) => p.y)), Math.max(...na.map((p) => p.y))]
+      const t = Math.tan((fov * Math.PI) / 360) * d
+      passo.set((a + b) / 2 - (x0 + x1 - 1), (e + f) / 2 - (1 - y0 - y1), 0)
+      alvo.x += passo.x * t * 1.777
+      alvo.y += passo.y * t
+      d = limitar(d * (0.35 + 0.65 * Math.max((b - a) / 2 / (x1 - x0), (f - e) / 2 / (y1 - y0)) * longe), 3.5, 15)
+    }
+    return [[alvo.x + dir.x * d, alvo.y + dir.y * d, alvo.z + d], [alvo.x, alvo.y, alvo.z], fov]
   }
-  /** People on the left of the picture, the clippings over the rest. */
-  const COM_MURAL = [[1.9, 3.1, 7.9], [2.3, 1.9, -1.5], 40]
-  function perto(a, d = 3.9) {
-    return [[a.pos.x + 0.7, a.pos.y + a.altura * 0.95, a.pos.z + d], [a.pos.x + 0.05, a.pos.y + a.altura * 0.66, a.pos.z], 34]
+  /** Who's at a desk; with few of them yet, at least the middle ones. */
+  const ocupadas = (min = 3) => [...new Set([...postos.values(), ...mesas.slice(0, min)])]
+  const geral = (lado = 0) => enquadrar(ocupadas(), LIVRE.faixa, { lado })
+  const convite = () => enquadrar(ocupadas(), LIVRE.convite)
+  /** The clippings take the top, as many rows as they need; the people, what's left under them (or a few, beside them). */
+  function comMural(j) {
+    const fim = (166 + filasDe(j) * (alturaDe(j) + 12)) / 1080
+    return fim < 0.7 ? enquadrar(ocupadas(), [0.02, fim + 0.01, 0.98, 1.0]) : enquadrar(mesas.slice(0, 2), [0.01, 0.26, 0.235, 0.98])
+  }
+  /** One of them, from afar with a long lens: near, whoever sits in front would come out the biggest. */
+  function perto(a, lado = 0.5) {
+    const y = a.pos.y + a.altura * 0.66
+    return [[a.pos.x + lado * 1.6, y + 1.5, a.pos.z + 10.5], [a.pos.x, y, a.pos.z], 14.5]
   }
 
   const FASES = {
@@ -257,7 +297,7 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
       redacao?.swing()
       escreverNoQuadro("STOP", "#ffd166")
       convidar("Vamos jogar STOP")
-      c.desliza(...CONVITE, 1.1)
+      c.desliza(...convite(), 1.1)
       for (const l of postos.keys()) ator(l) && (ator(l).digitando = false)
     },
     async letra(j) {
@@ -320,9 +360,8 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
         if (l.length) {
           const a = um(l)
           const s = k % 2 ? 1 : -1
-          const [o, al, f] = perto(a, 4.3)
-          c.corte([o[0] - s * 0.9, o[1], o[2]], al, f)
-          c.desliza([o[0] + s * 0.5, o[1], o[2] - 0.3], al, f, 3.6, "linear")
+          c.corte(...perto(a, -s))
+          c.desliza(...perto(a, s * 0.4), 3.6, "linear")
           await c.espera(3.4)
         }
         const [o, al, f] = geral(k % 2 ? 1.1 : -1.1)
@@ -350,7 +389,7 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
       if (a) {
         a.digitando = false
         a.olha(olhar).cara("grito").tocar("vibrar", { transicao: 0.1 })
-        c.corte(...perto(a, 3.5))
+        c.corte(...perto(a, 0.3))
       }
       for (const l of j.mesa) l !== j.parou && naMesa(l)?.cara("grito2")
       await c.espera(1.5)
@@ -378,7 +417,7 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
       porCartas(j)
       mostrar(mural, true)
       redacao?.papel()
-      c.desliza(...COM_MURAL, 0.9)
+      c.desliza(...comMural(j), 0.9)
     },
     async pontuada(j) {
       if (!mural.classList.contains("vai")) FASES.correcao({ ...j, fase: "correcao" })
@@ -412,7 +451,7 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
       placar.por(j, { ganhos: j.ganhos })
       mostrar(placar.e, true)
       som?.passa()
-      c.desliza([1.4, 3.3, 8.8], [1.6, 2.1, -2], 36, 1.1)
+      c.desliza(...enquadrar(ocupadas(), LIVRE.placar), 1.1)
       const lider = naMesa(j.ranking[0]?.login)
       lider?.cara("riso").tocar("vibrar", { transicao: 0.2 })
       if (!auto()) return
@@ -514,7 +553,7 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
       if (j.fase !== "fim") rotular()
     },
     gente: (l) => plateia.gente(l, [...postos.keys()]),
-    lobby: [[0, 3.6, 9.4], [0, 2.9, -2], 38],
+    lobby: convite,
     vazio() {
       visto = ""
       jogo = null
@@ -530,7 +569,7 @@ export async function montar({ c, som, hud, sala, auto, foto }) {
       plateia.humor("espera")
       escreverNoQuadro("STOP", "#ffd166")
       convidar("Entra pra jogar")
-      c.corte(...CONVITE)
+      c.corte(...convite())
       redacao?.swing()
     },
     descartar() {

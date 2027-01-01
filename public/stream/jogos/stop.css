@@ -11,30 +11,30 @@
 .s-trilho span { position: absolute; inset: 0; background: var(--klein); transform-origin: left; }
 .s-faixa.perigo { background: var(--loss); color: var(--paper); } .s-faixa.perigo .s-seg { color: var(--paper); } .s-faixa.perigo .s-letra { background: var(--navy); }
 .s-faixa.perigo li::before { background: var(--ouro); } .s-faixa.perigo .s-trilho { background: #5d0f1b; } .s-faixa.perigo .s-trilho span { background: var(--ouro); }
-.d-grande.stop { top: 250px; font-size: 400px; color: var(--ouro); text-shadow: 0 0 60px #c9152b, 0 12px 0 #a51f14; }
+.d-grande.stop { top: 640px; font-size: 360px; color: var(--ouro); text-shadow: 0 0 60px #c9152b, 0 12px 0 #a51f14; }
 .etiqueta.mesa { display: grid; justify-items: center; gap: 4px; padding: 4px 12px 8px; }
 .s-pips { display: flex; gap: 5px; } .s-pips i { width: 13px; height: 13px; background: rgb(244 245 247 / 0.28); } .s-pips i.tem { background: var(--ouro); }
 .etiqueta.mesa.parou { background: var(--ouro); color: var(--navy); } .etiqueta.mesa.parou .s-pips i { background: var(--klein); }
 /* a category's answers: clippings on a board */
-.s-mural { position: absolute; left: 640px; right: 44px; top: 40px; bottom: 44px; display: grid; grid-template-rows: auto 1fr; gap: 16px; opacity: 0; transform: translateX(80px); transition: opacity 0.25s, transform 0.45s var(--ease); }
+.s-mural { position: absolute; left: 472px; right: 44px; top: 40px; bottom: 44px; display: grid; grid-template-rows: auto 1fr; gap: 16px; opacity: 0; transform: translateX(80px); transition: opacity 0.25s, transform 0.45s var(--ease); }
 .s-mural.vai { opacity: 1; transform: none; }
 .s-mural header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 30px; padding: 12px 34px 26px; background: var(--paper); color: var(--navy); }
 .s-mural h2 { margin: 0; font-size: 62px; line-height: 1.05; font-weight: 700; } .s-mural h2 em { font-style: normal; color: var(--klein); }
-.s-mural header p { margin: 0; max-width: 360px; text-align: right; font-size: 26px; line-height: 1.2; font-weight: 600; color: var(--klein); }
+.s-mural header p { margin: 0; text-align: right; white-space: nowrap; font-size: 26px; line-height: 1.2; font-weight: 600; color: var(--klein); }
 .s-mural ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; align-content: start; grid-template-columns: repeat(var(--col, 2), minmax(0, 1fr)); }
 .s-carta { position: relative; display: grid; align-content: center; gap: 2px; min-height: var(--alt, 116px); padding: 8px 24px 12px; background: var(--navy); color: var(--paper); animation: s-entra 0.35s var(--ease) backwards; transition: background 0.2s, color 0.2s, opacity 0.3s; }
 @keyframes s-entra { from { opacity: 0; transform: translateY(30px) rotate(-2deg); } }
 .s-carta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--corpo, 50px); line-height: 1.12; font-weight: 700; }
 .s-carta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 23px; font-weight: 500; opacity: 0.9; }
 .s-contra { position: absolute; right: 16px; top: 12px; display: flex; gap: 5px; } .s-contra i { width: 15px; height: 15px; background: rgb(244 245 247 / 0.2); } .s-contra i.tem { background: #ff5a6e; }
-.s-carta.nao b { text-decoration: line-through; text-decoration-thickness: 5px; } .s-carta.nao { opacity: 0.62; }
+.s-carta.nao b { text-decoration: line-through; text-decoration-thickness: 5px; } .s-carta.nao { background: #2a3050; } .s-carta.nao :is(b, small, .ganho) { opacity: 0.72; }
 .s-carta.quase { background: #6b1023; }
 .s-carta .ganho { position: absolute; right: 20px; top: 50%; translate: 0 -54%; font-style: normal; font-size: 62px; line-height: 1; font-weight: 700; }
 .s-carta.vale { background: var(--klein); } .s-carta.unica { background: var(--ouro); color: var(--navy); }
 .s-carta:is(.vale, .unica, .zero) :is(b, small) { padding-right: 96px; } .s-carta:is(.vale, .unica, .zero) .s-contra { display: none; }
 .s-nada { padding: 30px; background: var(--navy); color: var(--paper); font-size: 40px; font-weight: 600; text-align: center; }
 /* the extra edition */
-.s-jornal { position: absolute; left: 50%; top: 50%; width: 1060px; padding: 34px 54px 46px; background: #f6f0df; color: #14172b; text-align: center; opacity: 0; transform: translate(-50%, -50%) scale(0.1) rotate(-900deg); }
+.s-jornal { position: absolute; left: 50%; top: 72%; width: 1060px; padding: 34px 54px 46px; background: #f6f0df; color: #14172b; text-align: center; opacity: 0; transform: translate(-50%, -50%) scale(0.1) rotate(-900deg); }
 .s-jornal.vai { opacity: 1; transform: translate(-50%, -50%) rotate(-3deg); transition: transform 1.1s cubic-bezier(0.15, 0.8, 0.3, 1), opacity 0.2s; }
 .s-jornal .cabeca { margin: 0; padding-bottom: 10px; border-bottom: 6px double #14172b; font-size: 62px; line-height: 1; font-weight: 700; letter-spacing: 0.08em; }
 .s-jornal .data { display: flex; justify-content: space-between; margin: 10px 0 18px; font-size: 24px; font-weight: 600; }

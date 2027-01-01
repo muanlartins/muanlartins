@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _modulo import secoes
 
-ADERECO = dict(slot="chapeu", ponto="topo", nome="Viseira de redação", cores=["#1fa36b", "#1b2340"], cabelo="aperta", minimo=1.06)
+ADERECO = dict(slot="chapeu", ponto="topo", nome="Viseira de redação", cores=["#1fa36b", "#1b2340"], cabelo="contorna", minimo=1.06)
 N = 40
 
 
