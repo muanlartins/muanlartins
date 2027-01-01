@@ -1,7 +1,7 @@
 // You in the world (ilha.html?menu): walking, running, jumping and sitting, the camera behind you, the places one can go
 // to, the trip with no loading screen, what's said and waved, the hour and the picture's quality. Everybody here is made up.
 import * as THREE from "three"
-import { MIRANTE } from "../servidor/lugares.js"
+import { MIRANTE, ILHAS, LUGARES as ONDE, lugarEm } from "../servidor/lugares.js"
 import { HORAS, entreHoras, seguido } from "./visual.js"
 import { criarMenu } from "./menu.js"
 import { icone } from "./icones.js"
@@ -20,19 +20,20 @@ const daPraca = (g, r, olhar = g) => ({ pos: new THREE.Vector3(Math.sin(rad(g)) 
 
 // the street's last doors: how far each is from its house's middle, and where the houses round the circle stand (degrees)
 const PORTAS = [-0.42 * 1.22, 0], RODA = [[-62, 0], [-20.5, -0.85 * 1.22], [20.5, 0], [62, 0]]
-export async function ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela, aplicarHora, fotografar, qualidade, casa, q, fazerInterior, novaLuz }) {
+export async function ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela, aplicarHora, fotografar, qualidade, casa, q, cenas, novaLuz }) {
   const { gente } = moradores
   const noAlto = (x, z, olhar) => ({ pos: new THREE.Vector3(MIRANTE.x + x, MIRANTE.y + 0.13, MIRANTE.z + z), olhar: rad(olhar) })
   const naRua = (x, z, olhar) => ({ pos: bairro.localToWorld(new THREE.Vector3(x, 0, z)).setY(0.19), olhar: rad(olhar) + bairro.rotation.y })
+  const naIlha = (id) => { const l = ONDE[id]; return { pos: new THREE.Vector3(l.x, ILHAS[id].origem[1], l.z), olhar: l.giro } }
   const LUGARES = {
     praca: { nome: "Praça do Σ", sub: "O centro de tudo", icone: "praca", ...daPraca(8, 9.4, 188) },
-    cinema: { nome: "Cinema", sub: "As lives gravadas", icone: "cinema", ...daPraca(138, 7.4) },
-    fliperama: { nome: "Fliperama", sub: "Os minijogos", icone: "fliperama", ...daPraca(219, 7.2) },
+    cinema: { nome: "Cinema", sub: "As lives gravadas", icone: "cinema", ...naIlha("cinema") },
+    fliperama: { nome: "Fliperama", sub: "Os minijogos", icone: "fliperama", ...naIlha("fliperama") },
     torre: { nome: "Torre do relógio", sub: "A agenda das lives", icone: "torre", ...daPraca(180, 7.4) },
-    oficina: { nome: "Oficina", sub: "Os bastidores do canal", icone: "oficina", ...daPraca(97, 8.6) },
+    oficina: { nome: "Oficina", sub: "Os bastidores do canal", icone: "oficina", ...naIlha("oficina") },
     arvore: { nome: "Árvore dos recados", sub: "O mural da torcida", icone: "frase", ...daPraca(44, 8.6) },
-    festa: { nome: "Casa da Festa", sub: "A casa das comemorações", icone: "festa", ...daPraca(318, 10.9) },
-    ginasio: { nome: "Ginásio", sub: "O ringue do canal", icone: "ginasio", ...daPraca(293, 11) },
+    festa: { nome: "Casa da Festa", sub: "A casa das comemorações", icone: "festa", ...naIlha("festa") },
+    ginasio: { nome: "Ginásio", sub: "O ringue do canal", icone: "ginasio", ...naIlha("ginasio") },
     obra: { nome: "Terreno em obra", sub: "O que vem por aí", icone: "obra", ...daPraca(245, 11) },
     estacao: { nome: "Estação", sub: "O trem do céu", icone: "estacao", ...daPraca(270, 17.2) },
     estacaoVizinhanca: { nome: "Estação da Vizinhança", sub: "O trem do céu", icone: "estacao", ...naRua(-9.5, 17.5, 0) },
@@ -42,7 +43,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     vizinhanca: { nome: "Vizinhança", sub: "Onde a torcida mora", icone: "bairro", ...naRua(-16, 0.4, 90) },
     casa: { nome: "Sua casa", sub: "Lar, doce lar", icone: "casa", ...naRua(-14.2, -4.9, 180) },
   }
-  for (const [id, v] of Object.entries(LUGARES)) v.pino = id === "casa" ? bairro.localToWorld(new THREE.Vector3(-14.2, 0, -9.7)) : ["cinema", "fliperama", "torre", "oficina", "arvore", "obra", "correio", "festa", "ginasio"].includes(id) ? v.pos.clone().setY(0).multiplyScalar((id === "correio" ? 9.4 : 14.4) / Math.hypot(v.pos.x, v.pos.z)) : id === "estacao" ? new THREE.Vector3(-19.5, 0, 0) : id === "mirante" ? noAlto(1.5, -0.4, 0).pos : id === "estacaoMirante" ? noAlto(-22.5, 0.6, 0).pos : id === "estacaoVizinhanca" ? bairro.localToWorld(new THREE.Vector3(-9.5, 0, 20)) : id === "praca" ? new THREE.Vector3() : bairro.localToWorld(new THREE.Vector3(4, 0, 0))
+  for (const [id, v] of Object.entries(LUGARES)) v.pino = ILHAS[id] ? new THREE.Vector3(ILHAS[id].x, 0, ILHAS[id].z) : id === "casa" ? bairro.localToWorld(new THREE.Vector3(-14.2, 0, -9.7)) : ["torre", "arvore", "obra", "correio"].includes(id) ? v.pos.clone().setY(0).multiplyScalar((id === "correio" ? 9.4 : 14.4) / Math.hypot(v.pos.x, v.pos.z)) : id === "estacao" ? new THREE.Vector3(-19.5, 0, 0) : id === "mirante" ? noAlto(1.5, -0.4, 0).pos : id === "estacaoMirante" ? noAlto(-22.5, 0.6, 0).pos : id === "estacaoVizinhanca" ? bairro.localToWorld(new THREE.Vector3(-9.5, 0, 20)) : id === "praca" ? new THREE.Vector3() : bairro.localToWorld(new THREE.Vector3(4, 0, 0))
   const perto = (p) => Object.entries(LUGARES).filter(([id]) => id !== "casa").reduce((a, [, l]) => { const d = l.pos.distanceTo(p); return d < a[1] ? [l, d] : a }, [null, Infinity])[0].nome
 
   // ---------------------------------------------------------------- who is who
@@ -134,10 +135,11 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     if (eu.lugar) { const i = trem.parada(eu.lugar); return i === null ? null : { texto: "Descer", fazer: () => descer(i) } }
     if (eu.sentado) return { texto: "Levantar", fazer: levantar }
     let melhor = null, m = 1.25
-    if (dentro) {
-      for (const b of dentro.sala.assentos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.25) && d < m + 0.4 && !gente.some((p) => p !== eu && p.dentro && !p.escondida && !p.foi && Math.hypot(p.x - b.x, p.z - b.z) < 0.4)) { m = d; melhor = { texto: b.texto, fazer: () => sentar(b) } } }
-      for (const b of dentro.sala.pontos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.2) && d < m + 0.3) { m = d; melhor = b } }
-      return melhor ?? afago()
+    const sala = dentro?.sala ?? zona()?.sala
+    if (sala) {
+      for (const b of sala.assentos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.25) && d < m + 0.4 && !gente.some((p) => p !== eu && Boolean(p.dentro) === Boolean(dentro) && !p.escondida && !p.foi && Math.hypot(p.x - b.x, p.z - b.z) < 0.4)) { m = d; melhor = { texto: b.texto, fazer: () => sentar(b) } } }
+      for (const b of sala.pontos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.2) && d < m + 0.3) { m = d; melhor = b } }
+      if (dentro || melhor) return melhor ?? afago()
     }
     for (const b of bancos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < m && !gente.some((p) => p !== eu && Math.hypot(p.x - b.x, p.z - b.z) < 0.35)) { m = d; melhor = { texto: "Sentar", fazer: () => sentar(b) } } }
     for (const b of pontos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.5) && d < m + 0.6) { m = d; melhor = b } }
@@ -180,6 +182,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     if (v > 0.05) { // short steps, so a slow frame never jumps a fence
       const n = Math.ceil((v * dt) / 0.12), X = eu.x, Z = eu.z
       for (let i = 0; i < n; i++) if (!chao.andar(eu, (eu.vx * dt) / n, (eu.vz * dt) / n)) { eu.vx *= 0.4; eu.vz *= 0.4; if (eu.rumo) { eu.preso2 = (eu.preso2 ?? 0) + dt; if (eu.preso2 > 0.5) { eu.rumo = null; eu.preso2 = 0 } } break }
+      if (!dentro && cenas.fechado(eu.x, eu.z) && !cenas.fechado(X, Z)) { eu.x = X; eu.z = Z; eu.vx = eu.vz = 0 }
       v = Math.hypot(eu.x - X, eu.z - Z) / dt
       if (forca > 0.1) eu.giro += volta(Math.atan2(eu.vx, eu.vz) - eu.giro) * Math.min(1, dt * 11)
     }
@@ -203,7 +206,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     const a = controle.giro, e = controle.queda, c = Math.cos(e), dir = P.set(-Math.sin(a) * c, Math.sin(e), -Math.cos(a) * c), olho = Q.set(eu.x, eu.y + MIRA, eu.z)
     // nothing between you and it: it comes closer where a roof, a tree or the ground is in the way
     let livreAte = d
-    if (!dentro) for (let t = 0.8; t <= d; t += 0.2) { const x = olho.x + dir.x * t, y = olho.y + dir.y * t, z = olho.z + dir.z * t, g = chao.altura(x, z); if (g === null ? chao.teto(x, z) > y - 0.15 && y > -1 : y < g + 0.25) { livreAte = Math.max(1.1, t - 0.35); break } }
+    if (!dentro && !zona()) for (let t = 0.8; t <= d; t += 0.2) { const x = olho.x + dir.x * t, y = olho.y + dir.y * t, z = olho.z + dir.z * t, g = chao.altura(x, z), id = lugarEm(x, z); if ((id && id !== "festa") || (g === null ? chao.teto(x, z) > y - 0.15 && y > -1 : y < g + 0.25)) { livreAte = Math.max(1.1, t - 0.35); break } }
     recuo = dt ? recuo + (livreAte - recuo) * Math.min(1, dt * (livreAte < recuo ? 14 : 2.5)) : livreAte
     const p = olho.clone().addScaledVector(dir, recuo)
     return { p, a: olho.clone().addScaledVector(dir, -2.2).add(new THREE.Vector3(0, 0.16, 0)), f: dePe() ? 56 : 48 }
@@ -217,7 +220,18 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
 
   // ---------------------------------------------------------------- through a door: a flash, and the room's own scene
   const fora = chao, pano = document.createElement("div"); pano.className = "passagem"; document.body.append(pano)
-  let dentro = null, passando = false
+  let dentro = null, passando = false, antesDaqui = null, chegando = null
+  /** The place of the live one is in: its room stands in the world, so nothing changes but what can be done and how far the picture stands. */
+  const zona = () => cenas.aqui?.interior ?? null
+  function aoEntrar(dt) {
+    const a = cenas.aqui
+    if (a !== antesDaqui) {
+      if (a) { chegando = { longe: a.interior.longe, queda: Math.max(controle.queda, a.interior.queda), k: 0, era: antesDaqui ? chegando?.era : controle.longe } }
+      else if (chegando) chegando = { longe: chegando.era, queda: 0.2, k: 0, era: chegando.era }
+      antesDaqui = a
+    }
+    if (chegando && chegando.k < 1) { const q = Math.min(1, dt * 3.2); chegando.k += dt / 1.4; controle.longe += (chegando.longe - controle.longe) * q; controle.queda += (chegando.queda - controle.queda) * q }
+  }
   const espera = (s) => new Promise((ok) => setTimeout(ok, navigator.webdriver ? 0 : s * 1000))
   async function passar(troca) {
     if (passando) return; passando = true; som.tocar("abrir")
@@ -241,30 +255,18 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     posto(new THREE.Vector3(x, 0, z), Math.PI - 0.35); controle.longe = 6.6; controle.queda = 0.5
     Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(dentro.nome, dentro.sub); relogio()
   })
-  const feitos = {}, PLATEIA = { cinema: 9, fliperama: 4, oficina: 2, festa: 22, ginasio: 30 }
-  const adentrar = (id) => passar(async () => {
-    const novo = !feitos[id], I = (feitos[id] ??= await fazerInterior(id, { abrirTela, verRoadmap }))
-    dentro = { ...I, filmar: I.passar, passo: I.passo, sair: () => I.sair(), interior: I, volta: { aqui: id, pos: LUGARES[id].pos, a: LUGARES[id].olhar + Math.PI, longe: controle.longe } }
-    Object.assign(moradores.palco, { cena: I.sala.cena, acender: I.sala.acender })
-    chao = I.sala.piso; I.sala.hora(H); emCena(I.sala.cena); eu.naLuz = [1e9, 0]
-    if (novo) I.sala.pontos.push({ x: I.porta.x, z: I.porta.z, r: 1.1, texto: "Sair", fazer: () => passar(() => { sairJa(); rede?.ir({ lugar: id }) }) })
-    const [x, z] = (I.entrada ? chao.perto(I.entrada.x, I.entrada.z) : chao.perto(I.porta.x, I.porta.z - 0.9)) ?? [0, 0]
-    posto(new THREE.Vector3(x, 0, z), I.entrada?.giro ?? Math.PI); controle.longe = I.longe; controle.queda = I.queda
-    Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(I.nome, I.sub); relogio()
-    for (const p of gente) if (p.dentro && p.em_ === id) { p.escondida = false; p.raiz.visible = true }
-    if (rede) rede.ir({ lugar: I.lugar }); else if (novo) await povoar(id, I)
-  })
-  /** With no server, some of the residents are in there too. */
-  async function povoar(id, I) {
-    if (I.gente) return void (await Promise.all(I.gente.map((g, i) => [g, Math.sin(i * 47.3 + 2) * 1e4 % 1 - (/danca|passinho/.test(g.clipe) ? 2 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(async ([g], i) => {
-      const p = await moradores.nova("g" + ((i * 5 + 3) % 28)); Object.assign(p, { k: -3, em_: id, nome: NOMES[(i * 3 + 1) % NOMES.length], sigma: [320, 1480, 90, 5100, 760, 40, 2200, 410, 9800][i % 9], x: g.x, z: g.z, y: g.alto, giro: g.giro })
+  const PLATEIA = { cinema: 9, fliperama: 4, oficina: 2, festa: 22, ginasio: 30 }
+  /** A place's room is up: with no server, some of the residents are in there. */
+  async function chegouLugar(c, I) {
+    if (q.has("servidor")) return
+    const id = c.id, acaso = (i, a) => Math.sin(i * a) * 1e4 % 1
+    const quem = I.gente ? I.gente.map((g, i) => [g, acaso(i, 47.3) - (/danca|passinho/.test(g.clipe) ? 2 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(([g]) => ({ x: g.x + c.origem[0], z: g.z + c.origem[2], y: g.alto + c.origem[1], giro: g.giro, clipe: g.clipe }))
+      : I.sala.assentos.map((b, i) => [b, acaso(i + id.length, 91.7)]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(([b], i) => ({ x: b.x, z: b.z, y: b.base + b.alto, giro: b.giro, clipe: i % 3 ? "sentado_quieto" : id === "cinema" ? "sentado_comendo" : "sentado_falando" }))
+    for (const [i, g] of quem.entries()) { // one at a time: whoever comes near never feels it
+      const p = await moradores.nova("g" + ((i * 5 + id.length) % 28)); Object.assign(p, { k: -3, em_: id, sentado: true, base: c.origem[1], nome: NOMES[(i * 3 + id.length) % NOMES.length], sigma: [320, 1480, 90, 5100, 760, 40, 2200, 410, 9800][i % 9], x: g.x, z: g.z, y: g.y, giro: g.giro })
       p.g.tocar(p.g.tem?.(g.clipe) === false ? "em_pe" : g.clipe); moradores.assentar(p); gente.push(p)
-    })))
-    const vagas = I.sala.assentos.map((b, i) => [b, Math.sin(i * 91.7 + id.length) * 1e4 % 1]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(([b]) => b)
-    await Promise.all(vagas.map(async (b, i) => {
-      const p = await moradores.nova("g" + ((i * 5 + 9) % 28)); Object.assign(p, { k: -3, em_: id, nome: NOMES[NOMES.length - 1 - i - (id === "cinema" ? 0 : 9)], sigma: [320, 1480, 90, 5100, 760, 40, 2200, 410, 9800][i], x: b.x, z: b.z, y: b.alto, giro: b.giro })
-      p.g.tocar(i % 3 ? "sentado_quieto" : id === "cinema" ? "sentado_comendo" : "sentado_falando"); moradores.assentar(p); gente.push(p)
-    }))
+      await new Promise((ok) => setTimeout(ok, 30))
+    }
   }
   // ---------------------------------------------------------------- something to play or to pick from, over the picture
   const janela = document.createElement("div"); janela.className = "janela"; janela.hidden = true; document.body.append(janela)
@@ -286,11 +288,9 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     const g = document.createElement("div"); g.className = "cartazes"; abrirJanela("Em cartaz", g)
     const lives = await fetch("/lives.json").then((r) => r.json()).catch(() => []), dia = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" })
     if (!lives.length) g.textContent = "As lives não carregaram. Tenta de novo daqui a pouco."
-    for (const l of lives) { l.quando = `Live de ${dia.format(new Date(l.dia))}`; const b = document.createElement("button"); b.className = "cortado"; const i = new Image(); i.src = `https://i.ytimg.com/vi/${l.video}/mqdefault.jpg`; i.alt = ""; i.loading = "lazy"; const t = document.createElement("b"), s = document.createElement("small"); t.textContent = l.titulo; s.textContent = `${l.quando} · ${l.dura}`; b.append(i, t, s); b.onclick = () => { fecharJanela(); dentro?.interior?.passar(l) }; g.append(b) }
+    for (const l of lives) { l.quando = `Live de ${dia.format(new Date(l.dia))}`; const b = document.createElement("button"); b.className = "cortado"; const i = new Image(); i.src = `https://i.ytimg.com/vi/${l.video}/mqdefault.jpg`; i.alt = ""; i.loading = "lazy"; const t = document.createElement("b"), s = document.createElement("small"); t.textContent = l.titulo; s.textContent = `${l.quando} · ${l.dura}`; b.append(i, t, s); b.onclick = () => { fecharJanela(); zona()?.passar(l) }; g.append(b) }
   }
   if (casa) {
-    // the cinema and the arcade, each made the first time
-    for (const [id, x, z] of [["cinema", 138, 11.5], ["fliperama", 219, 11.3], ["oficina", 97, 12], ["festa", 318, 11.6], ["ginasio", 293, 11.9]]) { const l = daPraca(x, z); pontos.push({ x: l.pos.x, z: l.pos.z, r: 2.1, texto: `Entrar ${id === "oficina" || id === "festa" ? "na" : "no"} ${LUGARES[id].nome}`, fazer: () => adentrar(id) }) }
     casa.sala.pontos.push({ x: casa.porta.x, z: casa.porta.z, r: 1.3, texto: "Sair", fazer: () => passar(() => { const naCasa = dentro?.rede; sairJa(); if (naCasa) rede?.ir({ x: eu.x, z: eu.z, giro: eu.giro }) }) })
     casa.aoSalvar = (pl) => { clearTimeout(casa.depois); casa.depois = setTimeout(() => { if (naRede()) rede.pedir({ t: "decorar", planta: pl }) }, 900) }
     casa.aoTrancar = (nao) => rede?.pedir({ t: "porta", aberta: !nao })
@@ -406,7 +406,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     claro += Math.max(-dt * 3, Math.min(dt * 2, quer - claro)); if (claro < 0.001) claro = 0
     if (quer || claro) acender(eu.luz, eu.x, eu.z)
     if (claro) eu.luz.uSombra.value.lerp(BRANCO, claro * 0.55)
-    if (!dentro) for (const p of gente) if (p !== eu) p.raiz.visible = chegada?.ativa && p.raiz.position.distanceTo(eu.raiz.position) < 4 ? false : p.raiz.position.distanceTo(camera.position) > (claro ? 7.5 : 3.6) && !(visita && p !== visita && naFrente(p))
+    if (!dentro) for (const p of gente) if (p !== eu) p.raiz.visible = (chegada?.ativa && p.raiz.position.distanceTo(eu.raiz.position) < 4) || (p.em_ && !cenas.por[p.em_].interior?.sala.cena.visible) ? false : p.raiz.position.distanceTo(camera.position) > (claro ? 7.5 : 3.6) && !(visita && p !== visita && naFrente(p))
   }
   // ---------------------------------------------------------------- pets: yours, and some of the residents'
   function verBicho() {
@@ -477,7 +477,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
           }
           if (dentro?.rede && m.sala === "centro") { Object.assign(moradores.palco, { cena, acender }); return void depois(() => { if (!dentro) return; sairJa(); posto(new THREE.Vector3(m.x, 0, m.z), m.giro) }) }
           if (dentro?.rede) { if (motivo === "correcao") { eu.x = m.x; eu.z = m.z } return }
-          if (dentro) { if (dentro.interior && motivo !== "correcao" && m.sala) { eu.x = m.x; eu.z = m.z } else if (dentro.interior) { eu.x = m.x; eu.z = m.z } return }
+          if (dentro) return
           if (viagem && !viagem.foi) { viagem.pos = new THREE.Vector3(m.x, 0, m.z); return }
           if (motivo === "entrada") posto(new THREE.Vector3(m.x, 0, m.z), m.giro)
           else { eu.x = m.x; eu.z = m.z; eu.y = fora.altura(m.x, m.z) ?? eu.y }
@@ -488,19 +488,20 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   })
   let umSegundo = 1
   const botao = document.createElement("button"); botao.className = "decorar cortado"; botao.hidden = true; botao.innerHTML = "Decorar<kbd>C</kbd>"; document.querySelector("#tela").append(botao)
-  botao.addEventListener("click", () => { botao.blur(); if (dentro?.casa) casa.editar(true); else if (dentro?.id === "cinema") escolherLive(); else if (dentro?.id === "oficina") verRoadmap() })
+  botao.addEventListener("click", () => { botao.blur(); if (dentro?.casa) casa.editar(true); else if (cenas.aqui?.id === "cinema") escolherLive(); else if (cenas.aqui?.id === "oficina") verRoadmap() })
   addEventListener("keydown", (e) => { if (e.code === "KeyC" && !e.repeat && !e.ctrlKey && !e.metaKey && !botao.hidden) botao.click() })
   /** Every frame, before the picture. */
   function passo(dt) {
     agora += dt
     moverEu(dt)
+    if (!dentro && dt) aoEntrar(dt)
     rede?.passo(dt, { calado: Boolean(viagem || eu.lugar || (eu.sentado && (!dentro?.casa || dentro.rede)) || passando), fora: dentro?.casa && !dentro.rede ? dentro.volta.pos : null })
     if (dt) bichinhos(dt)
     if (dt) gatas?.passo(dt, camera)
     if (eu.caindo) { // the beam one comes down in
       const c = eu.caindo; c.t += dt; feixe.visible = true; eu.raiz.visible = c.t > c.s; feixe.material.uniforms.k.value = Math.max(0, 1 - Math.abs(c.t - c.s) / 0.8); if (c.t > c.s + 0.9) { eu.caindo = null; feixe.visible = false; bicho?.juntar() }
     } else if (chegada?.ativa && !eu.raiz.visible && !eu.caindo && camera.position.length() > 30) eu.raiz.visible = false
-    if (dentro) { if (dentro.interior || dentro.rede) for (const p of gente) if (p.remoto && p.dentro && !p.foi && !p.escondida) p.raiz.visible = true
+    if (dentro) { if (dentro.rede) for (const p of gente) if (p.remoto && p.dentro && !p.foi && !p.escondida) p.raiz.visible = true
       eu.raiz.position.set(eu.x, eu.y, eu.z); eu.raiz.rotation.y = eu.giro; dentro.sala.acender(eu.luz, eu.x, eu.z, casa.editando ? 9 : eu.y) } else moradores.assentar(eu)
     if (viagem) {
       const v = viagem; v.t += dt
@@ -528,22 +529,22 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     destacar(dt)
     if (mudando) { mudando.t += dt / 2.2; const k = Math.min(1, mudando.t); H = entreHoras(mudando.de, mudando.para, macio(k)); if (k === 1) { H = mudando.para; mudando = null; relogio() } aplicarHora(H); dentro?.sala.hora(H) }
     if (dentro) dentro.passo(camera, agora, eu)
-    if ((umSegundo += dt) > 1) { umSegundo = 0; relogio(); som.ambiente(dentro ? 0 : Math.max(0, 1 - Math.hypot(camera.position.x, camera.position.z) / 26), H.escuro) }
+    if ((umSegundo += dt) > 1) { umSegundo = 0; relogio(); som.ambiente(dentro || zona() ? 0 : Math.max(0, 1 - Math.hypot(camera.position.x, camera.position.z) / 26), H.escuro) }
   }
   /** After the camera settled: what's written over heads. */
   function escrever() {
-    const acao = !dentro || !livre() ? null : dentro.casa ? (casa.minha && !casa.editando ? "Decorar" : null) : dentro.acao
+    const acao = !livre() ? null : dentro ? (casa.minha && !casa.editando ? "Decorar" : null) : zona()?.acao
     botao.hidden = !acao; if (acao && acao !== botao.dataset.acao) { botao.dataset.acao = acao; botao.innerHTML = `${acao}<kbd>C</kbd>` }
     const a = aoAlcance(); menu.fazer(a?.texto ?? null, Boolean(a?.fazer))
     const ali = livre() && !dentro ? Object.entries(LUGARES).find(([id, l]) => id !== "casa" && Math.hypot(l.pos.x - eu.x, l.pos.z - eu.z) < 5) : null
     if (ali && ali[0] !== aqui) { aqui = ali[0]; relogio(); menu.chegada(ali[1].nome, ali[1].sub) }
-    const livres = ajustes.nomes === "sim" && !menu.aberto && !viagem && !dentro?.interior?.filme
+    const livres = ajustes.nomes === "sim" && !menu.aberto && !viagem && !zona()?.filme
     gente.forEach((p, i) => {
       const d = p.raiz.position.distanceTo(camera.position), em = d < 22 ? naTela(p, p.altura + 0.16) : null
       menu.nome(i, p, livres && Boolean(dentro) === Boolean(p.dentro) && !p.foi && !p.escondida && i && p.raiz.visible && d < 11 ? em : null); menu.balao(i, p.raiz.visible && (!i || Boolean(dentro) === Boolean(p.dentro)) ? em : null)
     })
   }
   menu.aoFazer = fazer
-  const api = { passo, escrever, gente, get cena() { return dentro?.sala.cena ?? cena }, get dentro() { return dentro }, adentrar, entrar: () => pontos.find((p) => p.texto === "Entrar em casa").fazer(), casa, menu, mundo, som, eu, controle, pontos, olhos: eu, parar: () => { voo = null }, get voando() { return Boolean(voo || viagem) }, get bicho() { return bicho }, get gatas() { return gatas }, get chegada() { return chegada } }
+  const api = { passo, escrever, gente, get cena() { return dentro?.sala.cena ?? cena }, get dentro() { return dentro }, chegouLugar, abrirTela, verRoadmap, entrar: () => pontos.find((p) => p.texto === "Entrar em casa").fazer(), casa, menu, mundo, som, eu, controle, pontos, olhos: eu, parar: () => { voo = null }, get voando() { return Boolean(voo || viagem) }, get bicho() { return bicho }, get gatas() { return gatas }, get chegada() { return chegada } }
   return api
 }

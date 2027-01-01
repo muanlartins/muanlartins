@@ -5,7 +5,8 @@ import { AREA, BASE_Y, CEL, CORPO, DEGRAU, PASSO_Y } from "../bancada/chao.js"
 import { escrever } from "./comum.js"
 
 /** `agua`: the water's meshes: nobody walks into it, but over it on a bridge. */
-export async function assarChao(render, malhas, partida, agua = []) {
+/** `remendo(x, z)`: what the places say of their own floor: null, or { livre, y, teto }. */
+export async function assarChao(render, malhas, partida, agua = [], remendo = () => null) {
   const nx = Math.round(AREA.w / CEL), nz = Math.round(AREA.d / CEL), S = 2
   const cena = new THREE.Scene(), alvo = new THREE.WebGLRenderTarget(nx * S, nz * S, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
   // the height of what's seen, and whether it's the inside of something the slice cut open
@@ -54,6 +55,10 @@ export async function assarChao(render, malhas, partida, agua = []) {
     let ok = 1
     for (let b = -R; b <= R && ok; b++) for (let a = -R; a <= R && ok; a++) if (Math.hypot(a, b) * CEL <= CORPO + 0.05) { const v = h(i + a, j + b); if (!v || Math.abs(v - c) * PASSO_Y > DEGRAU) ok = 0 }
     bom[j * nx + i] = ok
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const r = remendo(AREA.x0 + (i + 0.5) * CEL, AREA.z0 + (j + 0.5) * CEL); if (!r) continue
+    const k = j * nx + i; bom[k] = r.livre ? 1 : 0; vista[k] = Math.round(r.teto / 0.08); if (r.livre) chao[k] = Math.round((r.y - BASE_Y) / PASSO_Y) + 1
   }
   // and only what's reached on foot from the square
   const fica = new Uint8Array(nx * nz), fila = []

@@ -6,6 +6,34 @@ const rad = (g) => (g * Math.PI) / 180
 /** The high island (blender/mirante.py): `y`, how much higher its ground is (bancada/chao.js's ALTO). */
 export const MIRANTE = { x: 16, z: -88, y: 9 }
 const noAlto = (x, z, olhar) => ({ sala: "centro", x: MIRANTE.x + x, z: MIRANTE.z + z, giro: rad(olhar) })
+/**
+ * The live's places, each an island of its own (blender/mapa.py has the same numbers): the island's middle and half its
+ * size, where the room's own origin stands in the world, its floor's height, and, in the room's metres, where one is
+ * inside (`sala`, a rectangle; the gym's is its eight walls) and where the building opens for whoever comes (`abre`).
+ */
+export const ILHAS = {
+  cinema: { nome: "Cinema", x: 36, z: -39.5, rx: 14.5, rz: 14.5, origem: [36, 0.12, -42], sala: [-6, -5.5, 6, 5.5], abre: [-3.4, 5.5, 3.4, 9.2], altura: 14.5 },
+  fliperama: { nome: "Fliperama", x: -33, z: -41, rx: 13.5, rz: 13.5, origem: [-33, 0.12, -43], sala: [-5.5, -4.5, 5.5, 4.5], abre: [-3, 4.5, 3, 7.4], altura: 13 },
+  oficina: { nome: "Oficina", x: 73, z: -37, rx: 13.5, rz: 13.5, origem: [73, 0.12, -39], sala: [-5.5, -4.5, 5.5, 4.5], abre: [-3, 4.5, 3, 7.4], altura: 9.5 },
+  ginasio: { nome: "Ginásio", x: -76, z: -38, rx: 22.5, rz: 22.5, origem: [-76, 0.02, -38], sala: [-16, -16, 16, 16], altura: 17.5 },
+  festa: { nome: "Casa da Festa", x: 0.5, z: 67, rx: 32, rz: 31, origem: [-15, 0, 48], sala: [-7, -7, 38, 43], altura: 6 },
+}
+/** From a room's own metres to the world's. */
+export const noMundo = (id, x, z) => [ILHAS[id].origem[0] + x, ILHAS[id].origem[2] + z]
+/** The place whose room (or doorstep, where its building opens) holds that spot of the world. */
+export function lugarEm(x, z) {
+  for (const id in ILHAS) {
+    const i = ILHAS[id], X = x - i.origem[0], Z = z - i.origem[2], em = ([a, b, c, d]) => X > a && X < c && Z > b && Z < d
+    if (i.abre && em(i.abre)) return id
+    if (em(i.sala) && (id !== "ginasio" || Math.abs(X) + Math.abs(Z) < 26)) return id
+  }
+  return null
+}
+const naIlha = (x, z) => Object.values(ILHAS).some((i) => Math.abs((x - i.x) / (i.rx + 1)) ** 3.2 + Math.abs((z - i.z) / (i.rz + 1)) ** 3.2 <= 1)
+/** The bridges to them, from where to where (blender/mapa.py's PONTES). */
+export const PONTES = [[0, 23.6, 0.2, 38], [15.79, -17.54, 26.6, -29.7], [-14.85, -18.34, -24.9, -30.9], [48.9, -36.2, 61.3, -35.6], [-45, -44.4, -58.6, -48.9]]
+const emPonte = (x, z) => PONTES.some(([a, b, c, d]) => { const X = c - a, Z = d - b, t = Math.max(-0.15, Math.min(1.15, ((x - a) * X + (z - b) * Z) / (X * X + Z * Z))); return Math.hypot(x - a - X * t, z - b - Z * t) < 2 })
+const dentroDe = (id, x, z, giro) => { const [X, Z] = noMundo(id, x, z); return { sala: "centro", x: X, z: Z, giro } }
 const BAIRRO = { x: 65.3, z: 21.2, giro: rad(-18) }
 const daPraca = (g, r, olhar = g) => ({ sala: "centro", x: Math.sin(rad(g)) * r, z: Math.cos(rad(g)) * r, giro: rad(olhar) })
 const naRua = (x, z, olhar) => {
@@ -21,26 +49,19 @@ const noBairro = (X, Z) => {
 }
 const noMirante = (x, z) => Math.abs((x - MIRANTE.x) / 28) ** 2.5 + Math.abs((z - MIRANTE.z) / 22.4) ** 2.5 <= 1
 const naPonte = (x, z) => { const a = rad(72), longe = x * Math.sin(a) + z * Math.cos(a), lado = x * Math.cos(a) - z * Math.sin(a); return longe > 0 && longe < 40 && Math.abs(lado) < 2 }
-/** A room's floor, its middle at the origin. */
-const caixa = (w, d) => (x, z) => Math.abs(x) < w / 2 && Math.abs(z) < d / 2
 const roda = (r) => (x, z) => Math.hypot(x, z) <= r
 
 /** `vagas`: people with an account; `fantasmas`: theirs are counted apart. */
 export const SALAS = {
-  centro: { nome: "As ilhas", vagas: 100, fantasmas: 40, cabe: (x, z) => roda(24)(x, z) || naPonte(x, z) || noBairro(x, z) || noMirante(x, z) },
-  cinema: { nome: "Dentro do Cinema", vagas: 40, fantasmas: 20, cabe: caixa(12, 11) },
-  fliperama: { nome: "Dentro do Fliperama", vagas: 30, fantasmas: 15, cabe: caixa(11, 9) },
-  oficina: { nome: "Dentro da Oficina", vagas: 20, fantasmas: 10, cabe: caixa(11, 9) },
-  ginasio: { nome: "Ginásio", vagas: 40, fantasmas: 20, cabe: caixa(16, 16) },
-  festa: { nome: "Casa da Festa", vagas: 60, fantasmas: 20, cabe: (x, z) => x > -7 && x < 38 && z > -7 && z < 43 }, // the house's own axes (bancada/festa.js)
+  centro: { nome: "As ilhas", vagas: 200, fantasmas: 80, cabe: (x, z) => roda(25)(x, z) || naIlha(x, z) || emPonte(x, z) || naPonte(x, z) || noBairro(x, z) || noMirante(x, z) },
 }
 
 export const LUGARES = {
   praca: daPraca(8, 9.4, 188),
-  cinema: daPraca(138, 7.4),
-  fliperama: daPraca(219, 7.2),
+  cinema: dentroDe("cinema", 0, 11.8, Math.PI),
+  fliperama: dentroDe("fliperama", 0, 9.6, Math.PI),
   torre: daPraca(180, 7.4),
-  oficina: daPraca(97, 8.6),
+  oficina: dentroDe("oficina", 0, 9.4, Math.PI),
   arvore: daPraca(44, 8.6),
   obra: daPraca(245, 11),
   estacao: daPraca(270, 17.2),
@@ -50,13 +71,8 @@ export const LUGARES = {
   correio: daPraca(160, 7.5),
   vizinhanca: naRua(-16, 0.4, 90),
   casa: naRua(-14.2, -4.9, 180),
-  "cinema-dentro": { sala: "cinema", x: 0, z: 4.1, giro: Math.PI },
-  "fliperama-dentro": { sala: "fliperama", x: 0, z: 3.2, giro: Math.PI },
-  festa: daPraca(318, 10.9),
-  ginasio: daPraca(293, 11),
-  "ginasio-dentro": { sala: "ginasio", x: 5.5, z: -5.5, giro: -Math.PI / 4 },
-  "festa-dentro": { sala: "festa", x: 15, z: -1.8, giro: 0 },
-  "oficina-dentro": { sala: "oficina", x: 0, z: 3.2, giro: Math.PI },
+  festa: dentroDe("festa", 15, -8.6, 0),
+  ginasio: dentroDe("ginasio", 15.6, -15.9, -Math.PI / 4),
 }
 
 /** The party's house, read off its model (bancada/festa.js, whose seats are found here by where they are): x, z, degrees, height. */
@@ -84,10 +100,10 @@ export const ASSENTOS = [
     const b = daPraca(g, 9.2, g + 180)
     return { ...b, x: b.x + Math.cos(rad(g)) * lado, z: b.z - Math.sin(rad(g)) * lado }
   })),
-  ...[-1.9, -0.2, 1.5, 3.2].flatMap((z) => [-3.9, -2.8, -1.7, 1.7, 2.8, 3.9].map((x) => ({ sala: "cinema", x, z: z - 0.03, giro: Math.PI }))),
+  ...[-1.9, -0.2, 1.5, 3.2].flatMap((z) => [-3.9, -2.8, -1.7, 1.7, 2.8, 3.9].map((x) => ({ lugar: "cinema", ...dentroDe("cinema", x, z - 0.03, Math.PI), y: ILHAS.cinema.origem[1] + 0.1 }))),
   ...[[-5.9, 2.6, 110, 0.1], [7.2, -4.6, -50, 0.1], [-3.4, -5.3, 42, 0.1], [-12.75, 13, 180, 1.28]].flatMap(([x, z, g, y]) => [-0.4, 0.4].map((lado) => ({ ...noAlto(x + Math.cos(rad(g)) * lado, z - Math.sin(rad(g)) * lado, g), y: MIRANTE.y + y }))),
-  ...DA_FESTA.map(([x, z, g, y]) => ({ sala: "festa", x, z, giro: rad(g), y })),
-  ...DO_GINASIO.map(([x, z, g, y]) => ({ sala: "ginasio", x, z, giro: rad(g), y })),
+  ...DA_FESTA.map(([x, z, g, y]) => ({ lugar: "festa", ...dentroDe("festa", x, z, rad(g)), y })),
+  ...DO_GINASIO.map(([x, z, g, y]) => ({ lugar: "ginasio", ...dentroDe("ginasio", x, z, rad(g)), y: y + ILHAS.ginasio.origem[1] })),
 ]
 /** The sky train: two trains of two carriages with four seats, numbered train by train (bancada/trem.js). */
 export const LUGARES_DO_TREM = 16

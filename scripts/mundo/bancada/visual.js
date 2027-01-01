@@ -41,9 +41,9 @@ export async function carregarPintura(url, n = 10) {
 // ---------------------------------------------------------------- the lamps' light
 // Any number of lamps for the price of two reads: how much light reaches each spot of the ground, and from where, is
 // worked out once over a map of the islands seen from above.
-export const MAPA = { x0: -32, z0: -114, w: 140, d: 176, nx: 560, nz: 704 }
-export function mapaDeLuz(luzes) {
-  const { x0, z0, w, d, nx, nz } = MAPA
+export const MAPA = { x0: -100, z0: -116, w: 210, d: 216 }
+export function mapaDeLuz(luzes, { x0, z0, w, d } = MAPA) {
+  const nx = Math.ceil(w * 4), nz = Math.ceil(d * 4)
   const cor = new Float32Array(nx * nz * 4), dir = new Float32Array(nx * nz * 4)
   const pintar = (luzes) => { for (const { p, cor: k, raio: r, forca = 1 } of luzes) {
     const i0 = Math.max(0, Math.floor(((p.x - r - x0) / w) * nx)), i1 = Math.min(nx - 1, Math.ceil(((p.x + r - x0) / w) * nx))
@@ -66,7 +66,7 @@ export function mapaDeLuz(luzes) {
   }
   const uLmCor = tex(cor), uLmDir = tex(dir)
   return {
-    uLmCor, uLmDir,
+    uLmCor, uLmDir, uMapa: { value: new THREE.Vector4(x0, z0, w, d) },
     /** More lamps, of an island that came later. */
     somar(mais) { pintar(mais); for (const [u, a] of [[uLmCor, cor], [uLmDir, dir]]) { meia(a, u.value.image.data); u.value.needsUpdate = true } },
     /** The light at a spot, for whoever walks by. */
@@ -80,9 +80,9 @@ export function mapaDeLuz(luzes) {
 }
 const GLSL_LUZ = /* glsl */ `
 uniform sampler2D uLmCor; uniform sampler2D uLmDir; uniform float uLampadas;
-const vec4 MAPA = vec4(${MAPA.x0}.0, ${MAPA.z0}.0, ${MAPA.w}.0, ${MAPA.d}.0);
+uniform vec4 uMapa;
 vec3 luzDasLampadas(vec3 p, vec3 N, float macio){
-  vec2 uv = (p.xz - MAPA.xy) / MAPA.zw;
+  vec2 uv = (p.xz - uMapa.xy) / uMapa.zw;
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(0.0);
   vec4 a = texture2D(uLmCor, uv), b = texture2D(uLmDir, uv);
   if (a.a < 0.002) return vec3(0.0);
@@ -201,9 +201,24 @@ void main(){
   gl_FragColor = vec4(comBruma(min(cor, vec3(uAgua > 0.5 ? 2.0 : 1.25)), vW), 1.0);
 }`
 
+// A building that opens: it comes undone from the roof down, a line of light where it's going (cenas.js moves `abre`).
+const CORTA = `uniform vec2 uAbre;`, CORTE = `
+  float noCorte = 99.0;
+  if (uAbre.x > 0.0) { float ate = mix(uAbre.y, -0.6, uAbre.x); noCorte = ate - vW.y - 0.9 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (noCorte < 0.0) discard; }`
+/** A copy of an island's materials for a building that opens: `abre` (0 whole … 1 gone, the height it starts at). */
+export function queAbrem(mats, abre) {
+  const r = {}
+  for (const [n, m] of Object.entries(mats)) {
+    const o = (r[n] = m.clone()); o.uniforms = { ...m.uniforms, uAbre: abre }
+    const f = m.fragmentShader, i = f.lastIndexOf("}"), k = f.indexOf("void main(){") // the map of lights and the hour stay shared
+    o.fragmentShader = f.slice(0, k) + CORTA + "void main(){" + CORTE + f.slice(k + 12, i) + "  gl_FragColor.rgb = mix(vec3(0.55, 0.78, 1.7), gl_FragColor.rgb, smoothstep(0.0, 0.5, noCorte)); }"
+  }
+  return r
+}
+
 /** Every material of an island turned `giro` radians. */
 export function criarMateriais({ H, pintura, luzes, pinta = 1 }) {
-  const comuns = { uPintura: pintura, uLmCor: luzes.uLmCor, uLmDir: luzes.uLmDir, uLampadas: { value: H.lampadas }, uLuz: { value: LUZ }, uCorLuz: { value: H.luz }, uSombra: { value: H.sombra }, uBruma: { value: H.bruma }, uRim: { value: H.rim }, uNuvens: { value: H.nuvens }, uPinta: { value: pinta }, uTempo: tempo, uSeguido: seguido }
+  const comuns = { uPintura: pintura, uLmCor: luzes.uLmCor, uLmDir: luzes.uLmDir, uMapa: luzes.uMapa, uLampadas: { value: H.lampadas }, uLuz: { value: LUZ }, uCorLuz: { value: H.luz }, uSombra: { value: H.sombra }, uBruma: { value: H.bruma }, uRim: { value: H.rim }, uNuvens: { value: H.nuvens }, uPinta: { value: pinta }, uTempo: tempo, uSeguido: seguido }
   const pintado = (x, giro) => {
     const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.lights), vertexShader: VERT, fragmentShader: FRAG, lights: true })
     Object.assign(m.uniforms, comuns, { uGiro: { value: giro } }, Object.fromEntries(Object.entries({ uMacio: 0, uVento: 0, uAgua: 0, uFolha: 0, ...x }).map(([k, v]) => [k, { value: v }])))
@@ -406,6 +421,7 @@ export function criarFinal(render, H) {
   return {
     info,
     /** Where the scene wrote nothing (alpha 0), the page behind shows. */
+    alvo: cheio,
     furo(s) { fim.uniforms.furo.value = s ? 1 : 0 },
     hora(h) { fim.uniforms.satura.value = h.satura },
     tamanho(w, h) { cheio.setSize(w, h); let x = w, y = h; for (let i = 0; i < N; i++) { x = Math.max(1, x >> 1); y = Math.max(1, y >> 1); desce[i].setSize(x, y); if (i < N - 1) sobe[i].setSize(x, y) } },

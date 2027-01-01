@@ -76,6 +76,29 @@ def caminho(relevo, a, r0, r1, largura=1.5, semente=0, curva_=0.0):
             cil(0.36 + Q.random() * 0.06, 0.13, (px + Q.uniform(-.06, .06), pz + Q.uniform(-.06, .06), relevo(px, pz) - 0.04), Q.choice(["creme", "creme2", "branco"]), bevel=0.05, verts=18)
         r += 0.88
 
+def ponte(L, y0, y1, h=None, larg=2.7):
+    """Stone over the gap between two islands: along +z from the origin, `L` long, from height `y0` to `y1`."""
+    h = 0.95 * min(1.25, L / 13) if h is None else h
+    alt = lambda t: h * math.sin(math.pi * t) + y0 * (1 - t) + y1 * t
+    n, m = round(L * 2), round(L * 1.55); lado = larg / 2 - 0.03
+    for i in range(n):
+        t = (i + 0.5) / n
+        inc = math.atan2(alt(t + .01) - alt(t - .01), 0.02 * L)
+        cx(larg, L / n - 0.03, 0.2, (0, t * L, alt(t) - 0.2), ("creme", "creme2", "branco")[i * 7 % 3], 0.04, rx=-inc, segs=2)
+    for s in (-1, 1):
+        pts = [(t * L, alt(t) - 0.12) for t in [i / 20 for i in range(21)]] + [(t * L, alt(t) - 0.42 - 2.0 * (2 * t - 1) ** 4) for t in [1 - i / 20 for i in range(21)]]
+        o = contorno_plano("arco", pts, 0.3, (0, 0, 0), M("creme2|tijolo")); suave(o, False)
+        o.matrix_basis = Matrix.Translation(P(s * lado - 0.15, 0, 0)) @ Matrix(((0, 0, 1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+        for i in range(1, m):
+            t = i / m
+            torno(curva([(0.1, 0), (0.06, 0.08), (0.1, 0.26), (0.05, 0.44), (0.09, 0.52)], 3), (s * lado, t * L, alt(t) - 0.02), "branco", 10)
+        fio([(s * lado, t * L, alt(t) + 0.54) for t in [i / 20 for i in range(21)]], 0.095, "branco", 8)
+        for t in (0.0, 1.0): # it rests on the rock at each end
+            cx(0.62, 2.0, 2.6, (s * (lado - 0.02), t * L + (1.0 if t else -1.0) * 0.72, alt(t) - 2.72), "creme2|tijolo", 0.05, segs=2)
+            cx(0.46, 0.46, 1.15, (s * lado, t * L, alt(t) - 0.3), "creme", 0.06, segs=2); cx(0.58, 0.58, 0.12, (s * lado, t * L, alt(t) + 0.82), "branco", 0.04, segs=2)
+            cx(0.24, 0.24, 0.34, (s * lado, t * L, alt(t) + 0.93), "lampada", 0.06, segs=2); cx(0.34, 0.34, 0.08, (s * lado, t * L, alt(t) + 1.26), "navy", 0.03, segs=2)
+    for t in (0.0, 1.0): marca("luz", (0, t * L, alt(t) + 1.0), tipo="luz", cor="#ffcb7a", raio=5.0)
+
 # ---------------------------------------------------------------- the grass: only where each tuft stands
 def tom_da_grama(x, z, y):
     """How far the ground's colour is from the cool green to the warm one, as _grama paints it."""

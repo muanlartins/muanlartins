@@ -1,0 +1,58 @@
+// The live's places as islands of the world (mundo/ilhas.md): no door that takes one elsewhere. Each has its ground and
+// its building, seen from afar; the room itself is brought while somebody comes near, and the building opens from the roof
+// down as one steps on its doorstep, so the way in is only walking.
+//   const cenas = criarCenas({...}) ; cenas.chegar() (grounds and buildings) ; cenas.passo(dt, eu, camera) ; cenas.aqui → the
+//   place one is in, or null ; cenas.em(x, z) → the place whose light falls on that spot
+import * as THREE from "three"
+import { ILHAS, lugarEm } from "../servidor/lugares.js"
+import { queAbrem } from "./visual.js"
+
+const PERTO = 26, LONGE = 90 // metres from the building's edge: when its room is fetched, and when it's no longer drawn
+export function criarCenas({ cena, trazer, aquecer, novo, criar, M, ler, alinhar, hora }) {
+  let H = hora
+  const todas = Object.entries(ILHAS).map(([id, i]) => {
+    const raiz = new THREE.Group(); raiz.position.set(i.x, 0, i.z); cena.add(raiz)
+    const chao = new THREE.Group(); raiz.add(chao)
+    return { id, ...i, raiz, chao, casca: null, interior: null, pedido: null, abre: { value: new THREE.Vector2(0, i.altura) }, malhas: [] }
+  })
+  const por = Object.fromEntries(todas.map((c) => [c.id, c]))
+  const beira = (c, x, z) => { const [a, b, d, e] = c.sala, X = x - c.origem[0], Z = z - c.origem[2]; return Math.hypot(Math.max(a - X, 0, X - d), Math.max(b - Z, 0, Z - e)) }
+  async function vestirCasca(c) {
+    if (c.id === "festa") return // the party's house has its own walls and roof, which already step aside
+    const o = await ler("casca-" + c.id), mats = queAbrem(M.de(0), c.abre)
+    o.traverse((m) => { if (!m.isMesh) return; const n = m.name.replace(/^m_/, ""); alinhar(m.geometry); m.material = mats[n] ?? mats.solido; m.castShadow = ["solido", "vento"].includes(n); m.receiveShadow = n === "solido"; c.malhas.push(m) })
+    o.position.set(c.origem[0] - c.x, 0, c.origem[2] - c.z); c.raiz.add(o); c.casca = o
+  }
+  /** The room, once: built apart and set in its place. */
+  const buscar = (c) => (c.pedido ??= criar(c.id, { cena, origem: c.origem, area: c.sala }).then(async (I) => { I.sala.hora(H); I.sala.pousar(); I.sala.cena.visible = false; await aquecer?.(I.sala.cena); c.interior = I; novo?.(c, I); return I }).catch((e) => { console.warn(c.id, e.message); setTimeout(() => (c.pedido = null), 8000) }))
+  let aqui = null, t = 0
+  const r = {
+    todas, por, buscar,
+    get aqui() { return aqui },
+    /** Grounds and buildings, the nearest first. */
+    async chegar({ x = 0, z = 0 } = {}) { for (const c of [...todas].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))) { await vestirCasca(c); await trazer("ilha-" + c.id, c.chao) } },
+    /** A room still on its way: one waits at its door. */
+    fechado(x, z) { const id = lugarEm(x, z); return Boolean(id) && id !== "festa" && !por[id].interior && beira(por[id], x, z) < 0.3 },
+    em(x, z) { const id = lugarEm(x, z); return id && por[id].interior ? por[id] : null },
+    hora(h) { H = h; for (const c of todas) c.interior?.sala.hora(h) },
+    /** `eu`: who the picture follows; null on a film. */
+    passo(dt, eu, camera) {
+      t += dt
+      const id = eu ? lugarEm(eu.x, eu.z) : null, c = id ? por[id] : null
+      const antes = aqui; aqui = c?.interior ? c : null
+      if (antes && antes !== aqui) antes.interior.sair()
+      for (const k of todas) {
+        const d = Math.min(eu ? beira(k, eu.x, eu.z) : 1e9, beira(k, camera.position.x, camera.position.z))
+        if (d < PERTO || (k.id === "festa" && d < PERTO * 2)) buscar(k)
+        const quer = k === aqui ? 1 : 0, a = k.abre.value
+        a.x = quer ? Math.min(1, a.x + dt / 0.75) : Math.max(0, a.x - dt / 0.6)
+        if (k.casca) { k.casca.position.y = k.chao.position.y; k.casca.visible = a.x < 1 && k.chao.visible; for (const m of k.malhas) if (["m_solido", "solido", "m_vento", "vento"].includes(m.name)) m.castShadow = a.x < 0.25 }
+        const I = k.interior; if (!I) continue
+        I.sala.cena.visible = k.casca ? a.x > 0 : d < LONGE
+        if (I.sala.cena.visible && dt) I.passo(camera, t, k === aqui ? eu : null)
+      }
+      return aqui
+    },
+  }
+  return r
+}

@@ -33,12 +33,20 @@ function treino(n) {
   return { f, golpes, queda: t + 0.5, ganha, nomes: [NOMES[n % 6], NOMES[(n + 1 + Math.floor(sorte(n) * 4)) % 6]] }
 }
 
-export async function criarGinasio(k, { pintura, hora, render, mov, novaLuz }) {
-  const sala = criarSala({ pintura, hora, w: 8, d: 8, meiaLuz: 0.86 }), tone = render.toneMapping, sombra = render.shadowMap.type
+export async function criarGinasio(k, { pintura, hora, render, mov, novaLuz, mundo }) {
+  const sala = criarSala({ pintura, hora, w: 8, d: 8, meiaLuz: 0.86, mundo }), tone = render.toneMapping, sombra = render.shadowMap.type
   const arena = await montarArena({ THREE, cena: sala.cena, render, leve: true, base: "/stream/ringue/arena/" })
-  render.toneMapping = tone; render.shadowMap.type = sombra; sala.cena.fog = null; sala.cena.background = c("#0a0f2e") // the page's own, not the world's
+  render.toneMapping = tone; render.shadowMap.type = sombra; sala.cena.fog = null; sala.cena.background = null // the page's own, not the world's
+  const [OX, , OZ] = mundo.origem
   arena.grupo.scale.setScalar(K); noMundo(arena.grupo)
-  const vista = abrirVista(arena.grupo, { acima: 1, raio: 1.25 })
+  // inside the building's eight walls; and, coming in by the tunnel, nothing of it between the camera and you
+  const uNE = { value: 99 }
+  const vista = abrirVista(arena.grupo, { acima: 1, raio: 1.25, corte: { uniforms: { uNE }, declara: "uniform float uNE;", glsl: `{ vec2 l = vTubo.xz - vec2(${OX.toFixed(2)}, ${OZ.toFixed(2)}), q = abs(l); if (max(q.x, q.y) > 15.7 || q.x + q.y > 22.0 || ((l.x - l.y) * 0.7071 > uNE && vTubo.y > 0.1)) discard; }` } })
+  const canto = new THREE.MeshBasicMaterial({ color: c("#131a45") })
+  for (const g of [1, 3, 5, 7]) { // its slanting corners, closed
+    const a = (g * Math.PI) / 4, porta = g === 3 // the tunnel's
+    for (const [x, y, w, h] of porta ? [[-4.05, 5, 5, 10], [4.05, 5, 5, 10], [0, 6.6, 3.2, 6.8]] : [[0, 5, 13.1, 10]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), canto); m.position.set(Math.sin(a) * 15.5 + Math.cos(a) * x, y, Math.cos(a) * 15.5 - Math.sin(a) * x); m.rotation.y = a + Math.PI; sala.cena.add(m) }
+  }
   const [PX, PZ] = [4.75, -4.75] // in by the blue tunnel
 
   // ---------------------------------------------------------------- the floor, the chairs at the ringside
@@ -82,7 +90,7 @@ export async function criarGinasio(k, { pintura, hora, render, mov, novaLuz }) {
     const estudio = new THREE.Scene(), cam = new THREE.OrthographicCamera(-0.53, 0.53, 1.86, 0, 0.1, 10); cam.position.set(0, 0, 4)
     const antes = render.getRenderTarget(), auto = render.autoClear, cor = render.getClearColor(new THREE.Color()), alfa = render.getClearAlpha(); render.setRenderTarget(alvo); render.setClearColor(0, 0); render.clear(); render.autoClear = false
     await Promise.all(Array.from({ length: N }, async (_, i) => {
-      const luz = novaLuz(), g = await criarPessoa(`/modelos/gente/g${(i * 2 + 1) % 28}.mundo`, mov, { luz, casca: 0.008 }); sala.acender(luz, i % 2 ? 2 : -2, 2)
+      const luz = novaLuz(), g = await criarPessoa(`/modelos/gente/g${(i * 2 + 1) % 28}.mundo`, mov, { luz, casca: 0.008 }); sala.acender(luz, OX + (i % 2 ? 2 : -2), OZ + 2)
       return g
     })).then((gs) => gs.forEach((g, i) => { for (let l = 0; l < 2; l++) { estudio.add(g.raiz); g.tocar(l ? ["comemora", "vibrar", "bater_palmas"][i % 3] : ["em_pe", "conversar", "trocar_peso"][i % 3], { denovo: true, mistura: 0, desde: l ? 0.55 + (i % 4) * 0.16 : i * 0.3 }); g.atualizar(0); g.raiz.updateMatrixWorld(true); alvo.viewport.set(i * W, l * H, W, H); alvo.scissor.set(i * W, l * H, W, H); alvo.scissorTest = true; render.setRenderTarget(alvo); render.render(estudio, cam); g.raiz.removeFromParent() } g.descartar() }))
     alvo.scissorTest = false; alvo.viewport.set(0, 0, W * N, H * 2); render.setRenderTarget(antes); render.autoClear = auto; render.setClearColor(cor, alfa)
@@ -119,7 +127,7 @@ export async function criarGinasio(k, { pintura, hora, render, mov, novaLuz }) {
       const [de, clipe, volta] = l[e], chave = m * 1000 + e
       if (p.clipe !== chave) { p.clipe = chave; p.g.tocar(clipe, { denovo: true, vez: !volta, desde: volta ? (s - de) % p.g.duracao(clipe) : Math.min(s - de, p.g.duracao(clipe)), mistura: clipe.startsWith("apanhar") || clipe === "nocaute" ? 0.07 : 0.16 }) }
       const lado = i ? 1 : -1; p.x = cx + Math.sin(giro) * d * lado; p.z = cz + Math.cos(giro) * d * lado; p.giro = giro + (i ? Math.PI : 0)
-      p.g.raiz.position.set(p.x, LONA, p.z); p.g.raiz.rotation.y = p.giro; p.g.atualizar(dt); sala.acender(p.luz, p.x, p.z); calcar(p)
+      p.g.raiz.position.set(p.x, LONA, p.z); p.g.raiz.rotation.y = p.giro; p.g.atualizar(dt); sala.acender(p.luz, p.x + OX, p.z + OZ); calcar(p)
     })
     const caiu = s > T.queda && s < T.queda + 7, a = caiu ? 1 : Math.max(0, ...T.golpes.map(([q, , pega]) => (pega && s > q && s < q + 1.1 ? 0.42 : 0)))
     for (const [q, i] of [["a", 0], ["b", 1]]) animo[q] += ((caiu && T.ganha !== i ? 0.3 : a) - animo[q]) * Math.min(1, dt * 5)
@@ -135,6 +143,7 @@ export async function criarGinasio(k, { pintura, hora, render, mov, novaLuz }) {
     passo(camera, seg, eu) {
       const dt = Math.min(0.1, Math.max(0, seg - (this.antes ?? seg))); this.antes = seg; sala.passo(camera, seg); ensaiar(relogio.segundo, dt)
       if (eu) meio.set(eu.x, eu.y + 1, eu.z); else { camera.getWorldDirection(olhar); meio.copy(camera.position).addScaledVector(olhar, 5) }
+      if (eu) { const e = (eu.x - OX - eu.z + OZ) * 0.7071; uNE.value = e > 8.5 ? Math.min(e + 0.8, 11.5) : 99 } else uNE.value = 99
       vista.mirar(camera, meio); uT.uDe.value.copy(camera.position); uT.uAte.value.copy(meio)
     },
   }

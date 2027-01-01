@@ -11,7 +11,7 @@ import { CATALOGO, PRONTAS } from "../bancada/catalogo.js"
 import { Registro } from "./disco.mjs"
 import { Balde, Orcamento, chaveDoIp, ipDe } from "./guardas.mjs"
 import { criarSigma, criarTwitch, fichaDeTeste } from "./identidade.mjs"
-import { ASSENTOS, LUGARES, LUGARES_DO_TREM, SALAS } from "./lugares.js"
+import { ASSENTOS, LUGARES, LUGARES_DO_TREM, PONTES, SALAS, lugarEm, noMundo } from "./lugares.js"
 import * as P from "./protocolo.js"
 import { criarServidor } from "./rede.mjs"
 import { BINARIO, Leitor, TEXTO, quadro } from "./ws.mjs"
@@ -57,6 +57,7 @@ test("bytes that aren't ours are refused, never thrown at", () => {
 test("places and seats are inside their rooms and fit the wire", () => {
   for (const l of [...Object.values(LUGARES), ...ASSENTOS, ...moradores]) assert.ok(SALAS[l.sala].cabe(l.x, l.z) && Math.abs(l.x) < P.ALCANCE && Math.abs(l.z) < P.ALCANCE, JSON.stringify(l))
   for (let d = 0; d < 60; d += 0.5) { const a = Math.atan2(65.3, 21.2); assert.ok(SALAS.centro.cabe(Math.sin(a) * d, Math.cos(a) * d), `a hole in the bridge at ${d} m`) }
+  for (const [a, b, c, d] of PONTES) for (let t = 0; t <= 1; t += 0.05) assert.ok(SALAS.centro.cabe(a + (c - a) * t, b + (d - b) * t), `a hole in the bridge to ${c}, ${d}`)
   for (const f of P.FRASES) assert.ok(f.gesto >= -1)
 })
 test("frames survive any cut, and too long a one is refused from its header", () => {
@@ -123,8 +124,9 @@ prova("a trip only goes to known places, and moves from before it don't count", 
   c.epoca = velha; c.mover(0, 9, 0); await dormir(50)
   assert.ok(Math.abs(p.x - m.x) < 0.01); assert.equal(c.correcoes, 0)
   await dormir(3000)
-  c.pedir({ t: "ir", lugar: "cinema-dentro" })
-  await ve.esperar("saiu"); assert.equal(p.sala.id, "cinema")
+  // the live's places stand in the same world: going to one is a trip like any other
+  c.pedir({ t: "ir", lugar: "cinema" })
+  await dormir(200); assert.equal(p.sala.id, "centro"); assert.ok(Math.hypot(p.x - LUGARES.cinema.x, p.z - LUGARES.cinema.z) <= 1.01)
 })
 prova("two people run for one seat and the first has it", {}, async ({ s, entrar }) => {
   const a = await entrar("um"), b = await entrar("dois")
@@ -147,7 +149,7 @@ prova("a seat across the plaza is too far, one that doesn't exist is nothing", {
   c.pedir({ t: "sentar", a: 7 }); assert.equal((await c.esperar("recusado")).motivo, "longe")
   c.mensagens.length = 0
   for (const a of [-1, 1.5, 999, "0", null, 12]) { c.pedir({ t: "sentar", a }); await dormir(400) }
-  assert.ok(c.mensagens.filter((m) => m.t === "recusado").every((m) => ["assento", "calma"].includes(m.motivo)))
+  assert.ok(c.mensagens.filter((m) => m.t === "recusado").every((m) => ["assento", "calma", "longe"].includes(m.motivo)))
 })
 prova("the sky train is boarded at a station, one to a seat, and left by going somewhere", {}, async ({ s, entrar }) => {
   const a = await entrar("ana", { lugar: "estacao" }), b = await entrar("bia", { lugar: "estacao" }), longe = await entrar("leo", { lugar: "cinema" })
@@ -512,14 +514,14 @@ test("houses are on disk when the world comes back", () => {
 })
 
 test("the party's house: its 56 seats are inside it and on low furniture", () => {
-  const sofa = ASSENTOS.findIndex((a) => a.sala === "festa" && Math.abs(a.x - 5.02) < 0.01 && Math.abs(a.z - 10.42) < 0.01)
+  const sofa = ASSENTOS.findIndex((a) => a.lugar === "festa" && Math.abs(a.x - noMundo("festa", 5.02, 0)[0]) < 0.01 && Math.abs(a.z - noMundo("festa", 0, 10.42)[1]) < 0.01)
   assert.ok(sofa > 0)
-  assert.equal(ASSENTOS.filter((a) => a.sala === "festa").length, 56)
-  assert.equal(ASSENTOS.filter((a) => a.sala === "ginasio").length, 29)
-  assert.ok(ASSENTOS.every((a) => a.sala !== "festa" || (a.x > -7 && a.x < 38 && a.z > -7 && a.z < 43 && a.y < 0.4)))
+  assert.equal(ASSENTOS.filter((a) => a.lugar === "festa").length, 56)
+  assert.equal(ASSENTOS.filter((a) => a.lugar === "ginasio").length, 29)
+  assert.ok(ASSENTOS.every((a) => !a.lugar || lugarEm(a.x, a.z) === a.lugar)); assert.ok(ASSENTOS.every((a) => a.lugar !== "festa" || a.y < 0.4))
 })
 
 test("the residents' day only uses the seats out of doors", async () => {
-  const { assentos } = await import("../bancada/rotina.js"), dentro = new Set(ASSENTOS.filter((a) => a.sala).map((a) => a.x + "," + a.z))
+  const { assentos } = await import("../bancada/rotina.js"), dentro = new Set(ASSENTOS.filter((a) => a.lugar).map((a) => a.x + "," + a.z))
   assert.equal(assentos().filter((a) => dentro.has(a.x + "," + a.z)).length, 0)
 })

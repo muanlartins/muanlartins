@@ -32,15 +32,18 @@ function criarTela() {
   return { mat, passo(s) { const q = Math.floor(s * 12); if (q !== ja) { ja = q; desenhar(s) } } }
 }
 
-export function criarSala({ pintura, hora, w, d, meiaLuz = 0 }) {
+/** `mundo`: { cena, origem, area } for a room that stands in the world: no sky nor sun of its own; built at the origin, then `pousar()`. */
+export function criarSala({ pintura, hora, w, d, meiaLuz = 0, mundo = null }) {
+  const [OX, OY, OZ] = mundo?.origem ?? [0, 0, 0]
   let H = porDentro(hora, meiaLuz)
-  const cena = new THREE.Scene(), ceu = criarCeu({ H: hora, pintura }); cena.add(ceu)
-  if (meiaLuz) { ceu.visible = false; cena.background = c("#170c33") } // no windows: the dark all round
+  const cena = mundo ? new THREE.Group() : new THREE.Scene(), ceu = mundo ? null : criarCeu({ H: hora, pintura }); if (ceu) cena.add(ceu)
+  if (meiaLuz && ceu) { ceu.visible = false; cena.background = c("#170c33") } // no windows: the dark all round
   const sol = new THREE.DirectionalLight(0xffffff, 1); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024)
   Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 }); sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.03
-  sol.position.copy(LUZ).multiplyScalar(18); cena.add(sol, sol.target)
-  const M = criarMateriais({ H, pintura, luzes: mapaDeLuz([]) }), giros = new Map(), tela = criarTela()
-  let LM = mapaDeLuz([])
+  sol.position.copy(LUZ).multiplyScalar(18); if (!mundo) cena.add(sol, sol.target)
+  const area = mundo?.area && { x0: OX + mundo.area[0] - 2, z0: OZ + mundo.area[1] - 2, w: mundo.area[2] - mundo.area[0] + 4, d: mundo.area[3] - mundo.area[1] + 4 }
+  const M = criarMateriais({ H, pintura, luzes: mapaDeLuz([], area) }), giros = new Map(), tela = criarTela()
+  let LM = mapaDeLuz([], area)
   const mats = (g) => { const k = Math.round((((g / Math.PI) * 180) % 360 + 360) % 360); if (!giros.has(k)) giros.set(k, M.de((k * Math.PI) / 180)); return giros.get(k) }
   const vistaMat = new THREE.ShaderMaterial({
     uniforms: { a: {}, b: {}, d: {}, n: {}, uPintura: pintura, uTempo: tempo, uEscuro: { value: 0 } },
@@ -60,7 +63,7 @@ export function criarSala({ pintura, hora, w, d, meiaLuz = 0 }) {
   const paredes = []
   // the soft dark under one's feet
   const mancha = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.82).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main(){ u = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; void main(){ float a = 1.0 - smoothstep(0.1, 1.0, length(u)); gl_FragColor = vec4(0.2, 0.09, 0.2, a * a * 0.55); }" }))
-  mancha.renderOrder = 1; cena.add(mancha)
+  mancha.renderOrder = 1; if (!mundo) cena.add(mancha)
   const s = {
     cena, M, tela, w, d, paredes, pontos: [], assentos: [], piso: criarChao(ijk, nz, chao, teto),
     /** Dresses a model for this room. `lisa`: gives light or is glass, no shadow. */
@@ -71,7 +74,7 @@ export function criarSala({ pintura, hora, w, d, meiaLuz = 0 }) {
         if (!x.isMesh || x.material === tela.mat || x.material === vistaMat) return
         const n = x.userData.grupo ??= x.name.split(".")[1]?.replace(/_\d+$/, "") ?? x.material.name.replace(/^m_/, "").replace(/\.\d+$/, "")
         x.material = m[n === "tinta" ? "solido" : n] ?? m.solido
-        x.castShadow = x.receiveShadow = ["solido", "tinta", "vento"].includes(n)
+        x.castShadow = !mundo && ["solido", "tinta", "vento"].includes(n); x.receiveShadow = !mundo && ["solido", "tinta", "vento"].includes(n)
       })
       return o
     },
@@ -86,7 +89,7 @@ export function criarSala({ pintura, hora, w, d, meiaLuz = 0 }) {
         g.setAttribute("color", new THREE.BufferAttribute(v, 4, true)); g.setIndex(x.geometry.index); g.boundingSphere = x.geometry.boundingSphere; g.boundingBox = x.geometry.boundingBox; x.geometry = g
       })
     },
-    luzes(l) { LM.uLmCor.value.dispose(); LM.uLmDir.value.dispose(); LM = mapaDeLuz(l); M.comuns.uLmCor.value = LM.uLmCor.value; M.comuns.uLmDir.value = LM.uLmDir.value },
+    luzes(l) { LM.uLmCor.value.dispose(); LM.uLmDir.value.dispose(); LM = mapaDeLuz(mundo ? l.map((k) => ({ ...k, p: new THREE.Vector3(k.p.x + OX, k.p.y + OY, k.p.z + OZ) })) : l, area); M.comuns.uMapa.value = LM.uMapa.value; M.comuns.uLmCor.value = LM.uLmCor.value; M.comuns.uLmDir.value = LM.uLmDir.value },
     acender(l, x, z, y = null) { if (y !== null) { mancha.position.set(x, 0.035, z); mancha.visible = y < 0.3 } LM.em(x, z, LAMP).multiplyScalar(H.lampadas * 0.5); l.uSombra.value.copy(S0).add(LAMP); l.uCorLuz.value.copy(L0).add(LAMP); l.uRim.value.copy(H.rim) },
     obstaculos(lista) {
       const i0 = Math.floor((-w / 2 - AREA.x0) / CEL) - 1, i1 = Math.ceil((w / 2 - AREA.x0) / CEL) + 1, j0 = Math.floor((-d / 2 - AREA.z0) / CEL) - 1, j1 = Math.ceil((d / 2 - AREA.z0) / CEL) + 1
@@ -101,10 +104,16 @@ export function criarSala({ pintura, hora, w, d, meiaLuz = 0 }) {
     marcarChao(x0, z0, x1, z1, livre) {
       for (let j = Math.floor((z0 - AREA.z0) / CEL); j < (z1 - AREA.z0) / CEL; j++) for (let i = Math.floor((x0 - AREA.x0) / CEL); i < (x1 - AREA.x0) / CEL; i++) chao[j * ijk + i] = livre(AREA.x0 + (i + 0.5) * CEL, AREA.z0 + (j + 0.5) * CEL) ? Math.round((0 - BASE_Y) / PASSO_Y) + 1 : 0
     },
-    hora(h) { H = porDentro(h, meiaLuz); M.hora(H); ceu.hora(h); aVista(h); daGente() },
+    /** Into its place in the world: its seats and what can be done in it with it. */
+    pousar() {
+      for (const o of cena.children.filter((o) => o.isLight)) o.removeFromParent() // the world's sun is the only one
+      cena.position.set(OX, OY, OZ); mundo.cena.add(cena); cena.updateMatrixWorld(true)
+      for (const b of [...s.assentos, ...s.pontos]) { b.x += OX; b.z += OZ; b.base = OY }
+    },
+    hora(h) { H = porDentro(h, meiaLuz); M.hora(H); ceu?.hora(h); aVista(h); daGente() },
     passo(camera, seg) {
-      ceu.position.copy(camera.position); tela.passo(seg)
-      for (const p of paredes) p.o.visible = camera.position.x * p.nx + camera.position.z * p.nz < p.longe - 0.1
+      ceu?.position.copy(camera.position); tela.passo(seg)
+      for (const p of paredes) p.o.visible = (camera.position.x - OX) * p.nx + (camera.position.z - OZ) * p.nz < p.longe - 0.1
     },
   }
   return s

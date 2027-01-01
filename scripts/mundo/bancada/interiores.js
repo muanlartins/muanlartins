@@ -81,10 +81,10 @@ function telao() {
   return { escrever, furo: (s) => (u.furo.value = s ? 1 : 0), mat: new THREE.ShaderMaterial({ uniforms: u, blending: THREE.NoBlending, vertexShader: VS, fragmentShader: "uniform sampler2D t; uniform float furo; varying vec2 u; void main(){ gl_FragColor = furo > 0.5 ? vec4(0.0) : vec4(texture2D(t, u).rgb * 1.1, 1.0); }" }) }
 }
 
-export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, abrirTela, verRoadmap }) {
+export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, abrirTela, verRoadmap, mundo }) {
   const k = INTERIORES[nome], modelo = await ler("sala-" + nome)
   modelo.traverse((o) => o.isMesh && alinhar(o.geometry))
-  const sala = criarSala({ pintura, hora, w: k.w, d: k.d, meiaLuz: k.luz }); sala.cena.add(modelo); modelo.updateMatrixWorld(true)
+  const sala = criarSala({ pintura, hora, w: k.w, d: k.d, meiaLuz: k.luz, mundo }); sala.cena.add(modelo); modelo.updateMatrixWorld(true)
   sala.vestir(modelo) // before the screens go in, which keep a material of their own
   const marcas = []; modelo.traverse((o) => o.userData.tipo && marcas.push(o))
   const telas = [], onde = new THREE.Vector3(), virado = new THREE.Vector3(), luzes = [], solidos = []; let n = 0, grande = null, mesa = null, porta = { x: 0, z: k.d / 2 - 0.9 }
@@ -105,7 +105,7 @@ export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, 
   }
   const AX = { n: [0, -1, k.d / 2], s: [0, 1, k.d / 2], o: [-1, 0, k.w / 2], l: [1, 0, k.w / 2] }
   for (const o of modelo.children) { const a = AX[o.name]; if (!a) continue; sala.paredes.push({ o, nx: a[0], nz: a[1], longe: a[2] }); o.traverse((m) => { if (m.isMesh) m.castShadow = false }) }
-  const base = new THREE.Mesh(new THREE.BoxGeometry(k.w + 0.4, 0.4, k.d + 0.4).translate(0, -0.215, 0), new THREE.MeshBasicMaterial({ color: c("#3a2a66") })); sala.cena.add(base)
+  if (!mundo) { const base = new THREE.Mesh(new THREE.BoxGeometry(k.w + 0.4, 0.4, k.d + 0.4).translate(0, -0.215, 0), new THREE.MeshBasicMaterial({ color: c("#3a2a66") })); sala.cena.add(base) }
   luzes.push({ p: new THREE.Vector3(0, 2.6, 0.5), cor: c("#ffdcc0"), raio: 7, forca: 0.35 }); sala.luzes(luzes); sala.obstaculos(solidos)
 
   // ---------------------------------------------------------------- the live on the screen: YouTube's own player, behind the picture

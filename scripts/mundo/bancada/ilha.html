@@ -14,6 +14,9 @@ import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
+import { ALTO } from "./chao.js"
+import { criarCenas } from "./cenas.js"
+import { ILHAS, LUGARES as ONDE, lugarEm } from "../servidor/lugares.js"
 import { HORAS, LUZ, c, carregarPintura, criarAr, criarCeu, criarFinal, criarMateriais, mapaDeLuz, plantar, relogio, tempo } from "./visual.js"
 
 const q = new URLSearchParams(location.search)
@@ -43,7 +46,7 @@ const foco = new THREE.Vector3(), olhando = new THREE.Vector3()
 const LX = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), LUZ).normalize(), LY = new THREE.Vector3().crossVectors(LUZ, LX)
 function seguirSol() {
   camera.getWorldDirection(olhando).setY(0).normalize()
-  foco.copy(camera.position).addScaledVector(olhando, 24); foco.y = camera.position.z < -46 && camera.position.y > 5 ? 9 : 0
+  foco.copy(camera.position).addScaledVector(olhando, 24); foco.y = foco.z < ALTO.z && camera.position.y > 5 ? ALTO.y : 0
   const passo = (2 * ALCANCE) / sol.shadow.mapSize.x
   const x = Math.round(foco.dot(LX) / passo) * passo, y = Math.round(foco.dot(LY) / passo) * passo
   foco.addScaledVector(LX, x - foco.dot(LX)).addScaledVector(LY, y - foco.dot(LY))
@@ -121,6 +124,9 @@ async function gramar(n, o) {
   if (q.get("grama") === "0") return
   const g = await plantar(`/modelos/${n}.grama`, { comuns: M.comuns, matriz: o.matrixWorld, parte: Number(q.get("grama") ?? 1) })
   g.userData.toda = g.geometry.instanceCount; g.geometry.instanceCount = Math.round(g.userData.toda * parteDaGrama); gramas.push(g); cena.add(g)
+  const l = g.geometry.attributes.lugar.array, b = new THREE.Box2(), v = new THREE.Vector2(); for (let i = 0; i < l.length; i += 64) b.expandByPoint(v.set(l[i] / 100, l[i + 2] / 100))
+  const m = b.getCenter(new THREE.Vector2()); g.userData.meio = new THREE.Vector3(m.x, 0, m.y).applyMatrix4(o.matrixWorld); g.userData.raio = b.getSize(v).length() / 2
+  g.geometry.boundingSphere = new THREE.Sphere(g.userData.meio, g.userData.raio + 1); g.matrixAutoUpdate = false; g.frustumCulled = true // its blades are already where they stand
 }
 await gramar("praca", praca)
 const alvo = new THREE.Vector3()
@@ -129,11 +135,12 @@ cena.add(ar)
 
 // ---------------------------------------------------------------- people
 const LAMPADA = new THREE.Color()
+let cenas = null
 /** The hour's light on someone, with the lamps near where they stand. */
 const luzDaGente = () => ({ uSombra: { value: new THREE.Color() }, uRim: { value: c(H.rim) }, uCorLuz: { value: new THREE.Color() }, uPontos: { value: 0 } })
 let noite = H.lampadas
 const S0 = c(H.sombra).lerp(c("#ffffff"), 0.08), L0 = c(H.luz)
-function acender(l, x, z) { LM.em(x, z, LAMPADA).multiplyScalar(noite * 0.55); l.uSombra.value.copy(S0).add(LAMPADA); l.uCorLuz.value.copy(L0).add(LAMPADA) }
+function acender(l, x, z) { const c = cenas?.em(x, z); if (c) return c.interior.sala.acender(l, x, z); LM.em(x, z, LAMPADA).multiplyScalar(noite * 0.55); l.uSombra.value.copy(S0).add(LAMPADA); l.uCorLuz.value.copy(L0).add(LAMPADA) }
 const rua = (x, z) => { const v = bairro.localToWorld(new THREE.Vector3(x, 0, z)); return [v.x, v.z] }
 const nG = Number(q.get("gente") ?? 34)
 let moradores = null, chao = null
@@ -153,28 +160,25 @@ const PLANOS = {
   estacao: [[-9, 4.4, 13], [-20.5, 2.2, 0], 44], cima: [[0, 62, 26], [0, 0, 0], 36], baixo: [[38, -9, 42], [0, -2, 0], 40], borda: [[-24, 1.5, 34], [-16, -1, 14], 44], trem: [[-29, 3.2, 15], [-20.5, 1.8, 3], 44], fim: [[4.5, 6.2, 29], [-0.6, 3.9, 0], 46], fliperama: [[-1.5, 2.6, 0], [-9, 3.2, -11], 48], casas: [[3, 3.0, 5], [15, 2.4, -1], 44], tras: [[-26, 15, -34], [0, 1, 0], 40],
 }
 function aplicarHora(h) {
-  noite = h.lampadas; M.hora(h); ceu.hora(h); ar.hora(h); final.hora(h)
+  noite = h.lampadas; M.hora(h); cenas?.hora(h); ceu.hora(h); ar.hora(h); final.hora(h)
   S0.copy(h.sombra).lerp(c("#ffffff"), 0.08); L0.copy(h.luz)
   for (const p of gente) { p.luz.uRim.value.copy(h.rim); acender(p.luz, p.x, p.z) }
 }
 /** The islands from straight above, drawn by the world itself: the menu's map. */
 function fotografar(w = 1360, h = 1080) {
-  // the high island is drawn nearer than it is, in the corner the other two leave
-  const x0 = -33, z0 = -56, W = 136, D = 108, LA = { x: 44, z: -31, k: 0.86 }, k = new THREE.OrthographicCamera(-W / 2, W / 2, D / 2, -D / 2, 1, 900)
-  k.position.set(x0 + W / 2, 34, z0 + D / 2); k.up.set(0, 0, -1); k.lookAt(k.position.x, 0, k.position.z); k.updateMatrixWorld()
+  const D = 218, W = (D * w) / h, x0 = 5 - W / 2, z0 = -117, k = new THREE.OrthographicCamera(-W / 2, W / 2, D / 2, -D / 2, 1, 900)
+  k.position.set(x0 + W / 2, 44, z0 + D / 2); k.up.set(0, 0, -1); k.lookAt(k.position.x, 0, k.position.z); k.updateMatrixWorld()
   const s = sol.shadow.camera, antes = { left: s.left, right: s.right, top: s.top, bottom: s.bottom }
-  Object.assign(s, { left: -70, right: 70, top: 70, bottom: -70 }); s.updateProjectionMatrix()
+  Object.assign(s, { left: -130, right: 130, top: 130, bottom: -130 }); s.updateProjectionMatrix()
   sol.target.position.set(k.position.x, 0, k.position.z); sol.position.copy(sol.target.position).addScaledVector(LUZ, 75)
-  const casa = mirante.position.clone(); mirante.position.set(LA.x, 1, LA.z); mirante.scale.setScalar(LA.k); mirante.updateMatrixWorld(true)
   const nuvens = M.comuns.uNuvens.value; M.comuns.uNuvens.value = 0
   for (const p of gente) p.raiz.visible = false
   ar.visible = false; ceu.position.copy(k.position); render.setSize(w, h, false); final.tamanho(w, h)
   final.desenhar(cena, k)
   const url = render.domElement.toDataURL("image/webp", 0.9)
   for (const p of gente) p.raiz.visible = true
-  mirante.position.copy(casa); mirante.scale.setScalar(1); mirante.updateMatrixWorld(true)
   ar.visible = true; M.comuns.uNuvens.value = nuvens; Object.assign(s, antes); s.updateProjectionMatrix(); ajustar()
-  return { url, w, h, em: (p) => p.z < -46 ? [((LA.x + (p.x - 16) * LA.k - x0) / W) * 100, ((LA.z + (p.z + 88) * LA.k - z0) / D) * 100] : [((p.x - x0) / W) * 100, ((p.z - z0) / D) * 100] }
+  return { url, w, h, em: (p) => [((p.x - x0) / W) * 100, ((p.z - z0) / D) * 100] }
 }
 // what gives first on a weak machine: the grass, then the pixels
 function qualidade(v) { const [g, d] = { leve: [0.3, 1], media: [0.65, 1.25], alta: [1, 1.5] }[v] ?? [1, 1.5]; parteDaGrama = g; for (const o of gramas) o.geometry.instanceCount = Math.round(o.userData.toda * g); DPR = q.has("dpr") ? Number(q.get("dpr")) : Math.min(devicePixelRatio, d) * (v === "leve" ? 0.75 : 1); ajustar()
@@ -190,9 +194,9 @@ controle.minDistance = 2
 mirar(q.get("plano") ?? "chegada")
 let jogo = null
 // ---------------------------------------------------------------- the islands that come after
-const faltam = new Set(["bairro", "mirante"])
+const faltam = new Set(["bairro", "mirante", ...Object.keys(ILHAS).map((id) => "ilha-" + id)])
 /** Whether the ground at a spot is still on its way: nobody is drawn standing on nothing. */
-const falta = (x, z) => (faltam.has("mirante") && z < -46) || (faltam.has("bairro") && x > 27 && z > -46)
+const falta = (x, z) => (faltam.has("mirante") && z < ALTO.z) || (faltam.has("bairro") && x > 30 && z > -20 && z < 52) || Object.entries(ILHAS).some(([id, i]) => faltam.has("ilha-" + id) && Math.abs(x - i.x) < i.rx + 1 && Math.abs(z - i.z) < i.rz + 1)
 const folego = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r() }) })
 async function trazer(n, raiz, giro) {
   const modelo = await ler(n).catch(() => new Promise((r) => setTimeout(r, 4000)).then(() => ler(n))), y = raiz.position.y
@@ -206,6 +210,22 @@ async function trazer(n, raiz, giro) {
   raiz.position.y = y; raiz.updateMatrixWorld(true)
   await gramar(n, raiz); faltam.delete(n)
 }
+/** Everything of a room sent to the card before it's seen, a bit a frame: its shaders, its pictures, its shapes. */
+async function aquecer(grupo) {
+  const antes = render.getRenderTarget(); render.setRenderTarget(final.alvo)
+  const feito = render.compileAsync(grupo, camera, cena); render.setRenderTarget(antes); await feito
+  const texturas = new Set(), malhas = []
+  grupo.traverse((o) => { if (!o.isMesh && !o.isPoints) return; malhas.push(o); for (const m of [o.material].flat()) for (const t of [m.map, m.alphaMap, ...Object.values(m.uniforms ?? {}).map((u) => u?.value)]) if (t?.isTexture && !t.isRenderTargetTexture && t.image) texturas.add(t) })
+  for (const t of texturas) { await folego(); render.initTexture(t) }
+  const vistas = malhas.filter((o) => o.visible); for (const o of vistas) o.visible = false
+  grupo.visible = true
+  for (let i = 0; i < vistas.length; i++) { const o = vistas[i], f = o.frustumCulled; o.visible = true; o.frustumCulled = false; if (i % 3 === 2 || o.geometry.attributes.position?.count > 20000) await folego(); setTimeout(() => (o.frustumCulled = f), 300) }
+}
+// a place's room, built when somebody comes near it
+const INTERIORES = (await import("./interiores.js"))
+const criarLugar = async (nome, mundo) => nome === "festa" ? (await import("./festa.js")).criarFesta(INTERIORES.INTERIORES.festa, { pintura, hora: H, alinhar, mundo }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio(INTERIORES.INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores?.mov ?? (await (await import("./gente.js")).carregarMovimentos("/modelos/movimentos.mundo")), novaLuz: luzDaGente, mundo }) : INTERIORES.criarInterior(nome, { ler, pintura, hora: H, alinhar, final, mundo, abrirTela: (...a) => jogo?.abrirTela(...a), verRoadmap: () => jogo?.verRoadmap() })
+cenas = criarCenas({ cena, trazer: (n, raiz) => trazer(n, raiz, 0), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
+window.__cenas = cenas
 window.__plano = (nome) => { mirar(nome); quadro(0) }
 addEventListener("resize", ajustar)
 const P = new THREE.Vector3()
@@ -217,6 +237,7 @@ function quadro(dt = 1 / 30) {
   ceu.position.copy(camera.position)
   segundo += dt; relogio.segundo = segundo; trem.passo(segundo)
   jogo?.passo(dt)
+  if (!jogo?.dentro) cenas.passo(dt, jogo && !jogo.semCorpo ? jogo.eu : null, camera)
   camera.updateMatrixWorld()
   moradores?.viver(dt, { segundo, camera, olhos: jogo?.olhos, so: jogo?.dentro ? jogo.eu : null, falta: faltam.size ? falta : null })
   // the Σ floats and sways towards whoever looks, never its back
@@ -224,6 +245,7 @@ function quadro(dt = 1 / 30) {
   if (CRISTAL) { CRISTAL.rotation.y = t * 0.25; CRISTAL.position.y = Math.sin(t * 0.8) * 0.1 }
   alvo.copy(camera.position).add(camera.getWorldDirection(P).multiplyScalar(18))
   seguirSol()
+  for (const g of gramas) { const u = g.userData; g.visible = Math.hypot(camera.position.x - u.meio.x, camera.position.z - u.meio.z) - u.raio < 78 } // past that every blade is already flat
   final.desenhar(jogo?.cena ?? cena, camera)
   jogo?.escrever()
 }
@@ -237,17 +259,29 @@ window.__medir = (k = 20) => {
   const ms = (performance.now() - a) / k
   return { ms: +ms.toFixed(1), gente: gente.length, chamadas: final.info.chamadas, triangulos: final.info.triangulos }
 }
-if (q.has("menu")) { const [{ ligarMundo }, { criarCasa }] = await Promise.all([import("./mundo.js"), import("./casa.js")]); const casa = await criarCasa({ ler, pintura, hora: H, render, alinhar, sigma: 2310 }); jogo = window.__jogo = await ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela: render.domElement, aplicarHora, fotografar, qualidade, casa, q, novaLuz: luzDaGente, fazerInterior: async (nome, mais) => nome === "festa" ? (await import("./festa.js")).criarFesta((await import("./interiores.js")).INTERIORES.festa, { pintura, hora: H, alinhar }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio((await import("./interiores.js")).INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores.mov, novaLuz: luzDaGente }) : (await import("./interiores.js")).criarInterior(nome, { ler, pintura, hora: H, alinhar, final, ...mais }) }); }
+if (q.has("menu")) { const [{ ligarMundo }, { criarCasa }] = await Promise.all([import("./mundo.js"), import("./casa.js")]); const casa = await criarCasa({ ler, pintura, hora: H, render, alinhar, sigma: 2310 }); jogo = window.__jogo = await ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela: render.domElement, aplicarHora, fotografar, qualidade, casa, q, novaLuz: luzDaGente, cenas }); }
 // for the tests: some seconds of the world, with room for the paths' worker to answer
 window.__andar = async (s, passo = 1 / 30) => { for (let k = 0; k < s / passo; k++) { quadro(passo); if (k % 8 === 7) await new Promise((r) => setTimeout(r)) } }
 // the floor, drawn from the models by assar.mjs
 window.__chao = async () => {
   const { assarChao } = await import("/assar/chao.js"), malhas = [], agua = []
   mirante.position.y = 0; ilha.updateMatrixWorld(true) // everything on one level for the picture
+  await Promise.all(cenas.todas.map(cenas.buscar))
+  for (const c of cenas.todas) { c.casca?.removeFromParent(); ilha.add(c.raiz) }
+  ilha.updateMatrixWorld(true)
   ilha.traverse((o) => o.isMesh && ["solido", "pedra", "vento", "sigma"].includes(o.name.replace(/^m_/, "")) && malhas.push(o))
   ilha.traverse((o) => o.isMesh && o.name.replace(/^m_/, "") === "agua" && agua.push(o))
   const b = bairro.localToWorld(new THREE.Vector3(-16, 0, 0.4))
-  const r = await assarChao(render, malhas, [[0.5, 9], [b.x, b.z], [16 - 8, -88]], agua)
+  const r = await assarChao(render, malhas, [[0.5, 9], [b.x, b.z], [16 - 8, -88]], agua, (x, z) => {
+    for (const c of cenas.todas) {
+      const [X, Y, Z] = c.origem, a = x - X, b = z - Z, [x0, z0, x1, z1] = c.sala, f = c.id === "festa" ? 0 : 0.65
+      if (a < x0 - f || a > x1 + f || b < z0 - f || b > z1 + f || (c.id === "ginasio" && Math.abs(a) + Math.abs(b) > 22.9)) continue
+      // the doorway joins the room's own floor to the porch
+      const porta = c.id === "ginasio" ? Math.abs(a + b) < 1.3 && a > 6 : c.id !== "festa" && Math.abs(a) < 0.95 && b > z1 - 1.2
+      return { livre: porta || c.interior.sala.piso.livre(a, b), y: Y, teto: porta || c.id === "festa" ? 0 : c.altura * 0.6 }
+    }
+    return null
+  })
   const t = new OffscreenCanvas(r.nx, r.nz), g = t.getContext("2d"), d = g.createImageData(r.nx, r.nz)
   for (let k = 0; k < r.chao.length; k++) d.data.set(r.chao[k] ? [60, 120 + ((r.chao[k] * 7) % 130), 90, 255] : [r.teto[k] * 2, r.teto[k] * 2, r.teto[k] * 2 + 20, 255], k * 4)
   g.putImageData(d, 0, 0)
@@ -258,7 +292,7 @@ quadro()
 window.__aberto = true
 if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); else if (!faltam.size) jogo.mundo.sentir((n - antes) / 1000); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
 await moradores?.vestirTodos()
-await Promise.all([trazer("bairro", bairro, GIRO), trazer("mirante", mirante, 0)])
+await Promise.all([trazer("bairro", bairro, GIRO), trazer("mirante", mirante, 0), cenas.chegar(jogo?.eu)])
 ar.fumar(fumacas); jogo?.mundo.mapear()
 window.__pronto = true
 </script>
