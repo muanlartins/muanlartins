@@ -17,6 +17,7 @@ What it is, the roteiro's "gancho" in partidas.py's roteiro:
          "falas": [["55:01.14", "55:02.02", "Partida que chama"], …]},   # his words, written by hand and proofread
         {"lento": 0.5, "de": "56:57.08", "ate": "56:58.48", "contato": "56:57.88", "foco": [900, 420],
          "titulo": ["0:00 NO RELÓGIO"], "titulo_depois": ["NÃO ENTROU!"]},   # a play slowed, pushed in on `foco`
+        {"cena": "Campeonato", …}                      # the OBS scene on air, when the camera isn't recognised
         {"fonte": "live", …}                         # the stream as it went out (its overlays, his camera) instead
       ],
       "pergunta": ["QUEM FAZ", "O GOL DE OURO?"]   # the last frame held, darkened, with the open question
@@ -64,7 +65,7 @@ from windows import VIDEOS, cortes_dir, home  # noqa: E402
 
 W, H, FPS = 1920, 1080, 60
 SFX = ROOT / ".claude" / "skills" / "short-editing" / "assets" / "sfx"
-CAM_CROP = (300, 135, 340, 340)  # his head and shoulders in Câmera.mkv (854×480 since 11-13)
+CAM_CROP = (300, 135, 340, 340)  # his head and shoulders in Câmera.mkv, in units of 854×480 whatever its size
 BOX = (40, 476, 580, 580)  # the camera's box on the frame (x, y, w, h): bottom left
 CAP = (1180, 970)  # the captions' centre, right of the box
 TITLE_AT = {"topo": (W / 2 + 120, 190), "baixo": (W / 2 + 160, 760)}
@@ -279,7 +280,7 @@ def sincronia(roteiro, beats):
     boxes = switches = None
     for b in beats:
         v = known[f"{b['de']:.2f}"] if b.get("fonte") != "live" else None
-        if v is None or "tela" in v:
+        if v is None or ("tela" in v and not b.get("cena")):
             continue
         if boxes is None:
             boxes, switches = camera_boxes(), scene_switches(date, table)
@@ -289,8 +290,10 @@ def sincronia(roteiro, beats):
         scenes = {scene_at(switches, t) for t in (b["de"] + 0.5, b["de"] + mid, b["ate"] - 0.5)}
         box, score = camera_on_air(live, b["de"] + mid, cam, c + mid, boxes)
         how = "imagem"
+        if b.get("cena"):  # said by hand: he leans out of the picture's match (2026-12-17's final)
+            scenes = {b["cena"]}
         if len(scenes) == 1 and (scene := scenes.pop()) in by_name:
-            box, how = by_name[scene], f"cena {scene} (log do OBS)"
+            box, how = by_name[scene], f"cena {scene} ({'roteiro' if b.get('cena') else 'log do OBS'})"
         v["tela"] = {"caixa": list(box) if box else None, "cenas": boxes.get(box), "nota": round(score, 2),
                      "como": how,
                      "quadrado": head_square(box) if box and (how != "imagem" or score >= MATCH) else None}
@@ -465,7 +468,7 @@ def frames(roteiro, beats, sync):
                 cams = reader(live, b["de"], n, BOX[2], BOX[3], vf=f"crop={side}:{side}:{qx}:{qy}")
             else:
                 cx, cy, cw, ch = b.get("recorte", CAM_CROP)
-                cams = reader(cam_file, c, n, BOX[2], BOX[3], vf=f"crop={cw}:{ch}:{cx}:{cy}")
+                cams = reader(cam_file, c, n, BOX[2], BOX[3], vf=f"crop=iw*{cw}/854:ih*{ch}/480:iw*{cx}/854:ih*{cy}/480")
             title = title_img(b["titulo"]) if b.get("titulo") else None
             tx, ty = TITLE_AT[b.get("titulo_lugar", "topo")]
             groups = word_starts(b["falas"])
