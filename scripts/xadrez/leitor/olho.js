@@ -223,6 +223,8 @@ function pedirLetras() {
   if (!quadro || !tabuleiro) return
   const f = faixas(tabuleiro, proporcao(), quadro.height)
   const agora = performance.now()
+  dizerNomes()
+  conferirLetras(agora)
   for (const [nome, corte, relogio] of [["relogioCima", f.relogioCima, true], ["relogioBaixo", f.relogioBaixo, true], ["nomeCima", f.nomeCima], ["nomeBaixo", f.nomeBaixo]]) {
     if (!corte) continue
     const posicao = nome.endsWith("Cima") ? "cima" : "baixo"
@@ -246,10 +248,26 @@ function anotarRelogio(posicao, ms, visto) {
   relogios[posicao] = { ms, em: agora, mudou: antes?.ms === ms ? antes.mudou : agora, desceu: antes && ms < antes.ms ? agora : antes?.desceu }
   if (partida && !fim) maiorRelogio = Math.max(maiorRelogio, ms)
   if (embaixo) dizer("relogio", { cor: corDe(posicao), ms, visto })
-  for (const p of ["cima", "baixo"]) if (nomes[p] && !nomesDaPartida[p] && partida) {
+  dizerNomes()
+}
+
+/** The names as soon as they're read, clocks or no clocks. */
+function dizerNomes() {
+  if (!partida || !embaixo) return
+  for (const p of ["cima", "baixo"]) if (nomes[p] && !nomesDaPartida[p]) {
     nomesDaPartida[p] = nomes[p]
     dizer("jogador", { partida, cor: corDe(p), ...nomes[p] })
   }
+}
+
+/** A game going for 12 s with a clock or a name still unread: one picture of it is kept, to see where chess.com wrote them. */
+let semLetras = { partida: null, desde: 0, feita: false }
+function conferirLetras(agora) {
+  if (semLetras.partida !== partida) semLetras = { partida, desde: agora, feita: false }
+  if (!partida || fim || semLetras.feita || agora - semLetras.desde < 12000) return
+  semLetras.feita = true
+  const faltam = [["relogio-cima", relogios.cima], ["relogio-baixo", relogios.baixo], ["nome-cima", nomes.cima], ["nome-baixo", nomes.baixo]].filter(([, v]) => !v).map(([n]) => n)
+  if (faltam.length) fotografar(`sem-${faltam.join("-")}`)
 }
 
 async function fotografar(motivo) {

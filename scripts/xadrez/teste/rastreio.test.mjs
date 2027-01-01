@@ -85,3 +85,10 @@ test("knows its game among the finished ones", () => {
   assert.deepEqual(desfecho(jogo).resultado, { vencedor: "w", motivo: "desistência" })
   assert.equal(lancesDo(jogo.pgn, Chess).lances.length, 5)
 })
+test("a pawn seen halfway through its two steps isn't a move of one", () => {
+  const r = novo()
+  segurar(r, depois("d4"), 0, 200)
+  segurar(r, depois("d4", "c6"), 1000, 200)
+  segurar(r, depois("d4", "c5"), 1240, 200)
+  assert.deepEqual(sans(r), ["d4", "c5"])
+})

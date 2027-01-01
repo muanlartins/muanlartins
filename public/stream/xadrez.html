@@ -89,6 +89,7 @@
       .presas svg.outra { margin-left: 16px; }
       .presas .peca-b { stroke: #85a7ff; }
       .relogio { width: 232px; flex: none; display: grid; place-items: center; font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; background: rgb(0 20 71 / 0.55); color: rgb(244 245 247 / 0.75); }
+      .relogio:empty { display: none; }
       .relogio.anda { background: var(--paper); color: var(--klein); }
       .relogio.pouco { font-size: 64px; }
       .relogio.anda.pouco { background: var(--loss); color: var(--paper); }
@@ -222,11 +223,11 @@
       }
 
       // ---------- the square ----------
-      let praca = null, plano = "2d", descansa = 0
+      let praca = null, pronta = false, plano = "2d", descansa = 0 // pronta: everyone is in, it can be shown
       const diretor = criarDiretor()
       const sons = criarSons({ volume: () => (config.som && ar.sim && !params.has("mudo") ? 1 : 0) })
       function ir(qual) {
-        if (qual !== "2d" && !praca) return
+        if (qual !== "2d" && !pronta) return
         const estava = plano
         plano = qual
         clearTimeout(descansa)
@@ -243,7 +244,7 @@
       }
       const FIXO = params.get("plano")
       function dirigir(agora) {
-        if (!praca || !estado || FIXO || !config.auto) return 0
+        if (!pronta || !estado || FIXO || !config.auto) return 0
         const v = diretor.olhar(estado, agora)
         if (v && v.plano !== plano) ir(v.plano)
         else if (v) praca.ir(v.plano, 1.7)
@@ -279,7 +280,7 @@
       let ponte = DEMO
       function contar() {
         if (DEMO) return
-        guardar("xadrez:cena", { noAr: !!window.obsstudio && ar.sim, plano, auto: config.auto, fase: estado?.fase ?? "nenhuma", leitura: estado?.leitura, ponte, roda: praca?.naRoda.size ?? 0, tresD: !!praca, corrido: praca && plano === "2d" && Object.values(estado?.relogio ?? {}).some((r) => r?.ms < 30e3), em: Date.now() })
+        guardar("xadrez:cena", { noAr: !!window.obsstudio && ar.sim, plano, auto: config.auto, fase: estado?.fase ?? "nenhuma", leitura: estado?.leitura, ponte, roda: praca?.naRoda.size ?? 0, tresD: pronta, corrido: praca && plano === "2d" && Object.values(estado?.relogio ?? {}).some((r) => r?.ms < 30e3), em: Date.now() })
       }
       if (!DEMO) {
         setInterval(contar, 1500)
@@ -354,6 +355,7 @@
           requestAnimationFrame(passo)
           if (p.quadro(agora, ar.sim)) porBaloes(agora, v)
         })
+        pronta = true
         if (FIXO) ir(FIXO)
         else if (plano === "2d") setTimeout(() => plano === "2d" && (p.visivel = false), 800)
         chat($("#chat"), { aoFalar: falou })

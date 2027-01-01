@@ -191,7 +191,7 @@ const servidor = http.createServer(async (req, res) => {
       if (caminho === "/foto") {
         const pasta = join(CACHE, "fotos")
         mkdirSync(pasta, { recursive: true })
-        const nome = `${new Date().toISOString().slice(0, 19).replaceAll(":", "-")}-${(url.searchParams.get("motivo") ?? "").replace(/[^a-z-]/g, "").slice(0, 20)}`
+        const nome = `${new Date().toISOString().slice(0, 19).replaceAll(":", "-")}-${(url.searchParams.get("motivo") ?? "").replace(/[^a-z-]/g, "").slice(0, 60)}`
         writeFileSync(join(pasta, `${nome}.png`), await corpo(req, 30e6))
         writeFileSync(join(pasta, `${nome}.json`), url.searchParams.get("dados") ?? "{}")
         log("foto:", nome)

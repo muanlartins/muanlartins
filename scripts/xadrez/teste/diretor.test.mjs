@@ -57,6 +57,14 @@ test("a long think: the face, later the square; the move made there is seen befo
   q.lance({}, 38 * S); q.passa(38.5 * S, 40 * S)
   assert.equal(q.d.plano, "rosto"); q.passa(40.5 * S, 43 * S); assert.equal(q.d.plano, "2d")
 })
+test("a run of moves doesn't keep it at the table", () => {
+  const p = partida()
+  p.ver(0); p.passa(500, 8 * S)
+  for (let i = 0; i < 9; i++) p.lance({}, (9 + i * 2) * S)
+  p.lance({ xeque: true }, 30 * S)
+  for (let t = 31; t < 38; t += 1.4) { p.lance({}, t * S); p.ver(t * S + 500) }
+  assert.equal(p.d.plano, "2d")
+})
 test("the end: the table, the circle, the board; waiting: the square", () => {
   const p = partida()
   p.ver(0); p.passa(500, 8 * S); p.lance({}, 9 * S); p.muda({ fase: "fim" }, 12 * S); p.passa(12.5 * S, 40 * S)

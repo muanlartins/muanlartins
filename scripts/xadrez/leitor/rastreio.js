@@ -9,6 +9,8 @@ const FOLGA = 3
 const ILEGIVEL = 24
 /** A move counts when the same picture holds for this long. */
 const FIRME_MS = 70
+/** A pawn one step off its first row may be on its way to the second (a busy PC skips frames): it has to hold for longer. */
+const PASSO_MS = 260
 /** Stuck for this long: look for three or four moves at once, which takes longer. */
 const PRESO_MS = 500
 /** Back to an earlier position for this long: the last move was a misread, or he's looking back. */
@@ -80,7 +82,7 @@ export class Rastreio {
     if (caminho) {
       const chave = caminho.join(" ")
       if (this.pendente?.chave !== chave) this.pendente = { chave, desde: agora }
-      if (agora - this.pendente.desde < FIRME_MS) return { tipo: "esperando" }
+      if (agora - this.pendente.desde < (this.podeSeguir(caminho.at(-1)) ? PASSO_MS : FIRME_MS)) return { tipo: "esperando" }
       for (const san of caminho) this.jogo.move(san)
       this.pendente = this.perdidoDesde = null
       return { tipo: "lances", n: caminho.length }
@@ -106,6 +108,11 @@ export class Rastreio {
     }
     this.pendente = null
     return { tipo: agora - this.perdidoDesde > PERDIDO_MS ? "perdido" : "esperando" }
+  }
+
+  /** Whether `san` is a pawn's one step from where it could take two. */
+  podeSeguir(san) {
+    return /^[a-h][36]$/.test(san)
   }
 
   /** An answer about this picture and this position, worked out once. */

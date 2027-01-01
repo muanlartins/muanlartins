@@ -18,6 +18,7 @@ export function criarJogador({ b, m, s, pecas, mesaY, quadril = 0.66, aoPousar =
   let naVez = false
   let humor = { nome: "neutro", ate: 0 }
   let vibra = 0
+  let festa = 0 // seconds of cheering, once the hand is done
   let peso = 0, ergue = 0, fundo = 0, pesoE = 0, curva = 0, giro = 0, desce = 0.25
   const alvo = V(), alvoE = V(), palma = V(), falta = V(), olhaPara = V(), tmp = V(), cab = V(), ult = V()
   const fase = Math.random() * 10
@@ -121,6 +122,7 @@ export function criarJogador({ b, m, s, pecas, mesaY, quadril = 0.66, aoPousar =
 
   function atualizar(dt) {
     agora += dt
+    if (festa && !lance) { vibra = agora + festa; humor = { nome: "feliz", ate: vibra + 2 }; festa = 0 }
     const mexendo = lance ? mexerLance(dt) : false
     peso += ((mexendo ? 1 : 0) - peso) * (1 - Math.exp(-dt * (mexendo ? 13 : 6)))
     if (!mexendo) alvo.copy(ult)
@@ -185,7 +187,7 @@ export function criarJogador({ b, m, s, pecas, mesaY, quadril = 0.66, aoPousar =
     get pensando() { return pensa },
     vez(sim) { if (sim !== naVez) pensa = 0; naVez = sim },
     sentir(nome, seg = 3) { humor = { nome, ate: agora + seg } },
-    festejar(seg = 4) { vibra = agora + seg; humor = { nome: "feliz", ate: agora + seg + 2 } },
+    festejar(seg = 4) { festa = seg },
     cabeca: (v) => b.osso("cabeca", v),
   }
 }

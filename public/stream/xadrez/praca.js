@@ -33,6 +33,7 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
   const cadeiras = praca.marcas.filter((m) => m.tipo === "jogador").sort((a, b) => a.x - b.x)
   const pecas = await montarPecas(mMesa)
   cena.add(pecas.grupo)
+  pecas.montar("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR", "w") // set up, waiting for a game
   const clima = criarClima(desenho, W, H)
   carregamento.passo("Arrumando as peças", 0.4)
 

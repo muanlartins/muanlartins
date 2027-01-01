@@ -56,6 +56,9 @@ jogo.on("pageerror", (e) => console.log("falso:", e.message))
 passo = "página falsa"
 await jogo.goto(`http://localhost:${PORTA + 2}/?lado=${arg("lado", 760)}${arg("pecas") ? "&pecas=/pecas/" : ""}${arg("cores") ? `&cores=${arg("cores")}` : ""}`)
 await jogo.waitForFunction("window.pronto")
+// --sem-relogio: no clocks where the reader looks, as on the real site on 2027-01-01: the names still come, and a picture is kept
+const semRelogio = process.argv.includes("--sem-relogio")
+if (semRelogio) await jogo.addStyleTag({ content: ".relogio { visibility: hidden }" })
 passo = "leitor"
 const leitor = await ctx.newPage()
 leitor.on("pageerror", (e) => console.log("leitor:", e.message))
@@ -122,7 +125,10 @@ for (const [i, p] of partidas.entries()) {
   if (+arg("max", 999) === 999) acabadas.push(p)
   await dormir(1800)
   const jogadores = ["w", "b"].map((k) => `${ouvido.jogadores[k].nome} (${ouvido.jogadores[k].rating})`).join(" x ")
-  const certo = igual && ouvido.minhaCor === cor
+  const fotos = existsSync(join(cache, "fotos")) ? readdirSync(join(cache, "fotos")).filter((n) => n.endsWith(".png")) : []
+  const letras = !semRelogio || (["w", "b"].every((k) => ouvido.jogadores[k].nome) && fotos.some((n) => n.includes("sem-relogio")))
+  if (semRelogio) console.log("  sem relógio: nomes", ["w", "b"].map((k) => ouvido.jogadores[k].nome).join(" x "), "· fotos", fotos.join(", "))
+  const certo = igual && ouvido.minhaCor === cor && letras
   if (!certo) falhas++
   console.log(`${certo ? "OK  " : "ERRO"} partida ${i + 1}: ${lidos.length}/${v.lances.length} lances, de ${cor}; atraso mediano ${demora[demora.length >> 1]} ms, 95% ${demora[Math.floor(demora.length * 0.95)]} ms; relógio certo ${acertos}/${olhadas}; ${jogadores}; fim: ${JSON.stringify(ouvido.resultado)}`)
   const ver = v.quando.map((t, k) => (vistoEm[k] ?? Infinity) - t).sort((a, b) => a - b)

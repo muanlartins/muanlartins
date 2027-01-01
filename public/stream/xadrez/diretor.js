@@ -17,10 +17,11 @@ export function corrido(estado, quando, agora) {
 }
 
 export function criarDiretor() {
-  let plano = "2d", ate = Infinity, livre = 0
+  let plano = "2d", ate = Infinity, livre = 0, segurou = false
   let partida = null, lances = 0, fase = null, quando = [], pensou = 0
   const vai = (p, seg, agora, espera = 0) => {
     plano = p
+    segurou = false
     ate = agora + seg * 1000
     return { plano: p, seg, espera }
   }
@@ -50,8 +51,8 @@ export function criarDiretor() {
         livre = agora + 22e3
         return vai("mesa", 5.5, agora, plano === "2d" ? 0.45 : 0)
       }
-      // whoever was thinking has moved: their hand is seen, then back to the board
-      if (fresco && plano !== "2d") { ate = Math.min(Math.max(ate, agora + 2600), agora + 3600); return null }
+      // whoever was thinking has moved: their hand is seen, then back to the board (the first move, not each one after)
+      if (fresco && plano !== "2d" && plano !== "mesa" && !segurou) { segurou = true; ate = Math.min(Math.max(ate, agora + 2600), agora + 3600); return null }
       if (agora > ate) return vai("2d", Infinity, agora)
       const parado = quando.length ? agora - quando.at(-1) : 0
       if (plano === "2d" && agora > livre && parado > 11e3 && parado - pensou > 11e3) {
