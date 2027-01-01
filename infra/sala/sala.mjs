@@ -19,8 +19,11 @@
 // changes who is in the game on now (motor.mjs, `mexer`); { t: "baixar", login } lowers a raised hand.
 // While a game's on, straight from one to everyone, never in the game's own state: { t: "digita", jogo, rodada, texto }
 // what whoever holds the bomb has typed so far · { t: "traco", jogo, rodada, lote: { i, … } } a batch of the artist's strokes
-// (public/stream/jogos/desenho/tracos.js has its shape), kept in the table for who arrives or comes back.
+// (public/stream/jogos/desenho/tracos.js has its shape), kept in the table for who arrives or comes back · { t: "passo", jogo,
+// rodada, anda } a finger down or up in the batatinha, only to the screen, which walks their character.
+// The screen's in STOP: { t: "julgar", jogo, cat, chave, sim | esconder } (stop.mjs).
 // Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente, querem, anonimos: [{ nome, login }] } to the screen · { t: "sala", gente, querem } to the phones (`querem`: who asked to play, the first to ask first) · { t: "tirados", lista } who is out for the day, to the screen · { t: "vinculo", de, para, erro? } to the screen ·
+// { t: "passo", login, anda } ·
 // { t: "digita", login, texto, erro? } (`erro`: the word didn't count) · { t: "traco", rodada, lote } ·
 // { t: "tracos", rodada, lotes } the whole drawing, to who arrives · { t: "palpite", login, texto, perto? } a wrong guess
 // (`perto`: one letter away; then without its text) · { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "temas", lista } the drawing's themes, to the screen · { t: "erro", codigo } · { t: "pong" }.
@@ -180,6 +183,11 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       await todos(outros, { t: "digita", login: eu.login, texto: filtrar(texto).texto })
       return true
     }
+    if (m.t === "passo") {
+      if (j.tipo !== "batatinha" || !j.corrida.some((p) => p.login === eu.login && p.fora === null)) return true
+      await todos(cs.filter((c) => c.papel === "palco"), { t: "passo", login: eu.login, anda: m.anda === true })
+      return true
+    }
     if (m.t === "traco") {
       if (j.tipo !== "desenho" || j.fase !== "desenho" || artistaDe(j) !== eu.login) throw new Motor.Recusa("fechou")
       if (!Number.isInteger(m.lote?.i) || m.lote.i < 0 || m.lote.i > 5000 || JSON.stringify(m.lote).length > TRACO_MAX) throw new Motor.Recusa("mensagem")
@@ -210,7 +218,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     const cs = await loja.conexoes()
     const eu = cs.find((c) => c.id === id)
     if (!eu) return enviar(id, { t: "erro", codigo: "fora" })
-    if ((m?.t === "digita" || m?.t === "traco") && eu.papel === "jogador") return void (await deCaminho(eu, m, cs))
+    if (["digita", "traco", "passo"].includes(m?.t) && eu.papel === "jogador") return void (await deCaminho(eu, m, cs))
     if (m?.t === "resposta" && eu.papel === "jogador") {
       if (typeof m.valor === "string" && m.palpite && (await deCaminho(eu, m, cs))) return
       const { antes, jogo } = await mudar((j) => Motor.responder(j, eu.login, { ...m, celular: eu.celular === true }, agora(), sorte)).catch(async (e) => {
@@ -218,6 +226,9 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
         if (e instanceof Motor.Recusa && ["silaba", "usada", "palavra"].includes(e.message)) await Promise.all(cs.map((c) => mandar(c, { t: "digita", jogo: m.jogo, rodada: m.rodada, login: eu.login, texto: filtrar(String(m.valor ?? "").slice(0, 24)).texto, erro: e.message })))
         throw e
       })
+      // what someone writes or walks is theirs and the screen's, until it changes the game for everyone
+      const soDele = (jogo.tipo === "stop" && Array.isArray(m.respostas)) || (jogo.tipo === "batatinha" && jogo.fase !== "chamada")
+      if (soDele && antes.fase === jogo.fase) return contar(cs, jogo, cs.filter((c) => c.papel === "palco" || c.login === eu.login))
       if (Motor.temInscricao(jogo.tipo)) return contar(cs, jogo)
       // the dance's notes, a batch every half second: the phone that sent them has them already
       if (jogo.fase === "tocando" && jogo.lutadores.includes(eu.login)) return contar(cs, jogo, cs.filter((c) => c.papel === "palco"))
@@ -231,6 +242,13 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     if (["conjuntos", "salvar", "apagar"].includes(m?.t) && eu.papel === "jogador" && eu.login === dono && !eu.aparelho) return editar(id, m, cs)
     if ((m?.t === "vincular" || m?.t === "tirar") && eu.papel === "palco") return vincular(m, cs)
     if (m?.t === "perdoar" && eu.papel === "palco") return perdoar(m, cs)
+    if (m?.t === "julgar" && eu.papel === "palco") {
+      const { jogo } = await mudar((j) => {
+        if (j?.id !== m.jogo) throw new Motor.Recusa("rodada")
+        return Motor.julgar(j, { cat: m.cat, chave: String(m.chave ?? ""), sim: m.sim, esconder: m.esconder === true })
+      })
+      return contar(cs, jogo)
+    }
     if (m?.t === "baixar" && eu.papel === "palco") return maos(cs, cs.filter((c) => c.login === m.login), undefined)
     if (m?.t === "jogador" && eu.papel === "palco") {
       const entra = m.faz === "por" ? m.login : m.faz === "trocar" ? m.para : null
