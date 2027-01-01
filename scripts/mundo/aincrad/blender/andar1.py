@@ -1,5 +1,5 @@
 # The tower's first floor, the Garden of Bells: a round stone ring on its own island, arches with bells behind it, the
-# gate to the next floor and the tower going up into the clouds. Whoever looks stands south (+z).
+# gate and the pillar that goes up to the next floor, this one's ceiling (castelo.py's `teto`). Whoever looks stands south (+z).
 #   blender -b --factory-startup --python scripts/mundo/aincrad/blender/andar1.py -- <out.glb> [--rapido]
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -73,45 +73,40 @@ recolher()
 
 # ---------------------------------------------------------------- the tower: the gate in its foot, floor over floor up to the clouds
 TZ = -21.5
+CORES.update(aco="#a9b2dc", aco2="#7f86bd", aco3="#c9d0ee")
 def torre():
-    r, y = 8.2, -3.0
-    andares = [(8.2, 9.6, "creme"), (7.5, 6.4, "creme2"), (6.8, 6.6, "creme"), (6.1, 6.2, "pessego"), (5.4, 6.4, "creme"), (4.7, 6.0, "creme2"), (4.0, 6.2, "creme"), (3.2, 6.0, "pessego")]
-    for i, (r, h, cor) in enumerate(andares):
-        torno(curva([(r * 1.015, 0), (r, 0.5), (r * 0.965, h * 0.5), (r * 0.955, h - 0.9), (r * 0.99, h - 0.35)], 5), (0, 0, y), cor + "|reboco", 84)
-        # the floor's own ledge, its crenels and the strip of light between floors
-        torno(curva([(r * 0.95, 0), (r * 1.085, 0.10), (r * 1.10, 0.42), (r * 1.03, 0.55), (r * 0.9, 0.56)], 4), (0, 0, y + h - 0.45), "branco|pedra", 84)
-        fio([(math.sin(TAU * j / 84) * r * 1.0, math.cos(TAU * j / 84) * r * 1.0, y + h - 0.72) for j in range(85)], 0.085, "magia2", 6)
-        n = 34 - i * 2
-        for j in range(n):
-            a = TAU * j / n
-            if math.cos(a) < -0.25: continue # nobody sees the back
-            x, z, _ = polar(r * 1.06, a); cx(0.62, 0.34, 0.46, (x, z, y + h + 0.06), "creme|pedra", 0.07, rot=a, segs=2)
-        # windows, and pilasters between them
-        m = 16 - i
+    """The pillar between this floor and the next: dark stone in courses, ribs all the way up, and stairs of light round it."""
+    r, base, topo = 7.9, -3.0, 54.5
+    torno(curva([(r * 1.14, 0), (r * 1.1, 1.0), (r * 1.0, 3.6), (r * 0.985, 20), (r * 0.985, 46), (r * 1.06, 51), (r * 1.5, 55), (r * 2.3, 57.5)], 6), (0, 0, base), "aco2|pedra", 84)
+    for i in range(7): # a belt at each course
+        y = 9.4 + i * 7.0
+        torno(curva([(r * 0.95, 0), (r * 1.06, 0.12), (r * 1.075, 0.55), (r * 1.02, 0.8), (r * 0.9, 0.82)], 4), (0, 0, y), "aco3|pedra", 84)
+        fio([(math.sin(TAU * j / 84) * r * 1.078, math.cos(TAU * j / 84) * r * 1.078, y + 0.33) for j in range(85)], 0.075, "dourado", 6)
+        m = 12
         for j in range(m):
             a = TAU * (j + 0.5) / m
-            if math.cos(a) < -0.15: continue
-            x, z, _ = polar(r * 0.965, a)
-            if i == 0 and abs(math.sin(a) * r) < 4.4 and math.cos(a) > 0: continue
-            grupo(lambda: vidraca(0, 0, 0, 0.95, 1.9, "branco"), (x, z, y + h * 0.34), a)
-            x, z, _ = polar(r * 0.985, a + math.pi / m); cx(0.34, 0.24, h - 1.3, (x, z, y + 0.3), "branco|pedra", 0.08, rot=a + math.pi / m, segs=2)
-        if i in (1, 3, 5): # gardens hang from some floors
-            for j in range(9):
-                a = -1.35 + 2.7 * j / 8 + R.uniform(-.1, .1); x, z, _ = polar(r * 1.04, a); moita(x, z, y + h + 0.05, R.uniform(0.9, 1.5), R.choice(["folha", "folha2", "cereja"]), "flor", i * 20 + j)
-                for q_ in range(3): xx, zz, _ = polar(r * 1.10, a + R.uniform(-.07, .07)); fio([(xx, zz, y + h), (xx, zz + 0.1, y + h - 0.6), (xx, zz + 0.06, y + h - R.uniform(1.0, 2.4))], 0.06, "folha2|folhagem", 6)
-        y += h
-    torno(curva([(3.5, 0), (3.3, 0.4), (1.7, 3.0), (0.5, 6.2), (0.0, 8.4)], 7), (0, 0, y), "telha2", 48); torno(curva([(3.6, -0.1), (3.75, 0.12), (3.4, 0.3)], 3), (0, 0, y), "dourado", 48)
-    for i in range(4): # wings of light round the top floors
-        n = 70; rr = 9.5 - i * 1.5; yy = 20 + i * 9
-        fio([(math.sin(TAU * j / n) * rr, math.cos(TAU * j / n) * rr, yy + math.sin(TAU * j / n + i) * rr * 0.16) for j in range(n + 1)], 0.075, "magia2", 6)
-    # a skirt of rock down to the clouds
-    o = torno(curva([(0.4, -24), (3.2, -17), (5.2, -10), (7.6, -4), (8.9, -0.6), (8.5, 0.2)], 7), (0, 0, -2.6), "rocha", 60)
+            if math.cos(a) < -0.1: continue
+            if i % 2 == 0: # tall slits with light in them
+                x, z, _ = polar(r * 0.975, a); cx(1.25, 0.4, 4.3, (x, z, y + 1.55), "aco3|pedra", 0.1, rot=a, segs=2); x, z, _ = polar(r * 0.992, a); cx(0.62, 0.4, 3.5, (x, z, y + 1.95), "janela", 0.05, rot=a, segs=2)
+            else: # a niche with a blue stone
+                x, z, _ = polar(r * 0.99, a); o = contorno_plano("losango", [(0, -0.95), (0.6, 0), (0, 0.95), (-0.6, 0)], 0.16, (0, 0, 0), M("aco3|pedra")); o.rotation_euler = Euler((math.pi / 2, 0, a)); o.location = P(x, z, y + 3.8); suave(o, False)
+                x, z, _ = polar(r * 1.0, a); o = contorno_plano("losango", [(0, -0.6), (0.36, 0), (0, 0.6), (-0.36, 0)], 0.2, (0, 0, 0), M("magia2")); o.rotation_euler = Euler((math.pi / 2, 0, a)); o.location = P(x, z, y + 3.8); suave(o, False)
+    for j in range(12): # the ribs, each ending in a point of stone at the foot
+        a = TAU * j / 12
+        if math.cos(a) < -0.25 or (abs(math.sin(a)) * r < 3.6 and math.cos(a) > 0): continue
+        x, z, _ = polar(r * 1.02, a); cx(0.95, 0.9, topo - 2 - base, (x, z, base), "aco|pedra", 0.14, rot=a, segs=2)
+        x, z, _ = polar(r * 1.13, a); cx(1.45, 1.5, 9.5, (x, z, base), "aco3|pedra", 0.16, rot=a, segs=2); o = torno([(1.05, 0), (0.0, 2.9)], (x, z, base + 9.5), "aco|pedra", 4, rot=a + math.pi / 4)
+    a0 = math.radians(0) # over the gate the rib starts above it
+    for s in (-1, 0, 1):
+        x, z, _ = polar(r * 1.02, s * TAU / 12) ; cx(0.95, 0.9, topo - 11, (x, z, 9.4), "aco|pedra", 0.14, rot=s * TAU / 12, segs=2)
+    # ivy climbs the first courses
+    for j in range(16):
+        a = R.uniform(-1.5, 1.5)
+        if abs(a) < 0.5: continue
+        x0, z0, _ = polar(r * 1.09, a); h = R.uniform(2.5, 6.5); fio([(x0 + math.sin(k * 1.7 + j) * 0.25, z0, -0.5 + h * k / 5) for k in range(6)], 0.11, "folha2|folhagem", 6); moita(x0, z0, h - 0.9, R.uniform(0.5, 0.9), "folha2", None, 900 + j)
+    o = torno(curva([(0.4, -24), (3.2, -17), (5.2, -10), (7.6, -4), (9.2, -0.6), (8.9, 0.2)], 7), (0, 0, -2.6), "rocha", 60)
     for v in o.data.vertices: k = 1 + 0.16 * noise.noise(Vector(v.co) * 0.35); v.co.x *= k; v.co.y *= k
     o["pintura"] = "rocha2"
-    for a, rr, k in ((0.9, 9.2, 0), (-0.85, 9.0, 1), (1.45, 9.4, 2), (-1.5, 9.2, 3)): # turrets at its foot
-        x, z, _ = polar(rr, a); h = 9.5 + 2.2 * (k % 2)
-        torno(curva([(1.5, 0), (1.25, 1.0), (1.2, h - 1.2), (1.5, h - 0.4), (1.5, h)], 5), (x, z, -3.0), "lilas|reboco", 30); torno(curva([(1.85, 0), (1.7, 0.3), (0.7, 2.0), (0, 3.6)], 6), (x, z, h - 3.0), ("telha1", "telha4")[k % 2], 30)
-        for y_ in (3.0, 6.0): grupo(lambda: vidraca(0, 0, 0, 0.7, 1.2, "branco"), (x + math.sin(a * 0.4) * 1.18, z + math.cos(a * 0.4) * 1.18, y_ - 1.2), a * 0.4)
 grupo(torre, (0, TZ, 0.0)); recolher()
 
 # the gate: a doorway twice a giant's size, two leaves of navy and gold, steps up to it
@@ -171,5 +166,5 @@ for i, (x, z, y, k) in enumerate(((-19, -12, 3.0, 1.3), (20, -15, 5.5, 1.6), (-2
     grupo(pedaco, (x, z, y), i * 1.3, k)
 for i in range(26):
     a = R.random() * TAU; r = R.uniform(30, 105); x, z, _ = polar(r, a); nuvem(x, z, R.uniform(-22, -9), R.uniform(2.0, 4.4), i)
-for i, (x, z, y, k) in enumerate(((-26, -40, 7, 2.2), (30, -48, 16, 2.8), (-44, -62, 28, 3.4), (18, -44, 33, 1.7), (-15, -38, 30, 1.5), (52, -70, 8, 3.2), (-60, -60, 10, 3.0), (9, -34, 46, 1.6))): nuvem(x, z, y, k, 100 + i)
+for i, (x, z, y, k) in enumerate(((-26, -40, 7, 2.2), (30, -48, 16, 2.8), (-44, -62, 28, 3.4), (18, -44, 33, 1.7), (-15, -38, 30, 1.5), (52, -70, 8, 3.2), (-60, -60, 10, 3.0))): nuvem(x, z, y, k, 100 + i)
 terminar(SAIDA, RAPIDO)

@@ -43,6 +43,9 @@ export async function criarPalco({ alvo = document.body, hora = "tarde", dpr = n
   andar.traverse((o) => { const u = o.userData; if (u.tipo === "luz" || u.tipo === "janela") luzes.push({ p: o.getWorldPosition(new THREE.Vector3()), cor: c(u.cor).lerp(c("#ff9a3c"), 0.3), raio: u.raio, forca: u.tipo === "luz" ? 1.25 : 0.75 }) })
   const LM = mapaDeLuz(luzes), M = criarMateriais({ H, pintura, luzes: LM }), mats = M.de(0)
   andar.traverse((o) => { if (!o.isMesh) return; const n = o.name.replace(/^m_/, ""); alinhar(o.geometry); o.material = mats[n] ?? mats.solido; o.receiveShadow = ["solido", "pedra"].includes(n); o.castShadow = ["solido", "vento"].includes(n) })
+  // the next floor overhead: no shadow from it, or the whole garden would be in the dark
+  const teto = (await leitor.loadAsync("/modelos/aincrad-teto-leve.glb")).scene; teto.position.z = -21.5
+  teto.traverse((o) => { if (!o.isMesh) return; const n = o.name.replace(/^m_/, ""); alinhar(o.geometry); o.material = mats[n] ?? mats.solido }); cena.add(teto)
   const ceu = criarCeu({ H, pintura }), foco = new THREE.Vector3(), ar = criarAr({ H, fumacas: [], alvo: foco })
   cena.add(andar, ceu, ar, await plantar("/modelos/aincrad-andar1.grama", { comuns: M.comuns, matriz: andar.matrixWorld }))
   const bichos = await carregarBichos(leitor, { mats: M })

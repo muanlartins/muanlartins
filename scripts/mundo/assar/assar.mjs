@@ -43,7 +43,7 @@ if (oque === "movimentos") {
 } else if (oque === "chao") {
   const p = await b.newPage()
   p.on("console", (m) => m.type() !== "log" && console.log(m.text().slice(0, 300)))
-  await p.goto(`http://127.0.0.1:${process.env.MUNDO_PORTA ?? 8190}/bancada/ilha.html?gente=0&grama=0&dpr=1`)
+  await p.goto(`http://127.0.0.1:${process.env.MUNDO_PORTA ?? 8190}/bancada/ilha.html?gente=0&grama=0&dpr=1&inteiras`)
   await p.waitForFunction("window.__pronto === true", null, { timeout: 60000 })
   const r = await p.evaluate(() => __chao())
   gravar("chao.mundo", r.b64); gravar("chao.png", r.ver)

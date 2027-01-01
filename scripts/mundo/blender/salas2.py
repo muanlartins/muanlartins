@@ -112,7 +112,7 @@ def piso_escola():
     torno(curva([(0.13, 0), (0.1, 0.03), (0.02, 0.05), (0.02, 0.12)], 3), (3.1, z0 + 1.35, 0.82), "dourado", 18); bola(0.13, (3.1, z0 + 1.35, 1.07), "ceu|nada", segs=22)
     for a, b, c in ((0.3, 0.2, 0.05), (1.9, -0.3, 0.06), (3.6, 0.4, 0.05), (5.0, 0, 0.055)): bola(c, (3.1 + math.sin(a) * 0.105, z0 + 1.35 + math.cos(a) * 0.105, 1.07 + b * 0.13), "folha2|nada", segs=8)
     # lockers and a shelf at the back, a plant
-    for i in range(5): x = -5.0 + i * 0.62; cx(0.58, 0.5, 1.7, (x, ED / 2 - 0.32, 0), cores[i] + "|nada", 0.03, segs=2); [cx(0.3, 0.02, 0.025, (x, ED / 2 - 0.58, 1.35 + k * 0.08), "navy|nada", 0.006, segs=1) for k in range(3)]; bola(0.03, (x - 0.19, ED / 2 - 0.59, 0.95), "branco", segs=8)
+    for i in range(5): x = -5.0 + i * 0.62; cx(0.58, 0.5, 0.95, (x, ED / 2 - 0.32, 0), cores[i] + "|nada", 0.03, segs=2); [cx(0.3, 0.02, 0.025, (x, ED / 2 - 0.58, 0.68 + k * 0.08), "navy|nada", 0.006, segs=1) for k in range(3)]; bola(0.03, (x - 0.19, ED / 2 - 0.59, 0.45), "branco", segs=8)
     solido(-3.76, ED / 2 - 0.3, 3.2, 0.6)
     cx(2.4, 0.42, 0.95, (3.8, ED / 2 - 0.3, 0), "madeira", 0.03, segs=2); cx(2.2, 0.03, 0.36, (3.8, ED / 2 - 0.5, 0.52), "nogueira2", 0.01, segs=1); cx(2.2, 0.03, 0.36, (3.8, ED / 2 - 0.5, 0.1), "nogueira2", 0.01, segs=1); livros(2.8, 4.8, ED / 2 - 0.42, 0.55, 5, 0.26, 0.16); livros(2.8, 4.8, ED / 2 - 0.42, 0.13, 9, 0.28, 0.16); solido(3.8, ED / 2 - 0.3, 2.4, 0.5)
     vaso(-5.15, z0 + 0.6, 0, 0.24, 0.36, "coral"); planta_folha(-5.15, z0 + 0.6, 0.34, 11, 0.3, "folha2", 4, 0.8, 0.2); solido(-5.15, z0 + 0.6, 0.5, 0.5)

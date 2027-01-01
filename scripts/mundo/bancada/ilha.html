@@ -166,7 +166,7 @@ function aplicarHora(h) {
 }
 /** The islands from straight above, drawn by the world itself: the menu's map. */
 function fotografar(w = 1360, h = 1080) {
-  const D = 218, W = (D * w) / h, x0 = 5 - W / 2, z0 = -117, k = new THREE.OrthographicCamera(-W / 2, W / 2, D / 2, -D / 2, 1, 900)
+  const D = 250, W = (D * w) / h, x0 = 5 - W / 2, z0 = -121, k = new THREE.OrthographicCamera(-W / 2, W / 2, D / 2, -D / 2, 1, 900)
   k.position.set(x0 + W / 2, 44, z0 + D / 2); k.up.set(0, 0, -1); k.lookAt(k.position.x, 0, k.position.z); k.updateMatrixWorld()
   const s = sol.shadow.camera, antes = { left: s.left, right: s.right, top: s.top, bottom: s.bottom }
   Object.assign(s, { left: -130, right: 130, top: 130, bottom: -130 }); s.updateProjectionMatrix()
@@ -197,18 +197,23 @@ let jogo = null
 const faltam = new Set(["bairro", "mirante", ...Object.keys(ILHAS).map((id) => "ilha-" + id)])
 /** Whether the ground at a spot is still on its way: nobody is drawn standing on nothing. */
 const falta = (x, z) => (faltam.has("mirante") && z < ALTO.z) || (faltam.has("bairro") && x > 30 && z > -20 && z < 52) || Object.entries(ILHAS).some(([id, i]) => faltam.has("ilha-" + id) && Math.abs(x - i.x) < i.rx + 1 && Math.abs(z - i.z) < i.rz + 1)
+const LUZES_DE = new Set()
 const folego = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r() }) })
-async function trazer(n, raiz, giro) {
-  const modelo = await ler(n).catch(() => new Promise((r) => setTimeout(r, 4000)).then(() => ler(n))), y = raiz.position.y
-  raiz.add(modelo); raiz.updateMatrixWorld(true); LM.somar(luzesDe(raiz))
-  const malhas = vestirIlha(raiz, giro), longe = camera.position.distanceTo(raiz.position) > 34 && !jogo?.dentro && !navigator.webdriver
+/** `leve`: the island's light version, seen from far: no grass, no shadow. `quieta`: it takes a light one's place, so its lamps are already counted and it doesn't rise. */
+async function trazer(n, raiz, giro, { leve = false, quieta = false } = {}) {
+  const nome = leve && sufixo ? n + "-longe" : n, pegar = () => leve && sufixo ? leitor.loadAsync(`/modelos/${nome}.glb`).then((g) => g.scene) : ler(n)
+  const modelo = await pegar().catch(() => new Promise((r) => setTimeout(r, 4000)).then(() => ler(n))), y = raiz.position.y
+  raiz.add(modelo); raiz.updateMatrixWorld(true); if (!LUZES_DE.has(n)) { LUZES_DE.add(n); LM.somar(luzesDe(raiz)) }
+  const malhas = vestirIlha(raiz, giro); if (leve) for (const m of malhas) m.castShadow = false
+  if (quieta) { for (let i = 0; i < malhas.length; i++) await folego(); await gramar(n, raiz); faltam.delete(n); return }
+  const longe = camera.position.distanceTo(raiz.position) > 34 && !jogo?.dentro && !navigator.webdriver
   // a mesh a frame: the card takes each whole the first time it's drawn
   for (const m of malhas) m.visible = false
   if (longe) raiz.position.y = y - 22
   for (const m of malhas) { m.visible = true; await folego() }
   for (let k = 0, de = performance.now(); longe && k < 1; ) { k = Math.min(1, (performance.now() - de) / 2600); raiz.position.y = y - 22 * (1 - k) ** 3; await folego() }
   raiz.position.y = y; raiz.updateMatrixWorld(true)
-  await gramar(n, raiz); faltam.delete(n)
+  if (!leve) await gramar(n, raiz); faltam.delete(n)
 }
 /** Everything of a room sent to the card before it's seen, a bit a frame: its shaders, its pictures, its shapes. */
 async function aquecer(grupo) {
@@ -224,7 +229,7 @@ async function aquecer(grupo) {
 // a place's room, built when somebody comes near it
 const INTERIORES = (await import("./interiores.js"))
 const criarLugar = async (nome, mundo) => nome === "festa" ? (await import("./festa.js")).criarFesta(INTERIORES.INTERIORES.festa, { pintura, hora: H, alinhar, mundo }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio(INTERIORES.INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores?.mov ?? (await (await import("./gente.js")).carregarMovimentos("/modelos/movimentos.mundo")), novaLuz: luzDaGente, mundo }) : INTERIORES.criarInterior(nome, { ler, pintura, hora: H, alinhar, final, mundo, abrirTela: (...a) => jogo?.abrirTela(...a), verRoadmap: () => jogo?.verRoadmap(), som: () => jogo?.som })
-cenas = criarCenas({ cena, trazer: (n, raiz) => trazer(n, raiz, 0), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
+cenas = criarCenas({ inteiras: q.has("inteiras") || !sufixo, cena, trazer: (n, raiz, modo) => trazer(n, raiz, 0, modo), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
 window.__cenas = cenas
 window.__plano = (nome) => { mirar(nome); quadro(0) }
 window.__olho = (p, a) => { camera.position.set(...p); camera.lookAt(...a); camera.updateMatrixWorld(); final.desenhar(jogo?.cena ?? cena, camera) } // a look from anywhere, the world standing still
@@ -296,6 +301,12 @@ window.__aberto = true
 if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); else if (!faltam.size) jogo.mundo.sentir((n - antes) / 1000); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
 await moradores?.vestirTodos()
 await Promise.all([trazer("bairro", bairro, GIRO), trazer("mirante", mirante, 0), cenas.chegar(jogo?.eu)])
+// the castle of floors, far in the sky behind everything (aincrad/blender/castelo.py): last to come, and no shadow
+{
+  const castelo = await ler("aincrad-castelo"), mats = M.de(0); castelo.position.set(-82, 44, -245)
+  castelo.traverse((o) => { if (o.isMesh) { alinhar(o.geometry); o.material = mats[o.name.replace(/^m_/, "")] ?? mats.solido; o.visible = false } }); cena.add(castelo)
+  for (const o of [...castelo.children].flatMap((f) => { const l = []; f.traverse((m) => m.isMesh && l.push(m)); return l })) { o.visible = true; await folego() }
+}
 ar.fumar(fumacas); jogo?.mundo.mapear()
 window.__pronto = true
 </script>

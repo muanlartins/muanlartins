@@ -192,3 +192,4 @@ input[type=range] { width: 200px; height: 40px; accent-color: var(--klein); poin
 #tela :is(.bichos, .cores-bicho) button { --k: 8px; min-height: 56px; padding: 0 14px; background: rgb(0 47 167 / .065); font-weight: 500; transition: background .15s, color .15s } #tela .cores-bicho button { display: flex; align-items: center; gap: 12px; text-align: left }
 #tela :is(.bichos, .cores-bicho) button:hover { background: rgb(0 47 167 / .14) } #tela :is(.bichos, .cores-bicho) button[aria-pressed=true] { background: var(--klein); color: var(--papel) }
 .cores-bicho i { width: 20px; height: 20px; rotate: 45deg; background: var(--c); border: 1.5px solid rgb(244 245 247 / .9); box-shadow: 0 0 0 1px rgb(0 20 71 / .25); flex: none } .bichos b { font-weight: 500 } .dica { margin-top: 16px; font-size: 14px; opacity: .75 }
+.aberto .chegada { visibility: hidden }
