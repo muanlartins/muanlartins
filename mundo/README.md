@@ -77,8 +77,9 @@ praça, com as três ilhas; sozinho na ilha, 7 ms. A conta da página é 0,2 a 0
 entre 79 mil e 450 mil triângulos. 
 
 **A abertura** (2027-01-01): só a praça é esperada; a vizinhança e o Mirante baixam depois e sobem de trás das nuvens (`trazer`, em
-`ilha.html`), e ninguém é desenhado onde o chão ainda não chegou. Numa linha simulada de 20 Mb/s, entra-se em 8 s (eram 14) e está tudo
-pronto em 19 s. O próximo corte são os personagens: 28 modelos de 0,2 MB que hoje vêm todos antes de abrir. Com outros programas usando a placa, a praça já mediu
+`ilha.html`), e ninguém é desenhado onde o chão ainda não chegou. Os moradores também chegam depois (`vestirTodos`, em `moradores.js`): até
+o corpo baixar, cada um vive o dia dele sem aparecer. Numa linha simulada de 20 Mb/s, entra-se em 5,4 s (eram 14) e está tudo pronto em
+16,5 s. "Imagem: Automática" desce um degrau sozinha quando a máquina não passa de uns 40 quadros por segundo (`sentir`, em `mundo.js`). Com outros programas usando a placa, a praça já mediu
 30 ms: antes de concluir que algo ficou lento, medir de novo com a máquina livre.
 
 **Por que ficou leve:** cada pessoa é uma malha só, com quatro níveis de detalhe, e a animação é lida de uma textura com os

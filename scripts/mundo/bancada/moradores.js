@@ -26,6 +26,26 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
     palco.cena.add(g.raiz); p.dentro = palco.cena !== cena
     return p
   }
+  /** Somebody whose body is still on its way: they live their day all the same, unseen, and are dressed when it comes. */
+  function porVir(modelo) {
+    const raiz = new THREE.Group(), nada = () => {}, g = { raiz, falando: false, altura: 1, escala: 1, clipe: "", ultimo: null, tem: (n) => n in mov.clipes, duracao: (n) => mov.clipes[n]?.dur ?? 0, tocar(n, o) { g.clipe = n; g.ultimo = [n, o] }, olhar: nada, rosto: nada, atualizar: nada, nivel: nada, contorno: nada, descartar: nada }
+    cena.add(raiz)
+    return { g, luz: novaLuz(), raiz, x: 0, z: 0, y: 0, giro: 0, altura: 1.55, solto: 0, naLuz: [1e9, 0], modelo }
+  }
+  async function vestir(p) {
+    const g = await criarPessoa(`/modelos/gente/${p.modelo}.mundo`, mov, { luz: p.luz }), de = p.g
+    g.raiz.visible = de.raiz.visible; g.raiz.position.copy(de.raiz.position); g.raiz.rotation.copy(de.raiz.rotation)
+    for (const o of [...de.raiz.children]) g.raiz.add(o)
+    de.raiz.parent?.add(g.raiz); de.raiz.removeFromParent()
+    Object.assign(p, { g, raiz: g.raiz, altura: g.altura * 1.62, naLuz: [1e9, 0], modelo: null })
+    if (de.ultimo) g.tocar(de.ultimo[0], { ...de.ultimo[1], mistura: 0 })
+    g.falando = de.falando
+  }
+  /** The others' bodies, four at a time, the first ones first. */
+  async function vestirTodos() {
+    const fila = gente.filter((p) => p.modelo)
+    await Promise.all(Array.from({ length: 4 }, async () => { for (let p; (p = fila.shift()); ) await vestir(p).catch((e) => console.warn(e.message)) }))
+  }
   /** Puts someone where their numbers say. */
   function assentar(p) {
     p.raiz.position.set(p.x, p.y, p.z); p.raiz.rotation.y = p.giro
@@ -40,7 +60,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   // a few never get off: they love the train
   const viajantes = trem && quantos > 20 ? { 7: { t: 0, c: 0, a: 0 }, 8: { t: 0, c: 0, a: 1 }, 15: { t: 1, c: 1, a: 2 }, 16: { t: 1, c: 1, a: 3 }, 21: { t: 1, c: 0, a: 1 } } : {}
   const gente = (await Promise.all(Array.from({ length: Math.min(quantos, rotina.quantos + (eu ? 1 : 0)) }, async (_, i) => {
-    const p = await nova("g" + (i % MODELOS)).catch((e) => console.warn(e.message)); if (p) p.k = i - (eu ? 1 : 0)
+    const p = i || !eu ? porVir("g" + (i % MODELOS)) : await nova("g0").catch((e) => console.warn(e.message)); if (p) p.k = i - (eu ? 1 : 0)
     if (p && viajantes[p.k]) { p.lugar = viajantes[p.k]; trem.ocupado.add(trem.nome(p.lugar)); p.g.tocar(p.k % 2 ? "sentado_quieto" : "sentado_falando") }
     return p
   }))).filter(Boolean)
@@ -95,5 +115,5 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
     }
     manchas.count = m; manchas.instanceMatrix.needsUpdate = true
   }
-  return { gente, palco, mov, viver, assentar, andando, achar, nova, passada }
+  return { gente, palco, mov, vestirTodos, viver, assentar, andando, achar, nova, passada }
 }

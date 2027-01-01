@@ -257,6 +257,7 @@ window.__chao = async () => {
 quadro()
 window.__aberto = true
 if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); else if (!faltam.size) jogo.mundo.sentir((n - antes) / 1000); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
+await moradores?.vestirTodos()
 await Promise.all([trazer("bairro", bairro, GIRO), trazer("mirante", mirante, 0)])
 ar.fumar(fumacas); jogo?.mundo.mapear()
 window.__pronto = true
