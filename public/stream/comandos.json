@@ -1,6 +1,6 @@
 {
   "_sobre": [
-    "Every way to take part in the live from the chat, in one place, grouped by where and when each works (`grupos`: always on the stand, its snacks and walks, the viewers' matches, the Aula, the Cinema, the end of the live, your numbers, links; each group's `id` is its anchor on the page and a union in lib/commands.ts). Read by: the site's /canal/comandos (lib/commands.ts), the stand's tips, said by the channel's own fan (torcida.html, `dica`), scripts/comandos.py (StreamElements' commands, from `resposta`, and the Twitch panel's text).",
+    "Every way to take part in the live from the chat, in one place, grouped by where and when each works (`grupos`: always on the stand, its snacks and walks, the viewers' matches, Galvão, the Aula, the Cinema, the end of the live, your numbers, links; each group's `id` is its anchor on the page and a union in lib/commands.ts). Read by: the site's /canal/comandos (lib/commands.ts), the stand's tips, said by the channel's own fan (torcida.html, `dica`), scripts/comandos.py (StreamElements' commands, from `resposta`, and the Twitch panel's text).",
     "Each group: `titulo`, `texto` (a line under it), `nota` (optional, small: cooldowns, a credit) and `comandos`.",
     "Each command: `comando` (how to type it), `apelidos` (other ways that work), `uso` (how to show it, when it takes something after it), `texto` (what it does, for the site and the panel), `dica` (a tip for the stand's balloon), `resposta` (the chat bot's answer: only these go to StreamElements; ${...} are its variables, customapi answers in plain text; who typed it is ${sender.name} and ${sender}, since ${user.name} and ${user} become whoever the first word names when it is a Twitch account: `!rank ouro 2` went to the account \"ouro\" until 2026-12-08, so ${user} only where `@alguém` is meant) `painel` (false: left out of the Twitch panel, whose text has a limit) and `espera` (the bot's cooldown in seconds, per person and for everyone; 15 and 5 when not given).",
     "The stand's commands are comandos.js; the channel points' rewards, REWARDS in efeitos.html (keep `recompensas` the same: the dock copies a changed text to Twitch's reward by its title). `sigma` is how Σ come, for the site's /canal/sigma."
@@ -77,6 +77,15 @@
       ]
     },
     {
+      "id": "galvao",
+      "titulo": "Com o Galvão",
+      "texto": "Ele comenta as partidas e conversa com quem chama. É uma voz de IA, uma imitação de brincadeira.",
+      "nota": "Uma resposta por minuto pra cada pessoa. Quando muita gente chama, ele junta as respostas. Ele lembra de quem conversa com ele. Pra ele apagar o que sabe de você, manda “Galvão, me esquece”.",
+      "comandos": [
+        { "comando": "!galvao", "apelidos": ["!galvão"], "uso": "!galvao e o que você quer dizer, ou escreve “Galvão” na mensagem", "texto": "O Galvão, a voz de IA da live, lê a sua mensagem e responde em voz alta quando chegar a sua vez. Nas partidas e na conversa entre elas.", "dica": "escreve Galvão na mensagem e ele te responde por voz", "painel": false }
+      ]
+    },
+    {
       "id": "aula",
       "titulo": "Na aula",
       "texto": "Quando eu dou aula na lousa, a torcida senta nas carteiras.",
@@ -132,7 +141,7 @@
           "resposta": "${customapi.https://wtpv8afsak.execute-api.us-east-1.amazonaws.com/aniversario.txt?login=${sender.name}&nome=${sender}&texto=${queryescape ${1:}}}",
           "espera": [5, 0]
         },
-        { "comando": "!presente", "texto": "Durante a festa de aniversário: seu personagem traz um presente pra mesa." },
+        { "comando": "!presente", "uso": "!presente e um recado, se quiser", "texto": "Durante a festa de aniversário: seu personagem traz um presente surpresa, que é aberto no fim da festa com o seu recado." },
         { "comando": "!balao", "apelidos": ["!balão"], "texto": "Durante a festa de aniversário: você solta um balão." },
         { "comando": "!fatia", "uso": "!fatia @alguém", "texto": "Só pra quem faz aniversário: escolhe quem ganha o primeiro pedaço do bolo." }
       ]

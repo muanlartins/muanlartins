@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type R
 import { GameIcon } from "@/components/site/game/game-icon"
 import { ClassArt, duelKit, type DuelKit } from "@/components/site/minigames/class-art"
 import type { Quem } from "@/components/site/fan/estudio"
+import { JogosShowcase } from "@/components/site/jogos/jogos-showcase"
 import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/marble"
 import { MedalGrid } from "@/components/site/profile/badges"
 import { SigmaOrigins } from "@/components/site/profile/sigma-origins"
@@ -26,6 +27,7 @@ import { channelPath, livePath } from "@/lib/channel"
 import { loadRacer, loadRaces, RACE_ASPECT, raceUrl, type Race, type Racer } from "@/lib/corrida"
 import { loadDuelist, PLAYER_ASPECT, replayUrl, type Duelist, type Fight } from "@/lib/duelo"
 import { isArchived } from "@/lib/game"
+import { loadJogos, type JogoGuardado } from "@/lib/jogos"
 import { loadMural, type Mural, type MuralPix } from "@/lib/pix"
 import { retroPath } from "@/lib/retrospectiva"
 import { keptMe, keptMeRaw, keptToken, loadMine, onMeChange, type Fan, type Sigma } from "@/lib/profile"
@@ -67,6 +69,7 @@ const SHOWCASES = [
   { id: "corridas", wide: false },
   { id: "pix", wide: false },
   { id: "ideias", wide: false },
+  { id: "jogos", wide: true },
   { id: "partidas", wide: true },
   { id: "loadout", wide: true },
 ] as const
@@ -144,6 +147,7 @@ export function ViewerPage({ login: given }: { login: string }) {
   const [duels, setDuels] = useState<Slot<Duelist>>(loading)
   const [races, setRaces] = useState<Slot<Racer>>(loading)
   const [mural, setMural] = useState<Slot<Mural>>(loading)
+  const [jogos, setJogos] = useState<Slot<JogoGuardado[]>>(loading)
   const [loadout, setLoadout] = useState<Slot<Loadout | null>>(loading)
   const [disputas, setDisputas] = useState<Disputa[] | null>(null)
   const [data, setData] = useState<ViewerData | null>(null)
@@ -183,6 +187,7 @@ export function ViewerPage({ login: given }: { login: string }) {
   const fetchDuels = useCallback(() => loadDuelist(login).then((d) => setDuels(ok(d)), () => setDuels(failed)), [login])
   const fetchRaces = useCallback(() => loadRacer(login).then((r) => setRaces(ok(r)), () => setRaces(failed)), [login])
   const fetchMural = useCallback(() => loadMural().then((m) => setMural(ok(m)), () => setMural(failed)), [])
+  const fetchJogos = useCallback(() => loadJogos().then((js) => setJogos(ok(js.filter((j) => j.gente.some((p) => p.login === login)))), () => setJogos(failed)), [login])
   const fetchLoadout = useCallback(
     () => (LOADOUT ? loadShowcase(login) : Promise.resolve(null)).then((l) => setLoadout(ok(l)), () => setLoadout(failed)),
     [login],
@@ -192,6 +197,7 @@ export function ViewerPage({ login: given }: { login: string }) {
     duels: () => (setDuels(loading), fetchDuels()),
     races: () => (setRaces(loading), fetchRaces()),
     mural: () => (setMural(loading), fetchMural()),
+    jogos: () => (setJogos(loading), fetchJogos()),
     loadout: () => (setLoadout(loading), fetchLoadout()),
   }
 
@@ -202,6 +208,7 @@ export function ViewerPage({ login: given }: { login: string }) {
     fetchDuels()
     fetchRaces()
     fetchMural()
+    fetchJogos()
     fetchLoadout()
     loadViewerData().then(setData)
     // The viewers' matches (lib/disputas.ts): without them the showcase keeps the ranked matches.
@@ -218,7 +225,7 @@ export function ViewerPage({ login: given }: { login: string }) {
         })
         .catch(() => {})
     }
-  }, [login, fetchPerson, fetchDuels, fetchRaces, fetchMural, fetchLoadout])
+  }, [login, fetchPerson, fetchDuels, fetchRaces, fetchMural, fetchJogos, fetchLoadout])
 
   const theirs = useMemo(() => (mural.state === "ok" ? pixOf(mural.value, login) : { pix: [], subs: [] }), [mural, login])
 
@@ -270,7 +277,7 @@ export function ViewerPage({ login: given }: { login: string }) {
   const obras = OBRAS.filter((o) => o.autores?.includes(login))
   // Their ball and marble wear their fan's colours and shirt, as the live draws them (the 2D fan's fields).
   const fan = look === undefined ? null : normalizar2D(look?.aparencia ?? null, login)
-  const settled = [person, duels, races, mural, loadout].every((s) => s.state !== "loading") && data !== null && look !== undefined && disputas !== null
+  const settled = [person, duels, races, mural, jogos, loadout].every((s) => s.state !== "loading") && data !== null && look !== undefined && disputas !== null
 
   // What each showcase has: "error" and content show to everyone; "empty" only on your own page.
   const what: Record<ShowcaseId, "error" | "empty" | "full"> = {
@@ -281,6 +288,7 @@ export function ViewerPage({ login: given }: { login: string }) {
     corridas: races.state === "error" ? "error" : races.state === "ok" && races.value.corridas > 0 ? "full" : "empty",
     pix: mural.state === "error" ? "error" : theirs.pix.length ? "full" : "empty",
     ideias: ideas.length ? "full" : "empty",
+    jogos: jogos.state === "error" ? "error" : jogos.state === "ok" && jogos.value.length ? "full" : "empty",
     partidas: matches.length || torcida?.participacoes || obras.length ? "full" : "empty",
     loadout: loadout.state === "error" ? "error" : loadout.state === "ok" && loadout.value ? "full" : "empty",
   }
@@ -472,6 +480,8 @@ export function ViewerPage({ login: given }: { login: string }) {
             )}
           </Showcase>
         )
+      case "jogos":
+        return <JogosShowcase key={id} wide={wide} login={login} jogos={jogos.state === "ok" ? jogos.value : []} error={state === "error" ? errorLine(retry.jogos) : null} />
       case "partidas":
         return <MatchesShowcase key={id} wide={wide} login={login} disputas={disputas ?? []} matches={matches} torcida={torcida} obras={obras} />
       case "loadout": {

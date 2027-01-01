@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { JogosRoom, PREFIXO_DO_JOGO } from "@/components/site/jogos/jogos-room"
 import { FanFigure, Name } from "@/components/site/minigames/shared"
 import { CampeonatosRoom, Recordes, ULTIMO } from "@/components/site/museu/campeonatos-room"
 import { MuseuWall, type Hung } from "@/components/site/museu/museu-wall"
@@ -12,19 +13,21 @@ import { PREFIXO, tabular, type Tabuladas } from "@/lib/campeonatos"
 import { loadDisputas, titulos as titulosDe, todos, type Disputa } from "@/lib/disputas"
 import { keptMe, keptMeRaw, loadFans, onMeChange, type SavedFan } from "@/lib/profile"
 
-type Room = "campeonatos" | "obras" | "titulos" | "ranking"
-const ROOMS: Room[] = ["campeonatos", "obras", "titulos", "ranking"]
+type Room = "campeonatos" | "obras" | "titulos" | "jogos" | "ranking"
+const ROOMS: Room[] = ["campeonatos", "obras", "titulos", "jogos", "ranking"]
 type Board = "titulos" | "vitorias" | "gols" | "assistencias" | "defesas" | "mvps" | "participacoes"
 const R = MUSEU.ranking
 
 /**
- * The Museu's rooms, a tab each (the mural's way; #obras, #titulos and #ranking open theirs, a work's anchor the
- * works', "#campeonato-<day>-<time>" a draw, "#ultimo" the latest): the draws with everyone's numbers, the works Luan
- * picked, the titles the chat's teams won and the viewers' matches' ranking, all but the works from the Σ API (lib/disputas.ts), read in the browser so they follow the lives without a release.
+ * The Museu's rooms, a tab each (the mural's way; #obras, #titulos, #jogos and #ranking open theirs, a work's anchor the
+ * works', "#campeonato-<day>-<time>" a draw, "#ultimo" the latest, "#jogo-<id>" one of the phone's games): the draws with everyone's numbers, the works Luan
+ * picked, the titles the chat's teams won, the phone's games
+ * with their podiums' pictures (lib/jogos.ts) and the viewers' matches' ranking, all but the works from the Σ API (lib/disputas.ts), read in the browser so they follow the lives without a release.
  */
 export function MuseuRooms({ obras, clock }: { obras: Hung[]; clock: LiveClock }) {
   const [room, setRoom] = useState<Room>("campeonatos")
   const [aberto, setAberto] = useState<string | null>(null)
+  const [jogo, setJogo] = useState<string | null>(null)
   const [disputas, setDisputas] = useState<Disputa[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [fans, setFans] = useState<Record<string, SavedFan> | null>(null)
@@ -32,8 +35,11 @@ export function MuseuRooms({ obras, clock }: { obras: Hung[]; clock: LiveClock }
   useEffect(() => {
     const fromHash = () => {
       const hash = location.hash.slice(1)
+      const jogo = hash.startsWith(PREFIXO_DO_JOGO)
+      setJogo(jogo ? hash : null)
       const campeonato = hash === ULTIMO || hash.startsWith(PREFIXO)
       setAberto(campeonato ? hash : null)
+      if (jogo) return setRoom("jogos")
       setRoom(ROOMS.includes(hash as Room) ? (hash as Room) : obras.some((o) => o.id === hash) ? "obras" : "campeonatos")
     }
     fromHash()
@@ -62,6 +68,7 @@ export function MuseuRooms({ obras, clock }: { obras: Hung[]; clock: LiveClock }
   const tabuladas = useMemo(() => (disputas ? tabular(disputas) : null), [disputas])
   function choose(next: Room) {
     setRoom(next)
+    setJogo(null)
     setAberto(null)
     history.replaceState(null, "", next === "campeonatos" ? location.pathname + location.search : `#${next}`)
   }
@@ -82,6 +89,8 @@ export function MuseuRooms({ obras, clock }: { obras: Hung[]; clock: LiveClock }
           <MuseuWall obras={obras} />
         ) : room === "titulos" ? (
           <TrophyRoom titulos={titulos} fans={fans} obras={obras} clock={clock} failed={failed} onRetry={retry} />
+        ) : room === "jogos" ? (
+          <JogosRoom clock={clock} aberto={jogo} />
         ) : (
           <RankingRoom disputas={disputas} tabuladas={tabuladas} fans={fans} failed={failed} onRetry={retry} />
         )}

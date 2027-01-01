@@ -2,28 +2,31 @@
 // neither AWS nor sockets: index.mjs (Lambda) and local/servidor.mjs (a laptop) give it the same small set of tools:
 //
 // - loja: ler() → { jogo, versao } ; gravar(jogo, versaoLida) → false when someone wrote first;
-//         conexoes() → [{ id, papel: "palco" | "jogador", login, quer? }] ; conectar(c) ; desconectar(id)
+//         conexoes() → [{ id, papel: "palco" | "jogador", login, celular?, quer? }] ; conectar(c) ; desconectar(id)
 //         anonimos() → [{ aparelho, nome, login, tirado? }] ; salvarAnonimo(a)
 //         tracos(jogo, rodada) → a drawing's batches in order ; salvarTraco(jogo, rodada, lote)
 //         conjuntos() → the quiz's sets ; salvarConjunto(c) ; apagarConjunto(id)
 // - enviar(id, mensagem) → false when that connection is gone
 // - usuario(token) → { login } or null ; chave(texto) → whether it's the stream's key
 //
-// Messages in: { t: "entrar", token } a phone · { t: "entrar", nome, aparelho } one without Twitch, `aparelho` a secret it made · { t: "palco", chave } the live's screen · { t: "resposta", jogo, rodada,
+// Messages in: { t: "entrar", token, celular? } a phone (`celular`: played by touch, which gets more time) · { t: "entrar", nome, aparelho } one without Twitch, `aparelho` a secret it made · { t: "palco", chave } the live's screen · { t: "resposta", jogo, rodada,
 // valor | tempo | antes | pronto } a phone's · { t: "quero", sim, ha? } a phone asking to be called (`ha`: ms since it first asked, after a reconnection) · { t: "acao", acao: "abrir" | "comecar" | "sinal" | "fechar" | "mostrar" |
 // "encerrar", id?, rodada?, … } the screen's · { t: "ping", eu? } (answered with the room's clock: public/stream/jogos/acerto.js). The owner's phone or desk also: { t: "conjuntos" } ·
 // { t: "salvar", conjunto } · { t: "apagar", id }, the quiz's editor (/jogar/quiz).
 // The screen's also: { t: "vincular", de, para } makes someone without Twitch play as the login `para` ("" undoes it), kept
-// by their device; { t: "tirar", de } puts them out, and that device doesn't come back for a while.
+// by their device; { t: "tirar", de } puts anyone out of the room, and that device (or that login) doesn't come back for a
+// day unless { t: "perdoar", de }; { t: "jogador", jogo, faz: "por" | "tirar" | "vida" | "pular" | "trocar", login, para? }
+// changes who is in the game on now (motor.mjs, `mexer`); { t: "baixar", login } lowers a raised hand.
 // While a game's on, straight from one to everyone, never in the game's own state: { t: "digita", jogo, rodada, texto }
 // what whoever holds the bomb has typed so far · { t: "traco", jogo, rodada, lote: { i, … } } a batch of the artist's strokes
 // (public/stream/jogos/desenho/tracos.js has its shape), kept in the table for who arrives or comes back.
-// Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente, querem, anonimos: [{ nome, login }] } to the screen · { t: "sala", gente, querem } to the phones (`querem`: who asked to play, the first to ask first) · { t: "vinculo", de, para, erro? } to the screen ·
+// Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente, querem, anonimos: [{ nome, login }] } to the screen · { t: "sala", gente, querem } to the phones (`querem`: who asked to play, the first to ask first) · { t: "tirados", lista } who is out for the day, to the screen · { t: "vinculo", de, para, erro? } to the screen ·
 // { t: "digita", login, texto, erro? } (`erro`: the word didn't count) · { t: "traco", rodada, lote } ·
 // { t: "tracos", rodada, lotes } the whole drawing, to who arrives · { t: "palpite", login, texto, perto? } a wrong guess
-// (`perto`: one letter away; then without its text) · { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "erro", codigo } · { t: "pong" }.
+// (`perto`: one letter away; then without its text) · { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "temas", lista } the drawing's themes, to the screen · { t: "erro", codigo } · { t: "pong" }.
 
 import { artistaDe, julgar, PALPITE_MAX } from "./desenho.mjs"
+import { TEMAS } from "./desenho-palavras.mjs"
 import { filtrar } from "./filtro.mjs"
 import * as Motor from "./motor.mjs"
 import { limparConjunto } from "./quiz.mjs"
@@ -68,7 +71,18 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     await contar(todos, jogo, c.papel === "palco" ? todos : todos.filter((x) => x.id === id))
     await presentes(todos)
     if (jogo?.tipo === "desenho" && jogo.fase !== "chamada" && jogo.fase !== "palavra") await mandar({ id }, { t: "tracos", jogo: jogo.id, rodada: jogo.rodada, lotes: jogo.resultado?.anulada ? [] : await loja.tracos(jogo.id, jogo.rodada) })
-    if (c.papel === "palco") await nomesDosConjuntos([{ id }])
+    if (c.papel === "palco") await Promise.all([mandar({ id }, { t: "temas", lista: Object.keys(TEMAS) }), nomesDosConjuntos([{ id }]), tirados([{ id }])])
+  }
+  // whoever was put out, by device or by login, kept with the people without Twitch
+  const DO_LOGIN = (login) => `login:${login}`
+  async function tirados(palcos) {
+    if (!palcos.length) return
+    const lista = (await loja.anonimos()).filter((a) => a.tirado).map((a) => a.login).sort()
+    await Promise.all(palcos.map((c) => mandar(c, { t: "tirados", lista })))
+  }
+  async function perdoar(m, cs) {
+    for (const a of (await loja.anonimos()).filter((a) => a.tirado && a.login === m.de)) await loja.salvarAnonimo({ ...a, tirado: false })
+    await tirados(cs.filter((c) => c.papel === "palco"))
   }
   /** Someone with only a name. Their device keeps being the same person, linked to a login or not. */
   async function entrarSemConta(id, m) {
@@ -89,13 +103,14 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       quem = { aparelho, nome, login: Motor.anonimo(nome, n), proprio: Motor.anonimo(nome, n) }
     }
     await loja.salvarAnonimo(quem)
-    return entrar(id, { papel: "jogador", login: quem.login, aparelho, nome })
+    return entrar(id, { papel: "jogador", login: quem.login, aparelho, nome, celular: m.celular === true })
   }
 
   async function vincular(m, cs) {
     const de = String(m.de ?? "")
-    const quem = (await loja.anonimos()).find((a) => a.login === de && !a.tirado && cs.some((c) => c.aparelho === a.aparelho))
     const tirar = m.t === "tirar"
+    const comConta = tirar && de !== dono && cs.some((c) => c.papel === "jogador" && c.login === de && !c.aparelho)
+    const quem = comConta ? { aparelho: DO_LOGIN(de), nome: de, login: de, proprio: de } : (await loja.anonimos()).find((a) => a.login === de && !a.tirado && cs.some((c) => c.aparelho === a.aparelho))
     const pedido = String(m.para ?? "").trim().replace(/^@/, "").toLowerCase()
     const para = tirar ? null : pedido || quem?.proprio
     const responder = (erro) => Promise.all(cs.filter((c) => c.papel === "palco").map((c) => mandar(c, { t: "vinculo", de, para, ...(erro && { erro }) })))
@@ -109,13 +124,14 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       if (jogo?.lutadores.includes(de)) return responder("jogando")
     }
     await loja.salvarAnonimo(tirar ? { ...quem, tirado: true } : { ...quem, login: para })
-    const dele = cs.filter((c) => c.aparelho === quem.aparelho)
+    const dele = cs.filter((c) => (comConta ? c.login === de && !c.aparelho : c.aparelho === quem.aparelho))
     await Promise.all(dele.map((c) => (tirar ? loja.desconectar(c.id) : loja.conectar({ ...c, login: para }))))
     const agoraSao = tirar ? cs.filter((c) => !dele.includes(c)) : cs.map((c) => (dele.includes(c) ? { ...c, login: para } : c))
-    const { jogo } = await mudar((j) => Motor.trocarLogin(j, de, para))
+    const { jogo } = await mudar((j) => (!tirar ? Motor.trocarLogin(j, de, para) : j && Motor.mexer(j, { faz: "tirar", login: de }, agora(), sorte)))
     await Promise.all(dele.map((c) => enviar(c.id, tirar ? { t: "erro", codigo: "tirado" } : { t: "voce", login: para })))
     await presentes(agoraSao)
     await contar(agoraSao, jogo)
+    if (tirar) await tirados(cs.filter((c) => c.papel === "palco"))
     return responder()
   }
 
@@ -185,7 +201,9 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     if (m?.t === "entrar" && m.nome !== undefined) return entrarSemConta(id, m)
     if (m?.t === "entrar") {
       const quem = await usuario(String(m.token ?? ""))
-      return quem ? entrar(id, { papel: "jogador", login: quem.login }) : enviar(id, { t: "erro", codigo: "token" })
+      if (!quem) return enviar(id, { t: "erro", codigo: "token" })
+      if ((await loja.anonimos()).some((a) => a.tirado && a.aparelho === DO_LOGIN(quem.login))) throw new Motor.Recusa("tirado")
+      return entrar(id, { papel: "jogador", login: quem.login, celular: m.celular === true })
     }
     if (m?.t === "palco") return chave(String(m.chave ?? "")) ? entrar(id, { papel: "palco" }) : enviar(id, { t: "erro", codigo: "chave" })
 
@@ -195,7 +213,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     if ((m?.t === "digita" || m?.t === "traco") && eu.papel === "jogador") return void (await deCaminho(eu, m, cs))
     if (m?.t === "resposta" && eu.papel === "jogador") {
       if (typeof m.valor === "string" && m.palpite && (await deCaminho(eu, m, cs))) return
-      const { antes, jogo } = await mudar((j) => Motor.responder(j, eu.login, m, agora(), sorte)).catch(async (e) => {
+      const { antes, jogo } = await mudar((j) => Motor.responder(j, eu.login, { ...m, celular: eu.celular === true }, agora(), sorte)).catch(async (e) => {
         // a word that didn't count is part of the show
         if (e instanceof Motor.Recusa && ["silaba", "usada", "palavra"].includes(e.message)) await Promise.all(cs.map((c) => mandar(c, { t: "digita", jogo: m.jogo, rodada: m.rodada, login: eu.login, texto: filtrar(String(m.valor ?? "").slice(0, 24)).texto, erro: e.message })))
         throw e
@@ -212,6 +230,20 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     }
     if (["conjuntos", "salvar", "apagar"].includes(m?.t) && eu.papel === "jogador" && eu.login === dono && !eu.aparelho) return editar(id, m, cs)
     if ((m?.t === "vincular" || m?.t === "tirar") && eu.papel === "palco") return vincular(m, cs)
+    if (m?.t === "perdoar" && eu.papel === "palco") return perdoar(m, cs)
+    if (m?.t === "baixar" && eu.papel === "palco") return maos(cs, cs.filter((c) => c.login === m.login), undefined)
+    if (m?.t === "jogador" && eu.papel === "palco") {
+      const entra = m.faz === "por" ? m.login : m.faz === "trocar" ? m.para : null
+      // only someone who's here can be put in
+      if (entra && !cs.some((c) => c.papel === "jogador" && c.login === entra)) throw new Motor.Recusa("saiu")
+      const { jogo } = await mudar((j) => {
+        if (j?.id !== m.jogo) throw new Motor.Recusa("rodada")
+        return Motor.mexer(j, { faz: m.faz, login: String(m.login ?? ""), para: String(m.para ?? ""), celular: cs.some((c) => c.celular && c.login === entra) }, agora(), sorte)
+      })
+      await contar(cs, jogo)
+      const chamados = cs.filter((c) => c.quer && c.login === entra)
+      return chamados.length ? maos(cs, chamados, undefined) : undefined
+    }
     if (m?.t === "acao" && eu.papel === "palco" && Object.hasOwn(ACOES, m.acao)) {
       if (m.acao === "abrir" && m.jogo === "quiz") {
         const conjunto = (await loja.conjuntos()).find((c) => c.id === m.conjunto)
@@ -219,7 +251,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
         m = { ...m, conjunto }
       }
       // who had already asked to play is in from the start
-      if (m.acao === "abrir") m = { ...m, inscritos: Motor.temInscricao(m.jogo) ? [...new Set(cs.filter((c) => c.quer).sort((a, b) => a.quer - b.quer).map((c) => c.login))] : [] }
+      if (m.acao === "abrir") m = { ...m, inscritos: Motor.temInscricao(m.jogo) ? [...new Set(cs.filter((c) => c.quer).sort((a, b) => a.quer - b.quer).map((c) => c.login))] : [], celulares: cs.filter((c) => c.celular).map((c) => c.login) }
       const { jogo } = await mudar((j) => {
         // a step asked for a round that's already gone (two screens open, a late timer) changes nothing
         if (m.acao !== "abrir" && m.acao !== "encerrar" && (j?.id !== m.jogo || j?.rodada !== m.rodada)) throw new Motor.Recusa("rodada")

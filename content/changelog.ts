@@ -48,6 +48,7 @@ export const PEOPLE = {
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
   o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
   nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
+  talveztales: { name: "TalvezTales", where: "twitch", login: "talveztales", url: "https://www.twitch.tv/talveztales" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -159,11 +160,15 @@ export const SHIPPED: Shipped[] = [
     title: "Jogos pelo celular",
     text: "Quiz, desenho, bomba das palavras, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
+    credits: [{ by: "talveztales", about: "O relógio do desenho, que cai a cada acerto, e a escolha do tema" }],
     news: [
+      { date: "2027-01-01", text: "Cada jogo que termina fica no Museu e no perfil de quem jogou, com a foto do pódio, e a bomba das palavras ganhou o pódio dela." },
+      { date: "2027-01-01", text: "No desenho, cada acerto tira 10 segundos do relógio e dá pra escolher o tema. No celular ficou mais fácil ver, desenhar e digitar, com mais tempo." },
       { date: "2026-12-31", text: "Dois jogos novos pra sala inteira: um desenha e o resto adivinha, no ateliê, e a bomba das palavras, no São João." },
       { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
     ],
     media: [
+      media("jogos-celular-podio", "A foto do pódio da bomba das palavras: os três primeiros nos degraus de palha, no São João, e o resto da roda em volta"),
       media("jogos-celular-desenho", "O desenho no ateliê: o artista de boina pinta a tela gigante e a galera de avental dá os palpites"),
       media("jogos-celular-bomba", "A bomba das palavras no São João: a roda de chapéu de palha em volta da fogueira e a sílaba da vez"),
       media("jogos-celular-danca", "A batalha de dança: o personagem dançando na pista, as notas dos dois nas laterais e o combo de 52"),
@@ -191,7 +196,9 @@ export const SHIPPED: Shipped[] = [
     front: "rocket-league",
     // TODO(Luan): rascunho da linha, revisar
     title: "Galvão comentarista",
-    text: "Uma IA assiste à partida, ouve a minha narração e comenta por voz: palpita, cobra e paga a língua.",
+    text: "Uma IA assiste à partida, ouve a minha narração, comenta por voz e conversa comigo e com o chat.",
+    // TODO(Luan): rascunho da linha, revisar
+    news: [{ date: "2027-01-01", text: "Escreve “Galvão” no chat e ele te responde por voz. Ele fica pra conversa entre as partidas e lembra de quem volta." }],
     media: [media("galvao-comentarista", "O replay de um gol na final da torcida, com a fala do Galvão numa placa embaixo do placar e o aviso de voz de IA")],
   },
   {
@@ -275,6 +282,8 @@ export const SHIPPED: Shipped[] = [
     title: "Festa da torcida",
     text: "Uma casa em 3D com quem está na live dentro: piscina, sinuca, pista de dança, churrasco, e você escolhe pelo chat aonde ir.",
     news: [
+      // TODO(Luan): rascunho da linha, revisar
+      { date: "2027-01-01", text: "No aniversário o bolo é servido pra todo mundo, os presentes do chat são abertos um por um com raridade e recado, a foto sai com o nome da galera e fica pendurada no quintal" },
       { date: "2026-12-31", text: "Aniversário de verdade: mesa de bolo na pista, parabéns no escuro, música nossa, foto com todo mundo, presentes do chat, e o !aniversario pra anotar o seu dia" },
       { date: "2026-12-18", text: "A casa ganhou banheiro, com fila e tudo" },
     ],

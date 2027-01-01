@@ -18,6 +18,8 @@ const DEDOS = {
   punho: { curva: [1, 1, 1, 1], abre: [0, 0, 0, 0], polegar: 1 },
   joinha: { curva: [1, 1, 1, 1], abre: [0, 0, 0, 0], polegar: -0.6 },
   hangloose: { curva: [1, 1, 1, -0.05], abre: [0, 0, 0, -0.4], polegar: -0.7 },
+  // round a glass
+  copo: { curva: [0.55, 0.6, 0.62, 0.66], abre: [0.05, 0, -0.04, -0.08], polegar: 0.5 },
   relaxada: { curva: [0.25, 0.3, 0.36, 0.42], abre: [0.05, 0, -0.04, -0.08], polegar: 0.2 },
 }
 
@@ -25,6 +27,7 @@ const DEDOS = {
 // its fingers point and its thumb (which is what turns the palm: fingers up and the thumb towards the head, the palm
 // faces ahead), the fingers, and the elbow. `A` is the side each one picks; without `B` the other arm keeps the
 // clip's. `tomba` tips the head towards A, `mexe` sways the hand.
+// `brinde` isn't one for the picture: the toast's glass held up (aniversario.js).
 const PRA_FRENTE = { frente: [0.12, 1, 0.05], cima: [-1, 0.1, 0] } // the palm to the camera
 export const POSES = {
   paz: { A: { onde: [0.62, 0.5, 0.45], ...PRA_FRENTE, dedos: "paz" }, tomba: 0.12 },
@@ -37,6 +40,7 @@ export const POSES = {
   hangloose: { A: { onde: [0.6, 0.5, 0.4], ...PRA_FRENTE, dedos: "hangloose" }, tomba: 0.14, mexe: 0.12 },
   paz_e_palma: { A: { onde: [0.62, 0.45, 0.45], ...PRA_FRENTE, dedos: "paz" }, B: { onde: [0.6, 0.78, 0.15], ...PRA_FRENTE, dedos: "aberta" }, mexe: 0.06 },
 }
+POSES.brinde = { lado: "R", A: { onde: [0.66, 0.46, 0.46], frente: [-0.35, 0.15, 1], cima: [0, 1, 0], dedos: "copo" }, tomba: 0.06, mexe: 0.05 }
 export const LISTA_DE_POSES = Object.keys(POSES)
 
 /** 0…1 from a word, always the same for the same one (`n`: another draw of it). */
@@ -117,7 +121,7 @@ export function criarGestos(boneco, semente = "") {
       querPalmas = fn
     },
     /** A pose by its name, on `lado` (their own when left out). */
-    pose(id, lado = s(10) < 0.4 ? "L" : "R") {
+    pose(id, lado = POSES[id]?.lado ?? (s(10) < 0.4 ? "L" : "R")) {
       querPose = POSES[id] ? { id, lado, ritmo: 3 + s(11) * 2, fase: s(12) * 6 } : null
     },
     soltar() {

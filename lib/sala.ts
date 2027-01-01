@@ -112,6 +112,11 @@ export interface DrawGame {
   opcoes?: { tema: string; texto: string }[]
   mascara: string | null
   tema: string | null
+  /** The theme picked for the whole game, null for a mix. */
+  escolhido: string | null
+  /** How long this phase has, and how much of it the latest hit took (ms). */
+  prazo: number | null
+  corte: number
   palavra: string | null
   acertaram: string[]
   ganho: number | null
@@ -207,6 +212,7 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
   let jogoId: string | null = null
   // since when you've been asking to play: a new connection asks again, from the same place in the line
   let desde: number | null = null
+  let levantada = false // whether the room has it up, on this connection
   const pedir = () => {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: "quero", sim: desde !== null, ...(desde !== null && { ha: Date.now() - desde }) }))
   }
@@ -218,17 +224,22 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
     const ping = setInterval(() => s.readyState === WebSocket.OPEN && s.send('{"t":"ping"}'), PING)
     const acerto = criarAcerto((texto: string) => s.readyState === WebSocket.OPEN && s.send(texto))
     s.onopen = () => {
-      s.send(JSON.stringify({ t: "entrar", ...(typeof quem === "string" ? { token: quem } : quem) }))
+      s.send(JSON.stringify({ t: "entrar", ...(typeof quem === "string" ? { token: quem } : quem), celular: matchMedia("(pointer: coarse)").matches }))
       acerto.pedir()
     }
     s.onmessage = (e) => {
       const m = JSON.parse(e.data)
       if (m.t === "voce") {
         tries = 0
+        levantada = false
         set({ link: "ligada", login: m.login })
         if (desde !== null) pedir()
       } else if (m.t === "sala") {
-        set({ gente: m.gente, querem: m.querem })
+        // the stream lowered this hand: it mustn't go up again by itself
+        const naFila = state.login !== null && m.querem.includes(state.login)
+        if (levantada && !naFila) desde = null
+        levantada = naFila
+        set({ gente: m.gente, querem: m.querem, quero: desde !== null })
       } else if (m.t === "jogo") {
         const { falta, fechaEm, ...jogo } = m.jogo ?? {}
         if (m.jogo && m.jogo.id !== jogoId) acerto.pedir()
