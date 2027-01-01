@@ -464,7 +464,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
           else if (que === "porta") { casa.trancar(v); menu.chegada(v ? "Porta aberta" : "Porta trancada", v ? "Quem quiser pode visitar" : "Só você entra") }
           else if (que === "trancou") setTimeout(() => menu.chegada("Até a próxima!", "A casa fechou pra visita"), 1600) // after the street's own name
 
-          else if (v !== "ja") menu.chegada("Não deu", { trancada: "A porta está trancada", cheio: "A casa está cheia", calma: "Espera um pouquinho e tenta de novo" }[v] ?? "Tenta de novo")
+          else if (v !== "ja") menu.chegada("Não deu", { trancada: "A porta está trancada", cheio: "A casa está cheia", calma: "Espera um pouquinho e tenta de novo", sigma: "Essa casa não cabe no seu saldo" }[v] ?? "Tenta de novo")
         },
         // the server put me somewhere, or said no
         aoSerPosto(m, motivo) {

@@ -3,14 +3,14 @@
 import { readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import { criarTwitch, fichaDeTeste } from "./identidade.mjs"
+import { criarSigma, criarTwitch, fichaDeTeste } from "./identidade.mjs"
 import { PADRAO, criarServidor } from "./rede.mjs"
 
 const E = process.env
 const numero = (nome, padrao) => { const n = E[nome] === undefined ? padrao : Number(E[nome]); if (!(n >= 0)) throw new Error(`${nome} tem que ser um número.`); return n }
 const proxy = E.MUNDO_PROXY_SEGREDO ? { segredo: E.MUNDO_PROXY_SEGREDO, cabecalho: (E.MUNDO_PROXY_CABECALHO ?? "x-mundo-segredo").toLowerCase(), cabecalhoIp: (E.MUNDO_PROXY_IP ?? "cloudfront-viewer-address").toLowerCase() } : null
 // the made-up accounts never work behind a proxy, which is where the world would be open to others
-const identificar = E.MUNDO_TWITCH_CLIENTE ? criarTwitch({ clientId: E.MUNDO_TWITCH_CLIENTE }) : proxy ? null : fichaDeTeste
+const identificar = E.MUNDO_TWITCH_CLIENTE ? criarTwitch({ clientId: E.MUNDO_TWITCH_CLIENTE, ...(E.MUNDO_SIGMA_API && { sigmaDe: criarSigma({ api: E.MUNDO_SIGMA_API }) }) }) : proxy ? null : fichaDeTeste
 const pasta = E.MUNDO_PASTA === "memoria" ? null : E.MUNDO_PASTA ?? join(homedir(), ".local/share/muanlartins/mundo")
 const avisar = (texto) => console.log(`${new Date().toISOString()} ${texto}`)
 

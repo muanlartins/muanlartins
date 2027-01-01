@@ -3,7 +3,7 @@
 import { ANDANDO, ANDAR, BYTES_PESSOA, BYTES_TOPO, CORRENDO, CORRER, FRASES, GESTO, GESTOS, HZ, MOTIVOS, NO_TREM, PARADO, SENTADO, escreverCorrecao, escreverPessoa, escreverRetrato, lerMover } from "./protocolo.js"
 import { ASSENTOS, LUGARES, LUGARES_DO_TREM, PERTO_DA_ESTACAO, PERTO_DO_ASSENTO, SALAS } from "./lugares.js"
 import { Balde } from "./guardas.mjs"
-import { Casas, ENTRADA, REGRA, assentos, limpar } from "./casas.mjs"
+import { Casas, ENTRADA, REGRA, assentos, cabe, limpar } from "./casas.mjs"
 
 const PERTO = 12, MEIO = 30 // metres: people up to PERTO in every snapshot, up to MEIO in every 3rd, the rest in every 10th
 const FOLGA = 1.15 // over the speed limit, for clocks that disagree
@@ -47,7 +47,7 @@ export class Mundo {
       if (velha) { this.sair(velha); velha.con.fechar(4005) }
     }
     const p = {
-      con, fantasma: !quem, conta: quem?.conta, nome: quem?.nome, visual: quem?.visual, morador: quem && this.moradorDe.get(quem.conta),
+      con, fantasma: !quem, conta: quem?.conta, nome: quem?.nome, visual: quem?.visual, sigma: quem?.sigma ?? null, morador: quem && this.moradorDe.get(quem.conta),
       i: quem ? this.novoId() : 0, n: this.conta++, // n only spreads the work over the ticks
       x: 0, z: 0, giro: 0, estado: PARADO, epoca: 0, versao: 0, fio: new Uint8Array(BYTES_PESSOA), folego: FOLEGO, movido: agora,
       conhecidos: new Map(), // short id → the version I was last sent
@@ -292,6 +292,7 @@ const PEDIDOS = {
   decorar: { balde: "decorar", fazer(w, p, { planta }) {
     const nova = limpar(planta), sala = w.abertas.get(p.conta)
     if (!nova) return "planta"
+    if (!cabe(nova, p.sigma, w.casas.de(p.conta).planta)) return "sigma"
     w.casas.mudar(p.conta, { planta: nova })
     if (!sala) return
     for (const o of sala.membros) if (o.assento >= 0) { w.soltarAssento(o); w.por(o, o); o.fila.push({ t: "levantou", i: o.i, ...w.posicao(o) }); w.contar(o, { t: "levantou", i: o.i }, Infinity) } // the sofa may have moved

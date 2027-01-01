@@ -144,8 +144,9 @@ Os códigos de fechamento e o texto de cada um estão em `FECHOS`.
 - **Bloqueio** vale pros dois lados e fica salvo. Some a pessoa, as frases dela e a casa de morador dela.
 - **Casa**: 12 pessoas, sem fantasma. Até 60 peças, só do catálogo, então ninguém põe texto nem imagem própria na parede.
   Numa casa, `sala` traz `casa {dono, minha, planta, aberta?}` e os assentos são contados pela ordem das peças
-  (`assentosDe`, em `bancada/catalogo.js`). Sair é `ir {x, z, giro}`, a calçada de onde a pessoa veio. O servidor ainda
-  não sabe o Σ de ninguém, então não confere se a decoração cabe no saldo.
+  (`assentosDe`, em `bancada/catalogo.js`). Sair é `ir {x, z, giro}`, a calçada de onde a pessoa veio. O servidor
+  confere se a decoração cabe no Σ da pessoa (`cabe`) e recusa com `sigma`. Sem saber o Σ, só aceita mudar de lugar ou
+  guardar o que já estava lá. O Σ vem de `MUNDO_SIGMA_API`; nas contas de teste, é 2.310.
 - **Vagas**: 100 pessoas e 40 fantasmas, contados à parte; cada sala tem o seu limite em `lugares.js`. Por endereço, 8
   conexões e 3 fantasmas.
 - **Bytes do mês** (UTC), entrada e saída, com IP, TCP e TLS estimados. Em 70% o ritmo cai pela metade. Em 90% todo mundo

@@ -32,6 +32,16 @@ export function limpar(pl) {
   }
   return { parede: pl.parede, piso: pl.piso, pecas }
 }
+/**
+ * Whether a plan fits someone's Σ: each thing's rank reached and the sum within their total. Nothing is spent, so what was
+ * already out may always be moved about or put away, even when the Σ isn't known (null).
+ */
+export function cabe(planta, sigma, antes) {
+  const sobra = new Map()
+  for (const [id] of antes?.pecas ?? []) sobra.set(id, (sobra.get(id) ?? 0) + 1)
+  const soMudou = planta.pecas.every(([id]) => { const n = sobra.get(id) ?? 0; sobra.set(id, n - 1); return n > 0 })
+  return soMudou || planta.pecas.reduce((s, [id]) => s + CATALOGO[id].vale, 0) <= (sigma ?? 0) && planta.pecas.every(([id]) => CATALOGO[id].abre <= (sigma ?? 0))
+}
 export const assentos = (planta) => assentosDe((planta?.pecas ?? []).filter((p) => typeof p[1] === "number").map(([id, x, z, g]) => ({ id, x, z, g })))
 
 /** `pasta` null keeps them in memory. */

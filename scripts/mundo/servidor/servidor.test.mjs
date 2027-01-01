@@ -6,11 +6,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { Cliente, ORIGEM } from "./cliente.mjs"
-import { Casas, limpar } from "./casas.mjs"
-import { PRONTAS } from "../bancada/catalogo.js"
+import { Casas, cabe, limpar } from "./casas.mjs"
+import { CATALOGO, PRONTAS } from "../bancada/catalogo.js"
 import { Registro } from "./disco.mjs"
 import { Balde, Orcamento, chaveDoIp, ipDe } from "./guardas.mjs"
-import { criarTwitch, fichaDeTeste } from "./identidade.mjs"
+import { criarSigma, criarTwitch, fichaDeTeste } from "./identidade.mjs"
 import { ASSENTOS, LUGARES, LUGARES_DO_TREM, SALAS } from "./lugares.js"
 import * as P from "./protocolo.js"
 import { criarServidor } from "./rede.mjs"
@@ -219,7 +219,7 @@ prova("a token that isn't valid gets nobody in, not even as a ghost", { identifi
 test("Twitch says who it is, and only for our own tokens", async () => {
   const resposta = (status, d) => async (url, { headers }) => { assert.equal(url, "https://id.twitch.tv/oauth2/validate"); assert.equal(headers.authorization, "OAuth abcdefghij1234567890"); return { status, ok: status < 300, json: async () => d } }
   const ver = (status, d) => criarTwitch({ clientId: "nosso", buscar: resposta(status, d) })("abcdefghij1234567890")
-  assert.deepEqual(await ver(200, { client_id: "nosso", login: "lua", user_id: "42" }), { conta: "tw:42", nome: "lua", visual: "KP:lua" })
+  assert.deepEqual(await ver(200, { client_id: "nosso", login: "lua", user_id: "42" }), { conta: "tw:42", nome: "lua", visual: "KP:lua", sigma: null })
   assert.equal(await ver(200, { client_id: "outro", login: "lua", user_id: "42" }), null)
   assert.equal(await ver(200, { client_id: "nosso" }), null) // an app's token has no person
   assert.equal(await ver(401, {}), null)
@@ -437,6 +437,22 @@ test("blocks and expulsions survive a restart", () => {
 })
 
 // ---------------------------------------------------------------- houses
+
+test("a house only holds what its owner's Σ covers", () => {
+  const casa = (...ids) => ({ parede: 0, piso: 0, pecas: ids.map((id) => [id, 0, 0, 0, 0]) }), caro = Object.keys(CATALOGO).sort((a, b) => CATALOGO[b].abre - CATALOGO[a].abre)[0], k = CATALOGO[caro]
+  assert.ok(cabe(casa("cama", "mesa"), 0)); assert.ok(cabe(casa("cama"), null)) // everybody's first things
+  assert.ok(!cabe(casa(caro), k.abre - 1)); assert.ok(!cabe(casa(caro), null)); assert.ok(cabe(casa(caro), Math.max(k.abre, k.vale)))
+  assert.ok(!cabe(casa(...Array(60).fill(caro)), k.vale * 60 - 1)) // the sum, not each
+  assert.ok(cabe(casa(caro, "cama"), 0, casa("cama", caro))); assert.ok(!cabe(casa(caro, caro), 0, casa(caro))) // moving is free, one more isn't
+})
+prova("the server refuses a house over one's Σ, whatever the page says", {}, async ({ s, entrar }) => {
+  const ana = await entrar("ana"); pessoaDe(s, "ana").sigma = 10
+  ana.pedir({ t: "decorar", planta: PLANTA }); assert.equal((await ana.esperar("recusado")).motivo, "sigma"); assert.equal(s.mundo.casas.de(pessoaDe(s, "ana").conta).planta, null)
+})
+test("Σ from the site's API", async () => {
+  const de = (d, ok = true) => criarSigma({ api: "x", buscar: async () => ({ ok, status: 500, json: async () => d }) })("lua")
+  assert.equal(await de({ lua: { sigma: 120 } }), 120); assert.equal(await de({}), 0); await assert.rejects(de({}, false))
+})
 
 const PLANTA = { parede: 2, piso: 1, pecas: [["cama", -2.95, -1.75, 0, 1], ["sofa", 0, 0, 2, 3], ["relogio", "n", 0.4, 1.75, 0]] }
 test("a house's plan is only what the catalogue has", () => {
