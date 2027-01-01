@@ -6,13 +6,18 @@
 // and loaded his Claude Code memory (9 thousand tokens of it, every session). Now it starts in an empty folder with
 // memory, CLAUDE.md and the machine's description off; what Claude Code still tells it, the account's e-mail, never gets
 // out (roteiro.mjs's `ler`).
+//
+// What costs is reading again: each turn rereads all of its session, pictures included (2026-12-31: 68 thousand tokens a
+// turn, 94% of them reread). So a session lasts only a few turns (roteiro.mjs's RENOVA) and the next starts from a short
+// account of the talk, and the cache is the 5-minute one, whose writing costs less than the hour's. Measured on
+// 2027-01-01 with frames of a final: 6.3 thousand tokens a turn.
 
 import { spawn } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-const SEM_MEMORIA = { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_ENVIRONMENT_INFO: "1" }
+const SEM_MEMORIA = { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_ENVIRONMENT_INFO: "1", FORCE_PROMPT_CACHING_5M: "1" }
 const VAZIA = path.join(os.tmpdir(), "galvao-vazio")
 
 export class Cerebro {
@@ -106,6 +111,12 @@ export class Cerebro {
       const content = [...(folha ? [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: folha.toString("base64") } }] : []), { type: "text", text: texto }]
       this.processo.stdin.write(`${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`)
     })
+  }
+
+  /** A fresh session, already open for the next turn: waiting costs nothing. */
+  renovar() {
+    this.parar()
+    this.iniciar()
   }
 
   parar() {

@@ -20,7 +20,8 @@
 //                   { conte: true } asks for that match's "jogo" |
 //                   { tipo: "papo", cena }, once a second with the live on and no match: the scene on the air
 //   POST /ajustes   what changed of AJUSTES
-//   POST /comando   { acao: "calar" | "falar" | "outra" | "esquecer" (what Luan asked him to keep doing) }
+//   POST /comando   { acao: "calar" | "falar" | "outra" | "esquecer" (what Luan asked him to keep doing) |
+//                   "esquecerPessoa", id }
 //   GET  /falas     server-sent events to the pages: { id, modo, texto, tom, dura, volume } to play (`modo` says which page:
 //                   the Campeonato scene's, or "partidas", Sons and the plate of Jogo and Conversa), { calar } to stop
 //   GET  /audio/ID  a line's WAV
@@ -38,6 +39,7 @@ import { fileURLToPath } from "node:url"
 import { filtrar } from "../../infra/sala/filtro.mjs"
 import { Cerebro } from "./cerebro.mjs"
 import { ouvirChat } from "./chat.mjs"
+import { deixouLembrar, pediuParaEsquecer, Pessoas } from "./pessoas.mjs"
 import * as R from "./roteiro.mjs"
 import * as U from "./uso.mjs"
 
@@ -48,6 +50,7 @@ const PASTA = process.env.COMENTARISTA_PASTA || path.join(os.homedir(), ".cache/
 const MEMORIA = path.join(PASTA, "memoria.json")
 const AJUSTES = path.join(PASTA, "ajustes.json")
 const COMBINADOS = path.join(PASTA, "combinados.json")
+const PESSOAS = path.join(PASTA, "pessoas.json")
 const QUADROS = 12
 const DESLIGA_MS = 10 * 60_000
 const DESLIGA_PAPO_MS = 60_000 // the dock tells of the talk every second: this long without, the live is over
@@ -79,8 +82,8 @@ export function duracao(wav) {
 }
 
 export class Comentarista {
-  constructor({ cerebro, voz, emitir, folha = montarFolha, memoria = [], guardar = () => {}, ajustes = {}, guardarAjustes = () => {}, ouvir = () => () => {}, chat = () => () => {}, combinados = [], guardarCombinados = () => {}, gastoDeHoje = () => "", sorte = Math.random, anotar = () => {} }) {
-    Object.assign(this, { cerebro, voz, emitir, folha, memoria, guardar, guardarAjustes, ouvir, chat, combinados, guardarCombinados, gastoDeHoje, sorte, anotar })
+  constructor({ cerebro, voz, emitir, folha = montarFolha, memoria = [], guardar = () => {}, ajustes = {}, guardarAjustes = () => {}, ouvir = () => () => {}, chat = () => () => {}, combinados = [], guardarCombinados = () => {}, gastoDeHoje = () => "", pessoas = new Pessoas(), sorte = Math.random, anotar = () => {} }) {
+    Object.assign(this, { cerebro, voz, emitir, folha, memoria, guardar, guardarAjustes, ouvir, chat, combinados, guardarCombinados, gastoDeHoje, pessoas, sorte, anotar })
     this.ajustes = R.ajustar(ajustes)
     this.modo = "campeonato"
     this.falas = []
@@ -127,6 +130,8 @@ export class Comentarista {
     this.ultimaVez = Date.now()
     this.palpite = null
     this.contado = false
+    this.historia = [] // the match's goals, for the sessions after the first
+    this.conhecidos = new Set() // whom this session was already told of
     this.perdida = "" // a line thought of and never heard: he'd count on having said it
     this.acabou = false
     this.mudo = false // "Calar": until he's asked to speak, or the next match
@@ -146,7 +151,7 @@ export class Comentarista {
   }
 
   estado() {
-    return { ligado: this.ligado, modo: this.ligado ? this.modo : null, ajustes: this.ajustes, falas: this.falas, fase: !this.ligado ? "dormindo" : this.mudo ? "mudo" : this.poupando ? "poupando" : Date.now() < this.falaAte ? "falando" : this.pensando ? "pensando" : "ouvindo", uso: this.uso, quadros: this.quadros.length, ouvindo: this.luanFalouEm ? Math.round((Date.now() - this.luanFalouEm) / 1000) : null, gasto: this.cerebro.gasto, fila: this.fila.length, combinados: this.combinados.map((c) => c.texto) }
+    return { ligado: this.ligado, modo: this.ligado ? this.modo : null, ajustes: this.ajustes, falas: this.falas, fase: !this.ligado ? "dormindo" : this.mudo ? "mudo" : this.poupando ? "poupando" : Date.now() < this.falaAte ? "falando" : this.pensando ? "pensando" : "ouvindo", uso: this.uso, quadros: this.quadros.length, ouvindo: this.luanFalouEm ? Math.round((Date.now() - this.luanFalouEm) / 1000) : null, gasto: this.cerebro.gasto, fila: this.fila.length, combinados: this.combinados.map((c) => c.texto), pessoas: this.pessoas.lista() }
   }
 
   quadro(jpg) {
@@ -182,17 +187,28 @@ export class Comentarista {
       this.fila = this.fila.filter((x) => !some(x))
       // what he's thinking of may come from it
       if (this.lendo?.some(some)) this.vozDe++
+      if (m.banido != null) {
+        const id = m.banido || this.pessoas.achar(m.login)
+        if (id) this.esquecerPessoa(id, { login: m.login })
+      }
       return
     }
     if (!this.ligado || this.ajustes.chat === "nao") return
     const em = Date.now()
+    const chamou = R.chamou(m.texto)
+    // asked to forget someone, it's done at once and for good, whatever he answers
+    if (chamou && m.quem && pediuParaEsquecer(m.texto)) {
+      this.esquecerPessoa(m.quem, { login: m.login, pediu: true })
+      m = { ...m, esquecido: true }
+    } else if (chamou && m.quem && deixouLembrar(m.texto)) this.pessoas.lembrarDeNovo(m.quem)
+    if (this.ajustes.lembrar && !m.dono) this.pessoas.viu(m, chamou, em)
     this.mensagens = [...this.mensagens, { ...m, em }].slice(-12)
-    if (!R.chamou(m.texto)) return
+    if (!chamou) return
     if (m.dono) {
       ;(this.pedidoDoLuan ??= []).push(`(escreveu no chat) ${m.texto}`)
       return this.pedir("chamado")
     }
-    if (em - (this.respondidos.get(m.login) ?? 0) < R.CHAT.porPessoa * 1000) return
+    if (!m.esquecido && em - (this.respondidos.get(m.login) ?? 0) < R.CHAT.porPessoa * 1000) return
     // the same person again before his turn: the last one is what counts
     this.fila = [...this.fila.filter((x) => x.login !== m.login), { ...m, em }].slice(-R.CHAT.fila)
     this.andar()
@@ -221,13 +237,33 @@ export class Comentarista {
     } else this.parouDeLer ??= this.chat((m) => this.doChat(m))
   }
 
-  comando(acao) {
+  /** Out of what's kept and of the talk at hand: his own lines may say what they told him, so those go whole. */
+  esquecerPessoa(id, { login = this.pessoas.dados[id]?.login, pediu = false } = {}) {
+    this.pessoas.esquecer(id, pediu)
+    this.conversa = []
+    this.ditas = []
+    this.disse = []
+    this.perdida = ""
+    this.mensagens = this.mensagens.filter((x) => x.login !== login)
+    this.fila = this.fila.filter((x) => x.login !== login)
+    this.novaSessao()
+  }
+
+  /** The next turn starts from a fresh session: what's no longer his to remember is in this one. */
+  novaSessao() {
+    if (this.pensando) this.cerebro.turnos = R.RENOVA // after the answer being thought of
+    else this.cerebro.parar()
+    this.contado = false
+  }
+
+  comando(acao, id) {
+    if (acao === "esquecerPessoa") {
+      return this.esquecerPessoa(String(id))
+    }
     if (acao === "esquecer") {
       this.combinados = []
       this.guardarCombinados(this.combinados)
-      this.cerebro.parar() // he remembers them by his session too
-      this.contado = false
-      return
+      return this.novaSessao()
     }
     if (acao === "calar" || acao === "outra") {
       this.vozDe++
@@ -266,6 +302,7 @@ export class Comentarista {
     if (e.texto) this.eventos.push({ em: Date.now(), texto: String(e.texto) })
     this.eventos = this.eventos.slice(-8)
     if (e.tipo === "gol") {
+      if (e.texto) this.historia.push(String(e.texto))
       this.bola = false
       const meu = modo === "campeonato" || e.de === "eu"
       if (meu) this.gritar(e.nome)
@@ -400,6 +437,11 @@ export class Comentarista {
       this.pensando = null
       this.lendo = null
       this.ultimaVez = Date.now()
+      // the next session opens now, so nobody waits for it
+      if (this.ligado && this.cerebro.turnos >= R.RENOVA) {
+        this.cerebro.renovar?.()
+        this.contado = false
+      }
       if (this.pendente) this.andar()
     })
   }
@@ -426,13 +468,14 @@ export class Comentarista {
     const m = R.MOTIVOS[motivo]
     const solta = R.deveSoltar(this.desdeSolta, this.sorte(), this.ajustes.tom)
     if (this.cerebro.turnos >= R.RENOVA) {
-      this.cerebro.parar()
+      this.cerebro.renovar?.()
       this.contado = false
     }
+    if (!this.contado) this.conhecidos.clear()
     const agora = Date.now()
     const contexto = this.contado
       ? ""
-      : [this.jogo.contexto, R.contarLembrancas(this.memoria, this.modo, agora, this.ajustes.palpite), R.contarCombinados(this.combinados, agora), R.contarConversa(this.conversa, agora)].filter(Boolean).join("\n")
+      : [this.jogo.contexto, R.contarLembrancas(this.memoria, this.modo, agora, this.ajustes.palpite), R.contarCombinados(this.combinados, agora), R.contarPartida(this.historia, this.ditas), R.contarConversa(this.conversa, agora)].filter(Boolean).join("\n")
     const pedido = motivo === "chamado" ? (this.pedidoDoLuan ?? []).join(" ") : motivo === "conversa" ? this.disse.splice(0).join(" ") : ""
     if (motivo === "chamado") this.pedidoDoLuan = null
     const perguntas = motivo === "chat" ? this.fila.splice(0, R.CHAT.porVez) : []
@@ -441,8 +484,12 @@ export class Comentarista {
     const chat = m.longa || puxa ? this.mensagens.filter((x) => !x.contada && !perguntas.some((p) => p.id === x.id)) : []
     for (const x of this.mensagens) if (chat.includes(x) || perguntas.some((p) => p.id === x.id)) x.contada = true
     this.lendo = [...chat, ...perguntas]
+    // those he knows among who's talking or talked about, once a session each
+    const ids = this.ajustes.lembrar ? [...perguntas.map((p) => p.quem), ...this.pessoas.citadas(`${pedido} ${(this.jogo.jogadores ?? []).join(" ")}`), ...chat.map((p) => p.quem)] : []
+    const novos = [...new Set(ids)].filter((id) => id && !this.conhecidos.has(id) && this.pessoas.contar(id, agora)).slice(0, 6)
+    for (const id of novos) this.conhecidos.add(id)
     const texto = R.turno({
-      motivo, contexto, pedido, perguntas, chat, solta, perdida: this.perdida, palpite: this.ajustes.palpite,
+      motivo, contexto, pedido, perguntas, conhece: novos.map((id) => this.pessoas.contar(id, agora)), chat, solta, perdida: this.perdida, palpite: this.ajustes.palpite,
       agora: `${this.agora}${m.longa && this.bola ? " A bola está rolando: seja curto, a não ser que o pedido precise de mais." : ""}`.trim(),
       disse: this.disse.join(" "),
       eventos: R.contarEventos(this.eventos, agora),
@@ -468,6 +515,7 @@ export class Comentarista {
       this.combinados = [...this.combinados, { em: t1, texto: dito.anota }].slice(-6)
       this.guardarCombinados(this.combinados)
     }
+    if (this.ajustes.lembrar) for (const l of dito?.lembra ?? []) this.conhecer(l, motivo, perguntas)
     // off, a guess only comes out when Luan is the one who asked
     if (dito && !this.ajustes.palpite && !R.A_PEDIDO.has(motivo) && motivo !== "conversa") dito.texto = R.semPalpite(dito.texto)
     if (dito && (!dito.texto || filtrar(dito.texto).sujo)) return this.anotar(`· ${motivo}: barrado`)
@@ -523,11 +571,18 @@ export class Comentarista {
         this.respondeuEm = Date.now()
         this.seguidas = motivo === "conversa" ? this.seguidas + 1 : 0
       }
-      const falou = pedido ? [{ em: t0, quem: "Luan", texto: pedido.slice(0, 300) }] : perguntas.map((p) => ({ em: t0, quem: `${p.nome}, no chat`, texto: p.texto }))
+      const falou = pedido ? [{ em: t0, quem: "Luan", texto: pedido.slice(0, 300) }] : perguntas.map((p) => ({ em: t0, login: p.login, quem: `${p.nome}, no chat`, texto: p.texto }))
       this.conversa = [...this.conversa, ...falou, { em: Date.now(), quem: "Você", texto: dito.texto }].slice(-14)
     }
     if (motivo === "inicio" && this.ajustes.palpite) this.palpite = dito.texto
     if (motivo === "fim") this.lembrar(R.lembranca({ modo, resumo: this.resumo, times: this.jogo.times, placar: this.placar, palpite: this.palpite, veredito: dito.texto, dia: new Date().toLocaleDateString("pt-BR"), em: Date.now() }))
+  }
+
+  /** Something to remember of someone: from the chat each one tells only of themselves; of others, only Luan. */
+  conhecer({ nome, fato }, motivo, perguntas) {
+    const id = this.pessoas.achar(nome)
+    if (!id || !(motivo === "chat" ? perguntas.some((p) => p.quem === id) : A_ANOTAR.has(motivo))) return
+    if (this.pessoas.anotar(id, fato)) this.anotar(`+ lembra de ${nome}: ${fato}`)
   }
 
   limite(uso, volta) {
@@ -627,6 +682,7 @@ function servir() {
     chat: ouvirChat,
     combinados: ler(COMBINADOS, []),
     guardarCombinados: gravar(COMBINADOS),
+    pessoas: new Pessoas(ler(PESSOAS, {}), gravar(PESSOAS)),
     gastoDeHoje: () => U.contarGasto(uso[U.diaDe()]),
     memoria: ler(MEMORIA, []),
     guardar: gravar(MEMORIA),
@@ -683,7 +739,7 @@ function servir() {
         } else if (caminho === "/ajustes" || caminho === "/comando") {
           const dado = JSON.parse(corpo)
           if (caminho === "/ajustes") c.ajustar(dado)
-          else c.comando(dado.acao)
+          else c.comando(dado.acao, dado.id)
           return r.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(c.estado()))
         } else return r.writeHead(404).end()
         r.writeHead(204).end()

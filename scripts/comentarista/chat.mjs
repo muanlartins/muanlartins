@@ -6,7 +6,7 @@ import { filtrar } from "../../infra/sala/filtro.mjs"
 const CANAL = process.env.COMENTARISTA_CANAL || "muanlartins"
 const BOTS = new Set(["nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "sery_bot", "soundalerts", "pokemoncommunitygame", "kofistreambot", "tangiabot", "own3d", "blerp", "streamholics"])
 
-/** A line of Twitch's IRC as { tipo: "mensagem", id, login, nome, texto, dono } or { tipo: "apaga", id?, login? }, or null. */
+/** A line of Twitch's IRC as { tipo: "mensagem", id, quem (the account's number), login, nome, texto, dono } or { tipo: "apaga", id?, login?, banido? }, or null. */
 export function lerLinha(linha) {
   const m = linha.match(/^(?:@(\S+) )?(?::(\S+) )?(\S+)(?: (?!:)\S+)*(?: :(.*))?$/)
   if (!m) return null
@@ -14,7 +14,7 @@ export function lerLinha(linha) {
   const t = Object.fromEntries(marcas.split(";").map((x) => [x.slice(0, x.indexOf("=")), x.slice(x.indexOf("=") + 1)]))
   if (comando === "CLEARMSG") return { tipo: "apaga", id: t["target-msg-id"] }
   // no name: the whole chat was cleared
-  if (comando === "CLEARCHAT") return { tipo: "apaga", login: final || undefined }
+  if (comando === "CLEARCHAT") return { tipo: "apaga", login: final || undefined, ...(final && !t["ban-duration"] ? { banido: t["target-user-id"] ?? "" } : {}) }
   if (comando !== "PRIVMSG") return null
   const login = prefixo.split("!")[0].toLowerCase()
   if (!login || BOTS.has(login)) return null
@@ -23,7 +23,7 @@ export function lerLinha(linha) {
   if (!/\p{L}/u.test(pedido) || pedido.startsWith("!")) return null // other commands aren't talk
   const nome = (t["display-name"] || login).replace(/\\s/g, " ").trim()
   if (filtrar(pedido).sujo || filtrar(nome).sujo) return null
-  return { tipo: "mensagem", id: t.id, login, nome, texto: pedido.slice(0, 220), dono: login === CANAL }
+  return { tipo: "mensagem", id: t.id, quem: t["user-id"], login, nome, texto: pedido.slice(0, 220), dono: login === CANAL }
 }
 
 /** Each message and each deletion to `receber`, until the function returned is called. */

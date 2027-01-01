@@ -193,7 +193,7 @@ export const SHIPPED: Shipped[] = [
     title: "Galvão comentarista",
     text: "Uma IA assiste à partida, ouve a minha narração, comenta por voz e conversa comigo e com o chat.",
     // TODO(Luan): rascunho da linha, revisar
-    news: [{ date: "2027-01-01", text: "Escreve “Galvão” no chat e ele te responde por voz. Entre as partidas ele também fica pra conversa." }],
+    news: [{ date: "2027-01-01", text: "Escreve “Galvão” no chat e ele te responde por voz. Ele fica pra conversa entre as partidas e lembra de quem volta." }],
     media: [media("galvao-comentarista", "O replay de um gol na final da torcida, com a fala do Galvão numa placa embaixo do placar e o aviso de voz de IA")],
   },
   {

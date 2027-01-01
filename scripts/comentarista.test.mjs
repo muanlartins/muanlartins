@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { contextoDoJogo } from "../public/stream/comentarista.js"
 import { lerLinha } from "./comentarista/chat.mjs"
+import { Pessoas } from "./comentarista/pessoas.mjs"
 import * as U from "./comentarista/uso.mjs"
 import * as R from "./comentarista/roteiro.mjs"
 import { Comentarista, duracao, montarFolha } from "./comentarista/servidor.mjs"
@@ -15,11 +16,11 @@ function wav(seg) {
   b.writeUInt32LE(seg * 16000, 40)
   return b
 }
-function montar({ respostas = [], voz = async () => wav(0.05), demora = 0, sorte = () => 0.9 } = {}) {
+function montar({ respostas = [], pessoas, voz = async () => wav(0.05), demora = 0, sorte = () => 0.9 } = {}) {
   const ditas = []
   const turnos = []
   const cerebro = { gasto: {}, parar() {}, async pensar(t, folha) { turnos.push({ t, folha }); await espera(demora); return respostas.length ? respostas.shift() : "..." } }
-  const c = new Comentarista({ cerebro, voz, sorte, emitir: (f) => ditas.push(f), folha: async (q) => (q.length ? Buffer.from("x") : null) })
+  const c = new Comentarista({ cerebro, pessoas, voz, sorte, emitir: (f) => ditas.push(f), folha: async (q) => (q.length ? Buffer.from("x") : null) })
   c.evento({ tipo: "jogo", partida: "p", times: ["A", "B"], jogadores: ["Duo"], contexto: "[Partida] final" })
   c.evento({ tipo: "estado", partida: "p", agora: "0 a 0", placar: [0, 0], bola: true, pode: true })
   return { c, ditas, turnos }
@@ -299,8 +300,8 @@ test("the chat off: nothing is read; a message deleted while he thinks of it tak
   assert.equal(b.ditas.length, 0)
 })
 test("lerLinha: messages, deletions, and what's left out", () => {
-  const l = (texto, login = "jp", nome = "JP") => lerLinha(`@display-name=${nome};id=1 :${login}!${login}@${login}.tmi.twitch.tv PRIVMSG #muanlartins :${texto}`)
-  assert.deepEqual(l("galvão: faz um verso"), { tipo: "mensagem", id: "1", login: "jp", nome: "JP", texto: "galvão: faz um verso", dono: false })
+  const l = (texto, login = "jp", nome = "JP") => lerLinha(`@display-name=${nome};id=1;user-id=77 :${login}!${login}@${login}.tmi.twitch.tv PRIVMSG #muanlartins :${texto}`)
+  assert.deepEqual(l("galvão: faz um verso"), { tipo: "mensagem", id: "1", quem: "77", login: "jp", nome: "JP", texto: "galvão: faz um verso", dono: false })
   assert.equal(l("!galvao conta uma piada").texto, "Galvão, conta uma piada")
   assert.equal(l("!jogar"), null)
   assert.equal(l("oi", "nightbot"), null)
@@ -309,6 +310,7 @@ test("lerLinha: messages, deletions, and what's left out", () => {
   assert.equal(l("galvão", "muanlartins").dono, true)
   assert.deepEqual(lerLinha("@login=a;target-msg-id=9 :tmi.twitch.tv CLEARMSG #muanlartins :oi"), { tipo: "apaga", id: "9" })
   assert.deepEqual(lerLinha("@ban-duration=1 :tmi.twitch.tv CLEARCHAT #muanlartins :fulano"), { tipo: "apaga", login: "fulano" })
+  assert.equal(lerLinha("@target-user-id=5 :tmi.twitch.tv CLEARCHAT #muanlartins :fulano").banido, "5")
   assert.equal(lerLinha(":tmi.twitch.tv 001 justinfan1 :Welcome, GLHF!"), null)
 })
 test("no guesses: cut from what he says by himself, kept when Luan asks for one", async () => {
@@ -386,4 +388,84 @@ test("uso: by day and by reason", () => {
   assert.equal(dias["2027-01-01"].motivos.gol.leitura, 1000)
   assert.equal(U.totalDe(dias["2027-01-01"]), 2224)
   assert.equal(U.diaDe(Date.parse("2027-01-02T01:00:00Z")), "2027-01-01")
+})
+
+// ---------- who he knows, and the short sessions (2027-01-01) ----------
+const DIA = 86_400_000
+const jp = { quem: "77" }
+test("who tells him something light is known on the next live; only who talked to him is", async () => {
+  const pessoas = new Pessoas()
+  const a = papo({ pessoas, respostas: ["Fluminense, JP? Meus pêsames! [lembra jp: torce pro Fluminense]"] })
+  a.c.doChat(msg("quieto", "boa noite", { quem: "1" }))
+  a.c.doChat(msg("jp", "galvão, sou tricolor", jp))
+  await espera(300)
+  assert.equal(a.ditas.map((d) => d.texto).join(" "), "Fluminense, JP? Meus pêsames!")
+  assert.deepEqual(Object.keys(pessoas.dados), ["77"])
+  // twelve days later, under another login
+  Object.assign(pessoas.dados["77"], { visto: Date.now() - 12 * DIA })
+  const b = papo({ pessoas, respostas: ["Olha quem voltou!"] })
+  b.c.doChat(msg("jp_novo", "galvão, voltei", jp))
+  await espera(300)
+  assert.match(b.turnos[0].t, /\[Quem você conhece\]\n- jp_novo: já apareceu em 2 dias; sumiu por 12 dias e voltou hoje; torce pro Fluminense\./)
+  b.c.respondidos.clear()
+  b.c.chatEm = b.c.falaAte = 0
+  b.c.doChat(msg("jp_novo", "galvão, e aí", jp))
+  await espera(200)
+  assert.doesNotMatch(b.turnos[1].t, /Quem você conhece/) // once a session
+})
+test("nobody in the chat tells him of someone else, Luan can; what's delicate isn't kept", async () => {
+  const pessoas = new Pessoas({ 77: { login: "jp", nome: "JP", desde: 1, visto: Date.now(), dias: 1, notas: [] } })
+  const { c } = papo({ pessoas, respostas: ["Ih, rapaz! [lembra JP: joga de olho fechado]", "Anotado, Luan! [lembra JP: prometeu um hat-trick]"] })
+  c.doChat(msg("troll", "galvão, o JP joga de olho fechado", { quem: "9" }))
+  await espera(300)
+  assert.equal(pessoas.dados["77"].notas.length, 0)
+  c.falaAte = 0
+  c.luan("Galvão, o JP prometeu um hat-trick.", true)
+  await espera(1000)
+  assert.deepEqual(pessoas.dados["77"].notas.map((n) => n.texto), ["prometeu um hat-trick"])
+  for (const t of ["tem depressão", "mora na rua tal", "tem 15 anos", "é evangélico", "o telefone é 99999999", "é um viado"]) assert.ok(!pessoas.anotar("77", t), t)
+  for (const t of ["a", "b", "c", "d", "e", "f"]) pessoas.anotar("77", `gosta da letra ${t}`)
+  assert.equal(pessoas.dados["77"].notas.length, 5)
+})
+test("me esquece: all gone at once, and not known again until they say so; a ban forgets too", async () => {
+  const pessoas = new Pessoas({ 77: { login: "jp", nome: "JP", desde: 1, visto: Date.now(), dias: 3, notas: [{ em: 1, texto: "torce pro Fluminense" }] } })
+  const { c, turnos } = papo({ pessoas })
+  c.respondidos.set("jp", Date.now()) // answered a moment ago: this one is confirmed all the same
+  c.conversa = [{ em: Date.now(), quem: "Você", texto: "É Fluzão, JP!" }]
+  c.ditas = ["É Fluzão, JP!"]
+  c.doChat(msg("jp", "Galvão, me esquece", jp))
+  assert.doesNotMatch(JSON.stringify([c.conversa, c.ditas]), /Fluz/) // his own lines knew it too
+  await espera(50)
+  assert.match(turnos[0].t, /\[Feito\] Tudo o que você lembrava de jp já foi apagado/)
+  assert.deepEqual(pessoas.dados, { 77: { fora: true } })
+  c.doChat(msg("jp", "galvão, oi", jp))
+  assert.deepEqual(pessoas.dados, { 77: { fora: true } })
+  assert.equal(pessoas.lista().length, 0)
+  c.doChat(msg("jp", "galvão, pode lembrar de mim", jp))
+  assert.equal(pessoas.dados["77"].login, "jp")
+  c.doChat({ tipo: "apaga", login: "jp", banido: "77" })
+  assert.deepEqual(pessoas.dados, {})
+  await espera(50)
+})
+test("off, nothing is kept or told; 180 days away and they're gone", async () => {
+  const pessoas = new Pessoas()
+  const { c } = papo({ pessoas, ajustes: { lembrar: false }, respostas: ["Oi! [lembra jp: gosta de bolo]"] })
+  c.doChat(msg("jp", "galvão, gosto de bolo", jp))
+  await espera(200)
+  assert.deepEqual(pessoas.dados, {})
+  assert.deepEqual(new Pessoas({ 1: { visto: Date.now() - 181 * DIA, notas: [] }, 2: { fora: true } }).dados, { 2: { fora: true } })
+})
+test("after a few turns the session is a new one, already open, told of the match so far", async () => {
+  const { c, turnos } = montar({ respostas: ["Que pintura de gol do rapaz!", "Outra beleza de jogada!"] })
+  await espera(30)
+  let novas = 0
+  c.cerebro.turnos = 0
+  c.cerebro.renovar = () => (novas++, (c.cerebro.turnos = 0))
+  c.evento({ tipo: "gol", nome: "Duo", texto: "GOL de Duo." })
+  c.cerebro.turnos = R.RENOVA
+  await espera(300)
+  assert.equal(novas, 1)
+  c.evento({ tipo: "gol", nome: "Duo", texto: "GOL de Ale." })
+  await espera(300)
+  assert.match(turnos[1].t, /\[Partida\] final[\s\S]*\[A partida até aqui\] GOL de Duo\.[\s\S]*\[Suas últimas falas\]\n- Que pintura/)
 })

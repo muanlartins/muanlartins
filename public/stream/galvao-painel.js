@@ -40,6 +40,10 @@ const CSS = `
 .painel-galvao input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--klein-claro); flex: none; }
 .painel-galvao input[type="range"] { width: 100%; accent-color: var(--klein-claro); padding: 0; }
 .painel-galvao .mudo { margin-top: 8px; }
+.painel-galvao .pessoas { list-style: none; margin: 0 0 10px; padding: 0; max-height: 240px; overflow: auto; }
+.painel-galvao .pessoas li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgb(133 167 255 / 0.18); }
+.painel-galvao .pessoas small { display: block; font-size: 12px; opacity: 0.75; }
+.painel-galvao .pessoas button { flex: none; }
 .painel-galvao .gasto { font-size: 19px; font-weight: 600; margin: 0 0 4px; }
 .painel-galvao table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 8px; }
 .painel-galvao th, .painel-galvao td { padding: 4px 0 4px 8px; text-align: right; font-weight: 400; border-bottom: 1px solid rgb(133 167 255 / 0.18); }
@@ -75,6 +79,10 @@ export function montarPainelGalvao(raiz) {
         <ul class="falas" id="gal-combinados" style="min-height: 0"></ul>
         <button type="button" id="gal-esquecer">Esquecer os pedidos</button>
       </div>
+      <div id="gal-caixa-pessoas" hidden>
+        <h2>Quem ele conhece</h2>
+        <ul class="pessoas" id="gal-pessoas"></ul>
+      </div>
       <h2>Consumo</h2>
       <p class="gasto" id="gal-hoje"></p>
       <p class="mudo" id="gal-plano"></p>
@@ -87,7 +95,7 @@ export function montarPainelGalvao(raiz) {
       ${linha("Minhas partidas", "partidas")}
       ${linha("Sem partida", "papo")}
       ${linha("Chat", "chat")}
-      <div class="marcas">${marca(["palpite", "Dá palpite de quem ganha"])}</div>
+      <div class="marcas">${marca(["palpite", "Dá palpite de quem ganha"])}${marca(["lembrar", "Lembra da torcida"])}</div>
       <p class="mudo">Você chama dizendo “Galvão” e o pedido, e pode continuar a conversa sem repetir o nome. No chat, quem escrever “Galvão” ou !galvao entra na fila. Sem partida, ele responde em Jogo, Conversa e Campeonato.</p>
       <h2>Voz</h2>
       ${linha("Entonação esquisita", "tom")}
@@ -179,6 +187,24 @@ export function montarPainelGalvao(raiz) {
     const combinados = estado?.combinados ?? []
     $("caixa-combinados").hidden = !combinados.length
     $("combinados").replaceChildren(...combinados.map((c) => Object.assign(document.createElement("li"), { textContent: c })))
+    const pessoas = estado?.pessoas ?? []
+    $("caixa-pessoas").hidden = !pessoas.length
+    // redrawn only when it changes: the button being clicked stays where it is
+    const retrato = JSON.stringify(pessoas)
+    if (retrato !== $("pessoas").dataset.retrato) {
+      $("pessoas").dataset.retrato = retrato
+      $("pessoas").replaceChildren(
+        ...pessoas.map((p) => {
+          const li = document.createElement("li")
+          const quem = Object.assign(document.createElement("span"), { textContent: p.nome })
+          quem.append(Object.assign(document.createElement("small"), { textContent: p.notas.join(" · ") }))
+          const b = Object.assign(document.createElement("button"), { type: "button", textContent: "Esquecer", onclick: () => mandar("comando", { acao: "esquecerPessoa", id: p.id }) })
+          b.setAttribute("aria-label", `Esquecer ${p.nome}`)
+          li.append(quem, b)
+          return li
+        }),
+      )
+    }
     if (a) {
       for (const campo of ["campeonato", "partidas", "papo", "chat", "tom"]) for (const b of $(campo).children) b.setAttribute("aria-pressed", String(b.dataset.valor === a[campo]))
       for (const c of raiz.querySelectorAll("[data-campo]")) c.checked = !!a[c.dataset.campo]
