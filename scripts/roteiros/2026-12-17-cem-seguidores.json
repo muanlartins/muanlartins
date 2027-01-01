@@ -124,8 +124,16 @@
   [9489.42, 9489.97, "obrigado,"],
   [9489.97, 9490.5, "Melly."]
  ],
+ "avisos": [
+  {"rotulo": "NOVO SEGUIDOR", "texto": "mellyssalves", "de": 9461.6, "ate": 9467.6},
+  {"rotulo": "META BATIDA!", "texto": "100 de 100", "de": 9468.9, "ate": 9475.1}
+ ],
+ "chat": [
+  {"quem": "hectorsalg", "texto": "ta vindo", "de": 9459.2, "ate": 9461.6},
+  {"quem": "mellyssalves", "texto": "meu esposo @hectorsalg me chamou pra gente bater os 100 seguidores", "de": 9481.9, "ate": 9488.9}
+ ],
  "impactos": [],
- "sons": [],
+ "sons": [[9461.6, "ding", -22], [9481.9, "pop", -24]],
  "capa": {
   "modelo": "rosto",
   "reacao": "choque",

@@ -95,6 +95,10 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
 - "beeps": [[from, to]] in the live's seconds: a swear word covered by a TV beep, his voice silenced under it and the
   game going on (Luan, 2027-01-01). Edges from the mic's own loudness, not whisper's times, leaving the word's first
   sound; the caption has it with asterisks ("f***r").
+- "avisos": [{"rotulo", "texto", "de", "ate"}]: the stream's alert ("NOVO SEGUIDOR", the login) as it went out, in place
+  of the channel's mark on the camera's background, for a "quadro": "camera" reel (Câmera.mkv doesn't have it).
+- "chat": [{"quem", "texto", "de", "ate", "y" (its centre, 260)}]: a chat line he reads, in the stand's balloon: whoever
+  wrote it and their words as written, from the live's own picture (Luan, 2027-01-01: "bem simples").
 - "nota": {"audio" (under Videos), "de", "ate" (its seconds used), "texto", "palavras": [[from, to, word]] (the audio's
   seconds)}: a plain grey card joined at the end with a voice note of his, captioned, and the CTA over its last
   seconds instead of the reel's (2026-12-31, "corte do editor": he found out later what went wrong in the clip).
@@ -126,6 +130,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -721,6 +726,59 @@ def cta_sprite(text):
     return np.array(img)
 
 
+MARCA = (300, 572, 780, 722)  # the channel's mark on the camera's background, in a "quadro": "camera" reel
+
+
+def aviso_sprite(label, text):
+    """palco.html's alert, drawn sharp: the mark, the label in Klein claro and the text in Branco."""
+    with tempfile.NamedTemporaryFile(suffix=".png") as tmp:
+        subprocess.run(["resvg", "-w", "300", str(ROOT / "brand/logo/mark.svg"), tmp.name], check=True)
+        mark = Image.open(tmp.name).convert("RGBA")
+    mark = mark.crop(mark.getbbox())
+    small, size = grotesk(38, 500), 116
+    while (big := grotesk(size)).getlength(text) > 700:
+        size -= 2
+    gap = 56
+    w = mark.width + gap + max(big.getlength(text), small.getlength(label) + 3 * len(label))
+    img = Image.new("RGBA", (int(w) + 8, 210))
+    img.alpha_composite(mark, (0, (210 - mark.height) // 2))
+    d, x = ImageDraw.Draw(img), mark.width + gap
+    for c in label:
+        d.text((x, 14), c, font=small, fill=KLEIN_CLARO)
+        x += small.getlength(c) + 3
+    d.text((mark.width + gap - 4, 122), text, font=big, fill=PAPER, anchor="lm")
+    return np.array(img)
+
+
+def sem_marca(f, alpha):
+    """The background's mark faded out of the frame: the blue above and below it, blended across."""
+    x0, y0, x1, y1 = MARCA
+    a = cv2.GaussianBlur(f[y0 - 14:y0, x0:x1].mean(axis=0, keepdims=True).astype(np.float32), (41, 1), 0)
+    b = cv2.GaussianBlur(f[y1:y1 + 14, x0:x1].mean(axis=0, keepdims=True).astype(np.float32), (41, 1), 0)
+    k = np.linspace(0, 1, y1 - y0, dtype=np.float32)[:, None, None]
+    side = np.clip(np.minimum(np.arange(x1 - x0), np.arange(x1 - x0)[::-1]) / 24, 0, 1)[None, :, None] * alpha
+    f[y0:y1, x0:x1] = (f[y0:y1, x0:x1] * (1 - side) + (a * (1 - k) + b * k) * side).astype(np.uint8)
+
+
+def chat_sprite(who, text):
+    """The stand's balloon (torcida.html): the Branco plate cut at 45°, the login in Klein, the words in Noite."""
+    name, body, lines = grotesk(40), grotesk(44, 500), [""]
+    for word in text.split():
+        if lines[-1] and body.getlength(f"{lines[-1]} {word}") > 880:
+            lines.append("")
+        lines[-1] = f"{lines[-1]} {word}".strip()
+    w, h, m = max([name.getlength(who)] + [body.getlength(x) for x in lines]) + 72, 58 * len(lines) + 104, 24
+    img = Image.new("RGBA", (int(w) + 2 * m, int(h) + 2 * m))
+    plate(ImageDraw.Draw(img), m, m + 5, w, h, (0, 0, 0, 120), cut=28)
+    img = img.filter(ImageFilter.GaussianBlur(7))
+    d = ImageDraw.Draw(img)
+    plate(d, m, m, w, h, PAPER + (255,), cut=28)
+    d.text((m + 36, m + 20), who, font=name, fill=KLEIN)
+    for i, line in enumerate(lines):
+        d.text((m + 36, m + 70 + 58 * i), line, font=body, fill=NOITE)
+    return np.array(img)
+
+
 CINZA = (128, 131, 138)  # the note's card
 
 
@@ -803,6 +861,10 @@ class Effects:
                         "y": t.get("y", TITLE_Y),
                         "sprite": title_sprite(t["linhas"], t.get("tamanho", 118))}
                        for t in ([roteiro["titulo"]] if roteiro.get("titulo") else []) + roteiro.get("rotulos", [])]
+        self.avisos = [dict(a, de=at(a, "de"), ate=at(a, "ate"), sprite=aviso_sprite(a["rotulo"], a["texto"]))
+                       for a in roteiro.get("avisos", [])]
+        self.chat = [dict(c, de=at(c, "de"), ate=at(c, "ate"), sprite=chat_sprite(c["quem"], c["texto"]))
+                     for c in roteiro.get("chat", [])]
         self.luz = luz_mapa() if roteiro.get("luz") else None
         self.cta = None
         if roteiro.get("cta") not in (None, False):
@@ -940,6 +1002,12 @@ class Effects:
                         sprite, bump = im, 1 + 0.1 * math.exp(-(o - a) / 0.05)
                 breathe = 1 + 0.025 * math.sin(2 * math.pi * 2.5 * (o - st["de"]))
                 place(f, sprite, st["x"], st["y"] + lift, scale * bump * breathe, alpha)
+        for a in self.avisos + self.chat:
+            if a["de"] <= o < a["ate"]:
+                u = ease(min(1.0, (o - a["de"]) / 0.2, (a["ate"] - o) / 0.2))
+                if "rotulo" in a:
+                    sem_marca(f, u)
+                place(f, a["sprite"], W / 2, a.get("y", 645 if "rotulo" in a else 260) + 20 * (1 - u), 1.0, u)
         for title in self.titles:
             if title["de"] - 0.1 <= o <= title["ate"] + 0.5:
                 scale, alpha, lift = animate(title, o) if title["anim"] != "fade" else (
