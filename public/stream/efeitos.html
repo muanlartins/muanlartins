@@ -84,7 +84,7 @@
       gifted), gifts, bits and raids over the same EventSub socket, and asks Twitch for the day's follows when it
       opens, so a follow while it was closed still counts. The day (Brasília's) is kept in the dock's storage and goes
       to encerramento.html, the "Fim" scene's board of who watched, as the event "muanlartins-creditos": every 5 s, like
-      Partidas, and right as Fim goes on air.
+      Partidas, and right as Fim goes on air. Each one is also a notice in the Presença dock (stream.js `anotarAviso`).
     -->
     <style>
       html,
@@ -1326,6 +1326,7 @@
           if (diaDe(f.followed_at) !== creditos.dia) break
           if (creditos.seguidores.some((s) => s.login === f.user_login)) continue
           creditos.seguidores.push({ login: f.user_login, nome: f.user_name, em: f.followed_at })
+          anotarAviso({ id: `segue:${f.user_login}`, tipo: "segue", nome: f.user_name, texto: "seguiu", em: Date.parse(f.followed_at) })
           novos++
         }
         if (novos) {
@@ -1376,6 +1377,7 @@
           if (c.seguidores.some((s) => s.login === e.user_login)) return
           c.seguidores.push({ ...quem, em: e.followed_at ?? agora })
           linhaCredito(`${e.user_name} seguiu`)
+          anotarAviso({ id: `segue:${e.user_login}`, tipo: "segue", nome: e.user_name, texto: "seguiu" })
         } else if (tipo === "channel.subscribe" || tipo === "channel.subscription.message") {
           const tier = Number(e.tier) / 1000 || 1
           const ja = c.inscritos.find((s) => s.login === e.user_login)
@@ -1383,19 +1385,24 @@
           if (ja) Object.assign(ja, { tier, meses: Math.max(ja.meses ?? 1, meses) })
           else c.inscritos.push({ ...quem, tier, meses, presente: Boolean(e.is_gift), em: agora })
           linhaCredito(`${e.user_name} ${e.is_gift ? "ganhou um sub" : meses > 1 ? `renovou (${meses} meses)` : "se inscreveu"}`)
+          // Whoever got a gifted sub isn't a notice of their own: the giver's says how many.
+          if (!e.is_gift) anotarAviso({ id: `sub:${e.user_login}`, tipo: "sub", nome: e.user_name, texto: meses > 1 ? `renovou o sub (${meses} meses)` : "se inscreveu" })
         } else if (tipo === "channel.subscription.gift") {
           const ja = c.presentes.find((s) => s.login === quem.login && s.nome === quem.nome)
           if (ja) ja.total += e.total
           else c.presentes.push({ ...quem, total: e.total })
           linhaCredito(`${quem.nome} presenteou ${e.total}`)
+          anotarAviso({ id: `presente:${quem.login}:${agora}`, tipo: "sub", nome: quem.nome, texto: `deu ${e.total} ${e.total === 1 ? "sub" : "subs"} de presente` })
         } else if (tipo === "channel.cheer") {
           const ja = c.bits.find((s) => s.login === quem.login && s.nome === quem.nome)
           if (ja) ja.bits += e.bits
           else c.bits.push({ ...quem, bits: e.bits })
           linhaCredito(`${quem.nome}: ${e.bits} bits`)
+          anotarAviso({ id: `bits:${quem.login}:${agora}`, tipo: "bits", nome: quem.nome, texto: `mandou ${e.bits} ${e.bits === 1 ? "bit" : "bits"}` })
         } else if (tipo === "channel.raid") {
           c.raids.push({ login: e.from_broadcaster_user_login, nome: e.from_broadcaster_user_name, viewers: e.viewers, em: agora })
           linhaCredito(`raid de ${e.from_broadcaster_user_name} (${e.viewers})`)
+          anotarAviso({ id: `raid:${e.from_broadcaster_user_login}:${agora}`, tipo: "raid", nome: e.from_broadcaster_user_name, texto: `chegou de raid com ${e.viewers} ${e.viewers === 1 ? "pessoa" : "pessoas"}` })
         } else return
         guardar()
       }

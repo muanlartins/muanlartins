@@ -157,10 +157,15 @@ export const SHIPPED: Shipped[] = [
     front: "comunidade",
     // TODO(Luan): rascunho da linha, revisar
     title: "Jogos pelo celular",
-    text: "Quiz, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
+    text: "Quiz, desenho, bomba das palavras, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
-    news: [{ date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." }],
+    news: [
+      { date: "2026-12-31", text: "Dois jogos novos pra sala inteira: um desenha e o resto adivinha, no ateliê, e a bomba das palavras, no São João." },
+      { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
+    ],
     media: [
+      media("jogos-celular-desenho", "O desenho no ateliê: o artista de boina pinta a tela gigante e a galera de avental dá os palpites"),
+      media("jogos-celular-bomba", "A bomba das palavras no São João: a roda de chapéu de palha em volta da fogueira e a sílaba da vez"),
       media("jogos-celular-danca", "A batalha de dança: o personagem dançando na pista, as notas dos dois nas laterais e o combo de 52"),
       media("jogos-celular-quiz", "O quiz: cada um na plataforma da resposta que escolheu, com a silhueta no telão"),
       media("jogos-celular-faroeste", "O duelo de faroeste na frente do saloon, no instante do Fogo!"),
@@ -268,12 +273,14 @@ export const SHIPPED: Shipped[] = [
     front: "cenas",
     // TODO(Luan): rascunho da linha, revisar
     title: "Festa da torcida",
-    text: "Uma casa em 3D com a torcida inteira dentro: piscina, sinuca, pista de dança, churrasco, e você escolhe pelo chat aonde ir.",
+    text: "Uma casa em 3D com quem está na live dentro: piscina, sinuca, pista de dança, churrasco, e você escolhe pelo chat aonde ir.",
     news: [
+      { date: "2026-12-31", text: "Aniversário de verdade: mesa de bolo na pista, parabéns no escuro, música nossa, foto com todo mundo, presentes do chat, e o !aniversario pra anotar o seu dia" },
       { date: "2026-12-18", text: "A casa ganhou banheiro, com fila e tudo" },
     ],
     credits: [{ by: "leila_m_30" }],
     media: [
+      media("festa-aniversario", "Um aniversário na Festa: a mesa do bolo com as velas acesas no escuro e a torcida de chapeuzinho em volta, dançando", { video: true }),
       media("festa", "Dois torcedores conversando dentro da piscina, com a varanda e a rede da casa atrás", { video: true }),
       media("festa-sala", "A sala da casa vista de cima, com o sofá, a TV e gente em volta"),
     ],

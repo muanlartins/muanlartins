@@ -101,7 +101,7 @@ function casca(malha, largura) {
 }
 
 // The old fans' moods (boneco.js's emocao) as the characters' expressions.
-const EMOCOES = { normal: "neutro", alegre: "sorriso", pisca: "piscar", triste: "triste", grito: "grito" }
+const EMOCOES = { normal: "neutro", alegre: "sorriso", pisca: "piscar", triste: "triste", grito: "grito", canto: "canto", canto2: "canto2" }
 
 const chapeus = new Map()
 /** December's hat (gorro or elfo), once per page; its meshes in flat toon colours lit by the scene. */

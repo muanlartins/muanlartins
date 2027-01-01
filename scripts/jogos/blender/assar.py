@@ -2,7 +2,7 @@
 # The live games' sets (quiz, faroeste, dojo, pista), one baker for all: `<cenario>.py` models and lights one; this bakes
 # each of its groups into a texture (albedo, light and glow apart, graded by the Ringue's film curve) and exports
 # public/stream/jogos/cenas/<cenario>/{cena.glb, marcas.json}. The raw passes stay in ~/.cache/muanlartins/jogos/, so
-# `--reusar` grades again without baking.
+# `--reusar` grades again without baking (never after changing the set, not even one group: every group's UVs move).
 #
 # A set's module: construir(), luzes(), CAMERAS [(nome, olho, alvo, lente)], GRUPOS {colecao: tamanho}, and optionally
 # SOLTOS (collections whose objects stay apart, each at its own origin, for the page to repeat or move), COPIAS (only

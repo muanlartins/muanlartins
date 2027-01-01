@@ -51,16 +51,16 @@ function atorDe(boneco) {
       a.b.__pe ??= {}
       if (a.b.__pe[clip] == null) {
         const r = a.b.raiz
-        const p = r.position.clone(), g = r.rotation.y
+        const p = r.position.clone(), g = r.rotation.clone()
         a.b.acao(clip, { transicao: 0 })
         a.b.atualizar(0)
         r.position.set(0, 0, 0)
-        r.rotation.y = 0
+        r.rotation.set(0, 0, 0)
         r.updateMatrixWorld(true)
         r.traverse((m) => { if (m.isSkinnedMesh) m.skeleton.update() })
         a.b.__pe[clip] = -new THREE.Box3().setFromObject(r, true).min.y
         r.position.copy(p)
-        r.rotation.y = g
+        r.rotation.copy(g)
         if (a.tocando) a.b.acao(a.tocando, { transicao: 0 })
       }
       return a.b.__pe[clip]
@@ -142,7 +142,7 @@ function atorDe(boneco) {
       if (a.h == null) a.h = a.hAlvo
       a.h += (a.hAlvo - a.h) * Math.min(1, dt * 6)
       a.b.raiz.position.set(a.pos.x, a.h, a.pos.z)
-      a.b.raiz.rotation.y = a.giro
+      a.b.raiz.rotation.set(0, a.giro, 0)
       if (a.olharPara) {
         const d = V(a.olharPara.x - a.pos.x, 0, a.olharPara.z - a.pos.z)
         let g = angulo(d) - a.giro

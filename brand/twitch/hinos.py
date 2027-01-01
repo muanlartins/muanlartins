@@ -13,6 +13,9 @@ de campeonato"): played by us, so the recording is ours and no Content ID owns i
 - "alegria": Beethoven's Ode to Joy (1824), as a stadium march.
 - "aleluia": the opening of Handel's Hallelujah chorus (16 bars) (Messiah, 1741), from the Mutopia Project's public-domain
   edition (mutopiaproject.org, HandelGF/hallelujah, combined-score.mid), its winds' voices sung by a choir here.
+- "parabens": the birthday tune (Mildred and Patty Hill, 1893) for the Festa's birthday, by a band with a choir on "ah"
+  and the room clapping: the melody is free, the Brazilian words (Berta Celeste, d. 1999) aren't, so nobody sings them.
+  Goes to public/stream/festa/sons/tradicional.mp3; its beat is 0.5 s, the melody comes in 1.5 s in (aniversario.js).
 
 Rendered by FluidSynth (Windows build, %LOCALAPPDATA%\\Programs\\fluidsynth) with MuseScore_General.sf2 (MIT, FluidR3's
 heir), then cut, faded and set to -16 LUFS by ffmpeg, like the other sounds.
@@ -276,6 +279,51 @@ def alegria() -> Score:
     return s
 
 
+def parabens() -> Score:
+    """The birthday tune in C, 3/4 at 120: a bar of roll, then brass, choir and bells over an oom-pah-pah, the last
+    line held back a little and a stab."""
+    s = Score(120)
+    orchestra(s)
+    s.volumes[7] = 118
+    s.volumes[0] = 88
+    H = {"C": (["E4", "G4", "C5"], "C2"), "G": (["D4", "G4", "B4"], "G1"), "F": (["F4", "A4", "C5"], "F1")}
+    s.roll(DRUMS, 0, 2.75, SNARE, 25, 105, 1 / 12)
+    s.roll(6, 0, 2.75, "G2", 40, 110)
+    s.chord(10, 0, 0.4, ["G3", "B3", "D4", "F4"], 95)
+    tune = [("G4", .75), ("G4", .25), ("A4", 1), ("G4", 1), ("C5", 1), ("B4", 2), ("G4", .75), ("G4", .25), ("A4", 1), ("G4", 1), ("D5", 1), ("C5", 2),
+            ("G4", .75), ("G4", .25), ("G5", 1), ("E5", 1), ("C5", 1), ("B4", 1), ("A4", 2), ("F5", .75), ("F5", .25), ("E5", 1), ("C5", 1), ("D5", 1), ("C5", 4)]
+    for ch, v, shift in ((0, 92, 0), (1, 88, -12), (7, 118, 0), (4, 80, 0), (8, 85, 12)):
+        s.line(ch, 3, [(n(k) + shift, d) for k, d in tune], v)
+    s.line(11, 3, [(n(k) - 12, d) for k, d in tune], 112)
+    s.instrument(11, 53, 105)  # "oohs" an octave under: the men
+    s.line(12, 3, [(k, d) for k, d in tune], 95)
+    s.instrument(12, 21, 70)  # an accordion doubling it
+    for bar, name in enumerate(["C", "G", "G", "C", "C", "F", "C G", "C"]):
+        b = 4 + bar * 3
+        partes = name.split()
+        notes, root = H[partes[0]]
+        s.note(3, b, 1, root, 105)
+        s.note(5, b, 1, n(root) + 12, 95)
+        s.note(DRUMS, b, 1, BASS_DRUM, 105)
+        for k in (1, 2):
+            nn = H[partes[-1]][0] if k == 2 else notes
+            s.chord(2, b + k, 0.5, [n(x) - 12 for x in nn], 80)
+            s.chord(12, b + k, 0.5, nn, 60)
+            for q in range(3):
+                s.note(DRUMS, b + k + q * 0.02, 0.3, 39, 82 + q * 8)  # the room's hands
+            s.note(DRUMS, b + k, 0.3, 54, 60)
+    e = 28
+    s.note(DRUMS, 25, 3, CRASH, 110)
+    s.roll(DRUMS, 25.5, 2.4, SNARE, 40, 115, 1 / 12)
+    s.chord(4, 25, 3, ["C4", "E4", "G4", "C5"], 90)
+    s.chord(10, e, 0.7, ["C3", "G3", "C4", "E4", "G4"], 122)
+    s.chord(0, e, 0.7, ["C5", "E5", "G5", "C6"], 118)
+    s.note(3, e, 0.7, "C2", 120)
+    s.note(DRUMS, e, 2, CRASH, 122)
+    s.note(DRUMS, e, 1, BASS_DRUM, 125)
+    return s
+
+
 def aleluia(tmp: Path) -> Path:
     """Mutopia's Hallelujah, re-voiced (choir for the voices, a string section, horns doubling the tenors and basses)
     at 100 bpm, its first 16 bars (the orchestra's three, then the choir's Hallelujahs, "For the Lord God
@@ -352,7 +400,8 @@ def render(mid: Path, name: str, tmp: Path):
                     "-o", "synth.reverb.room-size=0.75", "-o", "synth.reverb.level=0.6",
                     "-F", to_windows(wav), to_windows(SOUNDFONT), to_windows(mid)], check=True, cwd="/mnt/c")
     OUT.mkdir(parents=True, exist_ok=True)
-    out = OUT / f"hino-{name}.mp3"
+    out = OUT / f"hino-{name}.mp3" if name != "parabens" else SITE / "public/stream/festa/sons/tradicional.mp3"
+    out.parent.mkdir(parents=True, exist_ok=True)
     # trim the silence after, fade the tail, -16 LUFS like the stream's sounds, then a limiter
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(wav)],
                                capture_output=True, text=True, check=True).stdout)
@@ -366,7 +415,7 @@ def render(mid: Path, name: str, tmp: Path):
 def main():
     if not FLUIDSYNTH or not SOUNDFONT.exists():
         sys.exit(f"FluidSynth or the soundfont is missing in {FLUID} (see this file's docstring)")
-    names = sys.argv[1:] or ["muanlartins", "alegria", "aleluia"]
+    names = sys.argv[1:] or ["muanlartins", "alegria", "aleluia", "parabens"]
     win_tmp = PROGRAMS.parent / "Temp"  # Windows' own temp, so fluidsynth.exe reads and writes it
     with tempfile.TemporaryDirectory(dir=win_tmp) as d:
         tmp = Path(d)
@@ -375,7 +424,7 @@ def main():
                 mid = aleluia(tmp)
             else:
                 mid = tmp / f"{name}.mid"
-                {"muanlartins": muanlartins, "alegria": alegria}[name]().write(mid)
+                {"muanlartins": muanlartins, "alegria": alegria, "parabens": parabens}[name]().write(mid)
             render(mid, name, tmp)
 
 

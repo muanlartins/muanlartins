@@ -1,0 +1,145 @@
+// The drawing ("Desenho"; Luan, 2026-12-31: "é o nosso gartic"): who signed up draws one word each, by turns, on their
+// phone, and everyone else types what it is. The picture grows at the same time on every phone and on the big canvas of
+// the live. The strokes aren't in here: they go straight from the artist to everyone (sala.mjs, `traco`), kept apart.
+//
+// Phases: "chamada" (artists sign up: { pronto: true }) → "palavra" (the artist picks one of three) → "desenho" (two
+// letters come by themselves: the screen's `sinal`) → "revelada" → "placar" → the next artist's "palavra", or "fim".
+// The word is the artist's alone until the round closes: not even the screen gets it, since those playing are watching it.
+import { sortearPalavras } from "./desenho-palavras.mjs"
+import { classificar } from "./quiz.mjs"
+import { normalizar as nua } from "./bomba.mjs"
+
+export const ARTISTAS_MAX = 12
+export const TEMPO_PALAVRA = 15_000
+export const TEMPO_DESENHO = 80_000
+const TOLERANCIA = 1_500
+export const PALPITE_MAX = 40
+
+export const normalizar = (t) => nua(t).replace(/[^a-z0-9]/g, "")
+
+/** How many letters apart two words are. */
+export function distancia(a, b) {
+  let linha = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const nova = [i]
+    for (let k = 1; k <= b.length; k++) nova[k] = Math.min(nova[k - 1] + 1, linha[k] + 1, linha[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1))
+    linha = nova
+  }
+  return linha[b.length]
+}
+/** "certo", "perto" (a letter away) or "" . */
+export function julgar(palavra, texto) {
+  const p = normalizar(palavra)
+  const t = normalizar(texto)
+  if (p === t) return "certo"
+  return p.length > 3 && distancia(p, t) === 1 ? "perto" : ""
+}
+
+export const artistaDe = (jogo) => jogo.artistas[(jogo.rodada - 1) % jogo.artistas.length] ?? null
+
+export function abrir({ id, inscritos = [] }, agora) {
+  return { id: String(id), nome: "desenho", tipo: "desenho", lutadores: [], respostas: {}, artistas: inscritos.slice(0, ARTISTAS_MAX), total: 0, rodada: 0, fase: "chamada", opcoes: null, palavra: null, dicas: [], pontos: {}, usadas: [], resultado: null, sinal: null, fecha: null, em: agora }
+}
+
+export function comecar(jogo, agora, sorte, recusar) {
+  if (jogo.fase !== "chamada" && jogo.fase !== "placar") recusar("fase")
+  let { artistas, total } = jogo
+  if (jogo.fase === "chamada") {
+    if (!artistas.length) recusar("vazia")
+    artistas = artistas.map((a) => [sorte(), a]).sort((a, b) => a[0] - b[0]).map(([, a]) => a)
+    // few artists draw twice
+    total = artistas.length <= 3 ? artistas.length * 2 : artistas.length
+  }
+  const opcoes = sortearPalavras(jogo.usadas, sorte)
+  return { ...jogo, artistas, total, rodada: jogo.rodada + 1, fase: "palavra", opcoes, palavra: null, dicas: [], respostas: {}, resultado: null, sinal: null, fecha: agora + TEMPO_PALAVRA }
+}
+const escolher = (jogo, i, agora) => ({ ...jogo, fase: "desenho", palavra: jogo.opcoes[i], usadas: [...jogo.usadas, ...jogo.opcoes.map((o) => o.texto)], opcoes: null, sinal: agora, fecha: agora + TEMPO_DESENHO })
+
+/** One more letter for everyone, never the last ones left. */
+export function sinal(jogo, sorte, recusar) {
+  if (jogo.fase !== "desenho") recusar("fase")
+  const letras = [...jogo.palavra.texto].map((c, i) => [c, i]).filter(([c, i]) => /\p{L}/u.test(c) && !jogo.dicas.includes(i))
+  const cabem = Math.floor([...jogo.palavra.texto].filter((c) => /\p{L}/u.test(c)).length / 3)
+  if (jogo.dicas.length >= Math.min(2, cabem)) return jogo
+  return { ...jogo, dicas: [...jogo.dicas, letras[Math.floor(sorte() * letras.length)][1]] }
+}
+
+export function responder(jogo, login, dado, agora, recusar) {
+  if (typeof dado.pronto === "boolean") {
+    if (jogo.fase !== "chamada") recusar("comecou")
+    if (jogo.artistas.includes(login) === dado.pronto) return jogo
+    if (dado.pronto && jogo.artistas.length >= ARTISTAS_MAX) recusar("lotada")
+    return { ...jogo, artistas: dado.pronto ? [...jogo.artistas, login] : jogo.artistas.filter((a) => a !== login) }
+  }
+  const artista = artistaDe(jogo)
+  if (jogo.fase === "palavra") {
+    if (login !== artista) recusar("vez")
+    if (!Number.isInteger(dado.valor) || !jogo.opcoes[dado.valor]) recusar("valor")
+    return escolher(jogo, dado.valor, agora)
+  }
+  if (jogo.fase !== "desenho" || agora > jogo.fecha + TOLERANCIA) recusar("fechou")
+  if (login === artista) recusar("vez")
+  if (Object.hasOwn(jogo.respostas, login)) recusar("repetida")
+  if (julgar(jogo.palavra.texto, dado.valor) !== "certo") recusar("errado")
+  // sooner is worth more, and so is being the first
+  const resta = Math.max(0, Math.min(1, (jogo.fecha - agora) / TEMPO_DESENHO))
+  const n = Object.keys(jogo.respostas).length
+  const ganho = 40 + Math.round(5 * resta) * 10 + ([20, 10][n] ?? 0)
+  return { ...jogo, respostas: { ...jogo.respostas, [login]: { ganho, tempo: agora - jogo.sinal } } }
+}
+
+/** Closes the word's time (one is drawn) or the drawing's. `anular`: the round is worth nothing and the drawing goes. */
+export function fechar(jogo, agora, sorte, recusar, anular = false) {
+  if (jogo.fase === "palavra" && !anular) return escolher(jogo, Math.floor(sorte() * jogo.opcoes.length), agora)
+  if (jogo.fase !== "desenho" && jogo.fase !== "palavra") recusar("fase")
+  const artista = artistaDe(jogo)
+  const ganhos = {}
+  if (!anular) {
+    const certos = Object.entries(jogo.respostas)
+    for (const [l, r] of certos) ganhos[l] = r.ganho
+    if (certos.length) ganhos[artista] = Math.min(100, 30 + 20 * certos.length)
+  }
+  const pontos = { ...jogo.pontos }
+  for (const [l, g] of Object.entries(ganhos)) pontos[l] = (pontos[l] ?? 0) + g
+  return { ...jogo, fase: "revelada", fecha: null, pontos, resultado: { palavra: jogo.palavra?.texto ?? "", ganhos, anulada: anular } }
+}
+export function mostrar(jogo, recusar) {
+  if (jogo.fase !== "revelada") recusar("fase")
+  return { ...jogo, fase: jogo.rodada >= jogo.total ? "fim" : "placar" }
+}
+
+export const estaNoJogo = (jogo, login) => jogo.artistas.includes(login) || Object.hasOwn(jogo.pontos, login) || Object.hasOwn(jogo.respostas, login)
+export function trocarLogin(jogo, de, para) {
+  const troca = (o) => {
+    if (!o || !Object.hasOwn(o, de)) return o
+    const { [de]: dele, ...resto } = o
+    return para ? { ...resto, [para]: dele } : resto
+  }
+  const r = jogo.resultado
+  const saiu = { ...jogo, respostas: troca(jogo.respostas), pontos: troca(jogo.pontos), resultado: r && { ...r, ganhos: troca(r.ganhos) } }
+  if (para) return { ...saiu, artistas: jogo.artistas.map((a) => (a === de ? para : a)) }
+  // their place in the order stays, so nobody else's turn moves; the time of a word nobody picks runs out
+  return jogo.fase === "chamada" ? { ...saiu, artistas: jogo.artistas.filter((a) => a !== de) } : saiu
+}
+
+/** The word as those guessing see it: "_" for each letter still hidden. */
+export const mascara = (jogo) => (jogo.palavra ? [...jogo.palavra.texto].map((c, i) => (/\p{L}/u.test(c) && !jogo.dicas.includes(i) ? "_" : c)).join("") : null)
+function comum(jogo, agora) {
+  const { id, nome, tipo, artistas, total, rodada, fase } = jogo
+  return { id, nome, tipo, lutadores: [], artistas, artista: rodada ? artistaDe(jogo) : null, total, rodada, fase, falta: jogo.fecha ? Math.max(0, jogo.fecha - agora) : null, fechaEm: jogo.fecha, mascara: mascara(jogo), tema: jogo.palavra?.tema ?? null, dicas: jogo.dicas.length, acertaram: Object.keys(jogo.respostas) }
+}
+const antesDaRodada = (jogo) => Object.fromEntries(Object.entries(jogo.pontos).map(([l, p]) => [l, p - (jogo.resultado?.ganhos[l] ?? 0)]).filter(([, p]) => p > 0))
+export const paraOPalco = (jogo, agora) => ({ ...comum(jogo, agora), resultado: jogo.resultado, ranking: classificar(jogo.pontos) })
+export function paraOJogador(jogo, login, agora) {
+  const mostrou = jogo.fase === "placar" || jogo.fase === "fim"
+  const artista = jogo.rodada > 0 && artistaDe(jogo) === login
+  return {
+    ...comum(jogo, agora),
+    souArtista: artista,
+    ...(artista && jogo.fase === "palavra" && { opcoes: jogo.opcoes }),
+    palavra: artista || mostrou || Object.hasOwn(jogo.respostas, login) ? (jogo.palavra?.texto ?? null) : null,
+    ganho: mostrou ? (jogo.resultado?.ganhos[login] ?? 0) : (jogo.respostas[login]?.ganho ?? null),
+    resultado: mostrou ? jogo.resultado : null,
+    ranking: classificar(mostrou || !jogo.resultado ? jogo.pontos : antesDaRodada(jogo)),
+  }
+}

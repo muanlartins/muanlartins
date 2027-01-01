@@ -448,3 +448,58 @@ test("the channel can give a creator preset before someone's first login and und
   await chamar("PUT", "/eu", { token: "bom", corpo: { receita: original } })
   assert.equal((await desfazer()).body.aparencia.receita, original)
 })
+
+const txt = async (handler, texto, login = "fulano") =>
+  (await handler({ requestContext: { http: { method: "GET" } }, rawPath: "/aniversario.txt", queryStringParameters: { login, nome: login, texto }, headers: {} })).body
+
+test("a birthday said in the chat: read in the ways people type it, kept without its year, erased", async () => {
+  const { itens, chamar, handler } = montar()
+  assert.match(await txt(handler, ""), /tipo !aniversario 12\/03/)
+  for (const [dito, quer] of [["12/03", "03-12"], ["1-4", "04-01"], ["12.03.1999", "03-12"], ["12/03/99", "03-12"], ["7 de Março", "03-07"], ["1º de abril", "04-01"], ["dia 9 de set de 2001", "09-09"], ["29/02", "02-29"], ["05 12", "12-05"]]) {
+    assert.match(await txt(handler, dito), /anotado/, dito)
+    assert.equal(itens.get("#aniversarios").d_fulano, quer, dito)
+  }
+  for (const ruim of ["31/02", "13/13", "0/5", "amanhã", "12", "32 de maio", "12 de foo", "12/03/1999/4"]) assert.match(await txt(handler, ruim), /não entendi/, ruim)
+  assert.equal(itens.get("#aniversarios").d_fulano, "12-05")
+  // the address is open: asking without a date never tells it
+  assert.doesNotMatch(await txt(handler, ""), /05\/12|12-05/)
+  assert.equal((await chamar("GET", "/eu", { token: "bom" })).body.aniversario.mes, 12)
+  assert.match(await txt(handler, "apagar"), /apaguei/)
+  assert.match(await txt(handler, "apagar"), /não tinha/)
+  assert.equal((await chamar("GET", "/eu", { token: "bom" })).body.aniversario, null)
+})
+
+test("the birthdays' list is the channel's only, the nearest first, and follows a renamed login", async () => {
+  const { chamar, handler } = montar()
+  await txt(handler, "12/03", "ana")
+  await txt(handler, "13/03", "bia")
+  await txt(handler, "10/03", "caio")
+  assert.equal((await chamar("GET", "/canal/aniversarios")).status, 403)
+  assert.equal((await chamar("GET", "/canal/aniversarios", { token: "bom" })).status, 403)
+  const l = (await chamar("GET", "/canal/aniversarios", { token: "canal" })).body.aniversarios
+  assert.deepEqual(l.map((x) => x.login).sort(), ["ana", "bia", "caio"])
+  assert.ok(l.every((x, i) => !i || x.faltam >= l[i - 1].faltam))
+  assert.equal((await chamar("PUT", "/canal/aniversarios", { token: "canal", corpo: { login: "Dudu", dia: 31, mes: 2 } })).status, 400)
+  assert.equal((await chamar("PUT", "/canal/aniversarios", { token: "canal", corpo: { login: "Dudu", dia: 5, mes: 2 } })).body.aniversarios.length, 4)
+  assert.equal((await chamar("PUT", "/canal/aniversarios", { token: "canal", corpo: { login: "dudu", dia: null } })).body.aniversarios.length, 3)
+  await chamar("POST", "/canal/renomear", { headers: { "x-chave": "segredo-da-live" }, corpo: { de: "ana", para: "ana2" } })
+  const depois = (await chamar("GET", "/canal/aniversarios", { token: "canal" })).body.aniversarios.map((x) => x.login)
+  assert.ok(depois.includes("ana2") && !depois.includes("ana"))
+})
+
+test("a viewer sets and erases their own birthday on the site", async () => {
+  const { chamar } = montar()
+  assert.equal((await chamar("PUT", "/eu/aniversario", { corpo: { dia: 1, mes: 1 } })).status, 401)
+  assert.equal((await chamar("PUT", "/eu/aniversario", { token: "bom", corpo: { dia: 30, mes: 2 } })).status, 400)
+  assert.deepEqual((await chamar("PUT", "/eu/aniversario", { token: "bom", corpo: { dia: 2, mes: 1 } })).body.aniversario, { dia: 2, mes: 1 })
+  assert.equal((await chamar("DELETE", "/eu/aniversario", { token: "bom" })).body.aniversario, null)
+})
+
+test("days left: today, tomorrow, over the year's end and February 29", async () => {
+  const { faltam } = await import("./aniversarios.mjs")
+  assert.equal(faltam("12-31", "2026-12-31"), 0)
+  assert.equal(faltam("01-01", "2026-12-31"), 1)
+  assert.equal(faltam("12-30", "2026-12-31"), 364)
+  assert.equal(faltam("02-29", "2027-02-27"), 1)
+  assert.equal(faltam("02-29", "2028-02-27"), 2)
+})

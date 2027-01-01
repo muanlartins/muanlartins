@@ -162,6 +162,25 @@ export const profile = {
     signInFirst: { pt: "Entra com a Twitch primeiro pra conectar o Discord.", en: "Sign in with Twitch first to connect Discord." },
   },
 
+  /** Their birthday, for the live's party (birthday-card.tsx; the chat's !aniversario does the same). Copy is a draft for Luan. */
+  birthday: {
+    title: { pt: "Aniversário", en: "Birthday" },
+    hint: {
+      pt: "No dia, a live pode fazer a festa pra você, com bolo e parabéns. Só o dia e o mês ficam guardados, e só o canal vê.",
+      en: "On the day, the live may throw you a party, with cake and all. Only the day and month are kept, and only the channel sees them.",
+    },
+    day: { pt: "Dia", en: "Day" },
+    month: { pt: "Mês", en: "Month" },
+    months: {
+      pt: "janeiro,fevereiro,março,abril,maio,junho,julho,agosto,setembro,outubro,novembro,dezembro",
+      en: "January,February,March,April,May,June,July,August,September,October,November,December",
+    },
+    save: { pt: "Salvar", en: "Save" },
+    saved: { pt: "Salvo.", en: "Saved." },
+    erase: { pt: "Apagar", en: "Erase" },
+    error: { pt: "Não deu pra salvar. Tenta de novo.", en: "Couldn't save. Try again." },
+  },
+
   sigma: {
     what: {
       pt: "Σ, os pontos do site, vêm de assistir às lives no chat. Nunca se gastam nem se perdem.",

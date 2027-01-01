@@ -93,8 +93,8 @@ export function criarCamera(camera, { paredes, comodos, planos = null, corte = n
       plano = { nome: `seguindo:${seguido.login}`, quem: seguido, seguindo: true, a: Math.random() * Math.PI * 2, dur: 1e9, desde: t, vindoDe: plano ? { olho: olhoDrone.clone(), alvo: alvoDrone.clone() } : null }
     }
     if (!seguido && plano?.seguindo) plano.dur = 0
-    // a celebration (estado.evento: { centro, raio, altura }): one slow circle round it, until it's over
-    if (estado.evento && !plano?.evento) plano = { nome: "evento", evento: estado.evento, desde: t, dur: 1e9, a0: Math.PI * 1.15, vindoDe: { olho: olhoDrone.clone(), alvo: alvoDrone.clone() } }
+    // a celebration (estado.evento: { quadro(t, olho, alvo) }): it directs the camera itself, until it's over
+    if (estado.evento && !plano?.evento) plano = { nome: "evento", evento: estado.evento, desde: t, dur: 1e9, vindoDe: { olho: olhoDrone.clone(), alvo: alvoDrone.clone() } }
     if (!estado.evento && plano?.evento) plano.dur = 0
     if (!plano || t - plano.desde > plano.dur) {
       const anterior = plano
@@ -104,10 +104,7 @@ export function criarCamera(camera, { paredes, comodos, planos = null, corte = n
     const k = Math.min(1, (t - plano.desde) / plano.dur)
     const o = new V(), a = new V()
     if (plano.evento) {
-      const ev = plano.evento
-      const ang = plano.a0 + (t - plano.desde) * 0.05
-      o.set(ev.centro[0] + Math.sin(ang) * ev.raio, ev.altura, ev.centro[2] + Math.cos(ang) * ev.raio)
-      a.fromArray(ev.centro)
+      plano.evento.quadro(t, o, a)
     } else if (plano.quem) {
       const p = plano.quem
       const ang = plano.seguindo ? plano.a + (t - plano.desde) * 0.12 : plano.a + k * 0.6
@@ -207,7 +204,8 @@ export function criarCamera(camera, { paredes, comodos, planos = null, corte = n
         camera.position.copy(olho)
         camera.userData.iniciada = true
       }
-      camera.position.lerp(olho, Math.min(1, dt * (m > 0.5 ? 6 : 10)))
+      if (plano?.evento?.cortou && m > 0.99) camera.position.copy(olho) // a cut in the event's shots: there at once
+      else camera.position.lerp(olho, Math.min(1, dt * (m > 0.5 ? 6 : 10)))
       camera.lookAt(alvo)
       camera.updateMatrixWorld()
       const fr = (camera.userData.frustum ??= new THREE.Frustum())
