@@ -3,6 +3,7 @@
  "jogo": "rocket-league",
  "estilo": "simples",
  "nome": "elogio",
+ "cta": {"y": 300},
  "post": "é só falar obrigado #rocketleague",
  "som": "eu",
  "linear": true,

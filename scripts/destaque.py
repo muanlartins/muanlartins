@@ -90,7 +90,8 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   is never touched. A stretch's "jogo_arquivo": true takes the game's sound from Jogo.mp4, for the seconds the live
   itself was silent (the Respiração scene mutes everything: the 12-13 comeback's 4–4 goal).
 - "cta": the quick call over the reel's last seconds, on the channel's plate, never a card after it (default in
-  "simples": {"texto": "lives na ttv/muanlartins", "dura": 1.8, "y": 1190}; false leaves it out).
+  "simples": {"texto": "lives na ttv/muanlartins", "dura": 1.8, "y": 1190}; false leaves it out; {"y": 300} puts it where the title was in a "quadro": "camera" reel, off his
+  face).
 - "nota": {"audio" (under Videos), "de", "ate" (its seconds used), "texto", "palavras": [[from, to, word]] (the audio's
   seconds)}: a plain grey card joined at the end with a voice note of his, captioned, and the CTA over its last
   seconds instead of the reel's (2026-12-31, "corte do editor": he found out later what went wrong in the clip).
@@ -420,7 +421,10 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
         k = min(W / w, (H - 2 * QUADRO_MARGEM) / h)
         sw, sh = int(w * k) // 2 * 2, int(h * k) // 2 * 2
         inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{n:.3f}", "-i", str(palco())]
-        graph[:] = [f"[1:v]crop={w}:{h}:{x}:{y},scale={sw}:{sh}:flags=lanczos,setsar=1[c]",
+        # the crop is in 1280×720 whatever the file's size (1494×840 since 2026-12-25); start_time=0 repeats its
+        # first frame back to the start, or the Klein alone shows for one frame
+        graph[:] = [f"[1:v]crop=iw*{w}/1280:ih*{h}/720:iw*{x}/1280:ih*{y}/720,scale={sw}:{sh}:flags=lanczos,"
+                    f"setsar=1,fps=60:start_time=0[c]",
                     f"[{inputs.count('-i') - 1}:v]scale={W}:{H},setsar=1[bg]",
                     f"[bg][c]overlay={(W - sw) // 2}:{t.get('quadro_y', (H - sh) // 2)}:shortest=1,fps=60,"
                     f"format=yuv420p[v]"]
