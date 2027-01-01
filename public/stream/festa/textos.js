@@ -17,7 +17,7 @@ export const ANIVERSARIO = {
   montando: "Arrumando a festa…",
   esperando: "Chega mais, já vai começar",
   contagem: "O parabéns começa em {tempo}",
-  presenteDiz: "traz um presente",
+  presenteDiz: "traz um presente (escreve um recado junto)",
   presentes: (n) => (n === 1 ? "1 presente" : `${n} presentes`),
   presenteDe: "Presente de {nome}",
   presenteJa: "{nome}, o seu presente já está na mesa",
@@ -30,6 +30,63 @@ export const ANIVERSARIO = {
   pedido: "Faz um pedido…",
   foto: "Todo mundo na foto!",
   primeiro: "O primeiro pedaço vai pra {nome}!",
+  servindo: "Tem bolo pra todo mundo!", // while the line goes by the table
+  brinde: "Um brinde pra {nome}!", // the toast, at the end
+  viva: "Viva!", // what the room shouts at it
+}
+
+// The gifts as they're opened (festa/presentes.js): each rarity (Rocket League's ladder) and each thing inside a box.
+export const PRESENTES = {
+  titulo: "Hora dos presentes!",
+  de: "de {nome}", // under the item's name: who gave it
+  recado: "{nome}", // who signs the card
+  conta: (i, n) => `Presente ${i} de ${n}`,
+  raridades: {
+    incomum: "Incomum",
+    raro: "Raro",
+    muito_raro: "Muito raro",
+    importado: "Importado",
+    exotico: "Exótico",
+    mercado_negro: "Mercado Negro",
+  },
+  itens: {
+    meias: "Par de meias",
+    caneca: "Caneca do Sigma",
+    panetone: "Panetone que sobrou do Natal",
+    cacto: "Cacto de estimação",
+    despertador: "Despertador",
+    bone: "Boné do Sigma",
+    urso: "Urso de pelúcia",
+    headset: "Headset",
+    bola: "Bola do jogo",
+    violao: "Violão",
+    skate: "Skate",
+    controle: "Controle novo",
+    luminaria: "Luminária de lava",
+    fliperama: "Fliperama",
+    vitrola: "Vitrola",
+    robo: "Robô de brinquedo",
+    roda: "Roda de ouro",
+    corrente: "Corrente do Sigma",
+    foguete: "Foguete",
+    carro: "Carro com turbo de foguete",
+    gata: "Gata de ouro",
+    trofeu: "Troféu de aniversário",
+  },
+}
+
+// The toast's story of whoever's birthday it is, from what the site already shows of them (/canal/torcida)
+export const HISTORIA = {
+  desde: (data) => `Com a gente desde ${data}`,
+  lives: (n) => (n === 1 ? "1 live assistida" : `${n} lives assistidas`),
+  horas: (n) => (n === 1 ? "1 hora de companhia" : `${n} horas de companhia`),
+  seguidas: (n) => `${n} lives seguidas sem faltar`,
+}
+
+// The string of photographs in the yard (festa/varal.js): the last card on it
+export const VARAL = {
+  proximo: ["O próximo", "pode ser você"],
+  comando: "!aniversario 12/03",
 }
 
 // The conversations (festa/conversas.js): now and then two guests next to each other talk, a line each, in turns.

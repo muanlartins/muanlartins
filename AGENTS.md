@@ -374,8 +374,16 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   "Arrumar a festa" for a login (they come in even out of the chat; a countdown if he wants one) brings a cake table,
   the panel with their name, balloons and PARABÉNS onto the dance floor piece by piece and everyone round it in party
   hats; the chat brings gifts (`!presente`) and balloons (`!balao`); then the candles in the dark, the traditional tune,
-  É pique, the wish and the blow, our own song with its words on the screen, the photo (downloadable in the dock) and
-  the cake, the first slice to whoever they pick (`!fatia <nick>`). **The music**: the tune is the Hill sisters' (1893,
+  É pique, the wish and the blow, our own song with its words on the screen, the photo with everybody's name on it
+  (`festa/foto.js`; downloadable in the dock), the cake served in lines at the table (`festa/servir.js`), the first slice
+  to whoever they pick (`!fatia <nick>`), the gifts opened one by one and a toast to their story on the channel (the
+  Σ API's `GET /pessoa`). **The gifts** (2027-01-01, Luan: "com aleatoriedade e raridade"): what's inside is drawn as it's
+  given, by Rocket League's rarities (`festa/sorteio.js`, tested by `scripts/festa-presentes.test.mjs`; the show is
+  `festa/presentes.js`, the 22 things `scripts/festa/blender/lembrancas.py`), the best one is opened last, and what
+  someone writes after `!presente` is the card read with it (a line a moderator deletes takes its card along); Luan
+  always gives one, Importado or better. They're for show: nobody keeps them and they give no Σ. Whoever's birthday it
+  is wears a crown. Once it's over the dock has another photo, late gifts or another toast. **Every photo stays hung in
+  the yard** (`festa/varal.js`, `festa:album` in the sources' storage, the last nine), a birthday on or not. **The music**: the tune is the Hill sisters' (1893,
   free) played by a band with no words (`brand/twitch/hinos.py parabens`), because the Brazilian words of "Parabéns pra
   você" and Xuxa's song are protected: never put either on the live. The sung one is ours (`brand/twitch/parabens.py`,
   ACE-Step on this PC; its words' times in `festa/letra.js`).

@@ -684,7 +684,7 @@ const avisarFim = () => EMBUTIDO && parent.postMessage({ prejogo: "fim", chave: 
 function comecar() {
   if (tocou || !carregado || !noAr) return
   if (!R) return avisarFim()
-  document.body.classList.remove("carregando")
+  document.body.classList.remove("preparando")
   ir(0)
 }
 function noArAgora(sim) {
