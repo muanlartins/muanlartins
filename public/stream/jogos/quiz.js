@@ -16,7 +16,7 @@ const PONTOS = new Intl.NumberFormat("pt-BR")
 const plural = (n, a, b) => `${PONTOS.format(n)} ${n === 1 ? a : b}`
 const TOMBOS = ["pular_de_alegria", "vibrar", "alegria", "musculos", "acenar_alto", "bracos_abertos"]
 
-export async function montar({ c, som, hud, sala, atraso, auto }) {
+export async function montar({ c, som, hud, sala, atraso, auto, foto }) {
   const { THREE } = c
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   const set = await c.cenario("quiz")
@@ -617,6 +617,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
         for (let k = 0; k < 4; k++) {
           c.confete({ y: 5, w: 9, d: 4, n: 170 })
           await c.espera(1.3)
+          if (k === 1) await foto?.({ gente: top.map((x) => ({ a: ator(x.login), login: x.login, lugar: x.lugar })) })
         }
         const a = ator(top[0].login)
         if (a) {

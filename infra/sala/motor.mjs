@@ -73,7 +73,32 @@ export const anonimo = (nome, n = 1) => `${nome}${n > 1 ? ` ${n}` : ""} (anon)`
 export const estaNoJogo = (jogo, login) => (proprio(jogo) ? proprio(jogo).estaNoJogo(jogo, login) : estaNoJogoDosDois(jogo, login))
 const estaNoJogoDosDois = (jogo, login) => Boolean(jogo) && (jogo.lutadores.includes(login) || Object.hasOwn(jogo.respostas, login) || (jogo.tipo === "quiz" && Object.hasOwn(jogo.pontos, login)))
 
-/** The game with all that was `de`'s under `para`; with no `para`, gone. */
+/**
+ * What the stream does to someone in the game (the Sala dock): "por" in the ring or among the artists, "tirar" of it,
+ * "vida" one more in the bomb, "pular" the bomb's turn, "trocar" one of the two called, before it starts, for `para`.
+ */
+export function mexer(jogo, { faz, login, para, celular }, agora, sorte = Math.random) {
+  if (!jogo) recusar("fase")
+  if (faz === "tirar") return tirarDoJogo(jogo, login, agora, sorte)
+  if (faz === "por" && temInscricao(jogo.nome)) return proprio(jogo).por(jogo, login, recusar, celular)
+  if (faz === "vida" && jogo.tipo === "bomba") return Bomba.vida(jogo, login, recusar)
+  if (faz === "pular" && jogo.tipo === "bomba") return Bomba.pular(jogo, agora, sorte, recusar)
+  if (faz === "trocar" && jogo.lutadores.includes(login)) {
+    if (jogo.fase !== "chamada") recusar("fase")
+    if (jogo.lutadores.includes(para) || !(LOGIN.test(para) || ANONIMO.test(para))) recusar("lutadores")
+    const { [login]: _, ...prontos } = jogo.prontos ?? {}
+    return { ...jogo, lutadores: jogo.lutadores.map((l) => (l === login ? para : l)), prontos }
+  }
+  return recusar("fase")
+}
+/** Gone from the game on now; a duel's two stay, it ends or one is swapped. */
+function tirarDoJogo(jogo, login, agora, sorte) {
+  if (jogo.tipo === "bomba") return Bomba.tirar(jogo, login, agora, sorte)
+  if (jogo.tipo === "desenho") return Desenho.tirar(jogo, login, agora, recusar)
+  return trocarLogin(jogo, login, null)
+}
+
+/** The game with all that was `de`'s under `para`; with no `para`, gone (a quiz's points). */
 export function trocarLogin(jogo, de, para) {
   if (proprio(jogo)) return proprio(jogo).trocarLogin(jogo, de, para)
   if (jogo?.tipo !== "quiz") return jogo

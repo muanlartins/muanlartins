@@ -11,7 +11,7 @@ export const SALA = "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
  * the drawing so far, for a scene that comes up in the middle of it.
  */
 export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
-  const estado = { ligada: false, recusada: false, gente: [], querem: [], anonimos: [], vinculo: null, jogo: null, conjuntos: [], temas: [], tracos: null }
+  const estado = { ligada: false, recusada: false, gente: [], querem: [], anonimos: [], tirados: [], vinculo: null, jogo: null, conjuntos: [], temas: [], tracos: null }
   let s = null
   let tentou = 0
   const abrir = () => {
@@ -37,6 +37,7 @@ export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
         return aoOuvir(m)
       } else if (m.t === "digita" || m.t === "palpite") return aoOuvir(m)
       else if (m.t === "presentes") Object.assign(estado, { gente: m.gente, querem: m.querem ?? [], anonimos: m.anonimos ?? [] })
+      else if (m.t === "tirados") estado.tirados = m.lista
       else if (m.t === "vinculo") estado.vinculo = { de: m.de, para: m.para, erro: m.erro, em: Date.now() }
       else if (m.t === "conjuntos") estado.conjuntos = m.lista
       else if (m.t === "temas") estado.temas = m.lista
@@ -62,7 +63,12 @@ export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
       const j = estado.jogo
       if (s.readyState === 1) s.send(JSON.stringify({ t: "acao", acao, ...(j && { jogo: j.id, rodada: j.rodada }), ...dados }))
     },
-    /** Someone without Twitch plays as the login `para` ("" undoes it), or leaves the room. */
+    /** Who's in the game on now: "por", "tirar", "vida", "pular" (the bomb's turn) or "trocar" one of the two called for `para`. */
+    jogador: (faz, login, para) => s.readyState === 1 && estado.jogo && s.send(JSON.stringify({ t: "jogador", jogo: estado.jogo.id, faz, login, para })),
+    /** Lowers a raised hand; lets someone put out of the room come back. */
+    baixar: (login) => s.readyState === 1 && s.send(JSON.stringify({ t: "baixar", login })),
+    perdoar: (de) => s.readyState === 1 && s.send(JSON.stringify({ t: "perdoar", de })),
+    /** Someone without Twitch plays as the login `para` ("" undoes it); anyone leaves the room. */
     vincular: (de, para) => s.readyState === 1 && s.send(JSON.stringify({ t: "vincular", de, para })),
     tirar: (de) => s.readyState === 1 && s.send(JSON.stringify({ t: "tirar", de })),
     novo: (jogo, lutadores, mais = {}) => s.readyState === 1 && s.send(JSON.stringify({ t: "acao", acao: "abrir", id: crypto.randomUUID(), jogo, lutadores, ...mais })),

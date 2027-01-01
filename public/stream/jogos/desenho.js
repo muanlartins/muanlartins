@@ -18,7 +18,7 @@ const CONVITE = [[2.7, 2.4, 8.4], [2.9, 1.95, -0.7], 33]
 const PLACAR = [[2.0, 2.4, 9.4], [2.0, 2.05, -0.7], 33]
 const DICAS = [40000, 20000] // ms before the end, when each letter comes
 
-export async function montar({ c, som, hud, sala, atraso, auto }) {
+export async function montar({ c, som, hud, sala, atraso, auto, foto }) {
   const { THREE } = c
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   let artista = null // who holds the brush, by the room
@@ -412,6 +412,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       for (let k = 0; k < 4; k++) {
         c.confete({ y: 4.6, z: 3, w: 8, n: 130 })
         await c.espera(1.6)
+        if (k === 0) await foto?.({ gente: donos.map((a, i) => ({ a, login: top[i].login, lugar: top[i].lugar })) })
       }
     } else gritar("Ninguém pontuou", "ganhou", 4000)
   }
