@@ -278,6 +278,8 @@ centimetres of the face (`base.json`'s `uv.cm`):
 Write the sizes as on a normal head; `rosto.py` scales them by the chibi head (`ESCALA`). `padrao: false` keeps an
 option out of the plain defaults (the strong ones: no nose, a pout, anime blush, dark circles).
 
+Para estender uma marca à pele visível dos braços, pernas e tronco, use `corpo: True` em `rosto.py`, como em `placas-de-rocha`. O kit repete o desenho duas vezes por eixo no mapa do corpo. Outras marcas na mesma receita continuam só no rosto.
+
 ### Máscaras removíveis
 
 O Luan aprovou esta divisão dos 110 personagens da galeria em 18/12/2026.
