@@ -323,7 +323,7 @@ def chao():
     g = m()
     em("chao")
     n = 2
-    malha("chao_calcada", [(-9, -8.2, 0), (9, -8.2, 0), (9, 7, 0), (-9, 7, 0)], [(0, 1, 2, 3)], g["calcada"], liso=False)
+    malha("chao_calcada", [(-9, -8.2, 0), (9, -8.2, 0), (9, 7, 0), (-9, 7, 0)], [(3, 2, 1, 0)], g["calcada"], liso=False)
     em("moveis")
     caixa("fora_rua", 44, 5.0, 0.04, (0, -10.9, -0.1), g["rua"])
     caixa("fora_guia", 44, 0.22, 0.1, (0, -8.3, -0.08), g["granito"], bevel=0.02, segs=1)

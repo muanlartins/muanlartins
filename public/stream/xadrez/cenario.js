@@ -39,7 +39,7 @@ export async function montarPraca() {
         fragmentShader: /* glsl */ `uniform sampler2D tA, tB; uniform float uNoite; varying vec2 vUv;
           void main(){ vec3 n = texture2D(tB, vUv).rgb; vec3 c = mix(texture2D(tA, vUv).rgb, n, uNoite);
             float m = min(n.r, n.g); // the lamps' glass, lit: past white, it blooms
-            gl_FragColor = vec4(c + n * smoothstep(0.86, 0.97, m) * uNoite * 0.9, 1.0); }`,
+            gl_FragColor = vec4(c + n * smoothstep(0.95, 0.995, m) * uNoite * 0.9, 1.0); }`,
       }),
     ]),
   )
@@ -108,7 +108,7 @@ export function sombra(r, h, forca = 0.42) {
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
-      uniforms: { ...LUZ, uF: { value: forca }, uP: { value: r / (r + comp) } },
+      uniforms: { ...LUZ, uF: { value: forca }, uP: { value: r / (r * 2 + comp) } },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       // across: the width; along: from the feet to the far end, fading
       fragmentShader: /* glsl */ `varying vec2 vUv; uniform float uF, uP, uNoite;
