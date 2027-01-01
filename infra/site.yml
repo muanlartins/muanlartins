@@ -538,6 +538,10 @@ Resources:
                 # Scan: GET /audiencia, everyone who has watched, for the mural.
                 Action: [dynamodb:BatchGetItem, dynamodb:UpdateItem, dynamodb:Scan]
                 Resource: !GetAtt Sigmas.Arn
+              # The podium's picture of each of the live's games, served at /fotos-jogos/ (CI's sync leaves that folder alone).
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${Bucket.Arn}/pt/fotos-jogos/*
 
   # The code is infra/sigma/index.mjs (its header tells the whole story: GET /sigmas, GET /eu, POST /presenca);
   # CI deploys it into this function on every push to main. The code below is the first version, before badges:
@@ -553,6 +557,7 @@ Resources:
       Environment:
         Variables:
           TABLE: !Ref Sigmas
+          BUCKET: !Ref Bucket
           CHAVE: !Ref SigmaChave
           TWITCH_CLIENT_ID: !Ref TwitchClientId
       Code:

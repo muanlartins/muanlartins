@@ -12,7 +12,7 @@ const HUMORES = {
 
 /**
  * `lugares`: the marks, best first. An actor's `onde` is "casa" at their place, anything else while a scene has them.
- * { gente(lista), ator(login), humor(nome, ja), tirar(a), casa(a), pular(a, para, opts), ocupado }
+ * { gente(lista), ator(login), mudar(a, serve, opts), humor(nome, ja), tirar(a), casa(a), pular(a, para, opts), ocupado }
  */
 export function criarPlateia({ c, som, lugares, max = 24, olhar, aoChegar = () => {} }) {
   const { THREE } = c
@@ -105,6 +105,14 @@ export function criarPlateia({ c, som, lugares, max = 24, olhar, aoChegar = () =
     humor(nome, ja = 0.6) {
       humor = nome
       for (const a of atores()) if (a.onde === "casa") a.vida = c.relogio.t + sorte(0, ja)
+    },
+    /** To another free place, one that `serve`s (it's given the place), if there is one. */
+    async mudar(a, serve, opts = {}) {
+      const livre = a.onde === "casa" && lugares.find((l) => serve(l) && ![...ocupado.values()].includes(l))
+      if (!livre) return
+      ocupado.set(a.login, (a.lugar = livre))
+      a.onde = "indo"
+      if (await pular(a, V(livre.x, livre.y, livre.z), { giro: livre.giro, ...opts })) if (a.onde === "indo") sossegar(a)
     },
     /** Back to their own place. */
     async casa(a, opts = {}) {

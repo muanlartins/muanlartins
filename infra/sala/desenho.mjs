@@ -35,7 +35,8 @@ export function julgar(palavra, texto) {
   return p.length > 3 && distancia(p, t) === 1 ? "perto" : ""
 }
 
-export const artistaDe = (jogo) => jogo.artistas[(jogo.rodada - 1) % jogo.artistas.length] ?? null
+/** Whose drawing each round is: `ordem`, settled as it begins. */
+export const artistaDe = (jogo) => (jogo.ordem ?? jogo.artistas)[(jogo.rodada - 1) % (jogo.ordem ?? jogo.artistas).length] ?? null
 
 export function abrir({ id, inscritos = [] }, agora) {
   return { id: String(id), nome: "desenho", tipo: "desenho", lutadores: [], respostas: {}, artistas: inscritos.slice(0, ARTISTAS_MAX), total: 0, rodada: 0, fase: "chamada", opcoes: null, palavra: null, dicas: [], pontos: {}, usadas: [], resultado: null, sinal: null, fecha: null, em: agora }
@@ -43,15 +44,16 @@ export function abrir({ id, inscritos = [] }, agora) {
 
 export function comecar(jogo, agora, sorte, recusar) {
   if (jogo.fase !== "chamada" && jogo.fase !== "placar") recusar("fase")
-  let { artistas, total } = jogo
+  let { artistas, ordem, total } = jogo
   if (jogo.fase === "chamada") {
     if (!artistas.length) recusar("vazia")
     artistas = artistas.map((a) => [sorte(), a]).sort((a, b) => a[0] - b[0]).map(([, a]) => a)
     // few artists draw twice
-    total = artistas.length <= 3 ? artistas.length * 2 : artistas.length
-  }
+    ordem = artistas.length <= 3 ? [...artistas, ...artistas] : [...artistas]
+    total = ordem.length
+  } else if (jogo.rodada >= total) return { ...jogo, fase: "fim" } // (who was left to draw has been taken out)
   const opcoes = sortearPalavras(jogo.usadas, sorte)
-  return { ...jogo, artistas, total, rodada: jogo.rodada + 1, fase: "palavra", opcoes, palavra: null, dicas: [], respostas: {}, resultado: null, sinal: null, fecha: agora + TEMPO_PALAVRA }
+  return { ...jogo, artistas, ordem, total, rodada: jogo.rodada + 1, fase: "palavra", opcoes, palavra: null, dicas: [], respostas: {}, resultado: null, sinal: null, fecha: agora + TEMPO_PALAVRA }
 }
 const escolher = (jogo, i, agora) => ({ ...jogo, fase: "desenho", palavra: jogo.opcoes[i], usadas: [...jogo.usadas, ...jogo.opcoes.map((o) => o.texto)], opcoes: null, sinal: agora, fecha: agora + TEMPO_DESENHO })
 
@@ -117,9 +119,33 @@ export function trocarLogin(jogo, de, para) {
   }
   const r = jogo.resultado
   const saiu = { ...jogo, respostas: troca(jogo.respostas), pontos: troca(jogo.pontos), resultado: r && { ...r, ganhos: troca(r.ganhos) } }
-  if (para) return { ...saiu, artistas: jogo.artistas.map((a) => (a === de ? para : a)) }
-  // their place in the order stays, so nobody else's turn moves; the time of a word nobody picks runs out
-  return jogo.fase === "chamada" ? { ...saiu, artistas: jogo.artistas.filter((a) => a !== de) } : saiu
+  if (para) {
+    const t = (a) => (a === de ? para : a)
+    return { ...saiu, artistas: jogo.artistas.map(t), ...(jogo.ordem && { ordem: jogo.ordem.map(t) }) }
+  }
+  return saiu
+}
+
+// ---------- the stream's hand on who draws (Luan, 2027-01-01) ----------
+/** Someone else draws too: in the call, or with a drawing of theirs after the ones still to come. */
+export function por(jogo, login, recusar) {
+  if (jogo.fase === "fim") recusar("fase")
+  const faltam = jogo.ordem?.slice(jogo.rodada) ?? []
+  if (jogo.fase === "chamada" ? jogo.artistas.includes(login) : faltam.includes(login)) return jogo
+  if (jogo.fase === "chamada" && jogo.artistas.length >= ARTISTAS_MAX) recusar("lotada")
+  const artistas = jogo.artistas.includes(login) ? jogo.artistas : [...jogo.artistas, login]
+  if (jogo.fase === "chamada") return { ...jogo, artistas }
+  const ordem = [...(jogo.ordem ?? jogo.artistas), login]
+  return { ...jogo, artistas, ordem, total: ordem.length }
+}
+/** They draw no more: what they were at is worth nothing, the turns they had left go, their points stay. */
+export function tirar(jogo, login, agora, recusar) {
+  if (jogo.fase === "chamada") return { ...jogo, artistas: jogo.artistas.filter((a) => a !== login) }
+  if (jogo.fase === "fim") return jogo
+  const todos = jogo.ordem ?? jogo.artistas
+  const ordem = [...todos.slice(0, jogo.rodada), ...todos.slice(jogo.rodada).filter((a) => a !== login)]
+  const sem = { ...jogo, ordem, total: ordem.length, artistas: jogo.artistas.filter((a) => a !== login) }
+  return artistaDe(jogo) === login && ["palavra", "desenho"].includes(jogo.fase) ? fechar(sem, agora, null, recusar, true) : sem
 }
 
 /** The word as those guessing see it: "_" for each letter still hidden. */
@@ -129,7 +155,7 @@ function comum(jogo, agora) {
   return { id, nome, tipo, lutadores: [], artistas, artista: rodada ? artistaDe(jogo) : null, total, rodada, fase, falta: jogo.fecha ? Math.max(0, jogo.fecha - agora) : null, fechaEm: jogo.fecha, mascara: mascara(jogo), tema: jogo.palavra?.tema ?? null, dicas: jogo.dicas.length, acertaram: Object.keys(jogo.respostas) }
 }
 const antesDaRodada = (jogo) => Object.fromEntries(Object.entries(jogo.pontos).map(([l, p]) => [l, p - (jogo.resultado?.ganhos[l] ?? 0)]).filter(([, p]) => p > 0))
-export const paraOPalco = (jogo, agora) => ({ ...comum(jogo, agora), resultado: jogo.resultado, ranking: classificar(jogo.pontos) })
+export const paraOPalco = (jogo, agora) => ({ ...comum(jogo, agora), resultado: jogo.resultado, ranking: classificar(jogo.pontos), desenharam: (jogo.ordem ?? jogo.artistas).slice(0, jogo.rodada) })
 export function paraOJogador(jogo, login, agora) {
   const mostrou = jogo.fase === "placar" || jogo.fase === "fim"
   const artista = jogo.rodada > 0 && artistaDe(jogo) === login
