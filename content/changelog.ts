@@ -158,18 +158,19 @@ export const SHIPPED: Shipped[] = [
     front: "comunidade",
     // TODO(Luan): rascunho da linha, revisar
     title: "Jogos pelo celular",
-    text: "Quiz, STOP, batatinha frita 1, 2, 3, desenho, bomba das palavras, dança, faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
+    text: "Quiz, STOP, Último de Pé, desenho, bomba das palavras, dança, faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
     credits: [{ by: "talveztales", about: "O relógio do desenho, que cai a cada acerto, e a escolha do tema" }],
     news: [
-      { date: "2027-01-01", text: "STOP na redação do jornal, com voto nas respostas, e batatinha frita 1, 2, 3 com uma boneca gigante: quem se mexer, dança." },
+      { date: "2027-01-01", text: "STOP na redação do jornal, com voto nas respostas, e Último de Pé: três provas seguidas (batatinha frita 1, 2, 3, biscoito e ponte de vidro) até sobrar um." },
       { date: "2027-01-01", text: "Cada jogo que termina fica no Museu e no perfil de quem jogou, com a foto do pódio, e a bomba das palavras ganhou o pódio dela." },
       { date: "2027-01-01", text: "No desenho, cada acerto tira 10 segundos do relógio e dá pra escolher o tema. No celular ficou mais fácil ver, desenhar e digitar, com mais tempo." },
       { date: "2026-12-31", text: "Dois jogos novos pra sala inteira: um desenha e o resto adivinha, no ateliê, e a bomba das palavras, no São João." },
       { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
     ],
     media: [
-      media("jogos-celular-batatinha", "Batatinha frita 1, 2, 3: a boneca gigante se vira com os olhos acesos e a galera de agasalho numerado congela no pátio"),
+      media("jogos-celular-ultimodepe", "Último de Pé: a gata gigante de corda se vira com os olhos acesos e a galera de agasalho numerado congela no pátio"),
+      media("jogos-celular-vidro", "A ponte de vidro, no circo à noite: um pula por vez e a torcida vota no lado"),
       media("jogos-celular-stop", "O STOP na redação do jornal: quem completou as cinco grita na frente da máquina de escrever"),
       media("jogos-celular-podio", "A foto do pódio da bomba das palavras: os três primeiros nos degraus de palha, no São João, e o resto da roda em volta"),
       media("jogos-celular-desenho", "O desenho no ateliê: o artista de boina pinta a tela gigante e a galera de avental dá os palpites"),
