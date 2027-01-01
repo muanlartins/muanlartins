@@ -1,7 +1,7 @@
 // node scripts/xadrez/teste/varre.mjs [parte] [partes]: every build at the table moves a piece across the whole board,
 // cheers and despairs, in both seats, while colisao.js measures what goes into what. Needs the page's server on 8967
 // and Playwright's shell in CHROMIUM. Prints, per player, the worst depth (metres), the longest stretch of the arm and
-// how far the fingertips were from the piece they carry.
+// how far thumb and forefinger were from the sides of the piece they carry.
 import fs from "node:fs"
 import os from "node:os"
 import { chromium } from "playwright-core"
@@ -38,8 +38,9 @@ const r = await p.evaluate(async ({ parte, partes }) => {
         if (k % 4) continue
         medir([l.peca.o])
         if (j.ocupado && l.peca.o.position.y > 0.03) {
-          const m = j.lados.R, dedo = m.med.getWorldPosition(new T.Vector3()).addScaledVector(m.d, j.corpo.mao * 0.31)
-          erro = Math.max(erro, dedo.distanceTo(j.maoEm))
+          const m = j.lados.R, [a, b] = [m.polegar, m.indicador].map((d) => d.ponta.getWorldPosition(new T.Vector3()))
+          // each pad as far from the piece as the grip is wide
+          for (const v of [a, b]) erro = Math.max(erro, Math.abs(v.distanceTo(j.maoEm) - m.raio - j.corpo.palma * 0.1))
         }
       }
     }

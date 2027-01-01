@@ -8,27 +8,49 @@ import { G_SOLIDO } from "../podio/cenario.js"
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 
-const madeira = (claro, escuro, brilho) =>
+// Turned wood, lacquered, with brass let into it. The mesh's UVs carry what Blender measured: x, 1 on the brass; y, how
+// shut in each point is (the sides of a neck, the foot near the board).
+const madeira = (claro, veio, fundo, verniz) =>
   new THREE.ShaderMaterial({
-    uniforms: { ...LUZ, uA: { value: new THREE.Color().setStyle(claro, "") }, uB: { value: new THREE.Color().setStyle(escuro, "") }, uSol: { value: SOL }, uK: { value: brilho } },
-    vertexShader: /* glsl */ `varying vec3 vN, vW, vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vP = position; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `uniform vec3 uA, uB, uSol; uniform float uK, uNoite; varying vec3 vN, vW, vP;
-      void main(){ vec3 N = normalize(vN), v = normalize(cameraPosition - vW);
-        float ao = smoothstep(-0.1, 0.55, vP.y); // the foot, darker where the board is near
-        float veio = sin(vP.y * 26.0 + sin(vP.x * 9.0) * 1.4) * 0.5 + 0.5;
-        vec3 c = mix(uB, uA, 0.35 + 0.65 * ao) * (0.96 + 0.05 * veio);
-        vec3 r = reflect(-v, N);
-        float lustro = pow(max(dot(r, mix(uSol, normalize(vec3(0.1, 1.0, 0.35)), uNoite)), 0.0), 38.0);
-        gl_FragColor = vec4(c + lustro * uK * mix(vec3(1.0, 0.9, 0.72), vec3(1.0, 0.8, 0.5), uNoite), 1.0); }`,
+    uniforms: { ...LUZ, uA: { value: new THREE.Color().setStyle(claro, "") }, uB: { value: new THREE.Color().setStyle(veio, "") }, uC: { value: new THREE.Color().setStyle(fundo, "") }, uSol: { value: SOL }, uK: { value: verniz } },
+    vertexShader: /* glsl */ `varying vec3 vN, vW, vP; varying vec2 vU; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vP = position; vU = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `uniform vec3 uA, uB, uC, uSol; uniform float uK, uNoite; varying vec3 vN, vW, vP; varying vec2 vU;
+      float acaso(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float ruido(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(acaso(i), acaso(i + vec3(1,0,0)), f.x), mix(acaso(i + vec3(0,1,0)), acaso(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(acaso(i + vec3(0,0,1)), acaso(i + vec3(1,0,1)), f.x), mix(acaso(i + vec3(0,1,1)), acaso(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      // what the square looks like in a polished curve: the board below, the low houses, the sky
+      vec3 entorno(vec3 r){
+        vec3 tarde = mix(vec3(0.95, 0.72, 0.45), vec3(0.62, 0.80, 1.0), smoothstep(0.05, 0.75, r.y));
+        vec3 noite = mix(vec3(0.62, 0.42, 0.22), vec3(0.10, 0.14, 0.34), smoothstep(0.0, 0.5, r.y));
+        vec3 c = mix(tarde, noite, uNoite);
+        return mix(mix(vec3(0.34, 0.32, 0.34), vec3(0.12, 0.12, 0.2), uNoite), c, smoothstep(-0.12, 0.1, r.y)); }
+      void main(){ vec3 N = normalize(vN), v = normalize(cameraPosition - vW), r = reflect(-v, N);
+        float ceu = 1.0 - vU.y, metal = step(0.5, vU.x);
+        float ao = mix(0.34, 1.0, smoothstep(0.15, 0.9, ceu));
+        vec3 q = vP + 0.06 * vec3(ruido(vP * 3.0), 0.0, ruido(vP * 3.0 + 7.0));
+        float fibra = ruido(vec3(q.x * 26.0, q.y * 2.2, q.z * 26.0)) * 0.6 + ruido(vec3(q.x * 60.0, q.y * 5.0, q.z * 60.0)) * 0.4;
+        float aneis = smoothstep(0.35, 0.75, 0.5 + 0.5 * sin((q.x * 1.7 + q.z) * 24.0 + fibra * 3.0));
+        vec3 pau = mix(uA, uB, 0.55 * aneis * fibra + 0.3 * smoothstep(0.55, 0.8, fibra));
+        float fres = pow(1.0 - max(dot(N, v), 0.0), 4.0);
+        vec3 sol = mix(uSol, normalize(vec3(0.1, 1.0, 0.35)), uNoite);
+        float s = max(dot(r, sol), 0.0), brilho = pow(s, 90.0) + 0.22 * pow(s, 14.0);
+        vec3 luz = mix(vec3(1.0, 0.92, 0.76), vec3(1.0, 0.8, 0.5), uNoite);
+        vec3 madeira = mix(uC, pau, ao) + entorno(r) * (0.05 + 0.45 * fres) * uK * ao + luz * brilho * uK;
+        vec3 latao = vec3(1.0, 0.72, 0.28) * (0.22 + 0.16 * uNoite + 1.05 * entorno(r)) * mix(0.45, 1.0, ao) + luz * brilho * 0.9;
+        gl_FragColor = vec4(mix(madeira, latao, metal), 1.0); }`,
   })
+
+// Where each is held, in the model's units: how high, half its width there, and whether by its sides (the knight)
+const PEGAS = { p: [1.0, 0.3], b: [1.1, 0.34], r: [1.04, 0.44], q: [1.2, 0.27], k: [1.3, 0.29], n: [1.16, 0.19, 1] }
 
 export async function montarPecas(marca) {
   const g = await new GLTFLoader().loadAsync(new URL("./pecas.glb", import.meta.url).href)
   const formas = {}
   g.scene.traverse((o) => o.isMesh && (formas[o.name] = o.geometry))
   const C = marca.casa
-  const PE = C * 0.8
-  const MAT = { w: madeira("#fff3da", "#d9bf95", 0.5), b: madeira("#3a4a86", "#151f4a", 0.75) }
+  const PE = C * 0.85
+  const MAT = { w: madeira("#fff6e2", "#e9cf9f", "#a8814f", 0.55), b: madeira("#1f2546", "#3a3f6b", "#070a1c", 0.8) }
   const ALTURA = new THREE.Box3().setFromBufferAttribute(formas.k.attributes.position).max.y * PE // the tallest, the king
   const grupo = new THREE.Group()
   grupo.position.set(marca.x, marca.y, marca.z)
@@ -51,15 +73,17 @@ export async function montarPecas(marca) {
     // the knights look across the board (their muzzle is +z on the page)
     m.rotation.y = mao(cor) < 0 ? Math.PI / 2 : -Math.PI / 2
     const alto = new THREE.Box3().setFromBufferAttribute(formas[peca].attributes.position).max.y * PE
-    const s = sombra(C * 0.33, alto * 0.95, 0.5)
+    const s = sombra(C * 0.37, alto * 0.95, 0.5)
     s.position.y = 0.001
     o.add(m, s)
     grupo.add(o)
-    return { o, m, s, peca, cor, alto }
+    return { o, m, s, peca, cor, alto, pega: pegaDe(peca) }
   }
+  const pegaDe = (peca) => ({ y: PEGAS[peca][0] * PE, r: PEGAS[peca][1] * PE, lados: PEGAS[peca][2] ?? 0 })
   function trocar(p, peca) {
     p.m.geometry = formas[peca]
     p.peca = peca
+    p.pega = pegaDe(peca)
     p.alto = new THREE.Box3().setFromBufferAttribute(formas[peca].attributes.position).max.y * PE
   }
   /** The place beside the board of the nth piece `cor` took: on the near edge, its own half, two rows. */
@@ -139,7 +163,7 @@ export async function montarPecas(marca) {
   // the clock, behind the board, its face to the camera
   const rel = new THREE.Group()
   const KR = 2.9 * C
-  const caixa = new THREE.Mesh(formas.relogio, madeira("#a5673a", "#6e3f24", 0.4))
+  const caixa = new THREE.Mesh(formas.relogio, madeira("#c4763a", "#8a4a20", "#5a2d12", 0.5))
   caixa.userData.cor = caixa.material
   caixa.userData.g = G_SOLIDO
   const tela = document.createElement("canvas")
