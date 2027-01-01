@@ -1,7 +1,9 @@
 // The games' controls: who plays, which game, start, stop. Drawn beside the screen in `jogos.html?teste` and,
 // through the sources' shared storage (`jogos:comando` out, `jogos:cena` in), as the Sala dock's Jogos tab
 // (montarAbaJogos), which offers only the games whose scenes are ready (PRONTOS). It only knows what it's handed:
-// { novo(jogo, [a, b], { conjunto }), comecar(), encerrar(), anular() (skips a drawing, worth nothing), sozinho(sim), vincular(de, login), tirar(de), cena(jogo) }; the returned function takes the room's state each time it changes.
+// The players' list (Luan, 2027-01-01: "melhor controle em relação aos jogadores") has whoever is in the game on top, with
+// what can be done to each at that moment, then the rest of the room; under it, what was kept of the last game.
+// { novo(jogo, [a, b], { conjunto }), comecar(), encerrar(), anular() (skips a drawing, worth nothing), sozinho(sim), vincular(de, login), tirar(de) (out of the room), jogador(faz, login, para) (sala.js), baixar(login), perdoar(de), apagar(id, sim), cena(jogo) }; the returned function takes the room's state each time it changes.
 const JOGOS = [
   ["quiz", "Quiz"],
   ["jokenpo", "Pedra, papel e tesoura"],
@@ -15,9 +17,10 @@ const DA_SALA = ["quiz", "desenho", "bomba"]
 const PRONTOS = ["quiz", "danca", "faroeste", "jokenpo", "desenho", "bomba"]
 const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Escolhendo", espera: "Esperando o sinal", sinal: "Valendo", tocando: "Dançando", revelada: "Revelando", placar: "Placar", palavra: "Escolhendo a palavra", desenho: "Desenhando", vez: "Bomba acesa", estouro: "Estourou", fim: "Acabou" }
 const VINCULO = { saiu: "Essa pessoa já saiu da sala.", login: "Esse login da Twitch não é válido.", ocupado: "Esse login já está na sala ou no jogo.", jogando: "Encerra o duelo antes de trocar quem está nele." }
+export const nomeDoJogo = (id) => JOGOS.find(([k]) => k === id)?.[1] ?? id
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 
-export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () => {}, sozinho = () => {}, vincular = () => {}, tirar = () => {}, cena = () => {}, jogos = JOGOS.map(([id]) => id) }) {
+export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () => {}, sozinho = () => {}, vincular = () => {}, tirar = () => {}, jogador = () => {}, baixar = () => {}, perdoar = () => {}, apagar = () => {}, cena = () => {}, jogos = JOGOS.map(([id]) => id) }) {
   raiz.innerHTML = `
     <h2>Jogo</h2>
     <select data-jogo aria-label="Jogo">${JOGOS.filter(([id]) => jogos.includes(id)).map(([id, nome]) => `<option value="${id}">${nome}</option>`).join("")}</select>
@@ -40,6 +43,20 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     <p data-agora role="status"></p>
     <div class="botoes"><button type="button" data-comecar>Começar</button><button type="button" data-encerrar>Encerrar</button></div>
     <button type="button" data-anular hidden>Apagar e pular este desenho</button>
+    <div data-registro hidden>
+      <h2>Registro</h2>
+      <p data-registrado role="status"></p>
+      <button type="button" data-apagar></button>
+    </div>
+    <style>
+      .jg-l { list-style: none; margin: 0 0 8px; padding: 0; }
+      .jg-l li { display: grid; gap: 5px; padding: 7px 0; border-top: 1px solid rgb(133 167 255 / 0.3); }
+      .jg-l b { overflow-wrap: anywhere; } .jg-l small { font-weight: 400; opacity: 0.85; } .jg-l small.caiu { color: #ffd166; opacity: 1; }
+      .jg-l div { display: flex; flex-wrap: wrap; gap: 5px; }
+      .jg-l button, .jg-l select { width: auto !important; margin: 0 !important; padding: 5px 9px !important; font-size: 13px !important; }
+      .jg-l select { min-width: 0; max-width: 100%; }
+    </style>
+    <div data-gente></div>
     <div data-sem-conta hidden>
       <h2>Sem Twitch</h2>
       <div data-anonimos></div>
@@ -122,6 +139,71 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     }
   }
   $("encerrar").onclick = encerrar
+  $("apagar").onclick = () => apagar($("apagar").dataset.id, $("apagar").dataset.sim === "1")
+
+  // ---------- the players ----------
+  const BOTAO = { tirar: "Tirar do jogo", vida: "+1 vida", volta: "Voltar com 1 vida", pular: "Passar a vez", por: "Pôr no jogo", baixar: "Baixar a mão", sala: "Tirar da sala", perdoar: "Deixar voltar" }
+  const TROCAR = "Trocar por…"
+  let desenhada = ""
+  let certeza = null // the "Tirar da sala" that's asking again: { login, ate }
+  /** Who's in the game on now: [{ login, estado, faz: [what can be done] }]. */
+  function doJogo(j) {
+    if (!j || j.fase === "fim") return []
+    const chamada = j.fase === "chamada"
+    if (j.nome === "bomba")
+      return (j.roda ?? []).map(({ login, vidas }) => {
+        const dele = j.fase === "vez" && (j.vez === login || j.roda[j.vez]?.login === login)
+        return { login, estado: chamada ? "na roda" : vidas <= 0 ? "fora" : `${vidas} ${vidas === 1 ? "vida" : "vidas"}${dele ? ", com a bomba" : ""}`, faz: chamada ? ["tirar"] : vidas <= 0 ? ["volta"] : [...(dele ? ["pular"] : []), ...(vidas < 3 ? ["vida"] : []), "tirar"] }
+      })
+    if (j.nome === "desenho") return (j.artistas ?? []).map((login) => ({ login, estado: !chamada && j.artista === login ? "desenhando" : "desenha", faz: ["tirar"] }))
+    if (j.nome === "quiz") return []
+    return j.lutadores.map((login, i) => ({ login, estado: !chamada ? "no duelo" : j.prontos?.[i] ? "pronto" : "ainda não confirmou", faz: chamada ? ["trocar"] : [] }))
+  }
+  function mostrarGente(e) {
+    const j = e.jogo
+    const dentro = doJogo(j)
+    const no = new Set(dentro.map((p) => p.login))
+    const entra = ["bomba", "desenho"].includes(j?.nome) && j.fase !== "fim"
+    const fila = e.querem ?? []
+    const resto = [...fila, ...e.gente.filter((g) => !fila.includes(g))].filter((l) => !no.has(l))
+    if (certeza && Date.now() > certeza.ate) certeza = null
+    const chave = JSON.stringify([dentro, resto, entra, fila, e.tirados, [...no].filter((l) => !e.gente.includes(l)), certeza?.login])
+    if (chave === desenhada) return
+    desenhada = chave
+    const botoes = (login, faz) => faz.map((f) => (f === "trocar" ? `<select data-faz="trocar" aria-label="Trocar ${esc(login)} por"><option value="">${TROCAR}</option>${resto.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("")}</select>` : `<button type="button" data-faz="${f}">${f === "sala" && certeza?.login === login ? "Tirar mesmo?" : BOTAO[f]}</button>`)).join("")
+    const linha = (login, estado, faz, caiu) => `<li data-login="${esc(login)}"><span><b>${esc(login)}</b>${estado ? ` <small>${estado}</small>` : ""}${caiu ? ' <small class="caiu">saiu da página</small>' : ""}</span>${faz.length ? `<div>${botoes(login, faz)}</div>` : ""}</li>`
+    $("gente").innerHTML =
+      (dentro.length ? `<h2>No jogo <small>${dentro.length}</small></h2><ul class="jg-l">${dentro.map((p) => linha(p.login, p.estado, p.faz, !e.gente.includes(p.login))).join("")}</ul>` : "") +
+      (resto.length ? `<h2>Na sala <small>${resto.length}</small></h2><ul class="jg-l">${resto.map((l) => linha(l, fila.includes(l) ? `quer jogar, ${fila.indexOf(l) + 1}º da fila` : "", [...(entra ? ["por"] : []), ...(fila.includes(l) ? ["baixar"] : []), "sala"])).join("")}</ul>` : "") +
+      (e.tirados?.length ? `<h2>Fora por hoje</h2><ul class="jg-l">${e.tirados.map((l) => linha(l, "", ["perdoar"])).join("")}</ul>` : "")
+  }
+  $("gente").onclick = (ev) => {
+    const b = ev.target.closest("button")
+    if (!b) return
+    const login = b.closest("[data-login]").dataset.login
+    const faz = b.dataset.faz
+    if (faz === "sala") {
+      // asks once more: it puts them out for the day
+      if (certeza?.login === login) (certeza = null), tirar(login)
+      else {
+        certeza = { login, ate: Date.now() + 4000 }
+        b.textContent = "Tirar mesmo?"
+      }
+    } else if (faz === "baixar") baixar(login)
+    else if (faz === "perdoar") perdoar(login)
+    else jogador(faz === "volta" ? "vida" : faz, login)
+  }
+  $("gente").onchange = (ev) => ev.target.value && jogador("trocar", ev.target.closest("[data-login]").dataset.login, ev.target.value)
+  function mostrarRegistro(r) {
+    $("registro").hidden = !r
+    if (!r) return
+    const quem = `${nomeDoJogo(r.jogo)}, ${r.campeao ? `vitória de ${r.campeao}` : "empate"}`
+    $("registrado").textContent = r.erro ? `${quem}: não consegui registrar.` : !r.salvo ? `${quem}: registrando…` : r.apagado ? `${quem}: fora do site.` : `${quem}: no museu e nos perfis${r.foto ? ", com a foto" : r.semFoto ? ", sem a foto (ela não subiu)" : ""}.`
+    Object.assign($("apagar").dataset, { id: r.id, sim: r.apagado ? "0" : "1" })
+    $("apagar").textContent = r.apagado ? "Pôr de volta no site" : "Tirar do site"
+    $("apagar").hidden = !r.salvo
+  }
+
   return (e) => {
     const j = e.jogo
     gente = e.gente
@@ -145,6 +227,8 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
       if (e.conjuntos.some((c) => c.id === era)) $("conjunto").value = era
     }
     mostrarAnonimos(e.anonimos ?? [])
+    mostrarGente(e)
+    mostrarRegistro(e.registro)
     const v = e.vinculo && Date.now() - e.vinculo.em < 8000 ? e.vinculo : null
     $("vinculo").textContent = !v ? "" : v.erro ? VINCULO[v.erro] : v.para ? `${v.de} agora é ${v.para}.` : `${v.de} saiu da sala.`
     $("quantos").textContent = `${gente.length} na sala`
@@ -194,6 +278,10 @@ export function montarAbaJogos(raiz) {
     sozinho: (sim) => manda("sozinho", { sim }),
     vincular: (de, para) => manda("vincular", { de, para }),
     tirar: (de) => manda("tirar", { de }),
+    jogador: (faz, login, para) => manda("jogador", { faz, login, para }),
+    baixar: (login) => manda("baixar", { login }),
+    perdoar: (de) => manda("perdoar", { de }),
+    apagar: (id, sim) => manda("apagar", { id, sim }),
     cena: (jogo) => manda("cena", { jogo }),
   })
   const ver = () => {

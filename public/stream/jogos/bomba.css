@@ -1,3 +1,5 @@
+/* the podium's picture (foto.js), every game's */
+.foto-luz { position: absolute; inset: 0; background: #fff; pointer-events: none; }
 /* The bomb's page pieces (bomba.js), over its São João. What it shares with the others is in quiz.css and danca.css. */
 .b-silaba { white-space: nowrap; position: absolute; left: 50%; top: 40px; min-width: 620px; padding: 12px 150px 40px; background: var(--paper); color: var(--navy); text-align: center; opacity: 0; transform: translate(-50%, -60px); transition: opacity 0.2s, transform 0.35s var(--ease); }
 .b-silaba.vai { transform: translate(-50%, 0); }

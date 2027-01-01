@@ -236,3 +236,46 @@ test("the room: the drawing's word is the artist's alone; strokes and guesses go
   await sala.receber("tv", { t: "acao", acao: "mostrar", jogo: "g", rodada: 1 })
   assert.equal(ultima("caio", "jogo").jogo.palavra, palavra)
 })
+
+// ---------- the stream's hand on who plays (Luan, 2027-01-01) ----------
+const mexer = (j, faz, login, mais = {}) => M.mexer(j, { faz, login, ...mais }, 100, semente(3))
+
+test("bomb: the stream puts people in, takes them out, gives a life and passes the turn", () => {
+  let j = mexer(M.abrir({ id: "g", jogo: "bomba", inscritos: ["ana"] }, 0), "por", "bia")
+  assert.deepEqual(mexer(j, "tirar", "ana").roda.map((p) => p.login), ["bia"])
+  j = mexer(M.comecar(j, 0, semente(7)), "por", "caio")
+  assert.equal(j.roda.length, 3)
+  const eu = daVez(j)
+  const pulou = mexer(j, "pular")
+  assert.notEqual(daVez(pulou), eu)
+  assert.deepEqual(pulou.roda.map((p) => p.vidas), j.roda.map((p) => p.vidas))
+  // whoever has the bomb leaves: it goes on, nobody waits for it to go off
+  j = mexer(j, "tirar", eu)
+  assert.equal(j.fase, "vez")
+  assert.notEqual(daVez(j), eu)
+  assert.equal(mexer(mexer(j, "vida", eu), "tirar", eu).fora.filter((l) => l === eu).length, 1)
+  assert.equal(mexer(j, "vida", eu).roda.find((p) => p.login === eu).vidas, 1)
+  const outro = j.roda.find((p) => p.vidas > 0 && p.login !== daVez(j)).login
+  const f = mexer(j, "tirar", outro)
+  assert.equal(f.fase, "fim")
+  assert.deepEqual(f.podio, [daVez(j), outro, eu])
+})
+
+test("bomb: taken out while it goes off, the next step ends it", () => {
+  const j = M.fechar(roda(["ana", "bia"]), 0, () => 0)
+  const outro = j.roda.find((p) => p.login !== j.resultado.login).login
+  assert.equal(M.comecar(mexer(j, "tirar", outro), 0).fase, "fim")
+})
+
+test("drawing: an artist taken out loses their turns, one put in gets the last", () => {
+  let j = desenho(["ana", "bia", "caio", "duda"])
+  const eu = artistaDe(j)
+  const fora = j.ordem.at(-1)
+  j = mexer(mexer(j, "tirar", fora), "por", "zeca")
+  assert.deepEqual([j.total, j.ordem.at(-1), artistaDe(j), j.ordem.includes(fora)], [4, "zeca", eu, false])
+  const semEle = mexer(r(j, eu, { valor: 0 }), "tirar", eu)
+  assert.deepEqual([semEle.fase, semEle.resultado.anulada], ["revelada", true])
+  let k = M.mostrar(M.fechar(r(desenho(["ana", "bia"]), artistaDe(desenho(["ana", "bia"])), { valor: 0 }), 0))
+  for (const l of ["ana", "bia"]) k = mexer(k, "tirar", l)
+  assert.equal(M.comecar(k, 0).fase, "fim")
+})
