@@ -5,7 +5,8 @@ import { livePath } from "@/lib/channel"
 import { recordingStarts } from "@/lib/matches"
 
 /**
- * O Museu (content/museu.ts): the chat's history in Rocket League, in three rooms. The works, the channel's historic
+ * O Museu (content/museu.ts), at /canal/museu: the chat's history in Rocket League, in four rooms. The draws, each with
+ * everyone's numbers. The works, the channel's historic
  * moments as paintings on a wall: each plays its play in its frame (muted, in a loop, only while it's on screen and
  * never under reduced motion: brand/interface.md, "Motion") and opens the moment as it happened, with the live's sound,
  * and the second of the live where it is. The titles and the ranking of the viewers' matches (lib/disputas.ts), read in

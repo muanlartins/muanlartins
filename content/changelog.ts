@@ -499,7 +499,8 @@ export const SHIPPED: Shipped[] = [
     front: "rocket-league",
     title: "Museu",
     text: "Os lances históricos do canal emoldurados, e a sala de troféus das partidas da torcida, com os títulos e o ranking.",
-    href: "/conteudo/rocket-league/museu",
+    news: [{ date: "2027-01-01", text: "Cada campeonato com a sua página, e os números de cada um nele e no perfil" }],
+    href: "/canal/museu#obras",
     media: [
       media("museu", "A parede do Museu: o double tap do Mukkal13 e o meu gol aéreo saindo da parede, em molduras douradas com as plaquinhas embaixo", { video: true }),
     ],
@@ -519,7 +520,7 @@ export const SHIPPED: Shipped[] = [
       { date: "2026-12-15", text: "Tambor, palmas e hinos da torcida no estádio" },
       { date: "2026-12-11", text: "Palpites do chat e a call na cabine de narração" },
     ],
-    href: "/conteudo/rocket-league/museu#titulos",
+    href: "/canal/museu",
     media: [media("podio-cerimonia", "A cerimônia do pódio: o campeão ergue a taça ao lado do parceiro, com o segundo lugar de medalha no degrau e a torcida cheia atrás", { video: true })],
   },
   {
@@ -921,6 +922,7 @@ export const SHIPPED: Shipped[] = [
     front: "pix",
     title: "Mural do Pix",
     text: "Cada meta com todo Pix que chegou, com o nome, a mensagem e o seu torcedor.",
+    news: [{ date: "2027-01-01", text: "A torcida também por ordem de chegada" }],
     href: "/mural",
     media: [media("mural-pix-valores", "A meta atual no mural, com cada Pix, seu valor e sua mensagem")],
   },

@@ -78,6 +78,27 @@ export interface Disputa {
   campeao: number | null
   /** The formats with a table: the classification, one per group. */
   tabela?: { grupo: string | null; linhas: Linha[] }[]
+  /** The same formats once over: who took each place ([[1st], [2nd], [3rd…]], team indexes). */
+  podio?: number[][]
+}
+
+/**
+ * The draws with every in-game name that has an owner given to them: a game played before the dock knew whose name it
+ * was kept no login, and its numbers counted for no one. A name that belonged to one login in every other game is theirs
+ * here too, unless they're already in that game.
+ */
+export function comDonos(ds: Disputa[]): Disputa[] {
+  const donos = new Map<string, Set<string>>()
+  const jogos = ds.flatMap((d) => d.partidas.flatMap((p) => p.jogos))
+  for (const j of jogos) for (const x of j.jogadores ?? []) if (x.login) donos.set(x.nome, (donos.get(x.nome) ?? new Set()).add(x.login))
+  const dono = (j: Jogo, x: Jogador) => {
+    const [login, outro] = donos.get(x.nome) ?? []
+    return x.login || !login || outro || j.jogadores?.some((y) => y.login === login) ? x : { ...x, login }
+  }
+  return ds.map((d) => ({
+    ...d,
+    partidas: d.partidas.map((p) => ({ ...p, jogos: p.jogos.map((j) => (j.jogadores?.some((x) => !x.login) ? { ...j, jogadores: j.jogadores.map((x) => dono(j, x)) } : j)) })),
+  }))
 }
 
 let pending: Promise<Disputa[]> | undefined
@@ -88,7 +109,7 @@ export function loadDisputas(): Promise<Disputa[]> {
       if (!r.ok) throw new Error(String(r.status))
       return r.json() as Promise<{ disputas: Disputa[] }>
     })
-    .then((r) => r.disputas)
+    .then((r) => comDonos(r.disputas))
     .catch((error) => {
       pending = undefined
       throw error
@@ -100,7 +121,7 @@ export function loadDisputas(): Promise<Disputa[]> {
 export const serie = (p: Partida): [number, number] => [p.jogos.filter((j) => j.a > j.b).length, p.jogos.filter((j) => j.b > j.a).length]
 
 /** Whether the table makes the champion, with no final: the rodízio, everyone against everyone. */
-const porTabela = (d: Disputa) => d.formato.estilo === "rodizio" || (d.formato.estilo === "pontos" && !d.formato.final)
+export const porTabela = (d: Disputa) => d.formato.estilo === "rodizio" || (d.formato.estilo === "pontos" && !d.formato.final)
 
 /** The draw's last match: a single match's only one, a bracket's final; none when the table decides. */
 export const final = (d: Disputa): Partida | undefined => porTabela(d) ? undefined : [...d.partidas].filter((p) => !p.terceiro).sort((x, y) => y.rodada - x.rodada)[0]
@@ -150,7 +171,7 @@ export function titulos(ds: Disputa[]): Titulo[] {
  * plus whoever the game named. Luan is the one the dock always knows, so a game with players but not him on a side he
  * was drawn to (a substitute played for him) leaves him out.
  */
-function ladosDoJogo(d: Disputa, p: Partida, j: Jogo): { a: string[]; b: string[] } {
+export function ladosDoJogo(d: Disputa, p: Partida, j: Jogo): { a: string[]; b: string[] } {
   const jogadores = j.jogadores ?? []
   const lado = (l: "a" | "b", t: number | null) => {
     const deles = jogadores.filter((x) => x.lado === l)
