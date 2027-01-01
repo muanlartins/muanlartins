@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { abrirAudio, tocar, useTituloPiscando } from "@/components/site/jogar/avisos"
-import { Aviso, Tela, Tempo, useAlturaVisivel, vibrar } from "@/components/site/jogar/tela"
+import { abrirTeclado, Aviso, Tela, Tempo, useDedo, useEspaco, vibrar } from "@/components/site/jogar/tela"
 import { jogar } from "@/content/jogar"
 import type { BombGame, Room, Typing } from "@/lib/sala"
 import { cn } from "@/lib/utils"
@@ -20,7 +20,9 @@ export function BombaScreen({ jogo, room, login, digita }: { jogo: BombGame; roo
   const campo = useRef<HTMLInputElement>(null)
   const minhaVez = fase === "vez" && eu >= 0 && jogo.vez === eu
   const vivo = eu >= 0 && roda[eu].vidas > 0
-  const altura = useAlturaVisivel()
+  const { estilo, aberto, baixa } = useEspaco()
+  const dedo = useDedo()
+  const fechado = minhaVez && dedo && !aberto
   useTituloPiscando(minhaVez ? T.yoursTab : null)
   useEffect(() => {
     if (!minhaVez) return
@@ -52,7 +54,7 @@ export function BombaScreen({ jogo, room, login, digita }: { jogo: BombGame; roo
   }, [fase, emMim, jogo.rodada])
 
   let corpo: React.ReactNode
-  if (fase === "chamada") corpo = <Entrada jogo={jogo} room={room} />
+  if (fase === "chamada") corpo = <Entrada jogo={jogo} room={room} campo={campo} dedo={dedo} baixa={baixa} />
   else if (fase === "fim") corpo = <Fim jogo={jogo} login={login} />
   else if (estourou)
     corpo = (
@@ -63,27 +65,30 @@ export function BombaScreen({ jogo, room, login, digita }: { jogo: BombGame; roo
         {estourou.exemplo && <p className="mt-6 text-[17px]">{com(T.couldBe, { palavra: estourou.exemplo })}</p>}
       </div>
     )
-  else corpo = <Vez jogo={jogo} minha={minhaVez} aperto={aperto} digita={digita?.rodada === jogo.rodada ? digita : null} />
+  else corpo = <Vez jogo={jogo} minha={minhaVez} aperto={aperto} baixa={baixa} digita={digita?.rodada === jogo.rodada ? digita : null} />
 
   return (
-    <Tela className={cn(minhaVez && (aperto ? "bg-loss text-paper" : "bg-ouro text-navy"))} style={altura}>
-      {fase !== "chamada" && fase !== "fim" && <Roda jogo={jogo} />}
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3" aria-live="polite">
+    <Tela className={cn(baixa && "p-3", minhaVez && (aperto ? "bg-loss text-paper" : "bg-ouro text-navy"))} style={estilo} onClick={(e) => fechado && !(e.target as Element).closest("form") && abrirTeclado(campo.current)}>
+      {fase !== "chamada" && fase !== "fim" && <Roda jogo={jogo} baixa={baixa} />}
+      <div className={cn("flex min-h-0 flex-1 flex-col items-center justify-center", baixa ? "py-1" : "py-3")} aria-live="polite">
         {corpo}
       </div>
-      {/* it stays on the page the whole game: a phone only opens its keyboard for a touch, so it's never closed */}
-      {vivo && fase !== "fim" && <Campo key={fase === "chamada" ? "chamada" : "jogo"} ref={campo} jogo={jogo} minha={minhaVez} room={room} />}
+      {fechado && <p className="mb-3 text-center text-2xl font-semibold motion-safe:animate-pulse">{T.tap}</p>}
+      {/* one field, there before they're even in and until the end: a phone only opens its keyboard for a touch (the one
+          on "Entrar na roda"), and closes it if the field goes */}
+      {(vivo || fase === "chamada") && fase !== "fim" && <Campo ref={campo} jogo={jogo} minha={minhaVez} room={room} escondido={!vivo} baixa={baixa} />}
     </Tela>
   )
 }
 
-function Entrada({ jogo, room }: { jogo: BombGame; room: Room }) {
+function Entrada({ jogo, room, campo, dedo, baixa }: { jogo: BombGame; room: Room; campo: React.RefObject<HTMLInputElement | null>; dedo: boolean; baixa: boolean }) {
   const dentro = jogo.eu >= 0
   const cheia = !dentro && jogo.roda.length >= RODA_MAX
   return (
-    <div className="flex w-full flex-col gap-5 text-center">
-      <p className="text-5xl font-medium tracking-[-0.03em] text-balance">{dentro ? T.in : T.call}</p>
-      <p className="mx-auto max-w-[24rem] text-[17px]">{dentro ? T.inHint : cheia ? T.full : T.how}</p>
+    <div className={cn("flex w-full flex-col text-center", baixa ? "gap-2.5" : "gap-5")}>
+      <p className={cn("font-medium", baixa ? "text-3xl" : "text-5xl", "tracking-[-0.03em] text-balance")}>{dentro ? T.in : T.call}</p>
+      <p className="mx-auto max-w-[24rem] text-[17px]">{dentro ? (dedo ? T.inHintPhone : T.inHint) : cheia ? T.full : T.how}</p>
+      {dedo && !dentro && !cheia && !baixa && <p className="text-[15px]">{T.morePhone}</p>}
       <button
         type="button"
         aria-pressed={dentro}
@@ -91,24 +96,28 @@ function Entrada({ jogo, room }: { jogo: BombGame; room: Room }) {
         onClick={() => {
           abrirAudio()
           room.answer({ pronto: !dentro })
+          // from this touch on the keyboard's up, and it stays up for their turns
+          if (dentro) campo.current?.blur()
+          else abrirTeclado(campo.current)
           vibrar(40)
         }}
-        className={cn("cut px-6 py-6 text-2xl font-medium disabled:opacity-40", dentro ? "bg-navy text-paper" : "bg-ouro text-navy")}
+        className={cn("cut px-6 font-medium disabled:opacity-40", baixa ? "py-3 text-xl" : "py-6 text-2xl", dentro ? "bg-navy text-paper" : "bg-ouro text-navy")}
       >
         {dentro ? T.leave : T.join}
       </button>
       <p className="text-[15px]">{com(T.ring, { n: jogo.roda.length })}</p>
-      <p className="text-[15px] break-words text-paper/85">{jogo.roda.map((p) => p.login).join(", ")}</p>
+      <p className={cn("text-[15px] break-words text-paper/85", baixa && "truncate")}>{jogo.roda.map((p) => p.login).join(", ")}</p>
     </div>
   )
 }
 
-/** The ring, in its order: each one's lives, the one with the bomb lit. */
-function Roda({ jogo }: { jogo: BombGame }) {
+/** The ring, in its order: each one's lives, the one with the bomb lit. With the keyboard up, only that one and you. */
+function Roda({ jogo, baixa }: { jogo: BombGame; baixa: boolean }) {
   return (
     <ol className="flex flex-wrap justify-center gap-1.5">
       {jogo.roda.map((p, i) => {
         const vez = jogo.fase === "vez" && i === jogo.vez
+        if (baixa && !vez && i !== jogo.eu) return null
         return (
           <li key={p.login} className={cn("flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-medium", vez ? "bg-paper text-klein" : "bg-navy text-paper", p.vidas <= 0 && "opacity-40")}>
             <span className={cn("max-w-28 truncate", i === jogo.eu && "underline decoration-2 underline-offset-2")}>{p.login}</span>
@@ -144,18 +153,18 @@ function Palavra({ texto, s, claro }: { texto: string; s: string; claro?: boolea
   )
 }
 
-function Vez({ jogo, minha, aperto, digita }: { jogo: BombGame; minha: boolean; aperto: boolean; digita: Typing | null }) {
+function Vez({ jogo, minha, aperto, digita, baixa }: { baixa: boolean; jogo: BombGame; minha: boolean; aperto: boolean; digita: Typing | null }) {
   const de = jogo.roda[jogo.vez]
   const { silaba, ultima } = jogo
   if (!silaba) return null
   return (
     <div className="w-full text-center">
-      <p className="text-2xl font-medium break-words">{minha ? T.yours : com(T.turnOf, { nome: de.login })}</p>
-      <p className="mt-4 text-[15px]">{T.withIt}</p>
-      <p className={cn("cut mx-auto mt-1 w-fit min-w-44 px-7 py-2 text-[min(24vw,6.5rem)] leading-none font-bold tracking-[-0.03em] uppercase", minha ? "bg-navy text-paper" : "bg-paper text-klein")}>{silaba.texto}</p>
-      {jogo.fecha !== null && <Tempo key={jogo.rodada} fecha={jogo.fecha} claro={minha} fim={3} className={cn("mx-auto mt-4 max-w-sm", aperto && "motion-safe:animate-pulse")} />}
+      <p className={cn("font-medium break-words", baixa ? "text-xl leading-tight" : "text-2xl")}>{minha ? T.yours : com(T.turnOf, { nome: de.login })}</p>
+      {!baixa && <p className="mt-4 text-[15px]">{T.withIt}</p>}
+      <p className={cn("cut mx-auto mt-1 w-fit min-w-44 px-7 leading-none font-bold tracking-[-0.03em] uppercase", baixa ? "py-1.5 text-6xl" : "py-2 text-[min(24vw,6.5rem)]", minha ? "bg-navy text-paper" : "bg-paper text-klein")}>{silaba.texto}</p>
+      {jogo.fecha !== null && <Tempo key={jogo.rodada} fecha={jogo.fecha} claro={minha} fim={3} fino={baixa} className={cn("mx-auto max-w-sm", baixa ? "mt-2" : "mt-4", aperto && "motion-safe:animate-pulse")} />}
       {/* what's typed, mine under the field itself */}
-      <p className="mt-4 min-h-9 text-2xl font-medium break-all">{!minha && digita && !digita.erro && <Palavra texto={digita.texto} s={silaba.s} />}</p>
+      <p className={cn("text-2xl font-medium break-all", baixa ? "min-h-8" : "mt-4 min-h-9", baixa && minha && "hidden")}>{!minha && digita && !digita.erro && <Palavra texto={digita.texto} s={silaba.s} />}</p>
       <p className="min-h-6 text-[15px]" role="status">
         {digita?.erro ? (
           <span className="font-medium">
@@ -175,7 +184,7 @@ function Vez({ jogo, minha, aperto, digita }: { jogo: BombGame; minha: boolean; 
   )
 }
 
-function Campo({ ref, jogo, minha, room }: { ref: React.RefObject<HTMLInputElement | null>; jogo: BombGame; minha: boolean; room: Room }) {
+function Campo({ ref, jogo, minha, room, escondido, baixa }: { escondido: boolean; baixa: boolean; ref: React.RefObject<HTMLInputElement | null>; jogo: BombGame; minha: boolean; room: Room }) {
   const [texto, setTexto] = useState("")
   const [de, setDe] = useState(jogo.rodada)
   // a new turn starts on an empty field
@@ -194,7 +203,7 @@ function Campo({ ref, jogo, minha, room }: { ref: React.RefObject<HTMLInputEleme
   }
   return (
     <form
-      className="flex items-stretch gap-2"
+      className={cn("flex items-stretch gap-2", escondido && "sr-only")}
       onSubmit={(e) => {
         e.preventDefault()
         abrirAudio()
@@ -207,6 +216,7 @@ function Campo({ ref, jogo, minha, room }: { ref: React.RefObject<HTMLInputEleme
     >
       <input
         ref={ref}
+        tabIndex={escondido ? -1 : undefined}
         value={texto}
         onChange={(e) => digitar(e.target.value)}
         aria-label={T.field}
@@ -216,7 +226,7 @@ function Campo({ ref, jogo, minha, room }: { ref: React.RefObject<HTMLInputEleme
         autoCapitalize="none"
         spellCheck={false}
         enterKeyHint="send"
-        className={cn("cut min-w-0 flex-1 bg-paper px-5 py-4 text-3xl font-medium text-navy select-text placeholder:text-[17px] placeholder:text-navy/60", !minha && "opacity-60")}
+        className={cn("cut min-w-0 flex-1 bg-paper px-5 font-medium text-navy select-text placeholder:text-[17px] placeholder:text-navy/60", baixa ? "py-2 text-2xl" : "py-4 text-3xl", !minha && "opacity-60")}
       />
       <button type="submit" disabled={!minha} onPointerDown={(e) => e.preventDefault()} className="cut bg-navy px-5 text-xl font-medium text-paper disabled:opacity-40">
         {T.send}

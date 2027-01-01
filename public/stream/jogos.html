@@ -204,7 +204,7 @@
         if (ev.key !== "jogos:comando" || !ev.newValue || !sala) return
         const m = JSON.parse(ev.newValue)
         if (Date.now() - m.em > 5000) return
-        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto })
+        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto, tema: m.tema })
         else if (m.acao === "cena") escolher(m.jogo)
         else if (m.acao === "vincular") sala.vincular(m.de, m.para)
         else if (m.acao === "tirar") sala.tirar(m.de)

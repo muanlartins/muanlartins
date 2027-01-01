@@ -490,6 +490,13 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   and at the end every drawing in a gold frame) and a São João (`bomba.js`: straw hats round the bonfire, a junina bomb
   thrown from hand to hand). `jogos/plateia.js` keeps a room of people in places with their name labels, `jogos/roupa.js`
   what the wardrobes share. No Σ comes from any of these games for now.
+  Since 2027-01-01: each hit in the drawing takes 10 s off the clock (Tales's idea), never below 15 s left and never off the
+  others' points; its theme is picked on the dock (`tema`; the list is `TEMAS`, sent by the room, and `SO_ESCOLHIDOS` stay out
+  of the mix). **On a phone** (Luan's aunt couldn't draw or type in time): the phone says so on entering (`celular`) and gets 20 s more to draw and 5 s more
+  in each turn of the bomb; with the keyboard up everything but the picture shrinks (`useEspaco` in `tela.tsx`), on its
+  side the tools go beside the canvas, and a keyboard only opens for a touch, so the bomb keeps one field from the call to
+  the end, opened by the touch on "Entrar na roda". A step the screen asks for that changes nothing must be refused, never
+  answered with the same game: the screen hears it as news and asks again, in a loop.
   **Who's in them** (Luan, 2027-01-01: "melhor controle em relação aos jogadores"): the dock's Jogos tab lists who is in
   the game and who is in the room, with what can be done to each at that moment: put in or take out mid-game, a life back,
   pass the bomb's turn, swap one of the two called, lower a hand, out of the room for the day (a Twitch login too) and

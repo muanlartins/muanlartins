@@ -112,6 +112,11 @@ export interface DrawGame {
   opcoes?: { tema: string; texto: string }[]
   mascara: string | null
   tema: string | null
+  /** The theme picked for the whole game, null for a mix. */
+  escolhido: string | null
+  /** How long this phase has, and how much of it the latest hit took (ms). */
+  prazo: number | null
+  corte: number
   palavra: string | null
   acertaram: string[]
   ganho: number | null
@@ -219,7 +224,7 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
     const ping = setInterval(() => s.readyState === WebSocket.OPEN && s.send('{"t":"ping"}'), PING)
     const acerto = criarAcerto((texto: string) => s.readyState === WebSocket.OPEN && s.send(texto))
     s.onopen = () => {
-      s.send(JSON.stringify({ t: "entrar", ...(typeof quem === "string" ? { token: quem } : quem) }))
+      s.send(JSON.stringify({ t: "entrar", ...(typeof quem === "string" ? { token: quem } : quem), celular: matchMedia("(pointer: coarse)").matches }))
       acerto.pedir()
     }
     s.onmessage = (e) => {
