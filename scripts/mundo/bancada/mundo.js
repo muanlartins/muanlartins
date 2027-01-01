@@ -228,9 +228,9 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     posto(new THREE.Vector3(x, 0, z), Math.PI - 0.35); controle.longe = 6.6; controle.queda = 0.5
     Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(dentro.nome, dentro.sub); relogio()
   })
-  const feitos = {}, PLATEIA = { cinema: 9, fliperama: 4 }
+  const feitos = {}, PLATEIA = { cinema: 9, fliperama: 4, oficina: 2 }
   const adentrar = (id) => passar(async () => {
-    const novo = !feitos[id], I = (feitos[id] ??= await fazerInterior(id, { abrirTela }))
+    const novo = !feitos[id], I = (feitos[id] ??= await fazerInterior(id, { abrirTela, verRoadmap }))
     dentro = { ...I, filmar: I.passar, passo: I.passo, sair: () => I.sair(), interior: I, volta: { aqui: id, pos: LUGARES[id].pos, a: LUGARES[id].olhar + Math.PI, longe: controle.longe } }
     Object.assign(moradores.palco, { cena: I.sala.cena, acender: I.sala.acender })
     chao = I.sala.piso; I.sala.hora(H); emCena(I.sala.cena); eu.naLuz = [1e9, 0]
@@ -259,6 +259,12 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     janela.querySelector("h2").textContent = titulo; janela.firstChild.append(corpo); janela.hidden = false; janela.querySelector(".fechar").focus(); som.tocar("abrir")
   }
   const abrirTela = ({ nome, url, razao }) => { const f = document.createElement("iframe"); f.src = typeof url === "function" ? url() : url; f.title = nome; f.className = "jogo"; f.style.setProperty("--r", razao); f.allow = "autoplay"; abrirJanela(nome, f); f.onload = () => f.contentWindow?.focus() }
+  async function verRoadmap() {
+    const g = document.createElement("div"); g.className = "vem-ai"; abrirJanela("O que vem aí", g)
+    const r = await fetch("/roadmap.json").then((x) => x.json()).catch(() => null), dia = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" })
+    if (!r) return void (g.textContent = "O quadro não carregou. Tenta de novo daqui a pouco.")
+    for (const [titulo, itens] of [["Vem aí", r.vem], ["Acabou de sair", r.pronto]]) { const h = document.createElement("h3"); h.textContent = titulo; g.append(h); for (const it of itens) { const a = document.createElement("article"), b = document.createElement("b"), p = document.createElement("p"), s = document.createElement("small"); b.textContent = it.title; p.textContent = it.text; s.textContent = it.date ? dia.format(new Date(it.date)) : { agora: "Fazendo agora", proximo: "Em seguida", ideia: "Ideia" }[it.status] ?? ""; a.append(s, b, p); g.append(a) } }
+  }
   async function escolherLive() {
     const g = document.createElement("div"); g.className = "cartazes"; abrirJanela("Em cartaz", g)
     const lives = await fetch("/lives.json").then((r) => r.json()).catch(() => []), dia = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" })
@@ -267,7 +273,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   }
   if (casa) {
     // the cinema and the arcade, each made the first time
-    for (const [id, x, z] of [["cinema", 138, 11.5], ["fliperama", 219, 11.3]]) { const l = daPraca(x, z); pontos.push({ x: l.pos.x, z: l.pos.z, r: 2.1, texto: `Entrar no ${LUGARES[id].nome}`, fazer: () => adentrar(id) }) }
+    for (const [id, x, z] of [["cinema", 138, 11.5], ["fliperama", 219, 11.3], ["oficina", 97, 12]]) { const l = daPraca(x, z); pontos.push({ x: l.pos.x, z: l.pos.z, r: 2.1, texto: `Entrar ${id === "oficina" ? "na" : "no"} ${LUGARES[id].nome}`, fazer: () => adentrar(id) }) }
     casa.sala.pontos.push({ x: casa.porta.x, z: casa.porta.z, r: 1.3, texto: "Sair", fazer: () => passar(sairJa) })
     casa.aoEditar = (sim) => {
       eu.raiz.visible = !sim; eu.rumo = null; if (eu.sentado) levantar()
@@ -422,7 +428,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   })
   let umSegundo = 1
   const botao = document.createElement("button"); botao.className = "decorar cortado"; botao.hidden = true; botao.innerHTML = "Decorar<kbd>C</kbd>"; document.querySelector("#tela").append(botao)
-  botao.addEventListener("click", () => { botao.blur(); if (dentro?.casa) casa.editar(true); else if (dentro?.id === "cinema") escolherLive() })
+  botao.addEventListener("click", () => { botao.blur(); if (dentro?.casa) casa.editar(true); else if (dentro?.id === "cinema") escolherLive(); else if (dentro?.id === "oficina") verRoadmap() })
   addEventListener("keydown", (e) => { if (e.code === "KeyC" && !e.repeat && !e.ctrlKey && !e.metaKey && !botao.hidden) botao.click() })
   /** Every frame, before the picture. */
   function passo(dt) {

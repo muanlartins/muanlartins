@@ -24,6 +24,10 @@ createServer(async (req, res) => {
       const lives = await Promise.all(dias.map(async (f) => { const j = JSON.parse(await readFile(join(pasta, f), "utf8")); return { dia: j.date, video: j.video, dura: j.length, titulo: j.youtube?.title ?? j.youtube?.titulo ?? j.summary?.pt?.split(/[.:]/)[0] ?? j.date } }))
       return responder(200, TIPOS[".json"], JSON.stringify(lives.filter((l) => l.video)))
     }
+    if (pathname === "/roadmap.json") { // the workshop's wall: what the site's roadmap says
+      const { UPCOMING, SHIPPED } = await import("../../../content/changelog.ts"), so = ({ id, title, text, status, date, href }) => ({ id, title, text, status, date, href })
+      return responder(200, TIPOS[".json"], JSON.stringify({ vem: UPCOMING.map(so), pronto: SHIPPED.slice(0, 12).map(so) }))
+    }
     if (pathname.startsWith("/personagens/")) {
       const nosso = await readFile(join(KIT, normalize(pathname).split("/").at(-1))).catch(() => null)
       if (nosso) return responder(200, TIPOS[extname(pathname)], nosso)

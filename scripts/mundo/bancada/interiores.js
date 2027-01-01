@@ -8,6 +8,7 @@ import { c } from "./visual.js"
 export const INTERIORES = {
   cinema: { nome: "Cinema", sub: "Escolha uma live e sente", w: 12, d: 11, luz: 0.5, longe: 7.6, queda: 0.42, lugar: "cinema-dentro", acao: "Escolher a live", volta: "cinema" },
   fliperama: { nome: "Fliperama", sub: "Chega numa máquina e aperta E", w: 11, d: 9, luz: 0.62, longe: 6.8, queda: 0.44, lugar: "fliperama-dentro", volta: "fliperama" },
+  oficina: { nome: "Oficina", sub: "O que está sendo feito e o que vem aí", w: 11, d: 9, luz: 0.7, longe: 6.8, queda: 0.44, lugar: "oficina-dentro", acao: "Ver o que vem aí", volta: "oficina" },
 }
 /** What each machine opens: pages the channel already has. */
 export const MAQUINAS = {
@@ -25,6 +26,14 @@ function telinha(id, n) {
     g.fillStyle = "#0a1440"; g.fillRect(0, 0, 152, 124)
     g.fillStyle = "rgb(120 150 255 / .25)"; for (let i = 0; i < 26; i++) g.fillRect((i * 47 + Math.floor(s * (4 + (i % 3) * 5))) % 152, (i * 31) % 124, 2, 2)
     g.textAlign = "center"
+    if (id.startsWith("obra")) { // the workshop's monitors: something being made, turning in wire
+      const k = +id[4]; g.fillStyle = "#0a1440"; g.fillRect(0, 0, 152, 124); g.strokeStyle = "rgb(120 150 255 / .22)"; g.lineWidth = 1; for (let x = 0; x < 152; x += 14) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 124); g.stroke() } for (let y = 6; y < 124; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(152, y); g.stroke() }
+      const perfil = [[[10, 42], [26, 30], [26, 4], [34, 0], [14, -22], [12, -40], [0, -44]], [[0, 30], [20, 26], [30, 8], [28, -8], [18, -24], [0, -30]], [[34, 34], [34, 10], [26, 10], [26, -8], [18, -8], [18, -26], [0, -46]]][k % 3], N = 12, a0 = s * 0.7, cor = ["#85a7ff", "#ff9fbf", "#97e4c6"][k % 3]
+      const P = (r, y, i) => { const a = a0 + (i / N) * Math.PI * 2; return [76 + Math.cos(a) * r, 64 - y * -1 + Math.sin(a) * r * 0.28] }, feito = Math.floor((s * 1.5) % (perfil.length + 5))
+      g.strokeStyle = cor; g.lineWidth = 1.2; perfil.forEach(([r, y], j) => { if (j > feito) return; g.beginPath(); for (let i = 0; i <= N; i++) g.lineTo(...P(r, y, i)); g.stroke(); if (j) for (let i = 0; i < N; i++) { g.beginPath(); g.moveTo(...P(...perfil[j - 1], i)); g.lineTo(...P(r, y, i)); g.stroke() } })
+      g.fillStyle = "#26356e"; g.fillRect(12, 112, 128, 4); g.fillStyle = cor; g.fillRect(12, 112, 128 * Math.min(1, feito / perfil.length), 4)
+      return (tex.needsUpdate = true)
+    }
     if (!m) { g.fillStyle = "#8fa4e8"; g.font = "700 15px 'Space Grotesk', sans-serif"; g.fillText("EM BREVE", 76, 58); g.fillStyle = "#ffc845"; for (let i = 0; i < 3; i++) if (Math.floor(s * 2 + n) % 4 > i) g.fillRect(62 + i * 11, 72, 6, 6); return (tex.needsUpdate = true) }
     if (id === "duelo") for (const [k, cor] of [[0, "#ff806c"], [1, "#85a7ff"]]) { const a = s * (1.7 + k * 0.4) + k * 2, x = 76 + Math.sin(a) * 46, y = 74 + Math.sin(a * 1.63 + k) * 26; g.fillStyle = cor; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.strokeStyle = "#f4f5f7"; g.lineWidth = 3; g.beginPath(); g.moveTo(x + Math.cos(s * 5 + k) * 11, y + Math.sin(s * 5 + k) * 11); g.lineTo(x + Math.cos(s * 5 + k) * 24, y + Math.sin(s * 5 + k) * 24); g.stroke() }
     if (id === "corrida") { g.strokeStyle = "#3f5fd0"; g.lineWidth = 3; for (let j = 0; j < 4; j++) { g.beginPath(); g.moveTo(j % 2 ? 150 : 2, 46 + j * 20); g.lineTo(j % 2 ? 22 : 130, 58 + j * 20); g.stroke() } for (let k = 0; k < 5; k++) { const v = ((s * (0.34 + k * 0.021) + k * 0.13) % 1) * 4, j = Math.floor(v), f = v - j; g.fillStyle = ["#ff806c", "#ffc845", "#97e4c6", "#ffb6cf", "#f4f5f7"][k]; g.beginPath(); g.arc(j % 2 ? 150 - f * 128 : 2 + f * 128, 40 + j * 20 + f * 12, 5, 0, 7); g.fill() } }
@@ -35,6 +44,25 @@ function telinha(id, n) {
   }
   desenhar(0)
   return { desenhar, mat: new THREE.ShaderMaterial({ uniforms: { t: { value: tex } }, vertexShader: VS, fragmentShader: "uniform sampler2D t; varying vec2 u; void main(){ vec3 k = texture2D(t, u).rgb; k *= 0.9 + 0.1 * sin(u.y * 390.0); vec2 q = u - 0.5; gl_FragColor = vec4(k * 1.25 * (1.0 - dot(q, q) * 0.7), 1.0); }" }) }
+}
+
+/** The workshop's wall: what comes next and what just came out, on paper cards. */
+function mural(larg, alto) {
+  const t = document.createElement("canvas"); t.width = 1400; t.height = Math.round((1400 * alto) / larg)
+  const g = t.getContext("2d"), tex = new THREE.CanvasTexture(t); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8
+  const linhas = (s, w, n) => { const r = []; let l = ""; for (const p of s.split(" ")) { if (g.measureText(l + p).width > w && l) { r.push(l.trim()); l = "" } l += p + " " } r.push(l.trim()); if (r.length > n) { r.length = n; r[n - 1] += "…" } return r }
+  function desenhar({ vem, pronto }) {
+    g.fillStyle = "#d9b27e"; g.fillRect(0, 0, t.width, t.height); for (let i = 0; i < 2600; i++) { g.fillStyle = i % 2 ? "rgb(140 90 50 / .16)" : "rgb(255 235 200 / .2)"; g.fillRect((i * 733) % 1400, (i * 389) % t.height, 5, 3) }
+    const bloco = (titulo, itens, x, w, cor, col) => {
+      g.textAlign = "left"; g.fillStyle = cor; g.fillRect(x, 30, w, 62); g.fillStyle = "#f4f5f7"; g.font = "500 40px 'Space Grotesk', sans-serif"; g.fillText(titulo, x + 20, 75)
+      const W = (w - 16 * (col - 1)) / col, A = (t.height - 138) / 2 - 8
+      itens.slice(0, col * 2).forEach((it, i) => { const X = x + (i % col) * (W + 16), Y = 108 + Math.floor(i / col) * (A + 16); g.save(); g.translate(X + W / 2, Y + A / 2); g.rotate(((i * 7 + col) % 5 - 2) * 0.008); g.fillStyle = "rgb(90 50 20 / .3)"; g.fillRect(-W / 2 + 6, -A / 2 + 8, W, A); g.fillStyle = ["#fffaf0", "#fff3c4", "#e3ecff", "#ffe3ea"][(i + col) % 4]; g.fillRect(-W / 2, -A / 2, W, A); g.fillStyle = "#001447"; g.font = "500 27px 'Space Grotesk', sans-serif"; linhas(it.title, W - 36, 3).forEach((l, j) => g.fillText(l, -W / 2 + 18, -A / 2 + 52 + j * 32)); g.fillStyle = cor; g.beginPath(); g.arc(0, -A / 2 + 10, 9, 0, 7); g.fill(); g.restore() })
+    }
+    bloco("Vem aí", vem, 30, 640, "#002fa7", 2); bloco("Acabou de sair", pronto, 700, 670, "#2a8f6c", 2); tex.needsUpdate = true
+  }
+  desenhar({ vem: [], pronto: [] })
+  fetch("/roadmap.json").then((r) => r.json()).then(desenhar).catch(() => { /* the cork alone */ })
+  return new THREE.ShaderMaterial({ uniforms: { t: { value: tex } }, vertexShader: VS, fragmentShader: "uniform sampler2D t; varying vec2 u; void main(){ gl_FragColor = vec4(texture2D(t, u).rgb * vec3(0.97, 0.93, 0.9), 1.0); }" })
 }
 
 /** The cinema's screen: the chosen live's picture, or a hole through which the player behind the picture shows. */
@@ -51,7 +79,7 @@ function telao() {
   return { escrever, furo: (s) => (u.furo.value = s ? 1 : 0), mat: new THREE.ShaderMaterial({ uniforms: u, blending: THREE.NoBlending, vertexShader: VS, fragmentShader: "uniform sampler2D t; uniform float furo; varying vec2 u; void main(){ gl_FragColor = furo > 0.5 ? vec4(0.0) : vec4(texture2D(t, u).rgb * 1.1, 1.0); }" }) }
 }
 
-export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, abrirTela }) {
+export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, abrirTela, verRoadmap }) {
   const k = INTERIORES[nome], modelo = await ler("sala-" + nome)
   modelo.traverse((o) => o.isMesh && alinhar(o.geometry))
   const sala = criarSala({ pintura, hora, w: k.w, d: k.d, meiaLuz: k.luz }); sala.cena.add(modelo); modelo.updateMatrixWorld(true)
@@ -64,8 +92,10 @@ export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, 
     if (u.tipo === "solido") solidos.push({ x: onde.x, z: onde.z, w: u.larg, d: u.fundo, giro })
     if (u.tipo === "sair") porta = { x: onde.x, z: onde.z }
     if (u.tipo === "assento") sala.assentos.push({ x: onde.x, z: onde.z, giro: giro + u.giro, alto: u.alto, texto: "Sentar", r: 1.3, plateia: nome === "cinema" })
+    if (u.tipo === "quadro") { o.add(new THREE.Mesh(new THREE.PlaneGeometry(u.larg, u.alto), mural(u.larg, u.alto))); sala.pontos.push({ x: onde.x, z: onde.z + 1.1, r: 1.7, texto: k.acao, fazer: () => verRoadmap() }) }
     if (u.tipo === "maquina") {
-      const t = telinha(u.jogo, n++), p = new THREE.Mesh(new THREE.PlaneGeometry(u.larg, u.alto), t.mat); p.rotation.x = -0.21; o.add(p); telas.push(t)
+      const obra = u.jogo.startsWith("obra"), t = telinha(u.jogo, n++), p = new THREE.Mesh(new THREE.PlaneGeometry(u.larg, u.alto), t.mat); if (!obra) p.rotation.x = -0.21; o.add(p); telas.push(t)
+      if (obra) continue
       const m = MAQUINAS[u.jogo]
       sala.pontos.push({ x: onde.x + virado.x * 0.75, z: onde.z + virado.z * 0.75, r: 1, texto: m ? `Jogar ${m.nome}` : "Essa máquina chega em breve", fazer: m && (() => abrirTela(m)) })
     }

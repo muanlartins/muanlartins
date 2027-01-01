@@ -1,6 +1,6 @@
 // Where one can be: the rooms, the places a trip can go to and the seats. Shared by the browser and Node, no imports.
 // Same axes as the page (bancada/ilha.html): metres, the plaza's middle at the origin, a turn of 0 looks to +z.
-// The plaza and the neighbourhood follow bancada/mundo.js and blender/*.py; the cinema and the arcade, blender/salas.py; the workshop is a guess until it exists.
+// The plaza and the neighbourhood follow bancada/mundo.js and blender/*.py; blender/salas.py's.
 
 const rad = (g) => (g * Math.PI) / 180
 const BAIRRO = { x: 65.3, z: 21.2, giro: rad(-18) }
@@ -26,7 +26,7 @@ export const SALAS = {
   centro: { nome: "Praça e Vizinhança", vagas: 100, fantasmas: 40, cabe: (x, z) => roda(24)(x, z) || naPonte(x, z) || noBairro(x, z) },
   cinema: { nome: "Dentro do Cinema", vagas: 40, fantasmas: 20, cabe: caixa(12, 11) },
   fliperama: { nome: "Dentro do Fliperama", vagas: 30, fantasmas: 15, cabe: caixa(11, 9) },
-  oficina: { nome: "Dentro da Oficina", vagas: 20, fantasmas: 10, cabe: roda(10) },
+  oficina: { nome: "Dentro da Oficina", vagas: 20, fantasmas: 10, cabe: caixa(11, 9) },
 }
 
 export const LUGARES = {
@@ -44,7 +44,7 @@ export const LUGARES = {
   casa: naRua(-14.2, -4.9, 180),
   "cinema-dentro": { sala: "cinema", x: 0, z: 4.1, giro: Math.PI },
   "fliperama-dentro": { sala: "fliperama", x: 0, z: 3.2, giro: Math.PI },
-  "oficina-dentro": { sala: "oficina", x: 0, z: 7, giro: Math.PI },
+  "oficina-dentro": { sala: "oficina", x: 0, z: 3.2, giro: Math.PI },
 }
 
 /** Two people per bench. A seat travels by its place in this list, so it only grows at the end. */

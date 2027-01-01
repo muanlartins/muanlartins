@@ -162,3 +162,86 @@ def fliperama():
         s=lambda: grupo(parede_flip(FW, lambda: (porta_dupla(0, "coral"), luz(0, 0.8, 2.0, "#ffb36b", 3.0))), (0, FD / 2, 0), math.pi),
         o=lambda: grupo(parede_flip(FD), (-FW / 2, 0, 0), math.pi / 2), l=lambda: grupo(parede_flip(FD, lambda: grupo(lambda: letreiro("PRÊMIOS", 0.34, (0, 0, 0), "luz2", 0.05), (-0.2, 0.06, 2.1))), (FW / 2, 0, 0), -math.pi / 2))
 SALAS = dict(cinema=cinema, fliperama=fliperama)
+
+# ---------------------------------------------------------------- the workshop: where what comes next is made
+OW, OD, OH = 11.0, 9.0, 4.1
+CORES.update(giz="#35507e", papel="#f3efe2"); TEX_DE.update(giz="nada", papel="nada")
+def parede_oficina(larg, extra=None):
+    def f():
+        grade(larg, OH - 1.0, (0, 0, 1.0), "manteiga"); grade(larg, 1.0, (0, 0, 0), "madeira|tabua")
+        cx(larg, 0.07, 0.15, (0, 0.03, 0), "madeira2", 0.02, segs=2); cx(larg, 0.1, 0.09, (0, 0.05, 0.98), "madeira2", 0.03, segs=2); cx(larg, 0.2, 0.24, (0, 0.08, OH - 0.24), "madeira2", 0.05, segs=3)
+        if extra: extra()
+    return f
+def pendente(x, z, y=2.75, cor="telha2"):
+    fio([(x, z, OH), (x, z, y + 0.3)], 0.015, "navy"); torno(curva([(0.05, 0.32), (0.09, 0.26), (0.3, 0.04), (0.33, 0), (0.3, 0.01), (0.07, 0.23)], 3), (x, z, y), cor + "|nada", 28); bola(0.1, (x, z, y + 0.05), "lampada", segs=14); luz(x, z, y - 0.5, "#ffcf86", 2.5)
+def ferramentas():
+    """The pegboard over a bench."""
+    cx(2.2, 0.05, 1.05, (0, 0.03, 1.55), "telha3|nada", 0.03, segs=2)
+    for i in range(12):
+        for j in range(5): cx(0.022, 0.056, 0.022, (-0.99 + i * 0.18, 0.03, 1.68 + j * 0.2), "escuro", 0.004, segs=1)
+    def martelo(x, c): cx(0.05, 0.05, 0.5, (x, 0.09, 1.8), "madeira|nada", 0.02, segs=2); cx(0.24, 0.08, 0.1, (x, 0.09, 2.28), c, 0.025, segs=3)
+    def fenda(x, c): cil(0.014, 0.28, (x, 0.09, 1.82), "cinza", verts=10, bevel=0.003); cil(0.035, 0.2, (x, 0.09, 2.08), c, verts=14, bevel=0.014)
+    martelo(-0.86, "navy|nada"); martelo(-0.55, "coral2|nada")
+    for i, c in enumerate(("coral", "dourado", "menta2|nada", "lilas2|nada")): fenda(-0.28 + i * 0.14, c if "|" in c else c + "|nada")
+    cx(0.5, 0.03, 0.14, (0.62, 0.075, 1.72), "cinza", 0.01, segs=1); cx(0.16, 0.05, 0.18, (0.92, 0.08, 1.7), "coral|nada", 0.04, segs=3) # a saw
+    for i, c in enumerate(("dourado", "ceu", "rosa2")): o = torno([(0.05, 0), (0.05, 0.06), (0.11, 0.06), (0.11, 0)], (0.45 + i * 0.25, 0.06, 2.3), c + "|nada", 22); o.rotation_euler = Euler((-math.pi / 2, 0, 0))
+def bancada_de(n, monitor=True):
+    def f():
+        cx(2.3, 0.82, 0.1, (0, 0, 0.72), "madeira", 0.03, segs=3)
+        for x in (-1.02, 1.02): cx(0.12, 0.66, 0.72, (x, 0, 0), "madeira2", 0.03, segs=2)
+        cx(0.6, 0.6, 0.5, (0.66, 0.02, 0.2), ("coral", "menta2", "telha2")[n % 3] + "|nada", 0.03, segs=2)
+        for j in range(2): cx(0.52, 0.03, 0.2, (0.66, 0.33, 0.24 + j * 0.23), "branco|nada", 0.015, segs=2); bola(0.026, (0.66, 0.36, 0.34 + j * 0.23), "dourado", segs=8)
+        if monitor:
+            cx(0.34, 0.2, 0.03, (-0.2, -0.16, 0.82), "navy|nada", 0.012, segs=2); cx(0.07, 0.05, 0.16, (-0.2, -0.2, 0.84), "navy|nada", 0.015, segs=1); cx(0.98, 0.06, 0.6, (-0.2, -0.16, 0.96), "navy|nada", 0.03, segs=2)
+            marca("tela", (-0.2, -0.124, 1.265), tipo="maquina", jogo=f"obra{n}", larg=0.9, alto=0.52)
+            cx(0.58, 0.19, 0.03, (-0.22, 0.17, 0.82), "branco|nada", 0.01, segs=1)
+            for i in range(9):
+                for j in range(3): cx(0.045, 0.036, 0.014, (-0.46 + i * 0.06, 0.115 + j * 0.05, 0.85), "ceu|nada" if (i + j * 3) % 7 else "coral|nada", 0.004, segs=1)
+            bola(0.045, (0.2, 0.19, 0.835), "branco|nada", (0.8, 0.6, 1.3), 12); torno(curva([(0.05, 0), (0.06, 0.02), (0.06, 0.12), (0.05, 0.12), (0.048, 0.03), (0, 0.03)], 2), (-0.92, 0.1, 0.82), ("dourado", "rosa2", "menta2")[n % 3] + "|nada", 18)
+            solido(0, 0, 2.4, 0.9); luz(-0.2, 0.5, 1.2, "#9cb8ff", 1.8)
+            grupo(lambda: (cil(0.24, 0.09, (0, 0, 0.5), ("telha2", "coral", "menta2")[n % 3] + "|nada", bevel=0.035), [fio([(math.sin(a) * 0.2, math.cos(a) * 0.2, 0), (math.sin(a) * 0.14, math.cos(a) * 0.14, 0.5)], 0.02, "madeira2") for a in (0.5, 2.1, 3.7, 5.2)]), (-0.2, 0.95, 0))
+            marca("assento", (-0.2, 0.95, 0), tipo="assento", giro=math.pi, alto=0.12)
+    return f
+def impressora():
+    cx(0.7, 0.62, 0.1, (0, 0, 0), "navy|nada", 0.03, segs=2); cx(0.52, 0.46, 0.03, (0, 0, 0.13), "cinza", 0.01, segs=1)
+    for x in (-0.31, 0.31): cx(0.06, 0.06, 0.72, (x, -0.1, 0.1), "navy|nada", 0.015, segs=1)
+    cx(0.68, 0.08, 0.07, (0, -0.1, 0.8), "navy|nada", 0.02, segs=1); cx(0.62, 0.05, 0.05, (0, -0.1, 0.56), "cinza", 0.01, segs=1); cx(0.13, 0.12, 0.13, (0.05, -0.05, 0.5), "coral|nada", 0.02, segs=2); grupo(lambda: sigma_forma(0.3, 0.07, "magia"), (0.02, -0.04, 0.3)); luz(0, 0.3, 0.5, "#6f97ff", 1.6)
+def maquete():
+    """The table in the middle: the tower to come, standing in its own light over a tiny island."""
+    cil(0.95, 0.1, (0, 0, 0.72), "madeira", bevel=0.03, verts=40); torno(curva([(0.5, 0), (0.42, 0.08), (0.2, 0.2), (0.18, 0.6), (0.4, 0.73)], 4), (0, 0, 0), "madeira2", 28); solido(0, 0, 1.9, 1.9)
+    torno(curva([(0.6, 0.12), (0.62, 0.08), (0.5, 0.0), (0, 0.0)], 3), (0, 0, 0.82), "rocha|nada", 32); torno(curva([(0.6, 0), (0.5, 0.04), (0, 0.06)], 3), (0, 0, 0.93), "grama|nada", 32)
+    for i, (r, a) in enumerate(((0.42, 0.3), (0.46, 1.5), (0.4, 2.8), (0.45, 4.0), (0.43, 5.2))): x, z, _ = polar(r, a); cil(0.012, 0.07, (x, z, 0.96), "madeira2", verts=8, bevel=0.002); bola(0.06, (x, z, 1.06), ("folha2", "cereja2")[i % 2] + "|nada", segs=10)
+    for i in range(8): r = 0.26 - i * 0.027; torno([(r, 0), (r, 0.085), (r * 0.8, 0.1), (r * 0.8, 0.12), (0, 0.12)], (0, 0, 0.98 + i * 0.125), "magia2" if i % 2 else "magia", 8, rot=i * 0.39)
+    torno([(0.06, 0), (0, 0.22)], (0, 0, 1.98), "magia", 8); fio([(math.cos(a) * 0.5, math.sin(a) * 0.5, 1.55 + math.sin(a + 0.4) * 0.14) for a in [TAU * i / 40 for i in range(41)]], 0.012, "magia2"); luz(0, 0, 1.5, "#6f97ff", 2.2)
+def estante_rolos():
+    for y in (0.08, 0.72, 1.36): cx(1.7, 0.42, 0.07, (0, 0, y), "madeira", 0.02, segs=2)
+    for x in (-0.84, 0.84): cx(0.07, 0.42, 1.75, (x, 0, 0), "madeira2", 0.02, segs=2)
+    Q = random.Random(4)
+    for y in (0.15, 0.79, 1.43):
+        x = -0.68
+        while x < 0.65:
+            t = Q.random(); c = Q.choice(["coral", "dourado", "menta", "ceu", "rosa", "lilas"]) + "|nada"
+            if t < 0.35: cx(0.28, 0.3, 0.26, (x + 0.1, 0, y), c, 0.03, segs=2); cx(0.14, 0.02, 0.08, (x + 0.1, 0.155, y + 0.09), "branco|nada", 0.006, segs=1); x += 0.38
+            elif t < 0.7: cil(0.09, 0.2, (x, 0, y), c, bevel=0.01); cil(0.095, 0.03, (x, 0, y + 0.2), "branco|nada", bevel=0.01); x += 0.24
+            else:
+                for k in range(3): o = cil(0.045, 0.36, (x + k * 0.1, 0.18, y + 0.05), "papel", base=False, bevel=0.006, verts=14); o.rotation_euler = Euler((math.pi / 2, 0, 0)); o.location = P(x + k * 0.1, 0, y + 0.05)
+                x += 0.36
+    solido(0, 0, 1.8, 0.5)
+def mural_ideias():
+    cx(4.9, 0.08, 2.2, (0, 0.04, 1.25), "madeira2", 0.04, segs=3); marca("tela", (0, 0.095, 2.35), tipo="quadro", larg=4.66, alto=1.98); luz(0, 1.0, 2.6, "#ffe7bd", 3.6)
+    for s in (-1, 1): fio([(s * 1.3, 0.05, 3.55), (s * 1.3, 0.4, 3.66), (s * 1.3, 0.46, 3.56)], 0.018, "navy"); o = cil(0.09, 0.16, (s * 1.3, 0.46, 3.42), "coral|nada", bevel=0.02, verts=18)
+def piso_oficina():
+    grade(OW, OD, (0, 0, 0), "madeira|tabua", "y"); cx(3.6, 3.6, 0.014, (0, 0.35, 0), "telha2|nada", 0.005, segs=1, rot=0); cx(3.3, 3.3, 0.018, (0, 0.35, 0), "ceu|nada", 0.005, segs=1)
+    grupo(maquete, (0, 0.35, 0))
+    for i, (x, z, a) in enumerate(((-OW / 2 + 0.55, -1.6, math.pi / 2), (-OW / 2 + 0.55, 1.5, math.pi / 2), (OW / 2 - 0.55, -1.6, -math.pi / 2))): grupo(bancada_de(i), (x, z, 0), a)
+    grupo(bancada_de(1, False), (OW / 2 - 0.55, 1.5, 0), -math.pi / 2); grupo(impressora, (OW / 2 - 0.5, 1.1, 0.82), -math.pi / 2); solido(OW / 2 - 0.55, 1.5, 0.9, 2.4)
+    for k, c in enumerate(("coral", "dourado", "menta2")): torno(curva([(0.13, 0), (0.14, 0.02), (0.14, 0.24), (0.11, 0.26), (0, 0.26)], 3), (OW / 2 - 0.5 + 0.05 * (k % 2), 1.8 + k * 0.32, 0.82), c + "|nada", 20)
+    grupo(estante_rolos, (3.7, -OD / 2 + 0.4, 0))
+    for w, x, z, h, c, r in ((0.9, -3.8, -OD / 2 + 0.7, 0.56, "madeira", 0.1), (0.6, -3.0, -OD / 2 + 0.55, 0.42, "madeira", -0.15), (0.55, 4.6, 3.6, 0.5, "madeira", 0.3)): cx(w, w * 0.8, h, (x, z, 0), c + "|tabua", 0.03, rot=r, segs=2); cx(w + 0.05, w * 0.8 + 0.05, 0.06, (x, z, h * 0.45), "madeira2", 0.015, rot=r, segs=1); solido(x, z, w, w * 0.8)
+    for x, z, c in ((-2.4, 0.2, "telha2"), (2.4, 0.2, "coral")): pendente(x, z, cor=c)
+def oficina_dentro():
+    return dict(piso=piso_oficina, n=lambda: grupo(parede_oficina(OW, mural_ideias), (0, -OD / 2, 0)),
+        s=lambda: grupo(parede_oficina(OW, lambda: porta_dupla(0, "telha2")), (0, OD / 2, 0), math.pi),
+        o=lambda: grupo(parede_oficina(OD, lambda: (grupo(ferramentas, (1.6, 0, 0)), grupo(ferramentas, (-1.5, 0, 0)))), (-OW / 2, 0, 0), math.pi / 2),
+        l=lambda: grupo(parede_oficina(OD, lambda: (grupo(ferramentas, (-1.6, 0, 0)), grupo(lambda: letreiro("FEITO AQUI", 0.36, (0, 0, 0), "luz2", 0.05), (1.5, 0.06, 2.3)))), (OW / 2, 0, 0), -math.pi / 2))
+SALAS.update(oficina=oficina_dentro)
