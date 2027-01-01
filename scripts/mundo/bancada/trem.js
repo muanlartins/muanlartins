@@ -66,12 +66,13 @@ export async function criarTrem({ cena, ler, url, vestir }) {
     /** From a platform: the nearest free seat of a train that's stopped there, or how long until one comes. */
     daqui(x, z) {
       const i = onde.findIndex((s) => { em(s, F); return Math.hypot(F.x - x, F.z - z) < 6.2 }); if (i < 0) return null
-      let melhor = null, m = 3.6, espera = Infinity
+      let melhor = null, m = 3.6, espera = Infinity, parado = false
       trens.forEach((tr, t) => {
         if (tr.parada !== i) { espera = Math.min(espera, tr.parada === null && tr.proxima === i ? tr.falta : Infinity); return }
+        parado = true
         for (let c = 0; c < CARROS; c++) for (let a = 0; a < 4; a++) { const l = { t, c, a }; if (ocupado.has(nome(l))) continue; const q = this.assento(l), d = Math.hypot(q.x - x, q.z - z); if (d < m) { m = d; melhor = l } }
       })
-      return { parada: i, lugar: melhor, espera }
+      return { parada: i, lugar: melhor, espera, parado }
     },
   }
 }

@@ -272,7 +272,7 @@ const PEDIDOS = {
     if (p.assento >= 0) return "sentado"
     const a = ASSENTOS.length + l
     if (w.assentos.has(a)) return "ocupado"
-    if (!["estacao", "estacaoVizinhanca"].some((e) => Math.hypot(LUGARES[e].x - p.x, LUGARES[e].z - p.z) < PERTO_DA_ESTACAO)) return "longe"
+    if (!["estacao", "estacaoVizinhanca", "estacaoMirante"].some((e) => Math.hypot(LUGARES[e].x - p.x, LUGARES[e].z - p.z) < PERTO_DA_ESTACAO)) return "longe"
     w.assentos.set(a, p); p.assento = a
     w.por(p, p, NO_TREM)
     p.fila.push({ t: "sentou", i: p.i, a, ...w.posicao(p) })

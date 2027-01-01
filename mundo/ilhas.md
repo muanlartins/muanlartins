@@ -42,6 +42,19 @@ meados de março. Nesse ritmo, o primeiro teria uns 75 mil Σ no fim de 2027.
 
 A alternativa, reescalar tudo, faria gente cair de rank sem ter feito nada, num ponto que nunca se perde.
 
+## O Mirante, que já dá pra visitar
+
+Feito na noite de 31/12 pra ver (`scripts/mundo/blender/mirante.py`), ainda sem aprovação. Fica 9 m acima da praça, e de lá de
+baixo se vê a cachoeira caindo. Tem uma nascente com um cristal, cinco casas maiores (dois solares, dois pagodes e um
+observatório), um coreto com luneta virado pra praça e uma parada do trem.
+
+- **Morar lá:** uma das casas está livre. Na porta dela, quem tem 2.000 Σ (Diamante) vê "Morar aqui"; quem não tem vê quanto
+  falta. Dá pra voltar pra Vizinhança do mesmo jeito. Por enquanto fica guardado só no navegador.
+- **Visitar:** qualquer um, de trem, pelo mapa ou até sem conta.
+- **No mapa** ele aparece mais perto do que é, pra caber.
+
+Falta a Colina (Ouro e Platina), que entraria entre as duas.
+
 ## Falta decidir
 
 O nome e o número dos andares depois de Lenda, na sessão da torre. Antes do fim de fevereiro, mesmo que a torre ainda não

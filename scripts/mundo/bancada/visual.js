@@ -37,7 +37,7 @@ export async function carregarPintura(url, n = 10) {
 // ---------------------------------------------------------------- the lamps' light
 // Any number of lamps for the price of two reads: how much light reaches each spot of the ground, and from where, is
 // worked out once over a map of the islands seen from above.
-export const MAPA = { x0: -32, z0: -34, w: 140, d: 96, nx: 560, nz: 384 }
+export const MAPA = { x0: -32, z0: -114, w: 140, d: 176, nx: 560, nz: 704 }
 export function mapaDeLuz(luzes) {
   const { x0, z0, w, d, nx, nz } = MAPA
   const cor = new Float32Array(nx * nz * 4), dir = new Float32Array(nx * nz * 4)

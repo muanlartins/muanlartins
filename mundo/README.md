@@ -33,7 +33,8 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 | Direção: praça, vizinhança, menu, ilhas por rank | aprovada |
 | Personagens leves, com animação na placa de vídeo | pronto |
 | Andar, correr, pular, sentar, câmera atrás | pronto |
-| Trem do céu, com duas estações | pronto |
+| Trem do céu, com três estações | pronto |
+| Mirante, a ilha de quem chegou no Diamante | pra ver ([ilhas.md](ilhas.md)) |
 | Entrada com a Zosia e a Lumi, e três tarefas pra começar | pra ver; os textos são rascunho |
 | Cinema, fliperama e oficina por dentro | pra ver |
 | Casa com 39 móveis, decorar, visitar vizinho | pra ver; salva só no navegador |
@@ -67,9 +68,9 @@ A primeira imagem:
 A praça inteira com 26 personagens, em 1600×900: 8 a 14 ms, 52 desenhos, 1,15 milhão de triângulos. O arquivo dela tem
 33 MB e cai pra 5,3 MB comprimido (2,7 MB com gzip).
 
-**Tudo junto, hoje** (1280×720, 34 personagens, trem, bichos e menu): **13 ms** por quadro, 69 desenhos, 1,9 milhão de
-triângulos; sozinho na ilha, 9 ms. A conta da página é 0,4 ms; o resto é desenho. Casa, cinema, fliperama e oficina ficam
-entre 79 mil e 450 mil triângulos. A primeira abertura baixa 11 MB. Com outros programas usando a placa, a praça já mediu
+**Tudo junto, hoje** (1280×720, 34 personagens, trem, bichos e menu): entre **9 e 13 ms** por quadro na
+praça, com as três ilhas; sozinho na ilha, 7 ms. A conta da página é 0,2 a 0,4 ms; o resto é desenho. Casa, cinema, fliperama e oficina ficam
+entre 79 mil e 450 mil triângulos. A primeira abertura baixa 16 MB. Com outros programas usando a placa, a praça já mediu
 30 ms: antes de concluir que algo ficou lento, medir de novo com a máquina livre.
 
 **Por que ficou leve:** cada pessoa é uma malha só, com quatro níveis de detalhe, e a animação é lida de uma textura com os
@@ -82,7 +83,8 @@ no WSL; no Windows e no celular ainda não medi.
 ## Como funciona
 
 - **O chão** (`chao.mundo`) é uma grade de 20 cm tirada dos próprios modelos: onde se pisa, a que altura e o que tapa a
-  câmera. Mudou uma ilha, tem que refazer.
+  câmera. Mudou uma ilha, tem que refazer. O Mirante é guardado no mesmo nível das outras, e `ALTO`, em `chao.js`, soma a
+  altura dele.
 - **A rotina** de cada morador e **o trem** são contas em cima do relógio. Todo mundo vê a mesma coisa sem o servidor
   mandar nada.
 - **Lugar fechado** é uma cena própria (`sala.js`), com luz e chão próprios. A parede entre você e a câmera some, como numa
@@ -126,7 +128,7 @@ Pra refazer os modelos, que ficam fora do git, em `~/.local/share/muanlartins/mu
 
 ```sh
 uv run --no-project --with numpy --with pillow python3 -I scripts/mundo/texturas/pintar.py ~/.local/share/muanlartins/mundo/modelos/pintura.png
-scripts/mundo/blender/fazer.sh praca bairro trilho trem-loco trem-carro moveis quarto sala-cinema sala-fliperama sala-oficina
+scripts/mundo/blender/fazer.sh praca bairro mirante trilho trem-loco trem-carro moveis quarto sala-cinema sala-fliperama sala-oficina
 node scripts/mundo/assar/assar.mjs movimentos && node scripts/mundo/assar/assar.mjs chao    # com a bancada ligada
 ```
 

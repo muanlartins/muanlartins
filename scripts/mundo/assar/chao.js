@@ -4,25 +4,29 @@ import * as THREE from "three"
 import { AREA, BASE_Y, CEL, CORPO, DEGRAU, PASSO_Y } from "../bancada/chao.js"
 import { escrever } from "./comum.js"
 
-export async function assarChao(render, malhas, partida) {
+/** `agua`: the water's meshes: nobody walks into it, but over it on a bridge. */
+export async function assarChao(render, malhas, partida, agua = []) {
   const nx = Math.round(AREA.w / CEL), nz = Math.round(AREA.d / CEL), S = 2
   const cena = new THREE.Scene(), alvo = new THREE.WebGLRenderTarget(nx * S, nz * S, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
   // the height of what's seen, and whether it's the inside of something the slice cut open
   const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: "varying float y; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); y = w.y; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: "varying float y; void main(){ gl_FragColor = vec4(y, gl_FrontFacing ? 0.0 : 1.0, 1.0, 1.0); }" })
   for (const m of malhas) { const c = new THREE.Mesh(m.geometry, mat); c.matrixAutoUpdate = false; c.matrix.copy(m.matrixWorld); cena.add(c) }
   const cam = new THREE.OrthographicCamera(-AREA.w / 2, AREA.w / 2, AREA.d / 2, -AREA.d / 2, 0, 60)
-  const fatia = (y) => {
+  const molhada = new THREE.Scene()
+  for (const m of agua) { const c = new THREE.Mesh(m.geometry, mat); c.matrixAutoUpdate = false; c.matrix.copy(m.matrixWorld); molhada.add(c) }
+  const fatia = (y, cena_ = cena) => {
     cam.position.set(AREA.x0 + AREA.w / 2, y, AREA.z0 + AREA.d / 2); cam.up.set(0, 0, -1); cam.lookAt(cam.position.x, y - 1, cam.position.z); cam.updateMatrixWorld()
-    render.setRenderTarget(alvo); render.setClearColor(0, 0); render.clear(); render.render(cena, cam)
+    render.setRenderTarget(alvo); render.setClearColor(0, 0); render.clear(); render.render(cena_, cam)
     const px = new Float32Array(nx * S * nz * S * 4); render.readRenderTargetPixels(alvo, 0, 0, nx * S, nz * S, px); render.setRenderTarget(null)
     return (i, j) => { const k = ((nz * S - 1 - j) * nx * S + i) * 4; return px[k + 3] ? [px[k], px[k + 1]] : null }
   }
   // a floor is looked for from the lowest storey up: the bridges arch higher than the ground
-  const andares = [0, 0.8, 1.6].map((b) => [b, [0.75, 1.15, 1.5].map((y) => fatia(b + y))]), tudo = fatia(40), meio = fatia(2.4)
+  const andares = [0, 0.8, 1.6].map((b) => [b, [0.75, 1.15, 1.5].map((y) => fatia(b + y))]), poca = fatia(40, molhada), tudo = fatia(40), meio = fatia(2.4)
   const chao = new Uint8Array(nx * nz), teto = new Uint8Array(nx * nz), vista = new Uint8Array(nx * nz) // `vista`: what would hide somebody from the camera
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     let top = 0
     for (let a = 0; a < S; a++) for (let b = 0; b < S; b++) { const t = tudo(i * S + a, j * S + b); if (t) top = Math.max(top, t[0]) }
+    const p = poca(i * S, j * S); if (p && p[0] > top) continue
     teto[j * nx + i] = Math.min(255, Math.round(top / 0.08))
     { const v = meio(i * S, j * S), w = meio(i * S + 1, j * S + 1), dentro = (v && v[1] > 0.5) || (w && w[1] > 0.5); vista[j * nx + i] = dentro ? teto[j * nx + i] : Math.min(teto[j * nx + i], Math.max(0, Math.round(Math.max(v?.[0] ?? 0, w?.[0] ?? 0) / 0.08))) }
     for (const [base, fs] of andares) {

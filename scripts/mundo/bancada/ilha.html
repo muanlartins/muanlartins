@@ -43,7 +43,7 @@ const foco = new THREE.Vector3(), olhando = new THREE.Vector3()
 const LX = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), LUZ).normalize(), LY = new THREE.Vector3().crossVectors(LUZ, LX)
 function seguirSol() {
   camera.getWorldDirection(olhando).setY(0).normalize()
-  foco.copy(camera.position).addScaledVector(olhando, 24); foco.y = 0
+  foco.copy(camera.position).addScaledVector(olhando, 24); foco.y = camera.position.z < -46 && camera.position.y > 5 ? 9 : 0
   const passo = (2 * ALCANCE) / 4096
   const x = Math.round(foco.dot(LX) / passo) * passo, y = Math.round(foco.dot(LY) / passo) * passo
   foco.addScaledVector(LX, x - foco.dot(LX)).addScaledVector(LY, y - foco.dot(LY))
@@ -53,11 +53,12 @@ function seguirSol() {
 // ---------------------------------------------------------------- the islands
 const leitor = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), sufixo = q.get("modelo") ?? "-leve"
 const ler = (n) => leitor.loadAsync(`/modelos/${n}${sufixo}.glb`).then((g) => g.scene)
-const [pintura, praca, bairro] = await Promise.all([carregarPintura("/modelos/pintura.png"), ler("praca"), ler("bairro")])
+const [pintura, praca, bairro, mirante] = await Promise.all([carregarPintura("/modelos/pintura.png"), ler("praca"), ler("bairro"), ler("mirante")])
 const ilha = new THREE.Group()
 const GIRO = THREE.MathUtils.degToRad(-18) // the street goes on where the bridge points
 bairro.position.set(65.3, 0, 21.2); bairro.rotation.y = GIRO
-ilha.add(praca, bairro); ilha.updateMatrixWorld(true)
+mirante.position.set(16, 9, -88) // blender/trem.py's MIRANTE; its height is chao.js's ALTO
+ilha.add(praca, bairro, mirante); ilha.updateMatrixWorld(true)
 // The compressed file keeps positions and normals as three short numbers each, a shape Direct3D has no format for: the
 // driver converted the whole island at every draw (100 ms a frame instead of 12). Opened up once, here.
 function alinhar(geo) {
@@ -79,8 +80,8 @@ ilha.traverse((o) => {
 })
 const LM = mapaDeLuz(luzes.filter((l) => l.forca))
 const M = criarMateriais({ H, pintura, luzes: LM, pinta: Number(q.get("pinta") ?? 1) })
-let SIGMA = null
-for (const [raiz, giro] of [[praca, 0], [bairro, GIRO]]) {
+let SIGMA = null, CRISTAL = null
+for (const [raiz, giro] of [[praca, 0], [bairro, GIRO], [mirante, 0]]) {
   const mats = M.de(giro)
   raiz.traverse((o) => {
     if (!o.isMesh) return
@@ -89,11 +90,12 @@ for (const [raiz, giro] of [[praca, 0], [bairro, GIRO]]) {
     o.material = mats[nome] ?? mats.solido
     o.receiveShadow = ["solido", "pedra", "agua"].includes(nome)
     o.castShadow = ["solido", "vento", "sigma"].includes(nome)
-    if (nome === "sigma") SIGMA = o
+    if (nome === "sigma") { if (raiz === praca) SIGMA = o; else CRISTAL = o }
   })
 }
 // it turns about its own stand: the compressed file keeps a scale and a place in the mesh itself
 if (SIGMA) { const eixo = new THREE.Group(); praca.add(eixo); eixo.add(SIGMA); SIGMA = eixo }
+if (CRISTAL) { const eixo = new THREE.Group(); eixo.position.set(1.5, 0, -0.4); mirante.add(eixo); mirante.updateMatrixWorld(true); eixo.attach(CRISTAL); CRISTAL = eixo }
 cena.add(ilha)
 const vestirTrem = (o) => { const mats = M.de(0); o.traverse((m) => { if (!m.isMesh) return; const n = m.name.replace(/^m_/, ""); alinhar(m.geometry); m.material = mats[n] ?? mats.solido; m.castShadow = m.receiveShadow = n === "solido" }) }
 const { criarTrem } = await import("./trem.js")
@@ -104,7 +106,7 @@ let segundo = Number(q.get("s") ?? (navigator.webdriver ? 1000 : (Date.now() / 1
 const ceu = criarCeu({ H, pintura })
 cena.add(ceu)
 const gramas = []
-if (q.get("grama") !== "0") for (const [n, o] of [["praca", praca], ["bairro", bairro]]) { const g = await plantar(`/modelos/${n}.grama`, { comuns: M.comuns, matriz: o.matrixWorld, parte: Number(q.get("grama") ?? 1) }); g.userData.toda = g.geometry.instanceCount; gramas.push(g); cena.add(g) }
+if (q.get("grama") !== "0") for (const [n, o] of [["praca", praca], ["bairro", bairro], ["mirante", mirante]]) { const g = await plantar(`/modelos/${n}.grama`, { comuns: M.comuns, matriz: o.matrixWorld, parte: Number(q.get("grama") ?? 1) }); g.userData.toda = g.geometry.instanceCount; gramas.push(g); cena.add(g) }
 const alvo = new THREE.Vector3()
 const ar = criarAr({ H, fumacas, alvo })
 cena.add(ar)
@@ -130,6 +132,7 @@ const gente = moradores?.gente ?? []
 // ---------------------------------------------------------------- the shots
 const PLANOS = {
   bairro: [[29.5, 4.6, 10.2], [52, 1.6, 17.2], 46], rua: [[46, 2.3, 15.0], [70, 2.3, 23.2], 50], roda: [[58, 7.5, 20.5], [80, 2.4, 26], 46], casa: [[49.5, 2.3, 17.4], [49.6, 2.6, 5], 48], casa2: [[59, 2.3, 17.5], [55.5, 2.5, 27.5], 48], ilhas: [[20, 34, 78], [32, -4, 8], 42], ponte: [[20, 3.4, 16], [34, 0.8, 9.5], 46], oficina: [[3.2, 2.4, 4.6], [15.2, 2.6, -2.2], 46], torre: [[2.5, 2.0, 2.5], [0, 6.4, -14], 56], sigma: [[1.2, 2.4, 7.6], [0, 3.3, 0], 38],
+  mirante: [[26, 15.5, -58], [15, 9, -88], 52], mirante2: [[-3, 12.2, -80], [18, 10.5, -90], 52], mirante3: [[10, 11.6, -81], [18, 11, -95], 55], solar: [[17, 11.5, -93], [17, 12.5, -102], 60], mirante4: [[16, 42, -52], [16, 8, -90], 42], subir: [[2, 3, 18], [14, 9, -66], 44],
   chegada: [[4.5, 6.2, 29], [-0.6, 3.9, 0], 46], cartao: [[30, 13, 52], [-1, -1.5, -2], 38], rosto: [[3.7, 1.15, 8.4], [2.55, 0.8, 4.6], 24], arvore: [[6, 2.2, 20], [16, 2.5, 12], 44], caminho: [[0.5, 1.7, 22], [0, 1.2, 0], 50], fonte: [[3.6, 2.2, 10.5], [-0.3, 2.0, 0], 38], cinema: [[1.5, 2.4, 0.5], [9.6, 3.2, -10.5], 46],
   estacao: [[-9, 4.4, 13], [-20.5, 2.2, 0], 44], cima: [[0, 62, 26], [0, 0, 0], 36], baixo: [[38, -9, 42], [0, -2, 0], 40], borda: [[-24, 1.5, 34], [-16, -1, 14], 44], trem: [[-29, 3.2, 15], [-20.5, 1.8, 3], 44], fim: [[4.5, 6.2, 29], [-0.6, 3.9, 0], 46], fliperama: [[-1.5, 2.6, 0], [-9, 3.2, -11], 48], casas: [[3, 3.0, 5], [15, 2.4, -1], 44], tras: [[-26, 15, -34], [0, 1, 0], 40],
 }
@@ -139,20 +142,23 @@ function aplicarHora(h) {
   for (const p of gente) { p.luz.uRim.value.copy(h.rim); acender(p.luz, p.x, p.z) }
 }
 /** The islands from straight above, drawn by the world itself: the menu's map. */
-function fotografar(w = 1360, h = 780) {
-  const x0 = -33, z0 = -26, W = 136, D = 78, k = new THREE.OrthographicCamera(-W / 2, W / 2, D / 2, -D / 2, 1, 900)
+function fotografar(w = 1360, h = 1080) {
+  // the high island is drawn nearer than it is, in the corner the other two leave
+  const x0 = -33, z0 = -56, W = 136, D = 108, LA = { x: 44, z: -31, k: 0.86 }, k = new THREE.OrthographicCamera(-W / 2, W / 2, D / 2, -D / 2, 1, 900)
   k.position.set(x0 + W / 2, 34, z0 + D / 2); k.up.set(0, 0, -1); k.lookAt(k.position.x, 0, k.position.z); k.updateMatrixWorld()
   const s = sol.shadow.camera, antes = { left: s.left, right: s.right, top: s.top, bottom: s.bottom }
   Object.assign(s, { left: -70, right: 70, top: 70, bottom: -70 }); s.updateProjectionMatrix()
   sol.target.position.set(k.position.x, 0, k.position.z); sol.position.copy(sol.target.position).addScaledVector(LUZ, 75)
+  const casa = mirante.position.clone(); mirante.position.set(LA.x, 1, LA.z); mirante.scale.setScalar(LA.k); mirante.updateMatrixWorld(true)
   const nuvens = M.comuns.uNuvens.value; M.comuns.uNuvens.value = 0
   for (const p of gente) p.raiz.visible = false
   ar.visible = false; ceu.position.copy(k.position); render.setSize(w, h, false); final.tamanho(w, h)
   final.desenhar(cena, k)
   const url = render.domElement.toDataURL("image/webp", 0.9)
   for (const p of gente) p.raiz.visible = true
+  mirante.position.copy(casa); mirante.scale.setScalar(1); mirante.updateMatrixWorld(true)
   ar.visible = true; M.comuns.uNuvens.value = nuvens; Object.assign(s, antes); s.updateProjectionMatrix(); ajustar()
-  return { url, w, h, em: (p) => [((p.x - x0) / W) * 100, ((p.z - z0) / D) * 100] }
+  return { url, w, h, em: (p) => p.z < -46 ? [((LA.x + (p.x - 16) * LA.k - x0) / W) * 100, ((LA.z + (p.z + 88) * LA.k - z0) / D) * 100] : [((p.x - x0) / W) * 100, ((p.z - z0) / D) * 100] }
 }
 // what gives first on a weak machine: the grass, then the pixels
 function qualidade(v) { const [g, d] = { leve: [0.3, 1], media: [0.65, 1.25], alta: [1, 1.5] }[v] ?? [1, 1.5]; for (const o of gramas) o.geometry.instanceCount = Math.round(o.userData.toda * g); DPR = q.has("dpr") ? Number(q.get("dpr")) : Math.min(devicePixelRatio, d) * (v === "leve" ? 0.75 : 1); ajustar() }
@@ -181,6 +187,7 @@ function quadro(dt = 1 / 30) {
   moradores?.viver(dt, { segundo, camera, olhos: jogo?.olhos, so: jogo?.dentro ? jogo.eu : null })
   // the Σ floats and sways towards whoever looks, never its back
   if (SIGMA) { SIGMA.rotation.y = Math.sin(t * 0.45) * 0.3; SIGMA.position.y = Math.sin(t * 0.9) * 0.08 }
+  if (CRISTAL) { CRISTAL.rotation.y = t * 0.25; CRISTAL.position.y = Math.sin(t * 0.8) * 0.1 }
   alvo.copy(camera.position).add(camera.getWorldDirection(P).multiplyScalar(18))
   seguirSol()
   final.desenhar(jogo?.cena ?? cena, camera)
@@ -201,10 +208,12 @@ if (q.has("menu")) { const [{ ligarMundo }, { criarCasa }] = await Promise.all([
 window.__andar = async (s, passo = 1 / 30) => { for (let k = 0; k < s / passo; k++) { quadro(passo); if (k % 8 === 7) await new Promise((r) => setTimeout(r)) } }
 // the floor, drawn from the models by assar.mjs
 window.__chao = async () => {
-  const { assarChao } = await import("/assar/chao.js"), malhas = []
+  const { assarChao } = await import("/assar/chao.js"), malhas = [], agua = []
+  mirante.position.y = 0; ilha.updateMatrixWorld(true) // everything on one level for the picture
   ilha.traverse((o) => o.isMesh && ["solido", "pedra", "vento", "sigma"].includes(o.name.replace(/^m_/, "")) && malhas.push(o))
+  ilha.traverse((o) => o.isMesh && o.name.replace(/^m_/, "") === "agua" && agua.push(o))
   const b = bairro.localToWorld(new THREE.Vector3(-16, 0, 0.4))
-  const r = await assarChao(render, malhas, [[0.5, 9], [b.x, b.z]])
+  const r = await assarChao(render, malhas, [[0.5, 9], [b.x, b.z], [16 - 8, -88]], agua)
   const t = new OffscreenCanvas(r.nx, r.nz), g = t.getContext("2d"), d = g.createImageData(r.nx, r.nz)
   for (let k = 0; k < r.chao.length; k++) d.data.set(r.chao[k] ? [60, 120 + ((r.chao[k] * 7) % 130), 90, 255] : [r.teto[k] * 2, r.teto[k] * 2, r.teto[k] * 2 + 20, 255], k * 4)
   g.putImageData(d, 0, 0)

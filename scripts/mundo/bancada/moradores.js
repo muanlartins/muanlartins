@@ -2,7 +2,7 @@
 // gesture, turned to somebody), always walking to where they should be and never popping there.
 import { carregarMovimentos, criarPessoa } from "./gente.js"
 import * as THREE from "three"
-import { criarRotina, lugaresDoMundo } from "./rotina.js"
+import { criarRotina, lugaresDoMirante, lugaresDoMundo } from "./rotina.js"
 
 const volta = (d) => Math.atan2(Math.sin(d), Math.cos(d))
 export const MODELOS = 28 // the sample residents baked so far: gente/g0…g27
@@ -15,6 +15,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   obreiro.postMessage({ url: new URL("/modelos/chao.mundo", location.href).href })
   const achar = (de, para, cb) => { pedidos.set(++n, cb); obreiro.postMessage({ n, de, para }) }
   const rotina = criarRotina({ lugares: lugaresDoMundo({ chao, rua, giroDaRua }), achar })
+  const noAlto = criarRotina({ lugares: lugaresDoMirante({ chao }), achar }), ALTO = [5, 14, 18, 20, 25, 29] // those who live up there, two by two: each island has its own round
   const passada = (c, escala) => (mov.clipes[c]?.passada ?? 0.5) * escala
 
   // where people are being put: the islands, or the room one is in
@@ -43,6 +44,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
     if (p && viajantes[p.k]) { p.lugar = viajantes[p.k]; trem.ocupado.add(trem.nome(p.lugar)); p.g.tocar(p.k % 2 ? "sentado_quieto" : "sentado_falando") }
     return p
   }))).filter(Boolean)
+  { let a = 0, b = 0; gente.forEach((p, i) => { const sobe = ALTO.includes(i) && noAlto.quantos; p.ilha = sobe ? noAlto : rotina; p.vez = sobe ? a++ : eu && !i ? -1 : b++; p.noAlto = Boolean(sobe) }) }
   // the soft dark under everybody's feet, one draw for all
   const manchas = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
@@ -59,7 +61,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
       if (p.foi || p.escondida || p.dentro) { p.raiz.visible = false; continue }
       if (p.lugar) { const l = trem.assento(p.lugar); Object.assign(p, { x: l.x, y: l.y, z: l.z, giro: l.giro, sentado: false }); p.g.falando = p.k % 2 === 0 && Math.floor(s / 4) % 3 !== 0; if (p.preso > 0) p.preso -= dt; assentar(p) }
       else if (p.k >= 0 && !sozinhos) {
-        const r = rotina.agora(p.k, s)
+        const r = p.ilha.agora(p.vez, s)
         if (p.preso > 0) { p.preso -= dt; if (p.gesto) { p.g.tocar(p.gesto, { denovo: p.novo }); p.novo = false } else p.g.tocar("em_pe"); p.g.falando = false; if (p.preso <= 0) p.gesto = null }
         else if (r) {
           const dx = r.x - p.x, dz = r.z - p.z, d = Math.hypot(dx, dz)
@@ -67,10 +69,10 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
           const passo = (r.velocidade ?? 0) + (d > 0.25 ? 1.1 : 0)
           if (d > 0.25) { const k = Math.min(1, (passo * dt) / d); p.x += dx * k; p.z += dz * k; p.quer = Math.atan2(dx, dz); andando(p, passo) }
           else { p.x = r.x; p.z = r.z; p.quer = r.giro; if (r.parado) p.g.tocar(r.clipe, { mistura: 0.35, velocidade: 1 }); else andando(p, r.velocidade) }
-          p.sentado = Boolean(r.sentado && d <= 0.25); p.alto = p.sentado ? r.alto : 0; p.g.falando = Boolean(r.fala); p.andando = !r.parado
+          p.sentado = Boolean(r.sentado && d <= 0.25); p.base = r.base; p.alto = p.sentado ? r.alto : 0; p.g.falando = Boolean(r.fala); p.andando = !r.parado
         }
         p.giro += volta((p.quer ?? p.giro) - p.giro) * Math.min(1, dt * 8)
-        const y = (p.sentado ? 0.13 : chaoEm(p.x, p.z, p.y)) + (p.alto ?? 0)
+        const y = (p.sentado ? p.base ?? 0.13 : chaoEm(p.x, p.z, p.y)) + (p.alto ?? 0)
         p.y = p.nasceu ? p.y + (y - p.y) * Math.min(1, dt * 12) : y; p.nasceu = true
         // eyes on whoever comes close
         let o = 0
@@ -80,7 +82,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
       }
       p.g.atualizar(dt)
       const d = p.raiz.position.distanceTo(camera.position) * (camera.fov / 46)
-      if (d < 45 && !p.lugar && !p.luzinha && p.raiz.visible && m < 160) { const h = p.sentado ? 0.13 : chaoEm(p.x, p.z, p.y), r = 0.82 / (1 + Math.max(0, p.y - h) * 1.2); MM.makeScale(r, 1, r).setPosition(p.x, h + 0.025, p.z); manchas.setMatrixAt(m++, MM) }
+      if (d < 45 && !p.lugar && !p.luzinha && p.raiz.visible && m < 160) { const h = p.sentado ? p.base ?? p.sentado.base ?? 0.13 : chaoEm(p.x, p.z, p.y), r = 0.82 / (1 + Math.max(0, p.y - h) * 1.2); MM.makeScale(r, 1, r).setPosition(p.x, h + 0.025, p.z); manchas.setMatrixAt(m++, MM) }
       p.g.nivel(d < 9 ? 0 : d < 18 ? 1 : d < 36 ? 2 : 3); p.g.contorno(d < 26)
     }
     manchas.count = m; manchas.instanceMatrix.needsUpdate = true

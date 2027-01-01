@@ -1,4 +1,4 @@
-# The sky train: its stations, its carriages and the track of light that goes round both islands (mundo/README.md).
+# The sky train: its stations, its carriages and the track of light that goes round the three islands (mundo/README.md).
 #   blender -b --factory-startup --python scripts/mundo/blender/trem.py -- <out.glb> loco|carro|trilho [--rapido]
 # `trilho` also writes <out>.json: the way the train goes, a point every metre, and where it stops (bancada/trem.js).
 # praca.py and bairro.py take the station from here.
@@ -26,7 +26,7 @@ def estacao(nome="PRAÇA"):
         bola(0.285, pts[0], ("coral", "branco")[i % 2], segs=14); bola(0.285, pts[-1], ("coral", "branco")[i % 2], segs=14)
     grupo(banco, (-1.8, 0.55, 0.48)); grupo(lambda: banco("menta2"), (1.8, 0.55, 0.48))
     def placa():
-        cx(2.1, 0.16, 0.62, (0, 0, 0), "navy", 0.12); letreiro(nome, min(0.42, 2.5 / len(nome)), (0, 0.1, 0.31), "lampada", 0.04)
+        cx(2.1, 0.16, 0.62, (0, 0, 0), "navy", 0.12); [grupo(lambda: letreiro(nome, min(0.42, 2.5 / len(nome)), (0, 0.1, 0.31), "lampada", 0.04), (0, 0, 0), g) for g in (0, math.pi)]
     grupo(placa, (0, 1.75, 2.35))
 
 def vagao(cor="creme", frente=False):
@@ -85,9 +85,13 @@ TREM_Y = 0.62 # a carriage's origin over the track's height at the stations
 BX, BZ, BG = 65.3, 21.2, math.radians(-18) # the neighbourhood in the world (bancada/ilha.html)
 def do_bairro(x, z): return (BX + x * math.cos(BG) + z * math.sin(BG), BZ - x * math.sin(BG) + z * math.cos(BG))
 EST_BAIRRO = (-9.5, 20.2) # the neighbourhood's station, in its own metres; the train passes 3.3 beyond
+MIRANTE = (16.0, -88.0, 9.0) # the high island in the world: x, z and how high (bancada/ilha.html)
+EST_MIRANTE = (-23.4, 0.6) # its station, in its own metres; the train passes 3.3 beyond, to the west
 def caminho_do_trem():
     b = lambda d: (*do_bairro(EST_BAIRRO[0] - d, EST_BAIRRO[1] + 3.3), 0.55)
-    return [(-22.9, 9, 0.55), (-22.9, 1.15, 0.55), (-22.9, -7, 0.55), (-25.5, -21, 2.6), (-12, -41, 6.2), (17, -46, 8.2), (50, -31, 7.2), (84, -13, 5.6), (106, 12, 3.6), (107, 37, 2.4), (88, 51, 1.5), b(-9), b(0), b(8), (28, 36, 0.9), (4, 34.5, 1.3), (-15, 27, 1.0)]
+    mx, mz, my = MIRANTE[0] + EST_MIRANTE[0] - 3.3, MIRANTE[1] + EST_MIRANTE[1], MIRANTE[2] + 0.55
+    return [(-22.9, 9, 0.55), (-22.9, 1.15, 0.55), (-22.9, -7, 0.55), (-26, -26, 2.9), (-20, -52, 6.9), (mx, mz + 9, my), (mx, mz, my), (mx, mz - 9, my), (-3, -114, my + 0.8), (18, -120, my + 1.3), (41, -113, my + 1.2), (53, -90, my + 0.4),
+            (55, -62, 8.2), (66, -34, 6.6), (88, -10, 5.2), (106, 12, 3.6), (107, 37, 2.4), (88, 51, 1.5), b(-9), b(0), b(8), (28, 36, 0.9), (4, 34.5, 1.3), (-15, 27, 1.0)]
 def volta():
     """The closed curve, a point a metre: [x, z, y]."""
     c = caminho_do_trem(); n = len(c); fino = []
@@ -122,7 +126,7 @@ def trilho(saida):
         d = pts[(i + 1) % n] - pts[i]
         for t in (0, 0.5): cx(1.5, 0.16, 0.06, tuple(pts[i] + d * t), "magia2", 0.025, rot=math.atan2(d.x, d.y), segs=2)
     perto = lambda x, z: min(range(n), key=lambda i: (pts[i].x - x) ** 2 + (pts[i].y - z) ** 2)
-    json.dump(dict(total=total, altura=TREM_Y - 0.55, paradas=[dict(id="praca", em=perto(-22.9, 1.15)), dict(id="bairro", em=perto(*do_bairro(EST_BAIRRO[0], EST_BAIRRO[1] + 3.3)))], pontos=[[round(v, 3) for v in p] for p in pts]), open(saida.replace(".glb", ".json"), "w"))
+    json.dump(dict(total=total, altura=TREM_Y - 0.55, paradas=[dict(id="praca", em=perto(-22.9, 1.15)), dict(id="mirante", em=perto(MIRANTE[0] + EST_MIRANTE[0] - 3.3, MIRANTE[1] + EST_MIRANTE[1])), dict(id="bairro", em=perto(*do_bairro(EST_BAIRRO[0], EST_BAIRRO[1] + 3.3)))], pontos=[[round(v, 3) for v in p] for p in pts]), open(saida.replace(".glb", ".json"), "w"))
 
 if __name__ == "__main__" and "--" in sys.argv:
     args = sys.argv[sys.argv.index("--") + 1:]

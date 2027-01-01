@@ -97,7 +97,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
       for (const p of pessoas.values()) {
         if (!p.raiz || p.lugar) continue
         p.escondida = p.estado === P.DENTRO
-        if (p.banco) { const k = Math.min(1, dt * 6); p.x += (p.banco.x - p.x) * k; p.z += (p.banco.z - p.z) * k; p.giro += volta(p.banco.giro - p.giro) * k; p.y += ((r.sala === "centro" ? 0.23 : 0.06) - p.y) * k; p.sentado = true; moradores.assentar(p); continue }
+        if (p.banco) { const k = Math.min(1, dt * 6); p.x += (p.banco.x - p.x) * k; p.z += (p.banco.z - p.z) * k; p.giro += volta(p.banco.giro - p.giro) * k; p.y += ((p.banco.y ?? (r.sala === "centro" ? 0.23 : 0.06)) - p.y) * k; p.sentado = true; moradores.assentar(p); continue }
         p.sentado = false
         const X = p.x, Z = p.z; p.t = Math.min(1, p.t + dt / p.dura)
         // a turn in place of a jump, the feet following how far it really went

@@ -2,6 +2,8 @@
 // It's worked out from the clock and who they are, so everybody sees the same without anyone sending anything.
 //
 //   const r = criarRotina({ chao, lugares, achar }) ; r.agora(k, segundos) → { x, z, giro, clipe, velocidade, alto, fala } | null
+import { ASSENTOS, MIRANTE } from "../servidor/lugares.js"
+
 const VEZ = 78 // seconds at each place, the walk there included
 const PASSO = 1.15 // metres a second, a stroll
 const conta = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
@@ -42,7 +44,7 @@ export function criarRotina({ lugares, achar, quantos }) {
       }
       const espera = t - L / v, c = para.clipes, clipe = c[Math.floor(conta(k, vez) * c.length)]
       const fala = para.fala && Math.floor(s / 3.4 + (k >> 1)) % 2 === k % 2
-      return { x: para.x, z: para.z, giro: para.giro, clipe: para.fala && !fala && clipe === "conversar" ? "em_pe" : clipe, alto: para.alto ?? 0, parado: true, fala, espera, sentado: para.sentado }
+      return { x: para.x, z: para.z, giro: para.giro, clipe: para.fala && !fala && clipe === "conversar" ? "em_pe" : clipe, alto: para.alto ?? 0, base: para.base, parado: true, fala, espera, sentado: para.sentado }
     },
   }
 }
@@ -66,6 +68,17 @@ export function lugaresDoMundo({ chao, rua, giroDaRua }) {
   { const [x, z, g] = r2(8.6, 4.6, 120); conversa(x, z, g) } { const [x, z, g] = r2(8.2, -4.8, 300); sozinhos(x, z, g, festa) } { const [x, z, g] = r2(-4.8, 4.9, 180); sozinhos(x, z, g, quieto, 0.5) } { const [x, z, g] = r2(-26, -0.9, 270); sozinhos(x, z, g, ["em_pe", "trocar_peso"]) }
   return out
 }
+/** The high island's places (blender/mirante.py), for whoever lives up there. */
+export function lugaresDoMirante({ chao }) {
+  const out = [], M = MIRANTE, s = assentos().filter((a) => a.base)
+  const par = (a, b) => { const [A, B] = [a, b].map((l) => { const c = l.sentado ? [l.x, l.z] : chao.perto(l.x + M.x, l.z + M.z, 2); return c && { ...l, x: c[0], z: c[1] } }); if (A && B) out.push(A, B) }
+  const conversa = (x, z, g, d = 0.46) => { const a = rad(g), X = Math.sin(a) * d, Z = Math.cos(a) * d; par({ x: x + X, z: z + Z, giro: a + Math.PI, clipes: ["conversar"], fala: true }, { x: x - X, z: z - Z, giro: a, clipes: ["conversar"], fala: true }) }
+  const juntos = (x, z, g, clipes, d = 0.7) => { const a = rad(g), X = Math.cos(a) * d, Z = -Math.sin(a) * d; par({ x: x + X, z: z + Z, giro: a, clipes }, { x: x - X, z: z - Z, giro: a, clipes }) }
+  for (let i = 0; i + 1 < s.length; i += 2) par({ ...s[i], sentado: true, clipes: ["sentado_falando"], fala: true }, { ...s[i + 1], sentado: true, clipes: ["sentado_quieto"], fala: true })
+  juntos(-11.6, 13.4, 0, ["em_pe", "trocar_peso"], 0.55); juntos(3.1, 8.9, 0, ["em_pe", "trocar_peso", "no_telefone"], 0.6) // over the rail, over the bridge
+  conversa(-9.3, 3.6, 30); conversa(8.2, -6.2, 100); juntos(12.1, 1.4, 270, ["danca", "passinho", "bater_palmas"], 0.9); conversa(1, -9, 60)
+  return out
+}
 /** Every seat of the islands, two by two: the benches round the square. `alto`: how far the sole is off the floor. */
 export function assentos() {
   const out = []
@@ -73,5 +86,6 @@ export function assentos() {
     const a = rad(g), bx = Math.sin(a) * 9.2, bz = Math.cos(a) * 9.2, ux = Math.cos(a), uz = -Math.sin(a)
     for (const l of [-0.4, 0.4]) out.push({ x: bx + ux * l - Math.sin(a) * 0.02, z: bz + uz * l - Math.cos(a) * 0.02, giro: a + Math.PI, alto: 0.1, banco: g })
   }
+  for (const b of ASSENTOS) if (b.y) out.push({ x: b.x, z: b.z, giro: b.giro, alto: 0.1, base: b.y - 0.1 })
   return out
 }

@@ -4,7 +4,10 @@
 import { abrir } from "../assar/comum.js"
 
 export const CEL = 0.2, CORPO = 0.26, DEGRAU = 0.25, PASSO_Y = 0.02, BASE_Y = -2
-export const AREA = { x0: -32, z0: -34, w: 140, d: 96 }
+export const AREA = { x0: -32, z0: -114, w: 140, d: 176 }
+/** The high island: past this line to the north everything stands this much higher than the file says. */
+export const ALTO = { z: -46, y: 9 }
+const sobe = (z) => (z < ALTO.z ? ALTO.y : 0)
 
 export async function carregarChao(url) {
   const { cab: { nx, nz }, bloco } = abrir(await (await fetch(url)).arrayBuffer())
@@ -21,7 +24,7 @@ export function criarChao(nx, nz, chao, teto) {
     const fx = (x - AREA.x0) / CEL - 0.5, fz = (z - AREA.z0) / CEL - 0.5, i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j
     let s = 0, p = 0
     for (const [q, w, k] of [[i, j, (1 - a) * (1 - b)], [i + 1, j, a * (1 - b)], [i, j + 1, (1 - a) * b], [i + 1, j + 1, a * b]]) { if (q < 0 || w < 0 || q >= nx || w >= nz || !chao[w * nx + q]) continue; s += bruto(w * nx + q) * k; p += k }
-    return p > 0.01 ? s / p : null
+    return p > 0.01 ? s / p + sobe(z) : null
   }
   const perto = (x, z, raio = 3) => { // the nearest place to stand
     if (livre(x, z)) return [x, z]
@@ -30,7 +33,7 @@ export function criarChao(nx, nz, chao, teto) {
   }
   return {
     livre, altura, perto, ocupados, nx, nz, CEL,
-    teto: (x, z) => { const k = cel(x, z); return k < 0 ? 0 : teto[k] * 0.08 },
+    teto: (x, z) => { const k = cel(x, z); return k < 0 || !teto[k] ? 0 : teto[k] * 0.08 + sobe(z) },
     /** One step from `p` by (dx, dz): along a wall when it's in the way. True if it moved. */
     andar(p, dx, dz) {
       const ok = (x, z) => { if (!livre(x, z)) return false; const a = altura(x, z), b = altura(p.x, p.z); return b === null || Math.abs(a - b) < DEGRAU }

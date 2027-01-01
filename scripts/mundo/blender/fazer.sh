@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the world's models, in parallel, and compresses them: fazer.sh [--rapido] name…   (praca bairro trem-loco trem-carro trilho moveis quarto)
+# Builds the world's models, in parallel, and compresses them: fazer.sh [--rapido] name…   (praca bairro mirante trem-loco trem-carro trilho moveis quarto)
 # The result goes to ~/.local/share/muanlartins/mundo/modelos, out of git.
 cd "$(dirname "$0")/../../.." || exit 1
 M=~/.local/share/muanlartins/mundo/modelos; R=""; [ "$1" = --rapido ] && { R=--rapido; shift; }

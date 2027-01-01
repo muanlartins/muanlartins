@@ -388,12 +388,12 @@ def moinho():
     for i in range(4):
         a = TAU * i / 4 + 0.4
         cx(0.45, 0.08, 2.0, (math.sin(a) * 1.1, 1.0, 2.7 + math.cos(a) * 1.1 - 1.0), "branco", 0.04) if False else fio([(0, 1.05, 2.7), (math.sin(a) * 2.0, 1.05, 2.7 + math.cos(a) * 2.0)], 0.16, "branco", 8)
-for (x, z, y, k), t in (((-34, -84, 9, 2.5), estadio), ((31, -72, 13, 1.9), castelo), ((60, -58, 4, 1.7), moinho), ((-70, -52, 16, 1.6), castelo), ((8, -118, 24, 2.2), moinho)):
+for (x, z, y, k), t in (((-34, -84, 9, 2.5), estadio), ((92, -112, 20, 2.2), castelo), ((98, -58, 5, 1.7), moinho), ((-70, -52, 16, 1.6), castelo), ((14, -168, 30, 3.0), moinho)):
     grupo(ilhota(x, t), (x, z, y), 0.0, k)
 for i in range(30): # the sea of clouds the islands float over
     a = R.random() * TAU; r = R.uniform(34, 120)
     x, z, _ = polar(r, a)
     nuvem(x, z, R.uniform(-22, -11), R.uniform(2.2, 4.6), i)
-for i, (x, z, y, k) in enumerate(((-44, -66, 25, 2.6), (22, -88, 34, 3.4), (56, -76, 24, 3.0), (-14, -104, 17, 3.0), (-82, -80, 30, 4), (88, -60, 36, 4), (40, -50, 6, 1.8), (-32, -30, -2, 1.5), (30, -14, -3, 1.6))): nuvem(x, z, y, k, 100 + i)
+for i, (x, z, y, k) in enumerate(((-44, -66, 25, 2.6), (22, -88, 34, 3.4), (56, -76, 24, 3.0), (-48, -122, 17, 3.0), (-82, -80, 30, 4), (88, -60, 36, 4), (40, -50, 6, 1.8), (-32, -30, -2, 1.5), (30, -14, -3, 1.6))): nuvem(x, z, y, k, 100 + i)
 
 terminar(SAIDA, RAPIDO)
