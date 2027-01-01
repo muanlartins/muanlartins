@@ -109,7 +109,7 @@ One take = one short; Luan only picks the play and talks. Everything else runs t
    Shorts). Takes land in `Videos\Shorts`.
 3. **The edit:** `scripts/.venv/bin/python scripts/shorts.py --apply` makes each chapter of each new take a
    short in `Videos\Shorts\prontos`: cut to his speech (silence on the mic track), captions word by word from
-   whisper on the seam between play and camera (three words, the one being said in Klein claro, names as said:
+   whisper on the seam between play and camera (three words, the one being said in Branco and the said ones in Klein claro, Luan 2026-12-31, names as said:
    nothing is blanked), H.264/AAC for Instagram and YouTube Shorts. Over 60 s is reported, not cut. Luan reviews and posts.
    Whisper mishears brands and some words: read the transcript first and fix them with `--troca "ERRADA=CERTA"`
    (one word, case-insensitive, punctuation kept; 11-08: `Enlabs=Aimlabs`, `COVAX=KovaaK's`,
@@ -280,6 +280,10 @@ a goal. No custom pictures, stamps, stickers, confetti, tracking circles, shakin
   comes out doubled.
 - Captions by hand (`"palavras"` + `"legenda_manual"`): heard on each stretch, timed against the mic's pauses,
   proofread, never cut mid-sentence. A word whisper gives isn't corrected into a guess. Names by nick; he's Luan Martins.
+  The word being said is Branco, the ones already said Klein claro (Luan, 2026-12-31: Branco has the contrast), in every
+  video.
+- When he records a voice note about a clip afterwards, it goes after the reel on a plain grey card with captions
+  (`"nota"` in destaque.py; 12-15's "corte do editor", Luan: "algo simples, nada de inventar demais").
 - Never blur players' names. Never pin a loss on a teammate. A chat line he reads is credited to who wrote it.
 - The title never touches the captions (y 840) nor hides the score once the action starts: y 1070 is clear of both.
 - Look at frames 0, 10, 60 and 150, at a frame per second of the whole, and measure the sound (LUFS, and the bands under

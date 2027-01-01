@@ -44,6 +44,7 @@ import json
 import re
 import shutil
 import struct
+import subprocess
 import time
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -278,6 +279,11 @@ def join(sources, target):
         listing.unlink(missing_ok=True)
     if abs(length(target) - sum(lengths)) > 2:
         raise SystemExit(f"{target.name} saiu com {length(target):.0f} s e as partes somam {sum(lengths):.0f} s: fiquei com tudo")
+    # A piece OBS left cut short (it crashed) can put a packet with an impossible size in the index, and nothing after it
+    # opens (2026-12-15): the length still matches, only ffprobe's complaint shows it.
+    probe = subprocess.run(["ffprobe", "-v", "error", str(target)], capture_output=True, text=True)
+    if probe.returncode or probe.stderr.strip():
+        raise SystemExit(f"{target.name} saiu com defeito ({probe.stderr.strip()[:200]}): fiquei com tudo")
     pieces_file = target.parent / PIECES
     pieces = json.loads(pieces_file.read_text()) if pieces_file.exists() else {}
     kind = target.stem.split(" ", 1)[1]

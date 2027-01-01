@@ -370,7 +370,8 @@ def title_img(lines, size=74):
 
 
 def caption_img(text, upto):
-    """A caption on the dark Klein plate: the words said Branco, the one being said Klein claro, the rest not yet."""
+    """A caption on the dark Klein plate: the word being said Branco, the said ones Klein claro (as destaque.py's
+    since 2026-12-31), the rest not yet."""
     words = text.upper().split()
     f = grotesk(62)
     asc, desc = f.getmetrics()
@@ -386,7 +387,7 @@ def caption_img(text, upto):
     x = m + px
     for i, (wd, ww) in enumerate(zip(words, widths)):
         if i <= upto:
-            d.text((x, m + py), wd, font=f, fill=KLEIN_CLARO if i == upto else PAPER)
+            d.text((x, m + py), wd, font=f, fill=PAPER if i == upto else KLEIN_CLARO)
         x += ww + gap
     return img
 
