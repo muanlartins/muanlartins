@@ -1,0 +1,238 @@
+// node --test infra/sala/rodas.test.mjs: the bomb's and the drawing's rules, and what of each the room tells whom.
+
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { existe, LETRAS, prazoDa, RODA_MAX } from "./bomba.mjs"
+import { artistaDe, julgar, mascara } from "./desenho.mjs"
+import * as M from "./motor.mjs"
+import { criarSala, lojaNaMemoria } from "./sala.mjs"
+
+const recusa = (codigo) => (e) => e instanceof M.Recusa && e.message === codigo
+const semente = (s = 1) => () => ((s = (s * 16807) % 2147483647), s / 2147483647)
+const r = (j, login, dado, em = 100, sorte = semente(3)) => M.responder(j, login, { jogo: "g", rodada: j.rodada, ...dado }, em, sorte)
+const daVez = (j) => j.roda[j.vez].login
+/** Any word of the examples with the syllable, or null. */
+const resposta = (j) => j.exemplos.find((e) => !j.usadas.includes(e.normalize("NFD").replace(/\p{M}/gu, "")))
+
+test("the dictionary: words with and without accents' help, plurals, and nothing made up", () => {
+  for (const p of ["casa", "canções", "arraial", "jogadores", "correram", "zumbi", "abacaxis", "aba"]) assert.ok(existe(p.normalize("NFD").replace(/\p{M}/gu, "")), p)
+  for (const p of ["xqzt", "muanlartins", "aaaaa", "zzzz", "casaa"]) assert.ok(!existe(p), p)
+})
+
+const roda = (nomes, sorte = semente(7)) => M.comecar(nomes.reduce((j, n) => r(j, n, { pronto: true }), M.abrir({ id: "g", jogo: "bomba" }, 0)), 0, sorte)
+
+test("bomb: people come in and out only in the call, up to the ring's size", () => {
+  let j = M.abrir({ id: "g", jogo: "bomba", inscritos: ["ana"] }, 0)
+  j = r(r(j, "bia", { pronto: true }), "ana", { pronto: false })
+  assert.deepEqual(j.roda.map((p) => p.login), ["bia"])
+  for (let i = 0; i < RODA_MAX - 1; i++) j = r(j, `p${i}`, { pronto: true })
+  assert.throws(() => r(j, "mais_um", { pronto: true }), recusa("lotada"))
+  assert.throws(() => M.comecar(M.abrir({ id: "g", jogo: "bomba" }, 0), 0), recusa("vazia"))
+  assert.throws(() => r(roda(["ana", "bia"]), "caio", { pronto: true }), recusa("comecou"))
+})
+
+test("bomb: a word passes it on; what doesn't count changes nothing", () => {
+  let j = roda(["ana", "bia", "caio"])
+  const eu = daVez(j)
+  const outro = j.roda.find((p) => p.login !== eu).login
+  assert.throws(() => r(j, outro, { valor: resposta(j) }), recusa("vez"))
+  assert.throws(() => r(j, eu, { valor: "xx" }), recusa("palavra"))
+  assert.throws(() => r(j, eu, { valor: `zz${j.silaba.s}zz` }), recusa("palavra"))
+  assert.throws(() => r(j, eu, { valor: j.silaba.s === "ar" ? "bode" : "ar condicionado" }), (e) => e instanceof M.Recusa)
+  const p = resposta(j)
+  const era = j
+  j = r(j, eu, { valor: ` ${p.toUpperCase()} ` }, era.fecha - 10)
+  assert.notEqual(daVez(j), eu)
+  assert.equal(j.rodada, era.rodada + 1)
+  assert.equal(j.ultima.palavra, p)
+  assert.equal(j.fecha, era.fecha - 10 + prazoDa(0), "a turn's time is whole, whatever the one before took")
+  assert.deepEqual([0, 3, 6, 40].map(prazoDa), [12_000, 9_000, 6_000, 6_000])
+  // the same word again, whoever says it
+  const mesma = { ...j, silaba: era.silaba }
+  assert.throws(() => r(mesma, daVez(mesma), { valor: p }), recusa("usada"))
+})
+
+test("bomb: it goes off, lives run out, the last one standing wins", () => {
+  let j = roda(["ana", "bia"])
+  const vidas = j.roda[0].vidas
+  const perde = daVez(j)
+  let estouros = 0
+  for (let i = 0; i < 40 && j.fase !== "fim"; i++) {
+    if (daVez(j) !== perde) {
+      j = r(j, daVez(j), { valor: resposta(j) }, 100, semente(i + 1))
+      continue
+    }
+    j = M.fechar(j, 100, () => 0)
+    estouros++
+    assert.equal(j.resultado.login, perde)
+    assert.ok(j.resultado.exemplo.length > 2)
+    j = M.mostrar(j)
+    if (j.fase === "estouro") j = M.comecar(j, 100, semente(i + 9))
+  }
+  assert.equal(estouros, vidas)
+  assert.equal(j.fase, "fim")
+  assert.deepEqual(j.podio, [j.roda.find((p) => p.login !== perde).login, perde])
+})
+
+test("bomb: alone, it goes on until the lives are over; a big ring has one less", () => {
+  let j = roda(["ana"])
+  for (let i = 0; i < 3; i++) {
+    j = M.mostrar(M.fechar(j, 0, () => 0))
+    if (i < 2) j = M.comecar(j, 0)
+  }
+  assert.equal(j.fase, "fim")
+  assert.equal(roda(["a", "b", "c", "d", "e", "f"]).roda[0].vidas, 2)
+})
+
+test("bomb: every letter used gives a life back", () => {
+  let j = roda(["ana", "bia"])
+  const i = j.vez
+  const p = resposta(j)
+  const letras = [...LETRAS].filter((c) => !p.normalize("NFD").includes(c)).join("")
+  j = { ...j, roda: j.roda.map((x, k) => (k === i ? { ...x, vidas: 1, letras } : x)) }
+  j = r(j, daVez(j), { valor: p })
+  assert.deepEqual([j.roda[i].vidas, j.roda[i].letras, j.ultima.bonus], [2, "", true])
+})
+
+test("bomb: every syllable asked has a word in the dictionary, at every lap", () => {
+  const sorte = semente(11)
+  for (let v = 0; v < 12; v++)
+    for (let n = 0; n < 40; n++) {
+      const j = M.comecar({ ...roda(["ana", "bia"], sorte), fase: "estouro", voltas: v }, 0, sorte)
+      const p = resposta(j).normalize("NFD").replace(/\p{M}/gu, "")
+      assert.ok(p.includes(j.silaba.s) && existe(p), `${j.silaba.s}: ${p}`)
+    }
+})
+
+const desenho = (nomes = ["ana", "bia"]) => M.comecar(M.abrir({ id: "g", jogo: "desenho", inscritos: nomes }, 0), 0, semente(5))
+const desenhando = (nomes) => ((j) => r(j, artistaDe(j), { valor: 0 }, 1000))(desenho(nomes))
+
+test("drawing: right, one letter away, wrong", () => {
+  assert.equal(julgar("Pão de Açúcar", "pao de acucar"), "certo")
+  assert.equal(julgar("cachorro-quente", "Cachorro quente"), "certo")
+  assert.equal(julgar("pirâmide", "piramede"), "perto")
+  assert.equal(julgar("rei", "lei"), "", "a short word's neighbours are other words")
+  assert.equal(julgar("pirâmide", "castelo"), "")
+})
+
+test("drawing: only the artist picks and only the others guess; sooner is worth more", () => {
+  let j = desenho(["ana", "bia", "caio", "duda"])
+  const artista = artistaDe(j)
+  const [a, b, c] = j.artistas.filter((x) => x !== artista)
+  assert.throws(() => r(j, a, { valor: 0 }), recusa("vez"))
+  j = r(j, artista, { valor: 1 }, 1000)
+  assert.equal(j.palavra.texto, desenho(["ana", "bia", "caio", "duda"]).opcoes[1].texto)
+  assert.throws(() => r(j, artista, { valor: j.palavra.texto }), recusa("vez"))
+  assert.throws(() => r(j, a, { valor: "nada a ver" }, 1000), recusa("errado"))
+  j = r(j, a, { valor: j.palavra.texto }, 5_000)
+  assert.throws(() => r(j, a, { valor: j.palavra.texto }, 5_000), recusa("repetida"))
+  j = r(j, b, { valor: j.palavra.texto }, 60_000)
+  assert.throws(() => r(j, c, { valor: j.palavra.texto }, 90_000), recusa("fechou"))
+  j = M.fechar(j, 81_000, semente(1))
+  assert.ok(j.resultado.ganhos[a] > j.resultado.ganhos[b])
+  assert.equal(j.resultado.ganhos[artista], 70)
+  assert.equal(j.pontos[c], undefined)
+})
+
+test("drawing: nobody right, nobody's points; annulled, neither; few artists draw twice", () => {
+  let j = desenhando()
+  assert.equal(j.total, 4)
+  assert.deepEqual(M.fechar(j, 0).pontos, {})
+  j = r(j, j.artistas.find((a) => a !== artistaDe(j)), { valor: j.palavra.texto }, 2000)
+  assert.deepEqual(M.anular(j, 0).pontos, {})
+  const artistas = []
+  j = M.mostrar(M.fechar(j, 0))
+  while (j.fase === "placar") {
+    j = M.comecar(j, 0, semente(j.rodada))
+    artistas.push(artistaDe(j))
+    j = M.mostrar(M.fechar(M.fechar(j, 0, semente(2)), 0))
+  }
+  assert.equal(j.fase, "fim")
+  assert.equal(artistas.length, 3)
+})
+
+test("drawing: the letters given never tell a short word", () => {
+  let j = { ...desenhando(), palavra: { texto: "rei", tema: "Gente" } }
+  for (let i = 0; i < 5; i++) j = M.sinal(j, 0, semente(i + 1))
+  assert.equal(mascara(j).replace(/[^_]/g, "").length, 2)
+  j = { ...j, dicas: [], palavra: { texto: "pão de queijo", tema: "Comida" } }
+  assert.equal(mascara(j), "___ __ ______")
+})
+
+/** A room with its messages by connection. */
+function montar(nomes) {
+  const recebeu = {}
+  const relogio = { t: 1000 }
+  const loja = lojaNaMemoria()
+  const sala = criarSala({ loja, enviar: async (id, m) => ((recebeu[id] ??= []).push(structuredClone(m)), true), usuario: async (t) => ({ login: t }), chave: (c) => c === "k", agora: () => relogio.t, sorte: semente(4) })
+  const ultima = (id, t) => recebeu[id]?.findLast((m) => m.t === t)
+  return { sala, relogio, recebeu, ultima, loja, entrar: async () => { await sala.receber("tv", { t: "palco", chave: "k" }); for (const n of nomes) await sala.receber(n, { t: "entrar", token: n }) } }
+}
+
+test("the room: the bomb's letters go round as they're typed, and everyone sees the turn's time", async () => {
+  const { sala, recebeu, ultima, loja, entrar } = montar(["ana", "bia", "caio"])
+  await entrar()
+  await sala.receber("ana", { t: "quero", sim: true })
+  await sala.receber("tv", { t: "acao", acao: "abrir", id: "g", jogo: "bomba" })
+  assert.deepEqual(ultima("tv", "jogo").jogo.roda.map((p) => p.login), ["ana"], "who asked to play is in")
+  assert.deepEqual(ultima("tv", "presentes").querem, [])
+  await sala.receber("bia", { t: "resposta", jogo: "g", rodada: 0, pronto: true })
+  await sala.receber("tv", { t: "acao", acao: "comecar", jogo: "g", rodada: 0 })
+  const j = ultima("tv", "jogo").jogo
+  assert.ok(j.falta > 5000)
+  for (const n of ["ana", "caio"]) assert.deepEqual([ultima(n, "jogo").jogo.falta, ultima(n, "jogo").jogo.prazo], [j.falta, prazoDa(0)])
+  assert.doesNotMatch(JSON.stringify(recebeu.ana), /exemplos|"fecha"/)
+  const [eu, outro] = [j.roda[j.vez].login, j.roda[1 - j.vez].login]
+  await sala.receber(eu, { t: "digita", jogo: "g", rodada: 1, texto: "arr4<" })
+  assert.equal(ultima("tv", "digita").texto, "arr")
+  assert.equal(ultima("caio", "digita").login, eu)
+  assert.equal(ultima(eu, "digita"), undefined)
+  await sala.receber(outro, { t: "digita", jogo: "g", rodada: 1, texto: "intruso" })
+  assert.equal(ultima("tv", "digita").texto, "arr")
+  await sala.receber(eu, { t: "resposta", jogo: "g", rodada: 1, valor: "xxqq" })
+  assert.ok(["palavra", "silaba"].includes(ultima("tv", "digita").erro))
+  assert.ok(ultima(eu, "erro"))
+  const { jogo } = await loja.ler()
+  await sala.receber(eu, { t: "resposta", jogo: "g", rodada: 1, valor: jogo.exemplos[0] })
+  assert.equal(ultima("caio", "jogo").jogo.rodada, 2)
+})
+
+test("the room: the drawing's word is the artist's alone; strokes and guesses go to everyone", async () => {
+  const { sala, recebeu, ultima, loja, entrar } = montar(["ana", "bia", "caio"])
+  await entrar()
+  await sala.receber("tv", { t: "acao", acao: "abrir", id: "g", jogo: "desenho" })
+  await sala.receber("ana", { t: "resposta", jogo: "g", rodada: 0, pronto: true })
+  await sala.receber("tv", { t: "acao", acao: "comecar", jogo: "g", rodada: 0 })
+  assert.equal(ultima("ana", "jogo").jogo.opcoes.length, 3)
+  assert.equal(ultima("bia", "jogo").jogo.opcoes, undefined)
+  await sala.receber("ana", { t: "resposta", jogo: "g", rodada: 1, valor: 0 })
+  const palavra = (await loja.ler()).jogo.palavra.texto
+  assert.equal(ultima("ana", "jogo").jogo.palavra, palavra)
+  const lote = (i) => ({ i, n: 0, c: 1, e: 1, p: [1, 2, 3, 4] })
+  for (const i of [0, 2, 1]) await sala.receber("ana", { t: "traco", jogo: "g", rodada: 1, lote: lote(i) })
+  await sala.receber("bia", { t: "traco", jogo: "g", rodada: 1, lote: lote(3) })
+  assert.equal(ultima("bia", "erro").codigo, "fechou")
+  assert.equal(ultima("tv", "traco").lote.i, 1)
+  assert.equal(ultima("ana", "traco"), undefined)
+  const chuta = (quem, valor) => sala.receber(quem, { t: "resposta", jogo: "g", rodada: 1, valor, palpite: true })
+  await chuta("bia", "um chute qualquer")
+  assert.equal(ultima("caio", "palpite").texto, "um chute qualquer")
+  await chuta("bia", `${palavra}x`)
+  assert.deepEqual([ultima("caio", "palpite").perto, ultima("caio", "palpite").texto], [true, ""])
+  // until here nobody but the artist was told the word
+  for (const id of ["tv", "bia", "caio"]) assert.ok(!JSON.stringify(recebeu[id]).includes(JSON.stringify(palavra)), id)
+  await chuta("bia", palavra)
+  assert.equal(ultima("bia", "jogo").jogo.palavra, palavra)
+  assert.deepEqual(ultima("tv", "jogo").jogo.acertaram, ["bia"])
+  await chuta("bia", "a palavra é essa")
+  assert.equal(ultima("bia", "erro").codigo, "repetida", "who knows it says nothing more")
+  // who arrives gets the drawing, in order
+  await sala.receber("duda", { t: "entrar", token: "duda" })
+  assert.deepEqual(ultima("duda", "tracos").lotes.map((l) => l.i), [0, 1, 2])
+  await sala.receber("tv", { t: "acao", acao: "fechar", jogo: "g", rodada: 1 })
+  assert.equal(ultima("tv", "jogo").jogo.resultado.palavra, palavra)
+  assert.equal(ultima("caio", "jogo").jogo.palavra, null, "the phones wait for the screen")
+  assert.ok(!JSON.stringify(ultima("caio", "jogo")).includes(palavra))
+  await sala.receber("tv", { t: "acao", acao: "mostrar", jogo: "g", rodada: 1 })
+  assert.equal(ultima("caio", "jogo").jogo.palavra, palavra)
+})

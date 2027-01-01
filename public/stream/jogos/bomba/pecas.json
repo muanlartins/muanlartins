@@ -1,0 +1,36 @@
+[
+ {
+  "id": "chapeu-caipira",
+  "slot": "chapeu",
+  "nome": "Chapéu de palha desfiado",
+  "arquivo": "chapeu-caipira.glb",
+  "cores": [
+   "#ecc56b",
+   "#d8343c",
+   "#c08a35"
+  ],
+  "encaixe": {
+   "ponto": "topo",
+   "cabelo": "aperta",
+   "minimo": 1.08
+  },
+  "padrao": false
+ },
+ {
+  "id": "chapeu-caipira-alto",
+  "slot": "orelhas",
+  "nome": "Chapéu de palha desfiado (alto)",
+  "arquivo": "chapeu-caipira-alto.glb",
+  "cores": [
+   "#ecc56b",
+   "#d8343c",
+   "#c08a35"
+  ],
+  "encaixe": {
+   "ponto": "topo",
+   "cabelo": "pousa",
+   "minimo": 1.08
+  },
+  "padrao": false
+ }
+]

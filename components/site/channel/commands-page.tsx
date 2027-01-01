@@ -1,4 +1,4 @@
-import { ArrowRight, Clapperboard, Drama, GraduationCap, Hand, Link2, PartyPopper, Popcorn, Sigma, Swords, Trophy, type LucideIcon } from "lucide-react"
+import { Cake, ArrowRight, Clapperboard, Drama, GraduationCap, Hand, Link2, PartyPopper, Popcorn, Sigma, Swords, Trophy, type LucideIcon } from "lucide-react"
 import { CommandCards } from "@/components/site/channel/command-cards"
 import { CommandMap } from "@/components/site/channel/command-map"
 import { CommandName } from "@/components/site/channel/command-name"
@@ -23,6 +23,7 @@ const ICONS: Record<CommandGroup["id"], LucideIcon> = {
   cinema: Clapperboard,
   teatro: Drama,
   ringue: Swords,
+  festa: Cake,
   fim: Hand,
   numeros: Sigma,
   links: Link2,

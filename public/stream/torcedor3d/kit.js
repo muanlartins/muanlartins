@@ -51,6 +51,41 @@ export async function juntarPecas(url) {
   }
   return kit
 }
+// OBS keeps the page open across kit releases. A saved K1 may name parts or face layers that
+// normalizar would silently strip. Check once before baking its pictures, never once per frame.
+const consultas = new WeakMap()
+export async function completarCatalogo(kit, r) {
+  const { catalogo, porId } = kit
+  const falta = (k, id) => id && !catalogo.rosto?.[k]?.some(o => o.id === id)
+  if (!Object.values(r.pecas).some(p => !porId.has(p.id)) &&
+      !r.rosto.marcas.some(id => falta("marcas", id)) &&
+      !CAMADAS_DO_ROSTO.some(k => falta(k, r.rosto[k]))) return
+
+  // Share a pending read across the row. Obsolete codes mustn't keep fetching the catalogue.
+  const anterior = consultas.get(kit)
+  if (anterior && Date.now() - anterior.em < 30000) return anterior.leitura
+  const leitura = (async () => {
+    const resp = await fetch(`${pastaKit}/catalogo.json`, { cache: "no-store", signal: AbortSignal.timeout(5000) })
+    if (!resp.ok) return
+    const novo = await resp.json()
+    if (!Array.isArray(novo?.pecas) || !novo.rosto) return
+    // Keep the scene's own props (juntarPecas), live actors, loaded GLBs and clips.
+    for (const p of novo.pecas) {
+      if (porId.has(p.id)) continue
+      porId.set(p.id, p)
+      catalogo.pecas.push(p)
+    }
+    catalogo.rosto ??= {}
+    for (const k of [...CAMADAS_DO_ROSTO, "marcas"]) {
+      const opcoes = catalogo.rosto[k] ??= []
+      for (const op of novo.rosto[k] ?? []) if (!opcoes.some(o => o.id === op.id)) opcoes.push(op)
+    }
+    if (novo.mascaras) catalogo.mascaras = { ...novo.mascaras, ...catalogo.mascaras }
+  })().catch(() => {}) // Offline: still draw what the page already has.
+  consultas.set(kit, { em: Date.now(), leitura })
+  return leitura
+}
+
 /** The kit, once per page: the mannequin, the moves, the catalogue, and the parts and layers as they're asked for. */
 export function carregarKit() {
   kitPromessa ??= (async () => {

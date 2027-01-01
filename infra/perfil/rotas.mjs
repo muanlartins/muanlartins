@@ -68,10 +68,17 @@
 // The Σ API: POST /canal/renomear with x-chave: { de, para }, a viewer who changed their Twitch login (infra/sigma/
 //           renomear.mjs): the old login's fields, pictures and Discord link go to the new one, which keeps its own,
 //           and the old item keeps only `renomeado`.
+// The birthdays (aniversarios.mjs has the story):
+// Public:   GET /aniversario.txt?login=&nome=&texto=   the chat's !aniversario, in a line of text: theirs saved, changed
+//                                        or erased ("apagar"); never says a date that wasn't just typed
+// Twitch:   PUT /eu/aniversario          { dia, mes }; DELETE erases it. GET /eu brings `aniversario`.
+// Channel:  GET /canal/aniversarios      everyone's, the nearest first: [{ login, dia, mes, faltam }] (the Festa dock)
+//           PUT /canal/aniversarios      { login, dia, mes }, or { login, dia: null } to erase it
 // The hourly run (EventBridge, { discord: "sincronizar" }): the ranks and the events.
 
 import { FUSO, dataEm, ics, limpar, noChat, ocorrencias } from "./comum/agenda.mjs"
 import { corpo as corpoDe, daLive, json, LOGIN, out } from "./comum/http.mjs"
+import { ANIVERSARIOS, campo as campoDoDia, data as dataDoDia, faltam, ler as lerDia, lista as listaDosDias, RESPOSTAS } from "./aniversarios.mjs"
 import { filtrar } from "./filtro.mjs"
 import { createHash } from "node:crypto"
 import { codigo, enxugar, lerCodigo, normalizar } from "./torcedor3d.mjs"
@@ -262,7 +269,69 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
   const selo = (i) =>
     i?.presente && i.presente.origem === "presente" && i.presente.personagem === modeloAtual(i) ? { por: i.presente.por, em: i.presente.em } : null
 
+  const hojeAqui = () => dataEm(agora(), FUSO)
+  const diaDe = async (login) => {
+    const d = (await banco.ler(ANIVERSARIOS))?.[campoDoDia(login)]
+    return d ? { dia: Number(d.slice(3)), mes: Number(d.slice(0, 2)) } : null
+  }
+
+  // the chat's !aniversario
+  async function aniversarioTxt(event) {
+    const q = event.queryStringParameters ?? {}
+    const login = String(q.login ?? "").toLowerCase()
+    const dito = (body) => ({ statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body })
+    if (!LOGIN.test(login)) return dito("Não achei quem mandou o comando.")
+    const nome = linha(q.nome ?? "", 25).replace(/[^\p{L}\p{N}_]/gu, "") || login
+    const lido = lerDia(q.texto)
+    if (lido.data) {
+      await banco.definir(ANIVERSARIOS, { [campoDoDia(login)]: lido.data })
+      const n = faltam(lido.data, hojeAqui())
+      return dito(n ? RESPOSTAS.anotado(nome, lido.data, n) : RESPOSTAS.hoje(nome))
+    }
+    if (lido.erro) return dito(RESPOSTAS.naoLeu(nome))
+    const tem = await diaDe(login)
+    if (lido.vazio) return dito(tem ? RESPOSTAS.jaTem(nome) : RESPOSTAS.exemplo(nome))
+    if (tem) await banco.remover(ANIVERSARIOS, [campoDoDia(login)])
+    return dito(tem ? RESPOSTAS.apagado(nome) : RESPOSTAS.naoTinha(nome))
+  }
+
+  /** A day from a request's body saved under `login` (null erases it): what's there now, or false when it's no day. */
+  async function guardarDia(login, corpo) {
+    if (corpo?.dia === null) {
+      await banco.remover(ANIVERSARIOS, [campoDoDia(login)])
+      return null
+    }
+    const d = dataDoDia(corpo?.dia, corpo?.mes)
+    if (!d) return false
+    await banco.definir(ANIVERSARIOS, { [campoDoDia(login)]: d })
+    return { dia: corpo.dia, mes: corpo.mes }
+  }
+
+  // the dock's list, for the channel's eyes only
+  async function aniversarios(event, metodo) {
+    if (metodo !== "GET" && metodo !== "PUT") return out(405, {})
+    if (!(daLive(event, chave) || (await doCanal(event)))) return out(403, { erro: "Só a conta do canal vê os aniversários." })
+    if (metodo === "PUT") {
+      const corpo = json(event)
+      const login = String(corpo?.login ?? "").toLowerCase()
+      if (!LOGIN.test(login)) return out(400, { erro: "Esse nome não é da Twitch." })
+      if ((await guardarDia(login, corpo)) === false) return out(400, { erro: "Essa data não existe." })
+    }
+    const r = out(200, { hoje: hojeAqui(), aniversarios: listaDosDias(await banco.ler(ANIVERSARIOS), hojeAqui()) })
+    return { ...r, headers: { ...r.headers, "cache-control": "no-store" } }
+  }
+
+  // a new login keeps the old one's birthday, unless it already said its own
+  async function renomearDia(de, para) {
+    const dias = (await banco.ler(ANIVERSARIOS)) ?? {}
+    const d = dias[campoDoDia(de)]
+    if (!d) return
+    if (!dias[campoDoDia(para)]) await banco.definir(ANIVERSARIOS, { [campoDoDia(para)]: d })
+    await banco.remover(ANIVERSARIOS, [campoDoDia(de)])
+  }
+
   async function renomear(de, para) {
+    await renomearDia(de, para)
     const velho = await banco.ler(de)
     const campos = Object.keys(velho ?? {}).filter((c) => c !== "login" && c !== "renomeado")
     if (!campos.length) return { movidos: [] }
@@ -532,6 +601,8 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
     const dado = CANAL_TORCEDOR.exec(caminho)
     if (dado) return presente(event, metodo, dado[1])
     if (caminho === "/agenda" || caminho === "/agenda.ics" || caminho === "/agenda.txt") return agenda(event, metodo, caminho)
+    if (caminho === "/aniversario.txt") return metodo === "GET" ? aniversarioTxt(event) : out(405, {})
+    if (caminho === "/canal/aniversarios") return aniversarios(event, metodo)
     if (caminho === "/celeste") return celeste(event, metodo)
     // Short links: PUT /curto { codigo } gives { id }; GET /curto/<id> gives { codigo }.
     if (caminho === "/curto") {
@@ -558,7 +629,7 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
     if (caminho === "/eu/discord" || caminho === "/discord/interacoes" || caminho.startsWith("/canal/discord/")) return doDiscord(event, metodo, caminho)
 
     const minha = /^\/eu\/imagem\/(banner|foto)$/.exec(caminho)
-    if (caminho !== "/eu" && caminho !== "/eu/loadout" && caminho !== "/eu/duelo" && caminho !== "/eu/cartao" && caminho !== "/eu/presente" && !minha) return out(404, {})
+    if (caminho !== "/eu" && caminho !== "/eu/loadout" && caminho !== "/eu/duelo" && caminho !== "/eu/cartao" && caminho !== "/eu/presente" && caminho !== "/eu/aniversario" && !minha) return out(404, {})
     const v = await usuario(event.headers || {})
     if (!v) return out(401, { erro: "Entre com a Twitch de novo." })
     const agora = new Date().toISOString()
@@ -587,6 +658,12 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
       const p = { ...i.presente, visto: true }
       await banco.definir(v.login, { presente: p })
       return out(200, { login: v.login, presente: p })
+    }
+
+    if (caminho === "/eu/aniversario") {
+      if (metodo !== "PUT" && metodo !== "DELETE") return out(405, {})
+      const r = await guardarDia(v.login, metodo === "DELETE" ? { dia: null } : json(event))
+      return r === false ? out(400, { erro: "Essa data não existe." }) : out(200, { login: v.login, aniversario: r })
     }
 
     if (caminho === "/eu/duelo") {
@@ -636,7 +713,7 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
 
     if (metodo === "GET") {
       const i = (await banco.ler(v.login)) || {}
-      return out(200, { login: v.login, aparencia: i.aparencia ?? null, loadout: i.loadout ?? null, duelo: i.duelo ?? null, cartao: i.cartao ?? null, imagens: i.imagens ?? null, discord: i.discord ?? null, presente: i.presente ?? null })
+      return out(200, { login: v.login, aparencia: i.aparencia ?? null, loadout: i.loadout ?? null, duelo: i.duelo ?? null, cartao: i.cartao ?? null, imagens: i.imagens ?? null, discord: i.discord ?? null, presente: i.presente ?? null, aniversario: await diaDe(v.login) })
     }
     if (metodo === "PUT") {
       const corpo = json(event)

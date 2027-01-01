@@ -20,6 +20,8 @@
     <link rel="stylesheet" href="jogos/danca.css" />
     <link rel="stylesheet" href="jogos/faroeste.css" />
     <link rel="stylesheet" href="jogos/jokenpo.css" />
+    <link rel="stylesheet" href="jogos/bomba.css" />
+    <link rel="stylesheet" href="jogos/desenho.css" />
     <link rel="stylesheet" href="jogos/lobby.css" />
     <style>
       .stage { background: var(--klein); overflow: hidden; }
@@ -74,7 +76,8 @@
 
       // ---------- the 3D scenes ----------
       const aoVivo = Boolean(window.obsstudio)
-      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js") }
+      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js"), bomba: () => import("./jogos/bomba.js"), desenho: () => import("./jogos/desenho.js") }
+      const DA_SALA = ["quiz", "bomba", "desenho"] // the whole room plays: nobody is picked to be called
       let auto = true
       // before noArDa: in OBS, with the scene already on, it calls back at once
       let sala = null
@@ -148,8 +151,9 @@
         const nome = j ? j.nome : (escolhida ?? palco3d?.nome ?? "quiz") // with no game, the studio is where everyone waits
         if (palco3d?.nome !== nome) return void abrir3d(nome)
         palco3d.cena.gente?.(gente)
-        lobby.por({ gente, querem })
-        const esperando = !j || (j.tipo === "quiz" && j.fase === "chamada")
+        const inscricoes = j?.fase === "chamada" && (j.artistas ?? j.roda?.map((p) => p.login))
+        lobby.por({ gente, querem: inscricoes || querem })
+        const esperando = !j || (DA_SALA.includes(j.nome) && j.fase === "chamada")
         if (!esperando) lobby.desligar()
         if (j) palco3d.cena.mudou(j)
         else if (ultimo !== "vazio") palco3d.cena.vazio()
@@ -174,7 +178,7 @@
       function contar() {
         if (!sala || (local && !aoVivo)) return
         const e = sala.estado
-        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, jogo: e.jogo && { nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
+        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, jogo: e.jogo && { nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores, inscritos: e.jogo.artistas ?? e.jogo.roda?.map((p) => p.login), vez: e.jogo.artista ?? e.jogo.roda?.[e.jogo.vez]?.login }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
       }
       setInterval(contar, 1500)
       addEventListener("storage", (ev) => {
@@ -186,7 +190,7 @@
         else if (m.acao === "vincular") sala.vincular(m.de, m.para)
         else if (m.acao === "tirar") sala.tirar(m.de)
         else if (m.acao === "sozinho") auto = Boolean(m.sim)
-        else if (["comecar", "encerrar"].includes(m.acao)) sala.acao(m.acao)
+        else if (["comecar", "encerrar", "anular"].includes(m.acao)) sala.acao(m.acao)
         contar()
       })
       let painel = () => {}
@@ -195,12 +199,13 @@
           url,
           chave,
           aoMudar: mudou,
+          aoOuvir: (m) => palco3d?.cena.recado?.(m),
         })
-        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), vincular: sala.vincular, tirar: sala.tirar, cena: escolher, sozinho: (v) => (auto = v) })
+        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), anular: () => sala.acao("anular"), vincular: sala.vincular, tirar: sala.tirar, cena: escolher, sozinho: (v) => (auto = v) })
         mudou(sala.estado)
         if (local) {
           window.__sala = sala
-          window.__abrir = (nome, a = "exp0nja", b = "leila_m_30") => sala.novo(nome, nome === "quiz" ? [] : [a, b], { conjunto: sala.estado.conjuntos.find((c) => c.id === new URLSearchParams(location.search).get("conjunto"))?.id ?? sala.estado.conjuntos[0]?.id })
+          window.__abrir = (nome, a = "exp0nja", b = "leila_m_30") => sala.novo(nome, DA_SALA.includes(nome) ? [] : [a, b], { conjunto: sala.estado.conjuntos.find((c) => c.id === new URLSearchParams(location.search).get("conjunto"))?.id ?? sala.estado.conjuntos[0]?.id })
         }
       } else $("hud").append(Object.assign(document.createElement("div"), { className: "aviso", textContent: "A sala ainda não tem endereço" }))
     </script>

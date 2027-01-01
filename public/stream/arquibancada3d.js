@@ -298,7 +298,9 @@ export function criarArquibancada(tela, opcoes = {}) {
     const banda = altura - 4 - frente - faixas[0]
     const cimaDoFundo = frente + faixas[0]
     const livre = altura - cimaDoFundo
-    const k = Math.min(passoX / PASSO, livre / (4.6 - ESCONDE))
+    // A chest badge already covers the waist. Keep the shoulders, shirt and hand props above it.
+    const corte = SEM_NOMES ? Math.min(ESCONDE, 0.6) : ESCONDE
+    const k = Math.min(passoX / PASSO, livre / (4.6 - corte))
     const E = entre(4.6 - livre / k, 0, ESCONDE)
     // The talker at the rail, its waist behind it (FALANTE units, so the chin stays clear of the rail): a head bigger
     // than the row's, never taller than the stand.
@@ -1548,7 +1550,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     const t = agora - desde
     return t < 0 || t > TAG_MS ? 0 : Math.min(1, t / 200, (TAG_MS - t) / 400)
   }
-  function tags(lugares, L, D, cima, agora, passoX) {
+  function tags(lugares, L, D, baixo, agora, passoX) {
     g.font = CRACHA
     g.textAlign = "left"
     g.textBaseline = "middle"
@@ -1568,7 +1570,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       const { t, w } = p.cracha
       const alto = Math.round((p.alvo?.x ?? x) / passoX) % 2 === 1
       const cx = entre(x, L + 10 + w / 2, D - 10 - w / 2)
-      const q = { p, t, w, cx, y: cima - (alto ? 31 : 12), a: agindo(p, agora) }
+      const q = { p, t, w, cx, y: baixo - (alto ? 31 : 12), a: agindo(p, agora) }
       ;(q.a ? lit : nos).push(q)
     }
     // The low ones first, so the high ones sit over their neighbours' shoulders; the lit ones over everything.
@@ -1874,7 +1876,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       g.fillRect(L, cima, D - L, 2)
       g.globalAlpha = 1
       if (faixa >= 24 && lugares.length) rotulos.push([lugares, L, D, cima + faixa / 2 + 1.5, passoX, r, agora])
-      else if (SEM_NOMES && lugares.length) etiquetas.push([lugares, L, D, cima, agora, passoX])
+      else if (SEM_NOMES && lugares.length) etiquetas.push([lugares, L, D, baixo, agora, passoX])
       else if (CURTOS) medidas.letras[r] = 0
     }
     // Names after every row, so nothing in front covers them.

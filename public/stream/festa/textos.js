@@ -10,14 +10,26 @@ export const PIZZA = {
   van: "Chegou a van!", // R$ 50 and up
 }
 
-// The Parabéns (festa/parabens.js): the banner's title, and the big words on the screen as it goes.
-export const PARABENS = {
-  titulo: "Parabéns, {nome}!",
-  juntando: "Todo mundo pra cozinha!",
-  cantando: "♪ Parabéns pra você ♪",
-  pique: "É PIQUE!",
-  hora: "É HORA!",
-  ratimbum: "RÁ-TIM-BUM!",
+// The birthday (festa/aniversario.js): what the screen says and the room shouts. The song's words are letra.js's.
+export const ANIVERSARIO = {
+  titulo: "Parabéns, {nome}!", // the banner, and the picture's caption
+  motivoPadrao: "Feliz aniversário!", // on the panel under the name, when the dock gives no reason
+  montando: "Arrumando a festa…",
+  esperando: "Chega mais, já vai começar",
+  contagem: "O parabéns começa em {tempo}",
+  presenteDiz: "traz um presente",
+  presentes: (n) => (n === 1 ? "1 presente" : `${n} presentes`),
+  presenteDe: "Presente de {nome}",
+  presenteJa: "{nome}, o seu presente já está na mesa",
+  balaoDiz: "solta um balão",
+  apaga: "Apaga a luz!",
+  parabens: "Parabéns!",
+  pique: "É pique!",
+  hora: "É hora!",
+  ratimbum: "Rá-tim-bum!",
+  pedido: "Faz um pedido…",
+  foto: "Todo mundo na foto!",
+  primeiro: "O primeiro pedaço vai pra {nome}!",
 }
 
 // The conversations (festa/conversas.js): now and then two guests next to each other talk, a line each, in turns.

@@ -50,12 +50,27 @@ export const Tecla = ({ children, className }: { children: React.ReactNode; clas
 )
 
 /** Over the whole screen: nothing else to touch by mistake. */
-export const Tela = ({ children, className, ...rest }: React.ComponentProps<"div">) => (
+export const Tela = ({ children, className, largo, ...rest }: React.ComponentProps<"div"> & { largo?: boolean }) => (
   <div className={cn("fixed inset-0 z-[100] flex touch-manipulation flex-col bg-klein p-5 text-paper select-none", className)} {...rest}>
     <Lattice />
-    <div className="relative mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col">{children}</div>
+    <div className={cn("relative mx-auto flex min-h-0 w-full flex-1 flex-col", largo ? "max-w-3xl" : "max-w-lg")}>{children}</div>
   </div>
 )
+
+/** The part of the page the phone's keyboard leaves, as a style for `Tela`: iPhones lay the keyboard over the page. */
+export function useAlturaVisivel() {
+  const [v, setV] = useState<{ top: number; height: number; bottom: "auto" } | undefined>(undefined)
+  useEffect(() => {
+    const tela = window.visualViewport
+    if (!tela) return
+    const medir = () => setV(tela.height < innerHeight - 80 ? { top: tela.offsetTop, height: tela.height, bottom: "auto" } : undefined)
+    for (const e of ["resize", "scroll"]) tela.addEventListener(e, medir)
+    return () => {
+      for (const e of ["resize", "scroll"]) tela.removeEventListener(e, medir)
+    }
+  }, [])
+  return v
+}
 
 export const Aviso = ({ titulo, texto }: { titulo: string; texto?: string }) => (
   <div className="text-center">
@@ -65,7 +80,7 @@ export const Aviso = ({ titulo, texto }: { titulo: string; texto?: string }) => 
 )
 
 /** What's left, by this page and not by the live, which shows it seconds late: a bar and the seconds. */
-export function Tempo({ fecha }: { fecha: number }) {
+export function Tempo({ fecha, className, claro, fim = 5 }: { fecha: number; className?: string; claro?: boolean; fim?: number }) {
   // The bar runs in CSS: how much was left when it appeared, down to nothing.
   const [falta] = useState(() => Math.max(0, fecha - performance.now()))
   const [seg, setSeg] = useState(() => Math.ceil(falta / 1000))
@@ -74,12 +89,12 @@ export function Tempo({ fecha }: { fecha: number }) {
     return () => clearInterval(volta)
   }, [fecha])
   return (
-    <div className="mt-5 flex items-center gap-4" aria-hidden="true">
+    <div className={cn("mt-5 flex items-center gap-4", className)} aria-hidden="true">
       <div className="h-3 flex-1 overflow-hidden bg-navy">
-        <div className={cn("h-full origin-left", seg <= 5 ? "bg-ouro" : "bg-paper")} style={{ animation: `jogar-tempo ${falta}ms linear forwards` }} />
+        <div className={cn("h-full origin-left", seg <= fim && !claro ? "bg-ouro" : "bg-paper")} style={{ animation: `jogar-tempo ${falta}ms linear forwards` }} />
         <style>{"@keyframes jogar-tempo { to { transform: scaleX(0) } }"}</style>
       </div>
-      <span className={cn("min-w-10 text-right text-3xl leading-none font-semibold tabular-nums", seg <= 5 && "text-ouro")}>{seg}</span>
+      <span className={cn("min-w-10 text-right text-3xl leading-none font-semibold tabular-nums", seg <= fim && !claro && "text-ouro")}>{seg}</span>
     </div>
   )
 }

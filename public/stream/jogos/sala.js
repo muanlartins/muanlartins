@@ -5,9 +5,13 @@ import { criarAcerto } from "./acerto.js"
 // SALA is the room's address (infra/sala.yml, output SalaApiUrl); `?sala=` is another one.
 export const SALA = "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
-/** `aoMudar(estado)` at each piece of news: { ligada, recusada, gente, jogo } (jogo.fecha on performance.now()'s clock). */
-export function ligar({ url, chave, aoMudar }) {
-  const estado = { ligada: false, recusada: false, gente: [], querem: [], anonimos: [], vinculo: null, jogo: null, conjuntos: [] }
+/**
+ * `aoMudar(estado)` at each piece of news: { ligada, recusada, gente, jogo } (jogo.fecha on performance.now()'s clock).
+ * `aoOuvir(m)`: what passes by without changing the game (letters typed, strokes, wrong guesses); `estado.tracos` keeps
+ * the drawing so far, for a scene that comes up in the middle of it.
+ */
+export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
+  const estado = { ligada: false, recusada: false, gente: [], querem: [], anonimos: [], vinculo: null, jogo: null, conjuntos: [], tracos: null }
   let s = null
   let tentou = 0
   const abrir = () => {
@@ -26,6 +30,12 @@ export function ligar({ url, chave, aoMudar }) {
         if (m.jogo && m.jogo.id !== estado.jogo?.id) acerto.pedir()
         estado.jogo = m.jogo && { ...m.jogo, fecha: acerto.fecha(m.jogo) }
       } else if (m.t === "pong") return acerto.pong(m)
+      else if (m.t === "traco" || m.t === "tracos") {
+        const deste = estado.tracos?.jogo === m.jogo && estado.tracos.rodada === m.rodada
+        if (m.t === "tracos" || !deste) estado.tracos = { jogo: m.jogo, rodada: m.rodada, lotes: m.t === "tracos" ? m.lotes : [m.lote] }
+        else estado.tracos.lotes.push(m.lote)
+        return aoOuvir(m)
+      } else if (m.t === "digita" || m.t === "palpite") return aoOuvir(m)
       else if (m.t === "presentes") Object.assign(estado, { gente: m.gente, querem: m.querem ?? [], anonimos: m.anonimos ?? [] })
       else if (m.t === "vinculo") estado.vinculo = { de: m.de, para: m.para, erro: m.erro, em: Date.now() }
       else if (m.t === "conjuntos") estado.conjuntos = m.lista

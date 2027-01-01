@@ -3,6 +3,7 @@
 //
 // The table: pk "sala"; sk "jogo" (the one game, with `versao`, so two answers at once never overwrite each other) and
 // "quiz#<id>" (a set of questions, quiz.mjs) and
+// "traco#<game>#<round>#<n>" (a drawing's strokes, a batch each) and
 // "anon#<device>" (someone without Twitch: nome, login, tirado) and
 // "con#<connection id>" (papel, login, quer), which expire by themselves (`expira`) if a goodbye is ever lost.
 //
@@ -62,6 +63,9 @@ const loja = {
   anonimos: async () => (await todos("anon#")).filter((i) => i.expira > segundos()).map((i) => i.anonimo),
   // a name alone lasts the day; one linked to a login, two months
   salvarAnonimo: (a) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `anon#${a.aparelho}`, anonimo: a, expira: segundos() + (a.login !== a.proprio && !a.tirado ? 60 : 1) * DIA } })),
+  // a drawing's batches, one item each: only the artist writes them, so they never wait for the game's own item
+  tracos: async (jogo, rodada) => (await todos(`traco#${jogo}#${rodada}#`)).map((i) => i.lote),
+  salvarTraco: (jogo, rodada, lote) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `traco#${jogo}#${rodada}#${String(lote.i).padStart(5, "0")}`, lote, expira: segundos() + EXPIRA } })),
   conjuntos: async () => (await todos("quiz#")).map((i) => i.conjunto),
   salvarConjunto: (conjunto) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `quiz#${conjunto.id}`, conjunto } })),
   apagarConjunto: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `quiz#${id}` } })),

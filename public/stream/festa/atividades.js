@@ -22,14 +22,17 @@ export function criarAtividades({ vida, gente, online, extra, textos }) {
   const meta = new WeakMap() // a place → { pedido, painel, desde }
   const filas = new Map() // an activity → the logins waiting, in order
   let agora = 0
+  let recolhido = false // a celebration is on: the games go on with stand-ins only
 
   // ---------- the house's own picks (the rooms' life calls this as it starts) ----------
   // At most half the party plays by the house's pick; short of guests, plain characters fill in.
   function pedirConvidados(n, { banho = false } = {}) {
     const todos = [...gente.pessoas.values()]
     const cota = Math.max(0, Math.floor(todos.length / 2) - todos.filter((p) => p.estado === "cedido").length)
-    const dados = gente.ceder(Math.min(n, cota), { banho, preferir: (l) => online.has(l) })
-    if (banho && dados.length < Math.min(n, cota)) dados.push(...gente.ceder(Math.min(n, cota) - dados.length))
+    if (recolhido) n = -n // nobody from the party
+    const dados = gente.ceder(Math.max(0, Math.min(n, cota)), { banho, preferir: (l) => online.has(l) })
+    n = Math.abs(n)
+    if (banho && !recolhido && dados.length < Math.min(n, cota)) dados.push(...gente.ceder(Math.min(n, cota) - dados.length))
     const bs = dados.map((p) => {
       donos.set(p.boneco, p.login)
       return p.boneco
@@ -96,9 +99,9 @@ export function criarAtividades({ vida, gente, online, extra, textos }) {
   // a place emptied by the dock or by its player going elsewhere: the queue's next, else the house's pick
   function tirarVaga(g, vaga, { semEle = null } = {}) {
     const q = fila(g.id)
-    const proximo = q.find((l) => l !== semEle && pronto(l, g))
+    const proximo = !recolhido && q.find((l) => l !== semEle && pronto(l, g))
     if (proximo && porNaVaga(g, vaga, proximo)) return true
-    const [p] = gente.ceder(1, { banho: g.banho, preferir: (l) => online.has(l) }).filter((p) => p.login !== semEle)
+    const [p] = recolhido ? [] : gente.ceder(1, { banho: g.banho, preferir: (l) => online.has(l) }).filter((p) => p.login !== semEle)
     if (p) {
       // ceder took them: into the place
       const velho = vaga.trocar(p.boneco)
@@ -138,7 +141,7 @@ export function criarAtividades({ vida, gente, online, extra, textos }) {
   // now, null if there's no such activity (yet)
   function pedir(login, id) {
     const g = grupos().get(id)
-    if (!g) return null
+    if (!g || recolhido) return null
     if (g.vagas.some((v) => quemEm(v) === login)) return { ja: true, nome: g.nome }
     for (const [k, f] of filas) {
       const i = f.indexOf(login)
@@ -191,6 +194,12 @@ export function criarAtividades({ vida, gente, online, extra, textos }) {
 
   let ultimoServir = 0
   return {
+    // everyone who plays back to the party, stand-ins in their places, until `recolher(false)`
+    recolher(sim = true) {
+      recolhido = sim
+      if (!sim) return
+      for (const g of grupos().values()) for (const v of g.vagas) if (quemEm(v)) tirarVaga(g, v)
+    },
     pedirConvidados,
     pedir,
     colocar,
@@ -200,7 +209,7 @@ export function criarAtividades({ vida, gente, online, extra, textos }) {
     emQue,
     atualizar(t) {
       agora = t
-      if (t - ultimoServir < 2) return
+      if (recolhido || t - ultimoServir < 2) return
       ultimoServir = t
       for (const g of grupos().values()) {
         // whoever left the party or isn't in swimwear any more waits no longer

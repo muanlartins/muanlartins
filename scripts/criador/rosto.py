@@ -177,6 +177,11 @@ ROSTO = {
              "cor":"#562049","alfa":.89,"borrar":.19},
             {"forma":"linha","em":"olhoBaixoL","espelho":True,"pts":[[-.57,-.04],[.11,.22],[.62,.15],[.97,-.11]],
              "largura":.078,"cor":"#5e1b43"}]},
+        {"id": "faixa-de-guerra", "nome": "Faixa de guerra", "padrao": False, "desenho": [
+            {"forma":"linha","em":"olhoL","fechado":True,"cor":"#bd2424",
+             "pts":[[-2.04,-11.2],[.52,-11.2],[.72,-5.6],[.63,-1.2],[.48,.02],
+                    [.94,.88],[1.42,1.2],[1.23,1.95],[.36,1.52],[-.57,.46],
+                    [-.83,-.82],[-1.07,-5.6]]}]},
     ],
 }
 

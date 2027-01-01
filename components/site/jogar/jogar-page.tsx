@@ -2,7 +2,9 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { abrirAudio, tocar, useSomLiberado, useTituloPiscando } from "@/components/site/jogar/avisos"
+import { BombaScreen } from "@/components/site/jogar/bomba-screen"
 import { DancaJogo, DancaPronto } from "@/components/site/jogar/danca-screen"
+import { DesenhoScreen } from "@/components/site/jogar/desenho-screen"
 import { MAOS } from "@/components/site/jogar/maos"
 import { QuizScreen } from "@/components/site/jogar/quiz-screen"
 import { Aviso, Mao, Tecla, Tela, Tempo, useTeclado, useTeclas, vibrar } from "@/components/site/jogar/tela"
@@ -144,7 +146,9 @@ function Sala({ quem, onSignedOut, onChangeName }: { quem: string | Guest; onSig
   useSomLiberado()
 
   if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "quiz" && room) return <QuizScreen key={s.jogo.id} jogo={s.jogo} answer={room.answer} />
-  if (s.link === "ligada" && s.aberta && s.jogo && s.jogo.tipo !== "quiz" && room) return <Jogo key={`${s.jogo.id}:${s.jogo.rodada}`} jogo={s.jogo} answer={room.answer} fila={<Fila s={s} want={room.want} />} />
+  if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "bomba" && room) return <BombaScreen key={s.jogo.id} jogo={s.jogo} room={room} login={s.login} digita={s.digita} />
+  if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "desenho" && room) return <DesenhoScreen key={s.jogo.id} jogo={s.jogo} room={room} login={s.login} palpites={s.palpites} />
+  if (s.link === "ligada" && s.aberta && s.jogo && "lutadores" in s.jogo && room) return <Jogo key={`${s.jogo.id}:${s.jogo.rodada}`} jogo={s.jogo} answer={room.answer} fila={<Fila s={s} want={room.want} />} />
   const naSala = s.link === "ligada" && s.aberta && room
   const lugar = s.quero ? s.querem.indexOf(s.login ?? "") + 1 : 0
   const caixa = !s.aberta ? T.closed : lugar ? { title: lugar === 1 ? T.line.first : T.line.place.replace("{n}", String(lugar)), text: T.line.text } : T.waiting

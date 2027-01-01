@@ -8,6 +8,7 @@ import { GameIcon } from "@/components/site/game/game-icon"
 import { ClassArt, duelKit, type DuelKit } from "@/components/site/minigames/class-art"
 import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/marble"
 import { PageIntro } from "@/components/site/page-intro"
+import { BirthdayCard } from "@/components/site/profile/birthday-card"
 import { DiscordLink } from "@/components/site/profile/discord-link"
 import { PersonagemPainel } from "@/components/site/profile/personagem-painel"
 import { EscolhaPersonagem } from "@/components/site/profile/escolha-personagem"
@@ -37,6 +38,7 @@ import {
   takeBack,
   takeDraft,
   takeToken,
+  type Birthday,
   type Fan,
   type SavedFan,
   type Sigma,
@@ -150,6 +152,7 @@ export function ProfilePage() {
   const [duelo, setDuelo] = useState<Look["duelo"]>(null)
   const [weapons, setWeapons] = useState<number | null>(null)
   // Their Discord as linked (null: none), once their profile came back.
+  const [birthday, setBirthday] = useState<Birthday | null | undefined>(undefined)
   const [discord, setDiscord] = useState<Discord | null | undefined>(undefined)
   // The character Luan gave them, while its note hasn't been seen.
   const [gift, setGift] = useState<string | null>(null)
@@ -228,7 +231,7 @@ export function ProfilePage() {
     }
     setLoadFailed(false)
     loadMine(found)
-      .then(({ login, aparencia, cartao, imagens, discord, duelo, loadout, presente }) => {
+      .then(({ login, aparencia, cartao, imagens, discord, duelo, loadout, presente, aniversario }) => {
         setLogin(login)
         // A character Luan made for them: a note, once, while it's still the one on their fan.
         setGift(presente && presente.origem === "presente" && !presente.visto && presente.personagem === (aparencia?.personagem ?? aparencia?.receita) ? presente.personagem : null)
@@ -236,6 +239,7 @@ export function ProfilePage() {
         setCardDraft(cartao ?? {})
         setImages(imagens ?? null)
         setDiscord(discord ?? null)
+        setBirthday(aniversario ?? null)
         if (conectar) {
           setConnectIntent(null)
           // The channel's own account has no Σ, so no role: it only sees its accounts.
@@ -709,6 +713,7 @@ export function ProfilePage() {
                 </section>
                 {/* Their Σ rank as a role in the Discord server; the channel's own account has none. */}
                 {canSave && !isChannel && <DiscordLink token={signedIn ? token : null} linked={discord} onExpired={expired} onReturn={() => openTab("contas", false)} />}
+                {canSave && signedIn && token && !isChannel && <BirthdayCard token={token} saved={birthday} onExpired={expired} />}
               </TabPanel>
 
               {!isChannel && (
