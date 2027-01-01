@@ -132,7 +132,7 @@
           "resposta": "${customapi.https://wtpv8afsak.execute-api.us-east-1.amazonaws.com/aniversario.txt?login=${sender.name}&nome=${sender}&texto=${queryescape ${1:}}}",
           "espera": [5, 0]
         },
-        { "comando": "!presente", "texto": "Durante a festa de aniversário: seu personagem traz um presente pra mesa." },
+        { "comando": "!presente", "uso": "!presente e um recado, se quiser", "texto": "Durante a festa de aniversário: seu personagem traz um presente surpresa, que é aberto no fim da festa com o seu recado." },
         { "comando": "!balao", "apelidos": ["!balão"], "texto": "Durante a festa de aniversário: você solta um balão." },
         { "comando": "!fatia", "uso": "!fatia @alguém", "texto": "Só pra quem faz aniversário: escolhe quem ganha o primeiro pedaço do bolo." }
       ]

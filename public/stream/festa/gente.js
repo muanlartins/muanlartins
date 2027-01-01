@@ -476,6 +476,19 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     cena.add(objeto)
   }
 
+  const tirarDaMao = (k) => (p) => {
+    if (!p[k]) return
+    cena.remove(p[k])
+    p[k] = null
+    p.boneco.alcancar({})
+  }
+  // a glass in the hand (the toast's), where the hand's pose holds it up
+  function darCopo(p, objeto) {
+    if (p.copo) return
+    p.copo = objeto
+    cena.add(objeto)
+  }
+
   function dispersar() {
     reuniao = false
     const t = performance.now() / 1000
@@ -747,12 +760,15 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
         if (k >= 1) fazer(p, t)
       } else if (p.estado === "no_lugar") {
         // at a gathering whose spot moved (the picture's rows): a few steps to it, at a hurried walk
-        const passos = l.evento ? Math.hypot(l.x - p.x, l.z - p.z) : 0
-        if (passos > 0.04 && p.login !== naoAnda) {
+        // (`rota`, points to go by first: round the cake's table)
+        while (l.rota?.length && Math.hypot(l.rota[0][0] - p.x, l.rota[0][1] - p.z) < 0.15) l.rota.shift()
+        const [lx, lz] = l.rota?.[0] ?? [l.x, l.z]
+        const passos = l.evento ? Math.hypot(lx - p.x, lz - p.z) : 0
+        if (passos > 0.04 && (p.login !== naoAnda || l.rota?.length)) {
           const vel = (b.passada?.("andar") || 1.1) * ritmo * 1.6, k = Math.min(1, (vel * dt) / passos)
-          p.giro = angulo(p.giro, Math.atan2(l.x - p.x, l.z - p.z), Math.min(1, dt * 9))
-          p.x += (l.x - p.x) * k
-          p.z += (l.z - p.z) * k
+          p.giro = angulo(p.giro, Math.atan2(lx - p.x, lz - p.z), Math.min(1, dt * 9))
+          p.x += (lx - p.x) * k
+          p.z += (lz - p.z) * k
           clipe(p, "andar", 0.2)
           p.relogio += dt * (ritmo * 1.6 - 1)
           p.andava = true
@@ -906,5 +922,5 @@ export function criarGente({ cena, nav, casa, escala, entrada, render, natal = f
     if (casa.pebolim) casa.pebolim.jogando = lugares.filter((l) => l.acao === "pebolim").every((l) => l.quem?.estado === "no_lugar")
   }
 
-  return { pessoas, lugares, chegar, sair, falou, atualizar, bola, atrair, mandar, trocar, reunir, dispersar, reunidos, comLugar, pular, puxar, refazer, set palmas(f) { palmas = f }, set compasso(f) { compasso = f }, set canta(f) { canta = f }, set rosto(r) { rosto = r }, set naoAnda(l) { naoAnda = l }, fazerTodos, porChapeu, chapeuNo, tirarChapeus, darPrato, ceder, cederLogin, devolver, em3D: (n = 16) => (MAX_3D = n) }
+  return { pessoas, lugares, chegar, sair, falou, atualizar, bola, atrair, mandar, trocar, reunir, dispersar, reunidos, comLugar, pular, puxar, refazer, set palmas(f) { palmas = f }, set compasso(f) { compasso = f }, set canta(f) { canta = f }, set rosto(r) { rosto = r }, set naoAnda(l) { naoAnda = l }, fazerTodos, porChapeu, chapeuNo, tirarChapeus, darPrato, tirarPrato: tirarDaMao("prato"), darCopo, tirarCopo: tirarDaMao("copo"), ceder, cederLogin, devolver, em3D: (n = 16) => (MAX_3D = n) }
 }

@@ -14,20 +14,33 @@
 //   pedido      a wish, close on them; then they blow: the candles out, the lights, the confetti
 //   festa       our song (sons/viva-voce.mp3, letra.js), everyone dancing, the words on the screen
 //   foto        everyone turns to the camera: three, two, one; the picture on the screen, and in the dock to download
-//   bolo        the cake's cut: the first slice to whoever they (or the dock) say, then one for each
-//   solta       the party goes on round the set, which stays until the dock takes it down
+//   bolo        the cake's cut: the first slice to whoever they (or the dock) say, who comes up for it, then a plate
+//               for each, in lines before the table (servir.js), the cake smaller as it goes
+//   presentes   the gifts opened one by one on a stand, with their rarities and cards (presentes.js, sorteio.js)
+//   brinde      a toast: everyone's glass up, and their story on the channel on the screen
+//   solta       the party goes on round the set, which stays until the dock takes it down; the dock can have another
+//               photo, late gifts or another toast from here (`refazer`)
+//
+// Whoever's birthday it is wears a crown, not a party hat. The photo carries everybody's name (foto.js) and stays
+// hung in the yard for good (varal.js).
 //
 // The page closes whenever OBS leaves the scene, so what's on is kept in `festa:aniversario` and the set is back, up at
 // once, when it opens again (up to 6 h).
 //
 // criarAniversario({ cena, casa, nav, gente, cam, base, dono, atividades }) → { preparar, cantar, proxima,
-//   encerrar, presente, balao, fatia, atualizar(t, dt), desenhar(hud, t, h), depoisDeDesenhar(canvas), estado(), … }
+//   encerrar, refazer, presente, semRecado, balao, fatia, atualizar(t, dt), desenhar(hud, t, h), depoisDeDesenhar(canvas), estado(), … }
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { criarTinta } from "./casa_assada.js"
 import { corDireta } from "./impostor.js"
 import { ANIVERSARIO as T } from "./textos.js"
 import { LETRA } from "./letra.js"
+import { sortear, limparRecado, ITENS } from "./sorteio.js"
+import { criarPresentes, QUEM_ABRE, VOLTA_DA_MESA } from "./presentes.js"
+import { criarServico } from "./servir.js"
+import { escreverNomes } from "./foto.js"
+import { pendurar, reduzir } from "./varal.js"
+import { HISTORIA } from "./textos.js"
 
 // the set's middle on the dance floor (world), its front toward the yard (−z)
 const ONDE = { x: 13.5, z: 37.75, y: 0.045 }
@@ -55,7 +68,7 @@ const ARQUIVOS = {
   buzina: new URL("../sons/torcida/buzina-festa.mp3", import.meta.url).href,
   // the room's own noise: real parties (brand/twitch/festa_sons.py)
   ...Object.fromEntries(
-    ["conversa", "farra-assobio", "farra-palmas", "farra-yay", "farra-gritos", "farra-chegou", "farra-multidao", "lingua-1", "lingua-2", "lingua-3", "encher"]
+    ["conversa", "farra-assobio", "farra-palmas", "farra-yay", "farra-gritos", "farra-chegou", "farra-multidao", "lingua-1", "lingua-2", "lingua-3", "encher", "papel", "rufo", "oooh", "aaah", "risada", "susto", "tintim"]
       .map((n) => [n, new URL(`../sons/festa/${n}.mp3`, import.meta.url).href]),
   ),
 }
@@ -352,12 +365,9 @@ function brilho() {
 }
 
 // ---------------------------------------------------------------- the set
-async function montarCenario({ base }) {
-  const { scene } = await new GLTFLoader().loadAsync(`${base}aniversario.glb`)
-  const grupo = new THREE.Group()
-  grupo.position.set(ONDE.x, ONDE.y, ONDE.z)
-  grupo.rotation.y = Math.PI
-  const tinta = criarTinta(1.4)
+// The set's pieces out of one of its files: { pecas: { name: group }, marcas }
+async function lerPecas(url, tinta) {
+  const { scene } = await new GLTFLoader().loadAsync(url)
   const pecas = {}
   const marcas = {}
   scene.updateMatrixWorld(true)
@@ -379,7 +389,7 @@ async function montarCenario({ base }) {
       }
       const n = new THREE.Mesh(x.geometry, mapa.get(t?.uuid) ?? x.material)
       p.add(n)
-      if (!/^(fatia|chapeu|tapete|presente)/.test(nome)) p.add(new THREE.Mesh(x.geometry, tinta))
+      if (!/^(fatia|chapeu|coroa|copo|tapete|presente)/.test(nome)) p.add(new THREE.Mesh(x.geometry, tinta))
     }
     const u = m.userData
     const atras = /^(painel|arco|letra)/.test(nome)
@@ -390,16 +400,30 @@ async function montarCenario({ base }) {
     p.visible = false
     pecas[nome] = p
   }
+  return { pecas, marcas }
+}
+async function montarCenario({ base }) {
+  const grupo = new THREE.Group()
+  grupo.position.set(ONDE.x, ONDE.y, ONDE.z)
+  grupo.rotation.y = Math.PI
+  const tinta = criarTinta(1.4)
+  // the gifts' file missing takes nothing else down: closed boxes, no crown and no toast's glass then
+  const [{ pecas, marcas }, lembrancas] = await Promise.all([
+    lerPecas(`${base}aniversario.glb`, tinta),
+    lerPecas(`${base}lembrancas.glb`, tinta).catch((e) => (console.error("lembrancas.glb", e), { pecas: {} })),
+  ])
+  Object.assign(pecas, lembrancas.pecas)
   pecas.bolo_cortado.position.copy(pecas.bolo.position)
   pecas.bolo_cortado.userData.y = pecas.bolo.userData.y
+  for (const k of ["bolo_2", "bolo_3"]) pecas[k]?.position.copy(pecas.bolo.position)
   // the hat goes in the far guests' pictures too, which keep the screen's colours as written
-  pecas.chapeu.traverse((x) => {
+  for (const k of ["chapeu", "coroa"]) pecas[k]?.traverse((x) => {
     if (!x.isMesh || !x.material.map) return
     const t = x.material.map.clone()
     t.colorSpace = THREE.NoColorSpace
     x.material = corDireta(new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }))
   })
-  const moldes = Object.fromEntries(["fatia", "chapeu", "presente_0", "presente_1", "presente_2", "presente_3"].map((k) => [k, pecas[k]]))
+  const moldes = Object.fromEntries(Object.entries(pecas).filter(([k]) => /^(fatia$|chapeu$|coroa$|copo$|presente_|caixa_|tampa_|item_)/.test(k)))
   for (const [k, p] of Object.entries(pecas)) if (!moldes[k]) grupo.add(p)
 
   // ---------- the flames
@@ -533,14 +557,33 @@ const TOMADAS = {
     [[1.7, 1.6, 1.65], [0.7, 1.55, 1.6], [0.2, -0.8, 1.15], [0.1, -0.8, 1.2], 8.5],
     [[1.9, 4.3, 2.3], [0.7, 4.9, 2.4], [0, 0.2, 0.9], [0, 0.2, 0.9], 9],
   ],
-  foto: [[[0, 5.95, 2.5], [0, 5.8, 2.45], [0, 0.9, 1.0], [0, 0.9, 1.02], 12]],
+  foto: [
+    [[0, 5.95, 2.5], [0, 5.8, 2.45], [0, 0.9, 1.0], [0, 0.9, 1.02], 12],
+    // and then where it's hung (varal.js)
+    [[-4.1, 1.75, 1.6], [-6.2, 1.25, 1.66], [-6.5, -0.5, 1.5], [-7.2, 0.15, 1.62], 4],
+  ],
   bolo: [
-    [[-0.9, 1.75, 1.55], [-0.5, 1.6, 1.4], [0, 0, 0.92], [0.05, 0, 0.9], 7],
-    [[1.1, 1.6, 1.7], [0.7, 1.5, 1.65], [0.3, -0.7, 1.1], [0.3, -0.7, 1.15], 7],
+    [[-0.35, 2.05, 1.5], [-0.15, 1.65, 1.42], [0.2, -0.1, 1.05], [0.26, -0.1, 1.06], 6.5],
     [[1.1, -1.25, 2.15], [-1.1, -1.25, 2.1], [0.2, 2.8, 0.9], [-0.2, 2.8, 0.9], 10],
-    [[-1.9, 4.2, 2.1], [-0.9, 4.6, 2.2], [0, 0.2, 0.9], [0, 0.2, 0.9], 10],
+    [[-1.45, -1.2, 1.7], [-1.3, -1.1, 1.62], [0.5, 1.2, 0.95], [0.6, 1.2, 0.95], 8],
+    [[-1.1, -1.25, 1.75], [0.5, -1.25, 1.85], [-0.5, 2.6, 0.95], [0.4, 2.6, 0.95], 9],
+    [[1.45, -1.2, 1.7], [1.3, -1.1, 1.62], [-0.5, 1.2, 0.95], [-0.6, 1.2, 0.95], 8],
+  ],
+  // the gifts on the mat, then the stand and whoever opens them: the shot changes with each (presentes.js says to
+  // which), the last of them closing in on the best one
+  presentes: [
+    [[-3.0, 2.9, 1.75], [-2.0, 3.3, 1.75], [-2.65, 0.85, 0.4], [-0.3, 0.95, 0.85], 4.6],
+    [[0.3, 3.35, 1.5], [0.1, 3.0, 1.42], [0, 1.05, 0.98], [0, 1.05, 1.0], 8],
+    [[-0.85, 3.15, 1.4], [-0.6, 2.9, 1.36], [0.02, 1.05, 0.98], [0.02, 1.05, 1.0], 8],
+    [[0.95, 3.1, 1.62], [0.65, 2.9, 1.5], [-0.04, 1.05, 0.96], [-0.04, 1.05, 0.98], 8],
+    [[0, 3.5, 1.6], [-0.05, 2.6, 1.3], [0, 1.05, 0.98], [-0.1, 1.05, 1.02], 9],
+  ],
+  brinde: [
+    [[0.5, 3.6, 1.6], [0.4, 2.5, 1.35], [0.25, 1.0, 1.0], [0.34, 1.0, 1.05], 8],
+    [[0, 6.4, 2.7], [0, 5.4, 2.4], [0, 0.4, 1.0], [0, 0.4, 1.0], 12],
   ],
 }
+const TOMADAS_A_MAO = ["foto", "presentes", "brinde"] // the phase says when each comes
 
 // The chants: [phase's word, shouts, seconds apart]
 const GRITOS = [
@@ -554,9 +597,9 @@ const canto = (b) => Math.max(0, Math.abs(Math.cos(b * Math.PI)) - 0.35) * 1.15
 // The photo's poses (gestos.js), the ones with a hand low and the ones that go up behind them
 const POSES_DA_FRENTE = ["paz", "joinha", "palma", "paz_dupla", "hangloose", "punho", "paz"]
 const POSES_DE_TRAS = ["palmas_no_alto", "paz_e_palma", "punhos", "palma", "paz_dupla", "punho"]
-const ORDEM = ["montando", "esperando", "apagando", "cantando", "gritos", "pedido", "festa", "foto", "bolo", "solta"]
+const ORDEM = ["montando", "esperando", "apagando", "cantando", "gritos", "pedido", "festa", "foto", "bolo", "presentes", "brinde", "solta"]
 
-export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bonecoDoDono = null, atividades = () => null, narrador = "http://127.0.0.1:8788", chapeus = true, }) {
+export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bonecoDoDono = null, atividades = () => null, narrador = "http://127.0.0.1:8788", chapeus = true, historia = async () => null, aoFotografar = () => {} }) {
   const som = criarSom({ narrador })
   const confete = criarConfete(cena)
   const faiscas = criarFaiscas(cena)
@@ -567,7 +610,12 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
   let pulsoAnt = -1
   let avisarApagar = null
   let chapeuDoDono = null // takes his party hat off
-  const presentes = [] // the gifts on the mat: { login, g, de, para, desde }
+  const presentes = criarPresentes({ cena, gente, mundo, som, faiscas, confete })
+  const servico = criarServico({ gente, mundo, som, faiscas, cena, fatia: () => novaFatia(), cortar: (f) => mostrarBolo(f) })
+  let moverDono = null // the page's: Luan's character by some points, then facing a way
+  let naFrente = false // whoever it's for has come round the table
+  let contos = [] // the toast's lines about them
+  let maoDoDono = null // { o, tipo, desde }: a plate or a glass in Luan's hand
   const soltos = [] // the chat's balloons in the air: { login, g, x, z, desde }
   let musica = null
   let foto = null // { tela, desde }
@@ -579,6 +627,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     cenario = c
     cena.add(c.grupo)
     c.grupo.visible = false
+    presentes.ligar(c)
     return c
   }).catch((e) => (console.error("aniversario.glb", e), (carregando = null))))
 
@@ -661,6 +710,28 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       const m = mundo(x, 1.1 + fila * 0.54)
       vagas.push({ x: m.x, z: m.z })
     }
+    porNasVagas(gentes, vagas, (p) => olho, todos)
+  }
+  // for the gifts and the toast: two wings beside the stand, the middle open to the camera, everyone half turned to it;
+  // a big party's last ones go behind the camera
+  function abrirAlas() {
+    const gentes = gente.comLugar().filter((p) => p.login !== a.login)
+    if (a.alas === gentes.length) return
+    a.alas = gentes.length
+    const vagas = gentes.map((_, i) => {
+      if (i < 20) {
+        // five a row, two of them on the mat's side; each row stands wider, as the camera sees
+        const fila = Math.floor(i / 5), n = i % 5, lado = n % 2 ? -1 : 1
+        const m = mundo(lado * ((lado > 0 ? 1.12 : 1.05) + fila * 0.17 + Math.floor(n / 2) * 0.5), 0.84 + fila * 0.45)
+        return { x: m.x, z: m.z }
+      }
+      const k = i - 20, m = mundo(-3 + (k % 11) * 0.6, 4.4 + Math.floor(k / 11) * 0.55)
+      return { x: m.x, z: m.z }
+    })
+    porNasVagas(gentes, vagas, () => mundo(0, 2.1))
+  }
+  // each one to the nearest of the places, turned to a point
+  function porNasVagas(gentes, vagas, paraOnde, todos = gentes) {
     gente.fazerTodos((p) => {
       p.lugar.antes ??= { x: p.lugar.x, z: p.lugar.z, giro: p.lugar.giro }
       return null
@@ -670,7 +741,10 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       vagas.forEach((v, i) => Math.hypot(v.x - p.x, v.z - p.z) < Math.hypot(vagas[melhor].x - p.x, vagas[melhor].z - p.z) && (melhor = i))
       Object.assign(p.lugar, vagas.splice(melhor, 1)[0])
     }
-    for (const p of gente.comLugar()) p.lugar.giro = Math.atan2(olho.x - p.lugar.x, olho.z - p.lugar.z)
+    for (const p of todos) {
+      const o = paraOnde(p)
+      p.lugar.giro = Math.atan2(o.x - p.lugar.x, o.z - p.lugar.z)
+    }
   }
 
   const falas = [] // the room's shouts still to come: [when, words]
@@ -741,15 +815,44 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     },
     bolo() {
       gente.fazerTodos((p) => (p.lugar.antes && (Object.assign(p.lugar, p.lugar.antes), (p.lugar.antes = null)), null))
-      const c = cenario.pecas
-      c.bolo.visible = false
-      c.bolo_cortado.visible = true
       a.cortado = true
-      a.servidos = 0
+      mostrarBolo(0)
       som.pousar()
       som.plim(3)
+      gente.rosto = "alegre"
+      // Luan's own pick when nobody said: him, or on his birthday somebody near
+      const perto = gente.reunidos().filter((p) => p.login !== a.login)
+      a.primeiro ??= a.login === dono ? (perto[Math.floor(Math.random() * Math.min(6, perto.length))]?.login ?? null) : dono
+      const servem = [{ lado: 1, boneco: quemSopra() }]
+      if (a.login !== dono) servem.push({ lado: -1, boneco: bonecoDoDono })
+      servico.comecar(agoraS(), { primeiro: a.primeiro, servem, fora: a.login })
+      if (a.primeiro === dono) naMaoDoDono("prato")
+    },
+    presentes(t) {
+      // Luan brings one too, never a poor one
+      if (a.login !== dono && !a.presentes.some((p) => p.login === dono)) porPresente(dono, "", null, 3)
+      if (!a.presentes.some((p) => !p.aberto)) return seguir(t)
+      praFrente()
+      gente.rosto = "alegre"
+      // whoever still has cake finishes it while they watch
+      for (const p of gente.reunidos()) p.acaba = t + acaso(5, 26)
+      a.quantos = presentes.comecar(t)
+    },
+    brinde(t) {
+      praFrente()
+      naMaoDoDono(cenario.moldes.copo ? "copo" : null)
+      a.passo = 0
+      for (const p of gente.comLugar()) gente.tirarPrato(p)
+      a.durBrinde = 3 + contos.length * 2.3 + 4.6
+      som.tocar("tintim", { vol: 0.5, atraso: 1.1 })
+      void t
     },
     solta() {
+      servico.parar()
+      presentes.parar()
+      for (const p of gente.comLugar()) gente.tirarCopo(p)
+      if (maoDoDono?.tipo === "copo") naMaoDoDono(null)
+      naFrente = false
       gente.dispersar()
       gente.em3D()
       gente.palmas = gente.compasso = gente.canta = gente.rosto = null
@@ -766,9 +869,11 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     nome = String(nome ?? "").trim().replace(/^@/, "").slice(0, 32)
     if (!nome || a) return false
     const login = /^[a-zA-Z0-9_]{3,25}$/.test(nome) ? nome.toLowerCase() : null
-    a = { nome, login, motivo: String(motivo).trim().slice(0, 60), fase: "carregando", desde: agoraS(), presentes: [], primeiro: null, contagem: minutos > 0 ? Date.now() + minutos * 60e3 : null, passo: -1, tomada: { i: 0, desde: agoraS() }, ...guardado }
+    a = { nome, login, motivo: String(motivo).trim().slice(0, 60), fase: "carregando", desde: agoraS(), presentes: [], primeiro: null, id: Date.now(), contagem: minutos > 0 ? Date.now() + minutos * 60e3 : null, passo: -1, tomada: { i: 0, desde: agoraS() }, ...guardado }
     som.abrir()
-    for (const x of [T.apaga, T.parabens, T.pique, T.hora, T.ratimbum]) som.pedirVoz(x)
+    contos = []
+    if (login) historia(login).then((h) => a?.login === login && (contos = contar(h))).catch(() => {})
+    for (const x of [T.apaga, T.parabens, T.pique, T.hora, T.ratimbum, T.viva]) som.pedirVoz(x)
     som.pedirVoz(`${falado(nome)}!`)
     const minha = a
     antesO.set(0, 0, 0)
@@ -786,8 +891,8 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     if (ja) {
       montar(1)
       cenario.pecas.bolo.visible = !a.cortado
-      cenario.pecas.bolo_cortado.visible = !!a.cortado
-      a.presentes.forEach((l) => porPresente(l, true))
+      if (a.cortado) mostrarBolo(1)
+      a.presentes.forEach((p) => presentes.por(p, { ja: true }))
       gente.naoAnda = login
       if (a.fase !== "solta") reunir()
       const fase = a.fase === "solta" ? "solta" : "esperando"
@@ -816,8 +921,8 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     if (a.fase === "solta") {
       // again: another song for the same birthday, the cake whole
       a.cortado = false
-      cenario.pecas.bolo.visible = true
-      cenario.pecas.bolo_cortado.visible = false
+      mostrarBolo(null)
+      a.primeiro = null
       reunir()
     } else if (ORDEM.indexOf(a.fase) > 1) return false
     montar(1)
@@ -835,8 +940,26 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       if (ORDEM[i + 1] === "festa") soprar(agoraS())
     }
     if (a.fase === "festa") musica?.parar(1.2)
-    ir(ORDEM[i + 1])
+    if (a.fase === "bolo") servico.parar()
+    if (a.fase === "presentes") presentes.parar()
+    seguir(agoraS())
   }
+  // the next phase, or back to the loose party after one the dock asked for alone
+  function seguir(t) {
+    const so = a.so
+    a.so = false
+    ir(so ? "solta" : ORDEM[ORDEM.indexOf(a.fase) + 1], t)
+  }
+  // from the loose party, one of its moments again (the dock's): "foto", "presentes" (the ones still closed), "brinde"
+  function refazer(fase) {
+    if (!a || a.fase !== "solta" || a.depois || !["foto", "presentes", "brinde"].includes(fase)) return false
+    if (fase === "presentes" && !a.presentes.some((p) => !p.aberto)) return false
+    gente.naoAnda = a.login
+    reunir()
+    a.depois = { fase, desde: agoraS() }
+    return true
+  }
+  const proximoPresente = () => a?.fase === "presentes" && presentes.seguinte(agoraS())
   function encerrar() {
     if (!a) return
     som.fundo(0)
@@ -855,7 +978,8 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       cenario.encher(0)
       for (const v of cenario.velas) v.acesa = v.g.visible = false
     }
-    for (const p of presentes.splice(0)) p.g.removeFromParent()
+    presentes.limpar()
+    naMaoDoDono(null)
     for (const b of soltos.splice(0)) b.g.removeFromParent()
     foto = null
     a = null
@@ -864,8 +988,8 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
   }
   function guardar() {
     if (!a) return
-    const { nome, login, motivo, fase, presentes, primeiro, contagem, cortado } = a
-    localStorage.setItem(GUARDADO, JSON.stringify({ nome, login, motivo, fase, presentes, primeiro, contagem, cortado, em: Date.now() }))
+    const { id, nome, login, motivo, fase, presentes, primeiro, contagem, cortado } = a
+    localStorage.setItem(GUARDADO, JSON.stringify({ id, nome, login, motivo, fase, presentes, primeiro, contagem, cortado, em: Date.now() }))
   }
   // what was on when the scene closed, back at once
   function restaurar() {
@@ -874,7 +998,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       if (!g || Date.now() - g.em > 6 * 3600e3) return false
       const depois = ORDEM.indexOf(g.fase) >= ORDEM.indexOf("festa")
       const contagem = g.contagem && g.contagem > Date.now() ? g.contagem : null
-      preparar(g, { ja: true, guardado: { presentes: g.presentes ?? [], primeiro: g.primeiro ?? null, cortado: !!g.cortado, contagem, fase: depois ? "solta" : "esperando" } })
+      preparar(g, { ja: true, guardado: { id: g.id ?? g.em, presentes: (g.presentes ?? []).map((p) => (typeof p === "string" ? { login: p, item: sortear([]), recado: "", aberto: false } : p)).filter((p) => p.item in ITENS), primeiro: g.primeiro ?? null, cortado: !!g.cortado, contagem, fase: depois ? "solta" : "esperando" } })
       return true
     } catch {
       return false
@@ -927,7 +1051,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     }
   }
 
-  // ---------- the chat's gifts and balloons
+  // ---------- the chat's gifts (presentes.js) and balloons
   function porPresente(login, ja = false) {
     const i = presentes.length
     if (i >= 40) return
@@ -945,14 +1069,98 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     presentes.push({ login, g, de, para, desde: ja ? -99 : agoraS(), pousou: ja })
     if (!ja) som.voo()
   }
-  function presente(login) {
+  // `recado`, what they wrote after the command; `id`, the chat line's (semRecado)
+  function presente(login, recado = "", id = null) {
     if (!a || !cenario || a.fase === "carregando") return null
-    if (a.presentes.includes(login)) return "ja"
     if (login === a.login) return "dele"
-    a.presentes.push(login)
-    porPresente(login)
-    guardar()
+    const deles = a.presentes.find((p) => p.login === login)
+    if (deles) {
+      // the gift is on the mat already: the card can still go with it
+      const r = limparRecado(recado)
+      if (deles.aberto || deles.recado || !r) return "ja"
+      Object.assign(deles, { recado: r, id })
+      guardar()
+      return "ok"
+    }
+    if (a.presentes.length >= 40) return null
+    porPresente(login, recado, id)
     return "ok"
+  }
+  function porPresente(login, recado, id, minimo = 0) {
+    const dado = { login, item: sortear(a.presentes.map((p) => p.item), { minimo }), recado: limparRecado(recado), id, aberto: false }
+    a.presentes.push(dado)
+    presentes.por(dado)
+    guardar()
+  }
+  // a moderator took the line (`id`) or everything of someone's (`login`, null: the whole chat) off the chat: their
+  // card goes, the gift stays
+  function semRecado({ id = null, login = undefined }) {
+    if (!a) return
+    for (const p of a.presentes) if (id ? p.id === id : login === null || p.login === login) p.recado = ""
+    guardar()
+  }
+
+  // ---------- the cake by how much of it went (0 just cut … 1), or whole (null)
+  function mostrarBolo(f) {
+    const c = cenario.pecas
+    const qual = f == null ? "bolo" : f > 0.7 && c.bolo_3 ? "bolo_3" : f > 0.3 && c.bolo_2 ? "bolo_2" : "bolo_cortado"
+    for (const k of ["bolo", "bolo_cortado", "bolo_2", "bolo_3"]) if (c[k]) c[k].visible = k === qual
+  }
+
+  // ---------- whoever it's for, round the table to the front of it
+  function praFrente() {
+    a.alas = -1
+    abrirAlas()
+    if (naFrente) return
+    naFrente = true
+    gente.naoAnda = null
+    const fim = mundo(...QUEM_ABRE), pontos = VOLTA_DA_MESA.map((p) => mundo(...p)).map((p) => [p.x, p.z])
+    if (a.login === dono) return void moverDono?.([...pontos, [fim.x, fim.z]], Math.PI)
+    const p = gente.pessoas.get(a.login)
+    if (!p?.lugar?.evento) return
+    Object.assign(p.lugar, { x: fim.x, z: fim.z, giro: Math.PI, rota: pontos })
+  }
+
+  // ---------- a plate or a glass in Luan's hand: his character is the page's, not a guest
+  function naMaoDoDono(tipo) {
+    if (maoDoDono) maoDoDono.o.removeFromParent(), bonecoDoDono?.alcancar({})
+    maoDoDono = null
+    if (!tipo || !bonecoDoDono) return
+    const o = tipo === "prato" ? novaFatia() : novoCopo()
+    cena.add(o)
+    maoDoDono = { o, tipo, desde: agoraS() }
+  }
+  function segurar(t) {
+    if (!maoDoDono) return
+    const { o, tipo, desde } = maoDoDono
+    const r = bonecoDoDono.raiz, g = r.rotation.y, s = Math.sin(g), c = Math.cos(g)
+    if (tipo === "prato") {
+      if (t - desde > 30) return naMaoDoDono(null)
+      const peito = (bonecoDoDono.osso("cabeca", v3)?.y ?? 1) - 0.3, k = Math.max(0, Math.sin((t - desde) * 1.6)) ** 3
+      const { x, z } = r.position
+      bonecoDoDono.alcancar({ R: new THREE.Vector3(x + s * 0.3 - c * 0.12, peito, z + c * 0.3 + s * 0.12), L: new THREE.Vector3(x + s * (0.3 - 0.08 * k), peito + 0.04 + 0.2 * k, z + c * (0.3 - 0.08 * k)) })
+    }
+    if (bonecoDoDono.pegada("R", v3)) o.position.set(v3.x, v3.y + (tipo === "prato" ? 0.03 : -0.05), v3.z)
+    o.rotation.y = g + Math.PI
+  }
+  function novoCopo() {
+    const c = new THREE.Group(), o = cenario.moldes.copo.clone()
+    o.visible = true
+    o.position.set(0, -0.08, 0) // held by its bowl's foot
+    o.scale.setScalar(1.5)
+    c.add(o)
+    return c
+  }
+  // their story on the channel, from what the site shows of them (the Σ API's GET /pessoa)
+  function contar(h) {
+    const s = h?.stats
+    if (!s) return []
+    const out = []
+    if (/^\d{4}-\d\d-\d\d$/.test(h.primeira ?? "")) out.push(HISTORIA.desde(new Date(`${h.primeira}T12:00:00Z`).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC", ...(Number(h.primeira.slice(0, 4)) !== new Date().getFullYear() && { year: "numeric" }) })))
+    if (s.lives > 0) out.push(HISTORIA.lives(s.lives))
+    if (s.minutos >= 60) out.push(HISTORIA.horas(Math.floor(s.minutos / 60)))
+    if (s.recorde >= 3) out.push(HISTORIA.seguidas(s.recorde))
+    return out
   }
   const matFio = new THREE.LineBasicMaterial({ color: "#f4f5f7" })
   function balao(login) {
@@ -989,7 +1197,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     const k = a.tomada
     evento.cortou = false
     let tm = lista[k.i % lista.length]
-    if (t - k.desde > tm[4] && (lista.length > 1 || a.fase === "esperando")) {
+    if (t - k.desde > tm[4] && !TOMADAS_A_MAO.includes(a.fase) && (lista.length > 1 || a.fase === "esperando")) {
       k.i++
       k.desde = t
       k.de = { o: antesO.clone(), a: antesA.clone() }
@@ -1012,6 +1220,11 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     }
     antesO.copy(o)
     antesA.copy(alvo)
+  }
+
+  // the phase's `i`-th shot from now
+  function tomar(i, t) {
+    a.tomada = { i, desde: t, de: { o: antesO.clone(), a: antesA.clone() } }
   }
 
   function soprar(t) {
@@ -1038,14 +1251,16 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     // the hats, as each one arrives
     if (chapeus && a.fase !== "solta") {
       const p = reunidos.find((p) => !p.chapeu && p.carregado)
-      if (p) gente.porChapeu(p, () => cenario.moldes.chapeu.children[0].clone())
-      if (bonecoDoDono && !chapeuDoDono) chapeuDoDono = gente.chapeuNo(bonecoDoDono, cenario.moldes.chapeu.children[0].clone())
+      // a crown on whoever it's for
+      const chapeuDe = (login) => ((login === a.login && cenario.moldes.coroa) || cenario.moldes.chapeu).children[0].clone()
+      if (p) gente.porChapeu(p, () => chapeuDe(p.login))
+      if (bonecoDoDono && !chapeuDoDono) chapeuDoDono = gente.chapeuNo(bonecoDoDono, chapeuDe(dono))
     }
     if (a.contagem && Date.now() >= a.contagem && a.fase === "esperando") return void cantar()
 
     // by the cake for the song and the candles, a step aside so their name shows for the rest
     const dele = gente.pessoas.get(a.login)
-    if (dele?.lugar?.evento && dele.estado === "no_lugar") {
+    if (dele?.lugar?.evento && dele.estado === "no_lugar" && !naFrente) {
       const x = mundo(["apagando", "cantando", "gritos", "pedido"].includes(a.fase) ? NO_BOLO : DELE[0], 0).x
       dele.x += Math.sign(x - dele.x) * Math.min(Math.abs(x - dele.x), dt * 0.5)
     }
@@ -1054,7 +1269,8 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       const [em, x] = falas.shift()
       if (t - em < 0.5) som.coro(x, { vol: 0.3 })
     }
-    let querEscuro = 0, querLuz = 0
+    let querEscuro = 0, querLuz = 0, luzEm = null
+    segurar(t)
     som.fundo(["montando", "esperando"].includes(a.fase) ? 2.2 : 0)
     if (a.fase === "montando") {
       montar(Math.min(1, k / 15), t)
@@ -1176,31 +1392,84 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
         som.camera()
       }
       if (k > 6 && a.cheios) gente.em3D(18), (a.cheios = false)
-      if (k > 14) ir("bolo", t)
+      // the picture put away, and where it stays: the string in the yard
+      if (k > 12.4 && a.tomada.i === 0) tomar(1, t)
+      if (k > 16.4) seguir(t)
     } else if (a.fase === "bolo") {
-      // the first slice, then everyone's, a few at a time
-      if (k > 2.2 && a.passo < 1) {
+      // the first slice, then everyone's in lines; whoever's still waiting after a minute gets theirs where they are
+      const s = servico.atualizar(t)
+      if (s.primeiro && a.passo < 1) {
         a.passo = 1
-        const alvo = a.primeiro ?? dono
-        const p = gente.pessoas.get(alvo)
-        if (p?.lugar?.evento) darFatia(p), gente.pular(p, t, 0.3)
+        if (a.primeiro !== dono && a.tomada.i === 0) tomar(1, t)
+        const p = gente.pessoas.get(a.primeiro)
+        if (p) gente.pular(p, t, 0.3)
+        if (dele) gente.pular(dele, t + 0.15, 0.25)
         som.plim(5)
         som.tocar("ovacao", { vol: 0.5, some: 4 })
       }
-      if (k > 6.5 && k - 6.5 > a.servidos * 0.28) {
-        const p = reunidos.find((p) => !p.prato)
-        if (p) darFatia(p), som.plim(a.servidos % 7)
-        a.servidos++
+      if ((s.fim && k > 7) || k > 62) {
+        servico.parar()
+        seguir(t)
       }
-      if (k > 34) ir("solta", t)
+    } else if (a.fase === "presentes") {
+      abrirAlas()
+      const s = presentes.atualizar(t, dt)
+      if (s?.corte != null) tomar(s.corte, t), guardar()
+      if (s?.escuro) querEscuro = 0.9, querLuz = 1, luzEm = s.centro
+      // what the one opening them makes of it
+      const quer = presentes.reage
+      if (dele?.lugar?.evento && !dele.andava && (dele.lugar.faz ?? null) !== quer) {
+        dele.lugar.faz = quer
+        gente.refazer(dele)
+        if (quer) gente.pular(dele, t, 0.22)
+      }
+      for (const p of reunidos) if (p.prato && p.acaba < t) gente.tirarPrato(p)
+      if (!s || s.fim) guardar(), seguir(t)
+    } else if (a.fase === "brinde") {
+      const FIM = a.durBrinde
+      // the glasses up together, and up again at the cheers
+      if (k > 0.9 && a.passo < 1) {
+        a.passo = 1
+        gente.rosto = "alegre"
+        if (cenario.moldes.copo) for (const p of gente.comLugar()) gente.darCopo(p, novoCopo())
+        gente.fazerTodos(() => "em_pe|brinde")
+      }
+      const viva = Math.floor((k - (FIM - 4.4)) / 1.05)
+      if (viva >= 0 && viva < 3 && a.passo < 2 + viva) {
+        a.passo = 2 + viva
+        a.pulso = t
+        if (!viva) tomar(1, t), som.tocar("tintim", { vol: 0.9 })
+        som.coro(viva < 2 ? T.viva : `${falado(a.nome)}!`, { vol: 0.36 })
+        som.bumbo(0.5)
+        gente.rosto = "grito"
+        gente.palmas = null
+        reunidos.forEach((p) => gente.pular(p, t + Math.random() * 0.08, viva === 2 ? 0.34 : 0.2))
+        if (viva === 2) {
+          estourar(t, 160)
+          som.farra([["farra-gritos", 0.5, 0.2], ["farra-assobio", 0.5, 0.4], ["lingua-3", 0.5, 0.9]])
+          som.tocar("ovacao", { vol: 0.6, some: 6 })
+        }
+      }
+      if (k > FIM) seguir(t)
+    } else if (a.fase === "solta" && a.depois) {
+      // called together again: once most of them are there
+      const todos = gente.comLugar().length
+      if ((t - a.depois.desde > 2.5 && reunidos.length >= todos * 0.75) || t - a.depois.desde > 16) {
+        const { fase } = a.depois
+        a.depois = null
+        a.so = true
+        gente.puxar()
+        ir(fase, t)
+      }
     }
+    if (a.fase !== "presentes") presentes.atualizar(t, dt)
 
     // ---------- the lights and the flames
     escuro += (querEscuro - escuro) * Math.min(1, dt * (querEscuro ? 2.2 : 7))
     luzDasVelas += (querLuz - luzDasVelas) * Math.min(1, dt * 5)
     noite.m.visible = escuro > 0.004
     if (noite.m.visible) {
-      const c = mundo(0, 0, 1.35)
+      const c = luzEm?.clone() ?? mundo(0, 0, 1.35)
       const dist = camera.position.distanceTo(c)
       c.project(camera)
       noite.u.uC.value.set((c.x + 1) / 2, (c.y + 1) / 2)
@@ -1231,18 +1500,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       }
     }
 
-    // ---------- gifts in flight, balloons up
-    for (const p of presentes) {
-      if (p.pousou) continue
-      const e = Math.min(1, (t - p.desde) / 1.3)
-      p.g.position.lerpVectors(p.de, p.para, suave(e))
-      p.g.position.y += Math.sin(e * Math.PI) * 1.3
-      if (e >= 1) {
-        p.pousou = true
-        som.pousar()
-        faiscas.soltar(p.para.clone().add(v3.set(0, 0.3, 0)), 14, 1.6, 0.8, 0.6)
-      }
-    }
+    // ---------- balloons up
     for (let i = soltos.length - 1; i >= 0; i--) {
       const b = soltos[i], e = t - b.desde
       b.g.position.set(b.x + Math.sin(e * 0.7 + b.fase) * 0.25, 1.6 + e * 0.32 + e * e * 0.012, b.z + Math.cos(e * 0.6 + b.fase) * 0.2)
@@ -1254,28 +1512,45 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     }
   }
   const quemSopra = () => a.login === dono ? bonecoDoDono : (gente.pessoas.get(a.login)?.boneco ?? null)
-  function darFatia(p) {
+  function novaFatia() {
     const f = cenario.moldes.fatia.clone()
     f.visible = true
     f.scale.setScalar(1.35)
-    gente.darPrato(p, f)
+    return f
   }
 
   // ---------- the picture, right after the page drew the frame (the canvas keeps nothing after it)
   function depoisDeDesenhar(canvas) {
     if (!tirarFoto || !a) return
     tirarFoto = false
-    const w = 1200, h = 675, b = 44, pe = 150
+    const w = 1600, h = 900, b = 44, pe = 130
     const c = document.createElement("canvas")
     c.width = w + b * 2
     c.height = h + b + pe
     const g = c.getContext("2d")
     g.fillStyle = "#fbfaf6"
     g.fillRect(0, 0, c.width, c.height)
-    g.drawImage(canvas, b, b, w, h)
+    // closer than the live's own shot: everyone from head to feet with the set's name over them
+    const todos = naFoto(w, h), q = { x: 0, y: 0, w, h }
+    if (todos.length) {
+      const arco = mundo(0, -0.9, 2.62).project(camera)
+      const x0 = Math.min(...todos.map((p) => p.x - p.r * 2.2)), x1 = Math.max(...todos.map((p) => p.x + p.r * 2.2))
+      const y0 = Math.min(((1 - arco.y) / 2) * h, ...todos.map((p) => p.y - p.r * 3.5)), y1 = Math.max(...todos.map((p) => p.y + p.r * 5.4))
+      q.w = Math.min(w, Math.max(w * 0.5, x1 - x0, ((y1 - y0) * w) / h))
+      q.h = (q.w * h) / w
+      q.x = Math.min(w - q.w, Math.max(0, (x0 + x1 - q.w) / 2))
+      q.y = Math.min(h - q.h, Math.max(0, (y0 + y1 - q.h) / 2))
+    }
+    const k = w / q.w, e = canvas.width / w
+    g.imageSmoothingQuality = "high"
+    g.drawImage(canvas, q.x * e, q.y * e, q.w * e, q.h * e, b, b, w, h)
+    g.save()
+    g.translate(b, b)
+    escreverNomes(g, todos.map((p) => ({ ...p, x: (p.x - q.x) * k, y: (p.y - q.y) * k, r: p.r * k })), { W: w, H: h, NAVY: "#001447", PAPEL: "#f4f5f7", OURO: "#f0b93c", KLEIN: "#002fa7" })
+    g.restore()
     g.fillStyle = "#001447"
     g.textBaseline = "middle"
-    g.font = "700 54px 'Space Grotesk', sans-serif"
+    g.font = "700 58px 'Space Grotesk', sans-serif"
     g.fillText(T.titulo.replace("{nome}", a.nome), b, b + h + pe / 2, w - 330)
     g.textAlign = "right"
     g.font = "500 32px 'Space Grotesk', sans-serif"
@@ -1285,6 +1560,25 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     try {
       localStorage.setItem(FOTO, JSON.stringify({ nome: a.nome, em: Date.now(), dados: c.toDataURL("image/jpeg", 0.86) }))
     } catch {}
+    // and hung in the yard for good
+    pendurar({ nome: a.nome, dados: reduzir(c), festa: a.id })
+    aoFotografar()
+  }
+  // everybody in the picture: where their face is on it (w × h) and how big
+  function naFoto(w, h) {
+    const out = []
+    const meio = new THREE.Vector3(), borda = new THREE.Vector3(), cima = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion)
+    const por = (boneco, login) => {
+      if (!boneco?.osso("cabeca", meio)) return
+      meio.y += 0.2
+      borda.copy(meio).addScaledVector(cima, 0.25).project(camera)
+      meio.project(camera)
+      if (meio.z > 1 || Math.abs(meio.x) > 1.02 || Math.abs(meio.y) > 1.02) return
+      out.push({ nome: login === a.login ? a.nome : login, tipo: login === a.login ? "dele" : login === dono ? "dono" : null, x: ((meio.x + 1) / 2) * w, y: ((1 - meio.y) / 2) * h, r: Math.max(8, ((borda.y - meio.y) / 2) * h) })
+    }
+    for (const p of gente.pessoas.values()) if (p.carregado && p.lugar?.evento && !p.saindo) por(p.boneco, p.login)
+    if (bonecoDoDono) por(bonecoDoDono, dono)
+    return out
   }
 
   // ---------- the screen
@@ -1298,16 +1592,6 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       h.naTela(b.g.position, pos)
       if (!pos.atras) h.placa(b.login, pos.x, pos.y - 34, { tam: 20, fundo: PAPEL, tinta: NAVY, peso: 700 })
     }
-    // a gift's name from its flight until a while after it lands: each over the one before, never on it
-    const postas = []
-    for (const p of presentes) {
-      if (t - p.desde > 6) continue
-      h.naTela(v3.copy(p.g.position).add(new THREE.Vector3(0, 0.55, 0)), pos)
-      for (const o of postas) if (Math.abs(o.x - pos.x) < 330 && Math.abs(o.y - pos.y) < 42) pos.y = o.y - 42
-      postas.push({ x: pos.x, y: pos.y })
-      if (!pos.atras) h.placa(T.presenteDe.replace("{nome}", p.login), pos.x, pos.y, { tam: 22, fundo: OURO, tinta: NAVY, peso: 700 })
-    }
-    if (a.fase === "solta") return
     const fonte = (tam, peso = 700) => (hud.font = `${peso} ${tam}px 'Space Grotesk', sans-serif`)
     const contorno = (texto, x, y, tam, cor) => {
       fonte(tam)
@@ -1318,13 +1602,17 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       hud.fillStyle = cor
       hud.fillText(texto, x, y)
     }
+    presentes.desenhar(hud, t, { ...h, contorno })
+    if (a.fase === "solta") return
+    // `tam`, or less so the words fit the screen
+    const caber = (texto, tam) => (fonte(tam), Math.min(tam, (tam * W * 0.86) / Math.max(1, hud.measureText(texto).width)))
     hud.save()
     hud.textAlign = "center"
     hud.textBaseline = "middle"
     // the banner while the party gathers, dances and eats; the song in the dark keeps the picture clean
     if (["montando", "esperando", "festa", "bolo"].includes(a.fase) && (a.fase !== "bolo" || k > 8.2)) {
       const titulo = T.titulo.replace("{nome}", a.nome)
-      const sub = a.fase === "montando" ? T.montando : a.fase === "esperando" ? (a.contagem ? T.contagem.replace("{tempo}", tempo(a.contagem - Date.now())) : T.esperando) : a.motivo
+      const sub = a.fase === "montando" ? T.montando : a.fase === "esperando" ? (a.contagem ? T.contagem.replace("{tempo}", tempo(a.contagem - Date.now())) : T.esperando) : a.fase === "bolo" ? T.servindo : a.motivo
       fonte(46)
       const w = Math.max(hud.measureText(titulo).width, sub ? (fonte(25, 600), hud.measureText(sub).width) : 0) + 90
       const alt = sub ? 116 : 84
@@ -1402,20 +1690,33 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     } else if (a.fase === "foto") {
       if (k < 2.6) contorno(T.foto, W / 2, H * 0.86, 76, PAPEL)
       else if (k < 5.6) contorno(String(3 - Math.floor(k - 2.6)), W / 2, H * 0.82, 200 * (1 + Math.max(0, 0.2 - ((k - 2.6) % 1))), OURO)
-    } else if (a.fase === "bolo" && k > 2.2 && k < 8) {
-      hud.globalAlpha = Math.min(1, (k - 2.2) / 0.3, (8 - k) / 0.5)
-      contorno(T.primeiro.replace("{nome}", a.primeiro ?? dono), W / 2, H * 0.86, 68, OURO)
+    } else if (a.fase === "bolo" && k > 1 && k < 8 && a.primeiro) {
+      hud.globalAlpha = Math.min(1, (k - 1) / 0.3, (8 - k) / 0.5)
+      contorno(T.primeiro.replace("{nome}", a.primeiro), W / 2, H * 0.86, 68, OURO)
+    } else if (a.fase === "brinde") {
+      hud.globalAlpha = Math.min(1, k / 0.4, Math.max(0, a.durBrinde - k) / 0.4)
+      const fim = k > a.durBrinde - 4.4
+      const p = fim ? Math.max(0, 0.22 - (t - (a.pulso ?? 0))) / 0.22 : 0
+      const titulo = !fim ? T.brinde.replace("{nome}", a.nome) : a.passo < 4 ? T.viva : `${a.nome}!`
+      contorno(titulo, W / 2, H * (fim ? 0.82 : 0.77), caber(titulo, fim ? 150 * (1 + p * 0.2) : 84), OURO)
+      // their story, a line at a time
+      const i = Math.floor((k - 2.4) / 2.3)
+      if (!fim && contos[i]) {
+        const u = k - 2.4 - i * 2.3
+        hud.globalAlpha *= Math.min(1, u / 0.3, (2.3 - u) / 0.25)
+        contorno(contos[i], W / 2, H * 0.89 + (1 - suave(u / 0.35)) * 26, caber(contos[i], 66), PAPEL)
+      }
     }
     hud.restore()
     // the picture, laid on the screen
-    if (foto && a.fase === "foto" && t > foto.desde) {
-      const e = suave((t - foto.desde) / 0.6)
-      const w = 1180, alt = (w * foto.tela.height) / foto.tela.width
+    if (foto && a.fase === "foto" && t > foto.desde && k < 12.6) {
+      const e = suave((t - foto.desde) / 0.6) * (1 - suave((k - 12) / 0.5))
+      const w = 1560, alt = (w * foto.tela.height) / foto.tela.width
       hud.save()
       hud.fillStyle = `rgba(0,20,71,${0.55 * e})`
       hud.fillRect(0, 0, W, H)
       hud.translate(W / 2, H / 2 + (1 - e) * 500)
-      hud.rotate(-0.035 + (1 - e) * 0.2)
+      hud.rotate(-0.02 + (1 - e) * 0.2)
       hud.shadowColor = "rgba(0,0,0,0.45)"
       hud.shadowBlur = 40
       hud.shadowOffsetY = 14
@@ -1438,6 +1739,11 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     proxima,
     encerrar,
     restaurar,
+    refazer,
+    proximoPresente,
+    semRecado,
+    set moverDono(f) { moverDono = f },
+    atrasDaMesa: (o) => Math.abs(ONDE.x - o.x) < 2.3 && ONDE.z - o.z < 0 && ONDE.z - o.z > -2,
     presente,
     balao,
     fatia,
@@ -1455,6 +1761,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     /** What Luan's character does standing, or null. */
     get clipeDoLuan() {
       if (!a) return null
+      if (a.fase === "presentes" && a.login === dono) return presentes.reage?.split("|")[0] ?? null
       return a.fase === "festa" ? "passinho" : null
     },
     /** And his hands: { palmas: the beat } or { pose }, or null (gestos.js). */
@@ -1464,10 +1771,15 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
       if (a.fase === "cantando") return { palmas: (t2) => (t2 - a.desde - 1.5) / BATIDA }
       if (a.fase === "gritos") return a.grito < 2 ? { palmas: (t2) => (t2 - a.gritoDesde) / 0.5 } : { pose: "punhos" }
       if (a.fase === "foto" && k > 4) return { pose: "paz" }
+      if (a.fase === "brinde" && k > 0.9) return { pose: "brinde" }
+      if (a.fase === "presentes" && a.login === dono) {
+        const g = presentes.reage?.split("|")[1]
+        return !g ? null : g === "palmas" ? { palmas: (t2) => t2 * 3 } : { pose: g }
+      }
       return null
     },
     estado() {
-      return a && { nome: a.nome, motivo: a.motivo, fase: a.fase, presentes: a.presentes.length, contagem: a.contagem, primeiro: a.primeiro, reunidos: gente.reunidos().length }
+      return a && { nome: a.nome, motivo: a.motivo, fase: a.fase, presentes: a.presentes.length, fechados: a.presentes.filter((p) => !p.aberto).length, abrindo: presentes.abrindo, depois: a.depois?.fase ?? null, contagem: a.contagem, primeiro: a.primeiro, reunidos: gente.reunidos().length }
     },
     // for the previews
     __ir: (f) => ir(f),
