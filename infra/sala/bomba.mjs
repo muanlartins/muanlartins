@@ -132,14 +132,14 @@ export function mostrar(jogo, recusar) {
 
 // ---------- the stream's hand on the ring (Luan, 2027-01-01: "melhor controle em relação aos jogadores") ----------
 /** Someone goes into the ring: in the call, or in the middle of it (with the fewest lives anyone alive has; whoever was out, with one). */
-export function por(jogo, login, recusar) {
+export function por(jogo, login, recusar, celular) {
   const esta = jogo.roda.find((p) => p.login === login)
   if (jogo.fase === "fim") recusar("fase")
   if (esta && (jogo.fase === "chamada" || esta.vidas > 0)) return jogo
   if (esta) return { ...jogo, fora: (jogo.fora ?? []).filter((l) => l !== login), roda: jogo.roda.map((p) => (p === esta ? { ...p, vidas: 1 } : p)) }
   if (jogo.roda.length >= RODA_MAX) recusar("lotada")
   const vidas = jogo.fase === "chamada" ? VIDAS_MAX : Math.max(1, Math.min(VIDAS_MAX, ...vivos(jogo).map((p) => p.vidas)))
-  return { ...jogo, roda: [...jogo.roda, { ...novo(login), vidas }] }
+  return { ...jogo, roda: [...jogo.roda, { ...novo(login, celular), vidas }] }
 }
 /** Someone leaves it: the bomb, if they had it, goes on to the next one, and their place is the one they left in. */
 export function tirar(jogo, login, agora, sorte) {

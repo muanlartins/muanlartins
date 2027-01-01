@@ -264,3 +264,8 @@ test("the room: writing is between a phone and the screen, STOP is everyone's, a
   await sala.receber("tv", { t: "julgar", jogo: "g", cat: 0, chave, sim: false })
   assert.equal(ultima("bia", "jogo").jogo.itens[0].vale, false)
 })
+
+test("stop: someone put in by the stream from a phone brings the phone's time with them", () => {
+  const abre = (celular) => M.sinal(M.comecar(M.mexer(M.abrir({ id: "p", jogo: "stop", inscritos: ["ana"] }, 0), { faz: "por", login: "bia", celular }, 0), 0), 0)
+  assert.equal(abre(true).prazo - abre(false).prazo, 20000)
+})

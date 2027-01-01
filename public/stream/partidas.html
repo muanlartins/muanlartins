@@ -1467,6 +1467,12 @@
         contandoAoGalvao = true
         try {
           const viva = minha() && !finished.has(match.guid)
+          // No match on, with the live on the air: he's there for the talk, in the scenes that can play him (2027-01-01).
+          const semPartida = !match?.players.length || finished.has(match.guid)
+          if (galvao && semPartida && galvao.papo !== "nao" && (onAir(state.sessions.at(-1)) || galvao.soNaLive === false)) {
+            cenaDoGalvao = (await request("GetCurrentProgramScene"))?.sceneName ?? null
+            return void aoGalvao({ tipo: "papo", cena: cenaDoGalvao })
+          }
           if (!viva && !(galvao && ultimaMinha && Date.now() - ultimaMinha.em < 10 * 60_000)) return
           cenaDoGalvao = (await request("GetCurrentProgramScene"))?.sceneName ?? null
           const pode = GAME_SCENES.includes(cenaDoGalvao) || cenaDoGalvao === TALK_SCENE

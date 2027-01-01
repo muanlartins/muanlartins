@@ -1,13 +1,16 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { PEOPLE, SHIPPED, UPCOMING, type Credit } from "@/content/changelog"
-import { dayOf } from "@/lib/ranked"
+import { dayOf, STATS, type PlayerStats } from "@/lib/ranked"
 import { matchMoments } from "@/lib/lives"
 import { lives } from "@/lib/lives-files"
 import { sessions, valorantSessions } from "@/lib/matches"
 import { SIGMA_API } from "@/lib/profile"
 import { hasSection } from "@/lib/site"
 import type { Idea, PlayedMatch, ViewerData } from "@/lib/viewer"
+
+/** A player's numbers alone, without their login or the rest of the line. */
+const statsOf = (line: PlayerStats) => Object.fromEntries(STATS.map((k) => [k, line[k]])) as unknown as PlayerStats
 
 /**
  * What the site knows about each viewer when it's built, for their page (/torcedor/<login>): their ideas on the roadmap
@@ -38,6 +41,9 @@ export function viewerData(): ViewerData {
           result: match.result,
           ...(match.score ? { score: match.score } : {}),
           label: match.mode,
+          ...(match.points != null ? { points: match.points } : {}),
+          deles: statsOf(mate),
+          ...(match.me ? { meus: statsOf(match.me) } : {}),
           ...(moments[match.id] ? { live: moments[match.id] } : {}),
         })
       }

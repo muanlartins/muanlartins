@@ -342,3 +342,13 @@ test("drawing: an artist taken out loses their turns, one put in gets the last",
   for (const l of ["ana", "bia"]) k = mexer(k, "tirar", l)
   assert.equal(M.comecar(k, 0).fase, "fim")
 })
+
+test("quem entra pela dock tem o tempo do celular, se estiver num", () => {
+  const por = (j, login, celular) => M.mexer(j, { faz: "por", login, celular }, 0, semente())
+  const b = por(M.abrir({ id: "g", jogo: "bomba", inscritos: ["ana", "bia"] }, 0), "caio", true)
+  assert.deepEqual(b.roda.map((p) => p.celular), [false, false, true])
+  const d = por(M.abrir({ id: "g", jogo: "desenho", inscritos: ["ana"], celulares: ["ana"] }, 0), "caio", true)
+  assert.deepEqual(d.celulares, ["ana", "caio"])
+  assert.deepEqual(M.trocarLogin(d, "caio", "duda").celulares, ["ana", "duda"])
+  assert.deepEqual(por(d, "bia", false).celulares, ["ana", "caio"])
+})

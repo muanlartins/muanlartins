@@ -134,11 +134,11 @@ export function julgar(jogo, { cat, chave, sim, esconder }, recusar) {
 }
 
 // ---------- the stream's hand on who plays ----------
-export function por(jogo, login, recusar) {
+export function por(jogo, login, recusar, celular) {
   if (jogo.fase === "fim") recusar("fase")
   if (jogo.mesa.includes(login)) return jogo
   if (jogo.mesa.length >= JOGADORES_MAX) recusar("lotada")
-  return { ...jogo, mesa: [...jogo.mesa, login] }
+  return { ...jogo, mesa: [...jogo.mesa, login], celulares: [...jogo.celulares.filter((l) => l !== login), ...(celular ? [login] : [])] }
 }
 /** What they had written goes; the points they made stay. */
 export function tirar(jogo, login) {

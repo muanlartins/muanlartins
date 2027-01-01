@@ -141,22 +141,23 @@ export function trocarLogin(jogo, de, para) {
   const saiu = { ...jogo, respostas: troca(jogo.respostas), pontos: troca(jogo.pontos), resultado: r && { ...r, ganhos: troca(r.ganhos) } }
   if (para) {
     const t = (a) => (a === de ? para : a)
-    return { ...saiu, artistas: jogo.artistas.map(t), ...(jogo.ordem && { ordem: jogo.ordem.map(t) }), celulares: jogo.celulares.map(t) }
+    return { ...saiu, artistas: jogo.artistas.map(t), celulares: jogo.celulares.map(t), ...(jogo.ordem && { ordem: jogo.ordem.map(t) }) }
   }
   return saiu
 }
 
 // ---------- the stream's hand on who draws (Luan, 2027-01-01) ----------
 /** Someone else draws too: in the call, or with a drawing of theirs after the ones still to come. */
-export function por(jogo, login, recusar) {
+export function por(jogo, login, recusar, celular) {
   if (jogo.fase === "fim") recusar("fase")
   const faltam = jogo.ordem?.slice(jogo.rodada) ?? []
   if (jogo.fase === "chamada" ? jogo.artistas.includes(login) : faltam.includes(login)) return jogo
   if (jogo.fase === "chamada" && jogo.artistas.length >= ARTISTAS_MAX) recusar("lotada")
   const artistas = jogo.artistas.includes(login) ? jogo.artistas : [...jogo.artistas, login]
-  if (jogo.fase === "chamada") return { ...jogo, artistas }
+  const celulares = [...jogo.celulares.filter((a) => a !== login), ...(celular ? [login] : [])]
+  if (jogo.fase === "chamada") return { ...jogo, artistas, celulares }
   const ordem = [...(jogo.ordem ?? jogo.artistas), login]
-  return { ...jogo, artistas, ordem, total: ordem.length }
+  return { ...jogo, artistas, celulares, ordem, total: ordem.length }
 }
 /** They draw no more: what they were at is worth nothing, the turns they had left go, their points stay. */
 export function tirar(jogo, login, agora, recusar) {

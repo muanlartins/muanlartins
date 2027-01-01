@@ -48,6 +48,7 @@ export const PEOPLE = {
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
   o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
   nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
+  talveztales: { name: "TalvezTales", where: "twitch", login: "talveztales", url: "https://www.twitch.tv/talveztales" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -159,6 +160,7 @@ export const SHIPPED: Shipped[] = [
     title: "Jogos pelo celular",
     text: "Quiz, STOP, batatinha frita 1, 2, 3, desenho, bomba das palavras, dança, faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
+    credits: [{ by: "talveztales", about: "O relógio do desenho, que cai a cada acerto, e a escolha do tema" }],
     news: [
       { date: "2027-01-01", text: "STOP na redação do jornal, com voto nas respostas, e batatinha frita 1, 2, 3 com uma boneca gigante: quem se mexer, dança." },
       { date: "2027-01-01", text: "Cada jogo que termina fica no Museu e no perfil de quem jogou, com a foto do pódio, e a bomba das palavras ganhou o pódio dela." },
@@ -195,7 +197,9 @@ export const SHIPPED: Shipped[] = [
     front: "rocket-league",
     // TODO(Luan): rascunho da linha, revisar
     title: "Galvão comentarista",
-    text: "Uma IA assiste à partida, ouve a minha narração e comenta por voz: palpita, cobra e paga a língua.",
+    text: "Uma IA assiste à partida, ouve a minha narração, comenta por voz e conversa comigo e com o chat.",
+    // TODO(Luan): rascunho da linha, revisar
+    news: [{ date: "2027-01-01", text: "Escreve “Galvão” no chat e ele te responde por voz. Ele fica pra conversa entre as partidas e lembra de quem volta." }],
     media: [media("galvao-comentarista", "O replay de um gol na final da torcida, com a fala do Galvão numa placa embaixo do placar e o aviso de voz de IA")],
   },
   {

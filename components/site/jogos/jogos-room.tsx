@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { JogoDialog, PodiumPhoto } from "@/components/site/jogos/podium-photo"
 import { FanFigure, Name } from "@/components/site/minigames/shared"
-import type { LiveClock } from "@/components/site/museu/trophy-room"
+import type { LiveClock } from "@/components/site/museu/placar"
 import { Button, EmptyState, ErrorLine, Ranking, Skeleton } from "@/components/site/ui"
 import { jogar } from "@/content/jogar"
 import { MUSEU } from "@/content/museu"

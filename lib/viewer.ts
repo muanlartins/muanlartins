@@ -7,6 +7,7 @@
  * mural (the Pix API), and what the site knows when it's built (/torcedor/dados.json: their ideas on the roadmap and the
  * matches they played with Luan).
  */
+import type { PlayerStats } from "@/lib/ranked"
 import { loadFans, loadSigmas, PROFILE_API, rememberMe, SIGMA_API, signOut, SignedOut, type SavedFan, type SigmaStats } from "@/lib/profile"
 
 /** Where someone's page is: every viewer has one, built or not (a login the build didn't know is drawn by the 404 page). */
@@ -221,6 +222,10 @@ export interface PlayedMatch {
   score?: [number, number]
   /** Rocket League's mode ("3v3") or Valorant's map. */
   label: string
+  /** Rocket League's: the points the match gave, their numbers in it and Luan's. */
+  points?: number
+  deles?: PlayerStats
+  meus?: PlayerStats
   /** Where it is in a live's video, when the live has a chapter for it. */
   live?: { date: string; at: number }
 }

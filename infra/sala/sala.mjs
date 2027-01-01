@@ -256,7 +256,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       if (entra && !cs.some((c) => c.papel === "jogador" && c.login === entra)) throw new Motor.Recusa("saiu")
       const { jogo } = await mudar((j) => {
         if (j?.id !== m.jogo) throw new Motor.Recusa("rodada")
-        return Motor.mexer(j, { faz: m.faz, login: String(m.login ?? ""), para: String(m.para ?? "") }, agora(), sorte)
+        return Motor.mexer(j, { faz: m.faz, login: String(m.login ?? ""), para: String(m.para ?? ""), celular: cs.some((c) => c.celular && c.login === entra) }, agora(), sorte)
       })
       await contar(cs, jogo)
       const chamados = cs.filter((c) => c.quer && c.login === entra)

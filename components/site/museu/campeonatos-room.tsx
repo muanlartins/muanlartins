@@ -3,13 +3,13 @@
 import { ArrowLeft, ArrowUpRight, ChevronDown, Trophy } from "lucide-react"
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { FanFigure, Name, number } from "@/components/site/minigames/shared"
-import { Match, type LiveClock } from "@/components/site/museu/trophy-room"
+import { Placar, placarDe, type LiveClock } from "@/components/site/museu/placar"
 import { longDate, shortDate } from "@/components/site/ranked/format"
 import { Badge, Button, cardClass, EmptyState, ErrorLine, Section, Skeleton, StandStrip } from "@/components/site/ui"
 import { MUSEU } from "@/content/museu"
 import { acerto, ancora, destaques, ehTorneio, lugarDe, nomeDaDisputa, parouEm, recordes, resumoDe, tamanho, timesDe, type Atuacao, type Linha, type Tabuladas } from "@/lib/campeonatos"
 import { livePath } from "@/lib/channel"
-import { final, naLive, nomeDaPartida, nomeDe, porTabela, serie, type Disputa } from "@/lib/disputas"
+import { final, naLive, nomeDaPartida, nomeDe, type Disputa, type Partida } from "@/lib/disputas"
 import { keptMe, keptMeRaw, onMeChange, type SavedFan } from "@/lib/profile"
 import { cn } from "@/lib/utils"
 
@@ -202,6 +202,8 @@ function Campeonato({ disputa: d, linhas, fans, clock, me, login }: Tabuladas[nu
     best.defesas && { label: T.saves, value: number(best.defesas.valor), who: who(best.defesas.quem) },
   ].filter((x) => !!x)
   const partidas = [...d.partidas].filter((p) => p.jogos.length || p.vencedor !== null).sort((x, y) => y.rodada - x.rodada || Number(!!x.terceiro) - Number(!!y.terceiro) || x.id.localeCompare(y.id))
+  const [match, setMatch] = useState<string | null>(null)
+  const shown = partidas.find((p) => p.id === match) ?? partidas.find((p) => p === final(d)) ?? partidas[0]
   const goleadaDe = goleada && goleada.partida.a !== null && goleada.partida.b !== null ? goleada : null
   return (
     <div ref={top} className="scroll-mt-40 space-y-12">
@@ -268,18 +270,14 @@ function Campeonato({ disputa: d, linhas, fans, clock, me, login }: Tabuladas[nu
         </Section>
       )}
       {d.tabela?.length ? <Tables d={d} /> : null}
-      {ehTorneio(d) && !porTabela(d) && !d.tabela?.length && d.partidas.length > 1 && (
-        <Section title={T.bracket}>
-          <Bracket d={d} />
+      {shown && (
+        <Section title={T.matches}>
+          <div className="space-y-5">
+            {partidas.length > 1 && <Matches d={d} partidas={partidas} chosen={shown} onChoose={(p) => setMatch(p.id)} />}
+            <Placar key={shown.id} d={d} p={shown} fans={fans} clock={clock} />
+          </div>
         </Section>
       )}
-      <Section title={T.matches}>
-        <div className="space-y-8">
-          {partidas.map((p) => (
-            <Match key={p.id} d={d} p={p} decisive={p === final(d) && d.campeao !== null} clock={clock} />
-          ))}
-        </div>
-      </Section>
     </div>
   )
 }
@@ -384,37 +382,61 @@ function GameLine({ a }: { a: Atuacao }) {
   )
 }
 
-/** The bracket: a column per round, the winner of each match in Klein; the 3rd place match under the final. */
-function Bracket({ d }: { d: Disputa }) {
-  const rounds = [...new Set(d.partidas.map((p) => p.rodada))].sort((a, b) => a - b)
+/**
+ * The draw's matches as what chooses the scoreboard under them: a bracket's in a column per round, any other format's in
+ * a grid. The winner of each in Klein.
+ */
+function Matches({ d, partidas, chosen, onChoose }: { d: Disputa; partidas: Partida[]; chosen: Partida; onChoose: (p: Partida) => void }) {
+  // A phone shows two rounds at a time: start at the end, where the final is.
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (strip.current) strip.current.scrollLeft = strip.current.scrollWidth
+  }, [])
+  const card = (p: Partida) => {
+    const score = placarDe(p)
+    const on = p === chosen
+    return (
+      <button
+        key={p.id}
+        type="button"
+        aria-pressed={on}
+        onClick={() => onChoose(p)}
+        className={cn("cut cut-edge relative w-full border text-left transition-colors", on ? "border-klein bg-klein text-paper" : "border-line bg-paper/70 hover:border-klein")}
+      >
+        <span className={cn("block px-3 pt-2 text-[12px] font-medium tracking-[0.06em] uppercase", on ? "text-paper/80" : "text-muted")}>{nomeDaPartida(d, p)}</span>
+        <span className="block px-3 pt-1 pb-2">
+          {([p.a, p.b] as const).map((t, i) => {
+            const won = t !== null && p.vencedor === t
+            return (
+              <span key={i} className={cn("flex items-baseline justify-between gap-3 py-0.5 text-[14px]", on ? (won ? "font-medium" : "text-paper/75") : won ? "font-medium text-klein" : "text-muted")}>
+                <span className="min-w-0 truncate">{t === null ? "–" : d.times[t].nome}</span>
+                <span className="tabular-nums">{p.jogos.length ? score[i] : "–"}</span>
+              </span>
+            )
+          })}
+        </span>
+      </button>
+    )
+  }
+  if (!ehTorneio(d) || d.tabela?.length)
+    return (
+      <div role="group" aria-label={T.choose} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {[...partidas].reverse().map(card)}
+      </div>
+    )
+  const rounds = [...new Set(partidas.map((p) => p.rodada))].sort((a, b) => a - b)
   return (
-    <div className="-mx-6 overflow-x-auto px-6 pb-1" tabIndex={0} role="region" aria-label={T.bracket}>
-      <ol className="flex min-w-fit gap-4">
+    <div ref={strip} role="group" aria-label={T.choose} className="-mx-6 overflow-x-auto px-6 pb-1">
+      <div className="flex min-w-fit gap-3">
         {rounds.map((r) => (
-          <li key={r} className="flex min-w-[11.5rem] flex-1 flex-col justify-around gap-4">
-            {d.partidas
+          <div key={r} className="flex min-w-[10rem] flex-1 flex-col justify-around gap-3">
+            {partidas
               .filter((p) => p.rodada === r)
               .sort((x, y) => Number(!!x.terceiro) - Number(!!y.terceiro) || x.id.localeCompare(y.id))
-              .map((p) => {
-                // A single game says its goals, a series its games won.
-                const score = p.jogos.length === 1 && p.melhorDe === 1 ? [p.jogos[0].a, p.jogos[0].b] : serie(p)
-                return (
-                  <div key={p.id} className="space-y-1.5">
-                    <p className="text-[12px] font-medium tracking-[0.06em] text-muted uppercase">{nomeDaPartida(d, p)}</p>
-                    <div className={cn(cardClass, "divide-y divide-line")}>
-                      {([p.a, p.b] as const).map((t, i) => (
-                        <p key={i} className={cn("flex items-baseline justify-between gap-3 px-3 py-2 text-[14px]", t !== null && p.vencedor === t ? "font-medium text-klein" : "text-muted")}>
-                          <span className="min-w-0 truncate">{t === null ? "–" : d.times[t].nome}</span>
-                          <span className="tabular-nums">{p.jogos.length ? score[i] : "–"}</span>
-                        </p>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
-          </li>
+              .map(card)}
+          </div>
         ))}
-      </ol>
+      </div>
     </div>
   )
 }

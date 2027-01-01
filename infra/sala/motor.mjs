@@ -81,10 +81,10 @@ const estaNoJogoDosDois = (jogo, login) => Boolean(jogo) && (jogo.lutadores.incl
  * What the stream does to someone in the game (the Sala dock): "por" in the ring or among the artists, "tirar" of it,
  * "vida" one more in the bomb, "pular" the bomb's turn, "trocar" one of the two called, before it starts, for `para`.
  */
-export function mexer(jogo, { faz, login, para }, agora, sorte = Math.random) {
+export function mexer(jogo, { faz, login, para, celular }, agora, sorte = Math.random) {
   if (!jogo) recusar("fase")
   if (faz === "tirar") return tirarDoJogo(jogo, login, agora, sorte)
-  if (faz === "por" && temInscricao(jogo.nome)) return proprio(jogo).por(jogo, login, recusar)
+  if (faz === "por" && temInscricao(jogo.nome)) return proprio(jogo).por(jogo, login, recusar, celular)
   if (faz === "vida" && jogo.tipo === "batatinha") return Batatinha.por(jogo, login, recusar)
   if (faz === "vida" && jogo.tipo === "bomba") return Bomba.vida(jogo, login, recusar)
   if (faz === "pular" && jogo.tipo === "bomba") return Bomba.pular(jogo, agora, sorte, recusar)
