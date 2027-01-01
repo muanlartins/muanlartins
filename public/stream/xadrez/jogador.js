@@ -21,6 +21,7 @@ const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
 const suave = (k) => ((k = limitar(k, 0, 1)), k * k * k * (k * (k * 6 - 15) + 10)) // as a hand moves: no jerk at either end
 const mola = (dt, v) => 1 - Math.exp(-dt * v)
 const Y = V(0, 1, 0)
+const LONGE = 0.47 // nobody's hips nearer the middle than this: the heads are big, and two noses have to fit over the board
 
 /** Bone `o` turned by `q`, a turn in the world. */
 function girarNoMundo(o, q) {
@@ -42,6 +43,7 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
       peso: 1, aperto: 0.2, p: V(), d: V(0, 0, 1), sinal: l === "L" ? 1 : -1, // the model's left is its +x
     }
   }
+  for (const L of Object.values(LADOS)) L.p0 = [L.ante.position.clone(), L.mao.position.clone()]
   const GIRO = -s * (Math.PI / 2)
   const frente = V(-s, 0, 0), esquerda = V(0, 0, s) // the body's, in the world
   b.raiz.rotation.y = GIRO
@@ -98,7 +100,7 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
     const topo = mesa.y - quadrilY // the table's top, from the hips
     const tronco = (pts, de, ate) => Math.max(0.05, ...pts.filter((p) => !p.perna && p.v.y > de && p.v.y < ate).map((p) => ancas(p.v)))
     const folga = tronco(parado, topo - mesa.grosso - 0.01, topo + 0.02) + 0.02 // from the hips to the table's edge
-    const ombro = [], guarda = [...O.coluna, O.pescoco, O.cabeca].filter(Boolean).map((o) => [o, o.quaternion.clone()])
+    const ombro = [], rostoF = [], guarda = [...O.coluna, O.pescoco, O.cabeca].filter(Boolean).map((o) => [o, o.quaternion.clone()])
     let maxima = 0
     for (let k = 0; k <= 11; k++) {
       const a = k * 0.1
@@ -108,17 +110,19 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
       const o = LADOS.R.braco.getWorldPosition(V())
       ombro.push({ f: ancas(o), y: o.y + quadrilY, l: Math.abs(o.dot(esquerda)) })
       // the chest over the edge has to clear the stone, and over the board, the pieces
-      const bate = pontosDoCorpo().some((p) => !p.perna && ((ancas(p.v) > folga - 0.004 && p.v.y < topo + 0.012) || (ancas(p.v) > folga + 0.06 && p.v.y < topo + pecas.ALTURA)))
+      const pts = pontosDoCorpo()
+      const bate = pts.some((p) => !p.perna && ((ancas(p.v) > folga - 0.004 && p.v.y < topo + 0.012) || (ancas(p.v) > folga + 0.06 && p.v.y < topo + pecas.ALTURA)))
       if (bate && k > 1) break
       maxima = a
+      rostoF.push(Math.max(...pts.filter((p) => p.cabeca).map((p) => ancas(p.v))))
     }
     for (const [o, q] of guarda) o.quaternion.copy(q)
     const altoDaCabeca = (O.cabeca?.getWorldPosition(V()).y ?? 0.4) + 0.06
     const rostoMeio = Math.max(0.1, ...parado.filter((p) => p.cabeca && Math.abs(p.v.y - altoDaCabeca) < 0.03 && p.v.dot(frente) > 0).map((p) => Math.abs(p.v.dot(esquerda))))
     const R = LADOS.R
-    return { quadrilY, folga, maxima, ombro, rosto: rostoMeio, braco: comp(R.braco, R.ante) + comp(R.ante, R.mao), mao: comp(R.mao, R.med) * 1.45, tornozelo: R.pe.getWorldPosition(V()).y - Math.min(...parado.map((p) => p.v.y)) }
+    return { quadrilY, folga, maxima, ombro, rostoF, rosto: rostoMeio, braco: comp(R.braco, R.ante) + comp(R.ante, R.mao), mao: comp(R.mao, R.med) * 1.45, tornozelo: R.pe.getWorldPosition(V()).y - Math.min(...parado.map((p) => p.v.y)) }
   }
-  const X = mesa.x + corpo.folga // the hips, from the table's centre
+  const X = Math.max(mesa.x + corpo.folga, LONGE) // the hips, from the table's centre
   b.raiz.position.set(s * X, corpo.quadrilY, 0)
   const ombroEm = (a) => {
     const k = limitar(a / 0.1, 0, corpo.ombro.length - 1), i = Math.min(corpo.ombro.length - 2, Math.floor(k)), t = k - i
@@ -130,10 +134,21 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
   const PEGA = V().copy(frente).multiplyScalar(0.62).setY(-0.78).normalize() // the fingers on a piece: down and away
   const noMundo = (f, y, l) => V(s * X, y, 0).addScaledVector(frente, f).addScaledVector(esquerda, l)
   const descanso = (l, abre = 0.135) => ({
-    p: noMundo(corpo.folga + 0.025 + 0.35 * corpo.mao, mesa.y + 0.032, LADOS[l].sinal * (abre - 0.05)),
+    p: noMundo(corpo.folga + 0.025 + 0.35 * corpo.mao, mesa.y + 0.048, LADOS[l].sinal * (abre - 0.05)),
     d: V().copy(esquerda).multiplyScalar(-LADOS[l].sinal * 0.8).addScaledVector(frente, 0.55).setY(-0.12).normalize(),
   })
   for (const l of ["L", "R"]) { const r = descanso(l); LADOS[l].p.copy(r.p); LADOS[l].d.copy(r.d) }
+
+  /** How far the face comes over the table, leaning `a`. */
+  const rostoEm = (a) => a < 0 ? corpo.rostoF[0] + 0.28 * a : corpo.rostoF[limitar(Math.round(a / 0.1), 0, corpo.rostoF.length - 1)]
+  /** The most they can lean now: their own body's limit, and the other's head. */
+  function teto() {
+    const o = api.outro
+    if (!o) return corpo.maxima
+    let a = corpo.maxima
+    while (a > 0.1 && X - rostoEm(a) + o.face < 0.03) a -= 0.05
+    return a
+  }
 
   /** Where the trunk goes for the right hand's fingers to be at `p`, pointing `d`. */
   function corpoPara(p, d) {
@@ -142,13 +157,14 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
     const torce = limitar(0.25 * Math.max(0, f - corpo.folga - 0.1) / 0.2 + (l + 0.09) * 1.1, -0.3, 0.75)
     const tomba = limitar((l + 0.1) * 0.55, -0.22, 0.22)
     let dobra = 0.1
-    for (; dobra < corpo.maxima; dobra += 0.04) {
+    const ate = teto()
+    for (; dobra < ate; dobra += 0.04) {
       const o = ombroEm(dobra)
       // the right shoulder comes round with the turn
       const of = o.f + o.l * Math.sin(torce), ol = -o.l * Math.cos(torce) + tomba * 0.3
       if (Math.hypot(f - of, punho.y - o.y, l - ol) < corpo.braco * 0.95) break
     }
-    return { dobra: Math.min(dobra, corpo.maxima), torce, tomba }
+    return { dobra: Math.min(dobra, ate), torce, tomba }
   }
 
   const qa = Q(), qb = Q()
@@ -156,12 +172,16 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
     const { braco, ante, mao } = L
     if (L.peso < 0.01) return
     const guarda = L.peso < 0.99 ? [braco, ante, mao].map((o) => o.quaternion.clone()) : null
-    braco.scale.setScalar(1)
+    ante.position.copy(L.p0[0])
+    mao.position.copy(L.p0[1])
     braco.updateWorldMatrix(true, true)
     const punho = L.p.clone().addScaledVector(L.d, -corpo.mao)
     const falta = braco.getWorldPosition(V()).distanceTo(punho) / (corpo.braco * 0.985)
     LADOS[L.sinal > 0 ? "L" : "R"].estica = falta
-    braco.scale.setScalar(limitar(1 + (falta - 1) * L.peso, 1, 1.38))
+    // longer, never thicker: the forearm and the hand slide away along their bones, and the skin with them
+    const k = limitar(1 + (falta - 1) * L.peso, 1, 1.7)
+    ante.position.multiplyScalar(k)
+    mao.position.multiplyScalar(k)
     // the elbow out to its side; level with the hand when reaching over the board, lower at rest
     const alto = limitar((L.p.y - mesa.y - 0.05) / 0.1, 0, 1)
     const polo = V().addScaledVector(esquerda, L.sinal).addScaledVector(Y, -0.55 + 0.5 * alto - 1.2 * (L.abaixa ?? 0)).addScaledVector(frente, -0.45)
@@ -224,14 +244,14 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
     }
     if (dur > 0.75) {
       const bt = pecas.botao(s)
-      ate(V(bt.x, bt.y + 0.035, bt.z), espaco(l.para, bt) + 0.02, { arco: 0.05, aperto: 0.15 })
-      ate(V(bt.x, bt.y, bt.z), 0.06, { aperto: 0.1, fim: aoBater })
-      ate(V(bt.x, bt.y + 0.04, bt.z), 0.1, { aperto: 0.1 })
+      ate(V(bt.x, bt.y + 0.06, bt.z), espaco(l.para, bt) + 0.02, { arco: 0.05, aperto: 0.15 })
+      ate(V(bt.x, bt.y + 0.016, bt.z), 0.06, { aperto: 0.1, fim: aoBater })
+      ate(V(bt.x, bt.y + 0.06, bt.z), 0.1, { aperto: 0.1 })
     }
     const r = descanso("R")
     ate(r.p, 0.5, { d: r.d, arco: 0.05, aperto: 0.2 })
     // as fast as the game is going
-    lance = { ...l, T, i: 0, t: 0, v: 1 / limitar(dur / 1.35, 0.5, 1), deP: R.p.clone(), deD: R.d.clone(), deA: R.aperto }
+    lance = { ...l, T, i: 0, t: 0, v: Math.max(1 / limitar(dur / 1.35, 0.5, 1), T.reduce((n, t) => n + t.seg, 0) / (dur * 1.6)), deP: R.p.clone(), deD: R.d.clone(), deA: R.aperto }
     lance.corpo = corpoPara(T[0].p, T[0].d)
   }
   /** Whatever the hand was at, done at once. */
@@ -276,7 +296,7 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
 
   function atualizar(dt) {
     agora += dt
-    if (festa && !lance) { festeja = agora + festa; humor = { nome: "feliz", ate: festeja + 2 }; festa = 0; triste = 0 }
+    if (festa && !lance) { festeja = agora + festa; humor = { nome: "sorriso", ate: festeja + 3 }; festa = 0; triste = 0 }
     if (lance) andar(dt)
     const emFesta = agora < festeja
     pesoFesta += ((emFesta ? 1 : 0) - pesoFesta) * mola(dt, emFesta ? 8 : 4)
@@ -289,10 +309,11 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
     const R = LADOS.R
     let quer = { dobra: 0.12, torce: 0, tomba: 0 }
     if (lance) quer = corpoPara(R.p, R.d)
+    else if (api.outro?.ocupado) quer.dobra = 0.05 - 0.33 * limitar((api.outro.maoEm.x * s + 0.02) / 0.1, 0, 1) // out of the way of whoever reaches over
     else if (agora < triste) quer.dobra = Math.min(0.26, corpo.maxima)
     else if (matuta) quer = { dobra: Math.min(0.3, corpo.maxima) + Math.sin(agora * 0.35) * 0.03, torce: Math.sin(agora * 0.23) * 0.07, tomba: Math.sin(agora * 0.19 + 1) * 0.05 }
     else quer = { dobra: 0.12 + Math.sin(agora * 0.3) * 0.02, torce: Math.sin(agora * 0.21) * 0.05, tomba: Math.sin(agora * 0.17) * 0.03 }
-    for (const n of ["dobra", "torce", "tomba"]) jeito[n] += (quer[n] * (1 - pesoFesta) + pesoFesta * ({ dobra: -0.1 + Math.abs(Math.sin(agora * 5.2)) * 0.07, torce: 0.35 + Math.sin(agora * 1.3) * 0.15, tomba: Math.sin(agora * 2.6) * 0.09 })[n] - jeito[n]) * mola(dt, lance || emFesta ? 11 : 3.5)
+    for (const n of ["dobra", "torce", "tomba"]) jeito[n] += (quer[n] * (1 - pesoFesta) + pesoFesta * ({ dobra: -0.1 + Math.abs(Math.sin(agora * 5.2)) * 0.07, torce: 0.35 + Math.sin(agora * 1.3) * 0.15, tomba: Math.sin(agora * 2.6) * 0.09 })[n] - jeito[n]) * mola(dt, lance || emFesta ? 11 : api.outro?.ocupado ? 8 : 3.5)
 
     // the eyes: the hand as it moves, the other's hand, the board, now and then whoever is across
     if (lance) olha.copy(R.p)
@@ -308,13 +329,13 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
     jeito.gira += (gira - jeito.gira) * mola(dt, 5)
     jeito.desce += (desce - jeito.desce) * mola(dt, 5)
 
-    b.emocao(agora < humor.ate ? humor.nome : "neutro")
+    b.emocao(emFesta && Math.sin(agora * 2.1) > -0.3 ? "grito" : agora < humor.ate ? humor.nome : "neutro")
     b.acao("sentado_quieto", { transicao: 0.35 })
-    posar(agora * ritmo)
+    posar(agora * ritmo, dt)
   }
 
   /** The clip at `t`, on the stool, with the trunk, the legs and the hands over it. */
-  function posar(t) {
+  function posar(t, dt) {
     b.atualizar(t)
     b.raiz.updateMatrixWorld(true)
     // whatever the clip, the hips and legs are the stool's
@@ -330,9 +351,15 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
     for (const l of ["L", "R"]) {
       const L = LADOS[l], r = descanso(l)
       // the right hand is the move's while there is one; each one else where it rests, cheers or holds the head
-      const p = l === "R" && lance ? L.p.clone() : r.p.addScaledVector(Y, Math.max(0, Math.sin(agora * 0.9 + (l === "R" ? 2 : 0))) * 0.004)
-      const d = l === "R" && lance ? L.d.clone() : r.d
-      let aperto = l === "R" && lance ? L.aperto : 0.2
+      if (!lance) { // back to rest from wherever a move cut short left it
+        L.p.lerp(r.p, mola(dt, 7))
+        L.d.lerp(r.d, mola(dt, 7)).normalize()
+        L.aperto += (0.2 - L.aperto) * mola(dt, 7)
+      }
+      const p = L.p.clone()
+      if (l === "L" || !lance) p.addScaledVector(Y, Math.max(0, Math.sin(agora * 0.9 + (l === "R" ? 2 : 0))) * 0.004)
+      const d = L.d.clone()
+      let aperto = L.aperto
       if (pesoFesta > 0.01) {
         const o = L.braco.getWorldPosition(V()), bate = Math.sin(agora * 5.2 + (l === "L" ? 0.5 : 0)) * 0.045
         p.lerp(o.addScaledVector(esquerda, L.sinal * 0.13).addScaledVector(frente, 0.07).addScaledVector(Y, corpo.braco * 0.98 + corpo.mao * 0.7 + bate), pesoFesta)
@@ -351,6 +378,8 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
   const api = {
     b, s, mover, acabar, atualizar, corpo, lados: LADOS, outro: null,
     get ocupado() { return !!lance },
+    /** From the middle of the table to the nearest of their face. */
+    get face() { return X - rostoEm(jeito.dobra) },
     get maoEm() { return LADOS.R.p },
     get pensando() { return pensa },
     get festejando() { return agora < festeja },

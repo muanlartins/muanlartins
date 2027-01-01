@@ -40,6 +40,13 @@ window.criarRegua = async (P) => {
       for (const q of pecas) if (v.y > q.c.y) por("pecas", p, Math.min(q.r - Math.hypot(v.x - q.c.x, v.z - q.c.z), q.c.y + q.h - v.y))
       if (rel) por("relogio", p, Math.min(rel.x - Math.abs(v.x), rel.z1 - v.z, v.z - rel.z0, rel.y1 - v.y))
     }
+    // the two heads: in each 3 cm column across the table, how far one is into the other
+    const outro = j.s < 0 ? P.jogadores.d : P.jogadores.e
+    if (outro) {
+      const perto = (b, s) => { const m = new Map(); for (const [v, p] of pontos(b)) if (p === "cabeca") { const k = Math.round(v.y / 0.03) + ":" + Math.round(v.z / 0.03); m.set(k, Math.min(m.get(k) ?? 9, v.x * s)) } return m }
+      const A = perto(j.b, j.s), B = perto(outro.b, outro.s)
+      for (const [k, a] of A) if (B.has(k)) por("outro", "cabeca", -(a + B.get(k)))
+    }
     return fundo
   }
   return { medir, pontos, M, THREE }

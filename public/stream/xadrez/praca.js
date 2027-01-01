@@ -120,9 +120,9 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
 
   // ---------- the cameras ----------
   const PLANOS = {
-    cima: () => ({ de: V(0.02, 2.0, 0.36), para: V(0, mMesa.y, 0), fov: 30, abre: 0 }),
-    mesa: () => ({ de: V(0.34, 1.34, 1.22), para: V(0, mMesa.y + 0.02, -0.02), fov: 36, abre: 0.5, anda: V(-0.36, 0.04, 0.06) }),
-    praca: () => ({ de: V(0.3, 1.5, 3.0), para: V(0, 0.9, -0.2), fov: 36, abre: 0.12, anda: V(-0.5, 0.03, -0.35) }),
+    cima: () => ({ de: V(0.02, 1.62, 0.92), para: V(0, mMesa.y - 0.015, 0.03), fov: 30, abre: 0 }),
+    mesa: () => ({ de: V(0.36, 1.36, 1.5), para: V(0, mMesa.y + 0.14, -0.02), fov: 36, abre: 0.5, anda: V(-0.36, 0.04, 0.06) }),
+    praca: () => ({ de: V(0.3, 1.5, 3.0), para: V(0, 0.86, -0.2), fov: 31, abre: 0.12, anda: V(-0.5, 0.03, -0.35) }),
     // from over the board, level with the face of whoever is thinking, which fills the frame over the names
     rosto: () => {
       const s = quemPensa() === "e" ? -1 : 1
@@ -228,7 +228,7 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
     setTimeout(() => {
       if (vale >= 5 || estado.xeque) {
         outro?.sentir("surpresa", 2.5)
-        quem?.sentir("feliz", 3)
+        quem?.sentir("sorriso", 3)
         plateia.evento(null, vale >= 9 ? 1 : 0.7, vale >= 9 ? "festa" : "palmas")
         sons.reacao?.(vale >= 9 ? "susto" : "oh")
       } else if (vale) plateia.evento(null, 0.35, "suspense")

@@ -28,10 +28,10 @@ def peca(nome, construir, x, z, giro=0.0, y=0.0):
     for o in set(bpy.data.objects) - antes:
         if o.parent is None: o.matrix_basis = M @ o.matrix_basis
 
-MESA_Y, ESPESSURA = 0.61, 0.062  # the top, and how thick it is
-MEIA_X, MEIA_Z = 0.325, 0.41  # half its sides: short between the players, long for the clock and the pieces taken
-BANCO_X, BANCO_Y, BANCO_R = 0.53, 0.385, 0.17
-CASA = 0.066  # a square of the board (the page reads it off the mark)
+MESA_Y, ESPESSURA = 0.61, 0.052  # the top, and how thick it is
+MEIA_X, MEIA_Z = 0.272, 0.35  # half its sides: short between the players, long for the clock and the pieces taken
+BANCO_X, BANCO_Y, BANCO_R = 0.48, 0.385, 0.17
+CASA = 0.056  # a square of the board (the page reads it off the mark)
 COPAS = ("copa",)
 RALOS = ("fora",)
 METAIS = ("aco", "ouro", "cromo")
@@ -80,7 +80,7 @@ def mesa():
     """Made to the players' measure (they're short in the arm): seated on the stool, whoever it is reaches every square
     with the trunk bent over the edge and never into it. The page reads the sizes from the mark `mesa`."""
     g = m()
-    p.torno("outra_pe", [(0, 0), (0.18, 0), (0.18, 0.04), (0.15, 0.07), (0.09, 0.13), (0.075, 0.3), (0.095, 0.46), (0.17, MESA_Y - ESPESSURA), (0, MESA_Y - ESPESSURA)], (0, 0, 0), g["concreto2"], 36)
+    p.torno("outra_pe", [(0, 0), (0.16, 0), (0.16, 0.04), (0.135, 0.07), (0.09, 0.13), (0.075, 0.3), (0.095, 0.46), (0.17, MESA_Y - ESPESSURA), (0, MESA_Y - ESPESSURA)], (0, 0, 0), g["concreto2"], 36)
     caixa("mesa_tampo", 2 * MEIA_X, 2 * MEIA_Z, ESPESSURA, (0, 0, MESA_Y - ESPESSURA), g["concreto"], bevel=0.022, segs=4)
     # the board, inlaid in polished stone with a brass line round it; the dark corners are a1 and h8 whichever side is white
     caixa("mesa_latao", 8 * CASA + 0.026, 8 * CASA + 0.026, 0.02, (0, 0, MESA_Y - 0.0172), g["latao"], bevel=0.003, segs=2)

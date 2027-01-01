@@ -138,7 +138,7 @@ export async function montarPecas(marca) {
 
   // the clock, behind the board, its face to the camera
   const rel = new THREE.Group()
-  const KR = 0.2
+  const KR = 2.9 * C
   const caixa = new THREE.Mesh(formas.relogio, madeira("#a5673a", "#6e3f24", 0.4))
   caixa.userData.cor = caixa.material
   caixa.userData.g = G_SOLIDO
@@ -157,7 +157,7 @@ export async function montarPecas(marca) {
   rosto.rotation.x = -0.308
   rel.add(caixa, rosto, Object.assign(sombra(0.5, 0.5, 0.45), {}))
   rel.scale.setScalar(KR)
-  rel.position.set(0, 0, -(4 * C + 0.077))
+  rel.position.set(0, 0, -5.15 * C)
   grupo.add(rel)
   let escrito = ""
   /** The times, the left seat's first: [{ texto, anda, pouco }, …]. */
