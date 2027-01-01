@@ -16,7 +16,9 @@ import { criarJogador } from "./jogador.js"
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const suave = (k) => k * k * k * (k * (k * 6 - 15) + 10)
 const [W, H] = [1920, 1080]
-const ESCALA_J = 1.72 // the two at the table
+const ESCALA_J = 1.72 // the two at the table, before evening out their builds (sentar)
+const OMBRO = 0.355 // from the hips to the shoulders, in metres: what decides who reaches what
+const RODA = 0.84 // the circle, closer than the marks: the table is smaller than the square was laid out for
 const ESCALA_P = 1.55 // the circle
 
 export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }) {
@@ -34,6 +36,7 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
   const pecas = await montarPecas(mMesa)
   cena.add(pecas.grupo)
   pecas.montar("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR", "w") // set up, waiting for a game
+  const mesa = { y: mMesa.y - 0.004, x: mMesa.meia_x, z: mMesa.meia_z, grosso: mMesa.espessura }
   const clima = criarClima(desenho, W, H)
   carregamento.passo("Arrumando as peças", 0.4)
 
@@ -63,19 +66,20 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
     const b = vivo(quem, ESCALA_J)
     const ok = await b.pronto
     if (!ok) return b.descartar()
-    // how high the hips are standing, for when they get up to reach
-    b.acao(b.tem("em_pe") ? "em_pe" : "parado", { transicao: 0 })
+    b.acao("sentado_quieto", { transicao: 0 })
     b.atualizar(0)
     b.raiz.updateMatrixWorld(true)
-    const quadril = b.raiz.getWorldPosition(V()).y - new THREE.Box3().setFromObject(b.raiz, true).min.y
+    const alturaDe = (n) => b.raiz.getObjectByName(n).getWorldPosition(V()).y
+    b.raiz.scale.setScalar(Math.min(1.14, Math.max(0.97, OMBRO / (alturaDe("J_Bip_R_UpperArm") - alturaDe("J_Bip_C_Hips")))))
     const velho = jogadores[lado]
     const s = lado === "e" ? -1 : 1
-    const j = criarJogador({ b, m, s, pecas, mesaY: mMesa.y, quadril, aoPousar: sons.peca, aoBater: sons.relogio })
+    const j = criarJogador({ b, assento: m.assento, s, pecas, mesa, aoPousar: sons.peca, aoBater: sons.relogio })
     velho?.acabar()
     velho?.b.descartar()
     b.raiz.visible = true
     j.chave = chave
     jogadores[lado] = j
+    if (jogadores.e && jogadores.d) { jogadores.e.outro = jogadores.d; jogadores.d.outro = jogadores.e }
     carregamento.chegou(quem.nome ?? quem.login)
   }
   const plateia = criarPlateia({ cena, escala: ESCALA_P })
@@ -102,7 +106,7 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
         const quadril = b.raiz.getWorldPosition(V()).y - cx.min.y
         b.raiz.visible = true
         const jx = Math.sin(L.x * 91.7 + L.z * 37.1)
-        const lugar = { x: L.x + jx * 0.06, y: 0, z: L.z + Math.cos(L.x * 53) * 0.07, giro: L.giro + jx * 0.12, fila: 0 }
+        const lugar = { x: L.x * RODA + jx * 0.06, y: 0, z: L.z * RODA + Math.cos(L.x * 53) * 0.07, giro: L.giro + jx * 0.12, fila: 0 }
         reg.f = plateia.adicionar({ boneco: b, quadril, pronto: true }, lugar)
         const so = sombra(0.24, 1.5, 0.4)
         so.position.set(lugar.x, 0.004, lugar.z)
@@ -116,13 +120,13 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
 
   // ---------- the cameras ----------
   const PLANOS = {
-    cima: () => ({ de: V(0.02, 2.5, 0.5), para: V(0, mMesa.y, 0), fov: 30, abre: 0 }),
-    mesa: () => ({ de: V(0.55, 1.5, 1.2), para: V(0, mMesa.y - 0.06, 0.02), fov: 37, abre: 0.5, anda: V(-0.5, 0.06, 0.1) }),
-    praca: () => ({ de: V(0.35, 1.62, 3.5), para: V(0, 1.02, -0.2), fov: 36, abre: 0.12, anda: V(-0.5, 0.03, -0.35) }),
+    cima: () => ({ de: V(0.02, 2.0, 0.36), para: V(0, mMesa.y, 0), fov: 30, abre: 0 }),
+    mesa: () => ({ de: V(0.34, 1.34, 1.22), para: V(0, mMesa.y + 0.02, -0.02), fov: 36, abre: 0.5, anda: V(-0.36, 0.04, 0.06) }),
+    praca: () => ({ de: V(0.3, 1.5, 3.0), para: V(0, 0.9, -0.2), fov: 36, abre: 0.12, anda: V(-0.5, 0.03, -0.35) }),
     // from over the board, level with the face of whoever is thinking, which fills the frame over the names
     rosto: () => {
       const s = quemPensa() === "e" ? -1 : 1
-      return { de: V(-s * 0.34, 1.0, 0.72), para: V(s * 0.74, 1.05, -0.02), fov: 36, abre: 0.9, anda: V(s * 0.14, 0, -0.04), cabeca: s }
+      return { de: V(-s * 0.3, 1.0, 0.72), para: V(s * 0.5, 1.0, -0.02), fov: 36, abre: 0.9, anda: V(s * 0.14, 0, -0.04), cabeca: s }
     },
   }
   let plano = PLANOS.praca(), nome = "praca", desde = 0, viagem = null, relogio = 0
@@ -268,6 +272,7 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
   const passo = (agora) => quadro(agora, true)
 
   return {
+    mesa: { x: mesa.x, z: mesa.z, topo: mesa.y, baixo: mesa.y - mesa.grosso, bancoX: Math.abs(cadeiras[0].x), bancoR: cadeiras[0].raio, bancoY: cadeiras[0].assento },
     sentar, chamar, seguir, ir, quadro, passo, projetar, plateia, jogadores, naRoda, camera, cena, pecas,
     marcar: pecas.marcar,
     aquecer: () => acender([cena, camera]),
@@ -276,6 +281,8 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
     get visivel() { return visivel },
     set visivel(sim) { if (!sim) soltarTudo(); visivel = sim },
     get info() { return desenho.renderer.info },
+    /** One picture from anywhere, for the tests. */
+    fotografar(de, para, fov) { camera.position.copy(de); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(para); clima.desenhar(cena, camera, relogio, { foco: de.distanceTo(para), abre: 0 }) },
     reagir(tipo) { plateia.evento(null, 1, tipo) },
     cabeca(login, v) { const f = naRoda.get(login)?.f; return f ? f.p.boneco.osso("cabeca", v) : Object.values(jogadores).find((j) => j?.chave === login)?.cabeca(v) ?? null },
   }

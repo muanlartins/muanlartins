@@ -28,9 +28,10 @@ def peca(nome, construir, x, z, giro=0.0, y=0.0):
     for o in set(bpy.data.objects) - antes:
         if o.parent is None: o.matrix_basis = M @ o.matrix_basis
 
-MESA_Y = 0.70
-BANCO_X, BANCO_Y = 0.80, 0.42
-CASA = 0.095  # a square of the board (the page reads it off the mark)
+MESA_Y, ESPESSURA = 0.61, 0.062  # the top, and how thick it is
+MEIA_X, MEIA_Z = 0.325, 0.41  # half its sides: short between the players, long for the clock and the pieces taken
+BANCO_X, BANCO_Y, BANCO_R = 0.53, 0.385, 0.17
+CASA = 0.066  # a square of the board (the page reads it off the mark)
 COPAS = ("copa",)
 RALOS = ("fora",)
 METAIS = ("aco", "ouro", "cromo")
@@ -76,20 +77,21 @@ def m():
 
 # ------------------------------------------------------------ the table
 def mesa():
+    """Made to the players' measure (they're short in the arm): seated on the stool, whoever it is reaches every square
+    with the trunk bent over the edge and never into it. The page reads the sizes from the mark `mesa`."""
     g = m()
-    # a turned concrete foot, a thick round-cornered top with its edge worn, the board's sunk bed (the page draws the board)
-    p.torno("outra_pe", [(0, 0), (0.33, 0), (0.33, 0.05), (0.27, 0.09), (0.15, 0.16), (0.12, 0.34), (0.15, 0.5), (0.28, 0.58), (0, 0.58)], (0, 0, 0), g["concreto2"], 36)
-    caixa("mesa_tampo", 1.02, 1.02, 0.11, (0, 0, MESA_Y - 0.125), g["concreto"], bevel=0.035, segs=4)
+    p.torno("outra_pe", [(0, 0), (0.18, 0), (0.18, 0.04), (0.15, 0.07), (0.09, 0.13), (0.075, 0.3), (0.095, 0.46), (0.17, MESA_Y - ESPESSURA), (0, MESA_Y - ESPESSURA)], (0, 0, 0), g["concreto2"], 36)
+    caixa("mesa_tampo", 2 * MEIA_X, 2 * MEIA_Z, ESPESSURA, (0, 0, MESA_Y - ESPESSURA), g["concreto"], bevel=0.022, segs=4)
     # the board, inlaid in polished stone with a brass line round it; the dark corners are a1 and h8 whichever side is white
-    caixa("mesa_latao", 8 * CASA + 0.034, 8 * CASA + 0.034, 0.02, (0, 0, MESA_Y - 0.0172), g["latao"], bevel=0.003, segs=2)
+    caixa("mesa_latao", 8 * CASA + 0.026, 8 * CASA + 0.026, 0.02, (0, 0, MESA_Y - 0.0172), g["latao"], bevel=0.003, segs=2)
     for i in range(8):
         for j in range(8):
-            caixa("mesa_casa", CASA - 0.0016, CASA - 0.0016, 0.02, ((i - 3.5) * CASA, (j - 3.5) * CASA, MESA_Y - 0.016), g["casa_escura" if (i + j) % 2 == 0 else "casa_clara"])
+            caixa("mesa_casa", CASA - 0.0012, CASA - 0.0012, 0.02, ((i - 3.5) * CASA, (j - 3.5) * CASA, MESA_Y - 0.016), g["casa_escura" if (i + j) % 2 == 0 else "casa_clara"])
     for s in (-1, 1):
-        p.torno("mesa_banco_pe", [(0, 0), (0.17, 0), (0.17, 0.03), (0.11, 0.08), (0.09, 0.2), (0.13, 0.33), (0, 0.33)], (s * BANCO_X, 0, 0), g["concreto2"], 28)
-        cilindro("mesa_banco_tampo", 0.225, 0.09, (s * BANCO_X, 0, BANCO_Y - 0.09), g["concreto"], verts=40, bevel=0.025, segs=3)
-        marca("jogador_" + ("e" if s < 0 else "d"), (s * BANCO_X, 0, BANCO_Y), -s * math.pi / 2, tipo="jogador", assento=BANCO_Y, giro=-s * math.pi / 2)
-    marca("mesa", (0, 0, MESA_Y + 0.004), 0, tipo="mesa", casa=CASA)
+        p.torno("mesa_banco_pe", [(0, 0), (0.14, 0), (0.14, 0.03), (0.09, 0.07), (0.075, 0.17), (0.11, BANCO_Y - 0.08), (0, BANCO_Y - 0.08)], (s * BANCO_X, 0, 0), g["concreto2"], 28)
+        cilindro("mesa_banco_tampo", BANCO_R, 0.08, (s * BANCO_X, 0, BANCO_Y - 0.08), g["concreto"], verts=40, bevel=0.022, segs=3)
+        marca("jogador_" + ("e" if s < 0 else "d"), (s * BANCO_X, 0, BANCO_Y), -s * math.pi / 2, tipo="jogador", assento=BANCO_Y, giro=-s * math.pi / 2, raio=BANCO_R)
+    marca("mesa", (0, 0, MESA_Y + 0.004), 0, tipo="mesa", casa=CASA, meia_x=MEIA_X, meia_z=MEIA_Z, espessura=ESPESSURA)
 
 def mesa_vazia(x, z, rot):
     """Another table, waiting: same family, seen from afar."""
@@ -100,7 +102,7 @@ def mesa_vazia(x, z, rot):
         for i in range(8):
             for j in range(8):
                 if (i + j) % 2: caixa("outra_casa", 0.08, 0.08, 0.004, (-0.28 + i * 0.08, -0.28 + j * 0.08, 0.68), g["ferro"])
-        for s in (-1, 1): cilindro("outra_banco", 0.2, BANCO_Y, (s * 0.8, 0, 0), g["concreto"], verts=24, bevel=0.02, segs=2)
+        for s in (-1, 1): cilindro("outra_banco", 0.2, 0.42, (s * 0.8, 0, 0), g["concreto"], verts=24, bevel=0.02, segs=2)
         return []
     peca("mesa_vazia", construir, x, z, rot)
 

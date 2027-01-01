@@ -1,193 +1,337 @@
-// One of the two at the table: seated on their stool, eyes on the board, leaning over it when they think for long, and
-// the hand that makes each move of the real game: it reaches the piece, carries it over the others, puts it down, hits
-// the clock and comes back, the other hand clearing what's taken. The reach is vivo.js's (two bones over the clip): the
-// trunk leans for what's far, and past the middle of the board they get up off the stool and bend over the table, as
-// people do. A piece only leaves its square once the hand is on it (the arms are short: it flew across by itself).
+// One of the two at the table, and the hand that makes each move of the real game.
+//
+// The hips stay on the stool; everything else bends from them. As they sit down their own mesh is measured
+// (medirCorpo): how far from the table's edge the belly leaves them, and how far the trunk can lean before the chest or
+// the chin touches the top or the pieces. So nobody goes into the table, whatever their build: what the lean can't give,
+// the turn of the shoulders does, and then the arm, which stretches a little as a cartoon's.
+//
+// The hands rest on the table, never on the lap (a hand coming up from there goes through the stone). A move is one path
+// of the right hand, a list of stretches (`trechos`): to the piece, over the others, down; what was taken comes away in
+// the same hand, to the side of the board; the clock; back. What's held hangs from the fingers, so it never flies alone.
+//
+// The clip (vivo.js) gives the breathing and the cheering; here, after it, the bones are posed over it each frame.
 import * as THREE from "three"
+import { doisOssos } from "../torcedor3d/bracos.js"
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
+const Q = () => new THREE.Quaternion()
 const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
-const suave = (k) => ((k = limitar(k, 0, 1)), k * k * (3 - 2 * k))
-const entre = (t, a, b) => limitar((t - a) / (b - a), 0, 1)
+const suave = (k) => ((k = limitar(k, 0, 1)), k * k * k * (k * (k * 6 - 15) + 10)) // as a hand moves: no jerk at either end
+const mola = (dt, v) => 1 - Math.exp(-dt * v)
+const Y = V(0, 1, 0)
+const FESTAS = ["vibrar", "alegria"]
 
-/** `s`: -1 the left seat, 1 the right; `b`: their criarVivo; `m`: the seat's mark. */
-export function criarJogador({ b, m, s, pecas, mesaY, quadril = 0.66, aoPousar = () => {}, aoBater = () => {} }) {
-  let lance = null
-  let agora = 0
-  let pensa = 0 // seconds on their turn
-  let naVez = false
-  let humor = { nome: "neutro", ate: 0 }
-  let vibra = 0
-  let festa = 0 // seconds of cheering, once the hand is done
-  let peso = 0, ergue = 0, fundo = 0, pesoE = 0, curva = 0, giro = 0, desce = 0.25
-  const alvo = V(), alvoE = V(), palma = V(), falta = V(), olhaPara = V(), tmp = V(), cab = V(), ult = V()
-  const fase = Math.random() * 10
-  const ritmo = 0.85 + Math.random() * 0.2
-  let clipe = "sentado_quieto"
-  const SENTA = V(s * 0.72, m.assento + 0.1, 0), DE_PE = V(s * 0.5, quadril + 0.07, 0), LONGE = V(s * 0.42, quadril + 0.19, 0)
-  b.raiz.position.copy(SENTA)
-  b.raiz.rotation.y = m.giro
-  // the hands, turned towards what they hold once the arms have reached (the clip leaves them as they lie on the lap)
-  const maos3d = {}
-  b.raiz.traverse((o) => { const l = /J_Bip_([LR])_Hand$/.exec(o.name)?.[1]; if (l) maos3d[l] = { mao: o, dedo: o.children.find((c) => /Middle1$/.test(c.name)) } })
-  const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), vA = V(), vB = V()
-  function apontar(lado, x, y, z, k) {
-    const { mao, dedo } = maos3d[lado] ?? {}
-    if (!dedo || k < 0.02) return
-    mao.updateWorldMatrix(true, true)
-    const daMao = mao.getWorldPosition(vA)
-    const ate = vB.set(x, y, z).sub(daMao).normalize()
-    const agoraVai = dedo.getWorldPosition(V()).sub(daMao).normalize()
-    qA.setFromUnitVectors(agoraVai, ate)
-    mao.parent.getWorldQuaternion(qB)
-    // the world's turn, in the forearm's space
-    qA.premultiply(qB.clone().invert()).multiply(qB)
-    mao.quaternion.slerp(qA.multiply(mao.quaternion), k)
-    mao.updateMatrixWorld(true)
+/** Bone `o` turned by `q`, a turn in the world. */
+function girarNoMundo(o, q) {
+  const pai = o.parent.getWorldQuaternion(Q())
+  o.quaternion.premultiply(pai.clone().invert().multiply(q).multiply(pai))
+  o.updateMatrixWorld(true)
+}
+
+/** `s`: -1 the left seat, 1 the right; `b`: their criarVivo, loaded; `mesa`: { y, x, z, grosso } the top and half its sides. */
+export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, aoBater = () => {} }) {
+  const osso = (n) => b.raiz.getObjectByName(`J_Bip_${n}`)
+  const O = { quadril: osso("C_Hips"), coluna: ["C_Spine", "C_Chest", "C_UpperChest"].map(osso).filter(Boolean), pescoco: osso("C_Neck"), cabeca: osso("C_Head") }
+  const LADOS = {}
+  for (const l of ["L", "R"]) {
+    LADOS[l] = {
+      braco: osso(`${l}_UpperArm`), ante: osso(`${l}_LowerArm`), mao: osso(`${l}_Hand`), ind: osso(`${l}_Index1`), min: osso(`${l}_Little1`), med: osso(`${l}_Middle1`),
+      dedos: ["Index", "Middle", "Ring", "Little"].map((d) => [1, 2, 3].map((k) => osso(`${l}_${d}${k}`)).filter(Boolean)), dedao: [2, 3].map((k) => osso(`${l}_Thumb${k}`)).filter(Boolean),
+      coxa: osso(`${l}_UpperLeg`), canela: osso(`${l}_LowerLeg`), pe: osso(`${l}_Foot`), dedo: osso(`${l}_ToeBase`),
+      peso: 1, aperto: 0.2, p: V(), d: V(0, 0, 1), sinal: l === "L" ? 1 : -1, // the model's left is its +x
+    }
+  }
+  const GIRO = -s * (Math.PI / 2)
+  const frente = V(-s, 0, 0), esquerda = V(0, 0, s) // the body's, in the world
+  b.raiz.rotation.y = GIRO
+  b.acao("sentado_quieto", { transicao: 0 })
+  b.atualizar(0)
+  b.raiz.updateMatrixWorld(true)
+  const senta = { pernas: {}, quadril: O.quadril.getWorldQuaternion(Q()) }
+  for (const l of ["L", "R"]) senta.pernas[l] = ["coxa", "canela", "pe", "dedo"].map((n) => LADOS[l][n]).filter(Boolean).map((o) => [o, o.quaternion.clone()])
+
+  // ---------- the trunk ----------
+  /** The spine bent `dobra` forward, turned `torce` to the left and tipped `tomba` to the left, over the clip; the head kept up by the neck. */
+  function dobrar(dobra, torce, tomba, cabecaDesce, cabecaGira) {
+    const n = O.coluna.length
+    const q = Q().setFromAxisAngle(Y, torce / n).multiply(Q().setFromAxisAngle(esquerda, dobra / n)).multiply(Q().setFromAxisAngle(frente, -tomba / n))
+    for (const o of O.coluna) girarNoMundo(o, q)
+    const sobra = Q().setFromAxisAngle(Y, (cabecaGira - torce) / 2).multiply(Q().setFromAxisAngle(esquerda.clone().applyAxisAngle(Y, cabecaGira), (cabecaDesce - dobra) / 2)).multiply(Q().setFromAxisAngle(frente, (tomba * 0.7) / 2))
+    for (const o of [O.pescoco, O.cabeca]) if (o) girarNoMundo(o, sobra)
   }
 
-  const punho = (p, alto, v) => v.set(p.x + s * 0.062, mesaY + p.y + alto + 0.05, p.z)
+  // ---------- the measures ----------
+  const corpo = medirCorpo()
+  function pontosDoCorpo() {
+    const r = []
+    const feitas = new Set()
+    b.raiz.updateMatrixWorld(true)
+    b.raiz.traverse((o) => {
+      const g = o.geometry
+      if (!o.isMesh || !o.visible || !g?.attributes.position || feitas.has(g)) return
+      feitas.add(g)
+      const n = g.attributes.position.count, passo = Math.max(1, Math.floor(n / 900))
+      for (let i = 0; i < n; i += passo) {
+        let nome = ""
+        if (o.isSkinnedMesh) {
+          let w = -1
+          for (let k = 0; k < 4; k++) { const q = g.attributes.skinWeight.getComponent(i, k); if (q > w) { w = q; nome = o.skeleton.bones[g.attributes.skinIndex.getComponent(i, k)].name } }
+        } else for (let q = o.parent; q && q !== b.raiz && !nome; q = q.parent) if (/J_Bip/.test(q.name)) nome = q.name
+        if (/Arm|Hand|Index|Middle|Ring|Little|Thumb|Shoulder/.test(nome)) continue
+        const v = o.getVertexPosition(i, V()).applyMatrix4(o.matrixWorld)
+        r.push({ v, perna: /Leg|Foot|Toe/.test(nome), coxa: /UpperLeg|Hips/.test(nome) })
+      }
+    })
+    return r
+  }
+  function medirCorpo() {
+    const comp = (a, c) => a.getWorldPosition(V()).distanceTo(c.getWorldPosition(V()))
+    b.raiz.position.set(0, 0, 0)
+    b.raiz.updateMatrixWorld(true)
+    const ancas = (v) => v.dot(frente)
+    const parado = pontosDoCorpo()
+    // where they sit: the lowest of the hips and thighs over the stool
+    const baixo = Math.min(...parado.filter((p) => p.coxa && ancas(p.v) < 0.04 && ancas(p.v) > -0.1).map((p) => p.v.y))
+    const quadrilY = assento - limitar(baixo, -0.2, -0.05) - 0.015
+    const topo = mesa.y - quadrilY // the table's top, from the hips
+    const tronco = (pts, de, ate) => Math.max(0.05, ...pts.filter((p) => !p.perna && p.v.y > de && p.v.y < ate).map((p) => ancas(p.v)))
+    const folga = tronco(parado, topo - mesa.grosso - 0.01, topo + 0.02) + 0.02 // from the hips to the table's edge
+    const ombro = [], guarda = [...O.coluna, O.pescoco, O.cabeca].filter(Boolean).map((o) => [o, o.quaternion.clone()])
+    let maxima = 0
+    for (let k = 0; k <= 11; k++) {
+      const a = k * 0.1
+      for (const [o, q] of guarda) o.quaternion.copy(q)
+      b.raiz.updateMatrixWorld(true)
+      dobrar(a, 0, 0, 0.25, 0)
+      const o = LADOS.R.braco.getWorldPosition(V())
+      ombro.push({ f: ancas(o), y: o.y + quadrilY, l: Math.abs(o.dot(esquerda)) })
+      // the chest over the edge has to clear the stone, and over the board, the pieces
+      const bate = pontosDoCorpo().some((p) => !p.perna && ((ancas(p.v) > folga - 0.004 && p.v.y < topo + 0.012) || (ancas(p.v) > folga + 0.06 && p.v.y < topo + pecas.ALTURA)))
+      if (bate && k > 1) break
+      maxima = a
+    }
+    for (const [o, q] of guarda) o.quaternion.copy(q)
+    const R = LADOS.R
+    return { quadrilY, folga, maxima, ombro, braco: comp(R.braco, R.ante) + comp(R.ante, R.mao), mao: comp(R.mao, R.med) * 1.45, tornozelo: R.pe.getWorldPosition(V()).y - Math.min(...parado.map((p) => p.v.y)) }
+  }
+  const X = mesa.x + corpo.folga // the hips, from the table's centre
+  b.raiz.position.set(s * X, corpo.quadrilY, 0)
+  const ombroEm = (a) => {
+    const k = limitar(a / 0.1, 0, corpo.ombro.length - 1), i = Math.min(corpo.ombro.length - 2, Math.floor(k)), t = k - i
+    const [p, q] = [corpo.ombro[Math.max(0, i)], corpo.ombro[Math.max(0, i) + 1] ?? corpo.ombro[0]]
+    return { f: p.f + (q.f - p.f) * t, y: p.y + (q.y - p.y) * t, l: p.l + (q.l - p.l) * t }
+  }
 
-  /** Follows the move `l` (pecas3d.js's pegar) by hand, in `dur` seconds. */
-  function mover(l, dur = 1.5) {
+  // ---------- the hands ----------
+  const PEGA = V().copy(frente).multiplyScalar(0.62).setY(-0.78).normalize() // the fingers on a piece: down and away
+  const noMundo = (f, y, l) => V(s * X, y, 0).addScaledVector(frente, f).addScaledVector(esquerda, l)
+  const descanso = (l, abre = 0.135) => ({
+    p: noMundo(corpo.folga + 0.025 + 0.35 * corpo.mao, mesa.y + 0.032, LADOS[l].sinal * (abre - 0.05)),
+    d: V().copy(esquerda).multiplyScalar(-LADOS[l].sinal * 0.8).addScaledVector(frente, 0.55).setY(-0.12).normalize(),
+  })
+  for (const l of ["L", "R"]) { const r = descanso(l); LADOS[l].p.copy(r.p); LADOS[l].d.copy(r.d) }
+
+  /** Where the trunk goes for the right hand's fingers to be at `p`, pointing `d`. */
+  function corpoPara(p, d) {
+    const punho = p.clone().addScaledVector(d, -corpo.mao)
+    const f = (punho.x - s * X) * -s, l = punho.z * s // ahead, and to the left
+    const torce = limitar(0.25 * Math.max(0, f - corpo.folga - 0.1) / 0.2 + (l + 0.09) * 1.1, -0.3, 0.75)
+    const tomba = limitar((l + 0.1) * 0.55, -0.22, 0.22)
+    let dobra = 0.1
+    for (; dobra < corpo.maxima; dobra += 0.04) {
+      const o = ombroEm(dobra)
+      // the right shoulder comes round with the turn
+      const of = o.f + o.l * Math.sin(torce), ol = -o.l * Math.cos(torce) + tomba * 0.3
+      if (Math.hypot(f - of, punho.y - o.y, l - ol) < corpo.braco * 0.95) break
+    }
+    return { dobra: Math.min(dobra, corpo.maxima), torce, tomba }
+  }
+
+  const qa = Q(), qb = Q()
+  function porMao(L) {
+    const { braco, ante, mao } = L
+    if (L.peso < 0.01) return
+    const guarda = L.peso < 0.99 ? [braco, ante, mao].map((o) => o.quaternion.clone()) : null
+    braco.scale.setScalar(1)
+    braco.updateWorldMatrix(true, true)
+    const punho = L.p.clone().addScaledVector(L.d, -corpo.mao)
+    const falta = braco.getWorldPosition(V()).distanceTo(punho) / (corpo.braco * 0.985)
+    L.estica = falta
+    braco.scale.setScalar(limitar(1 + (falta - 1) * L.peso, 1, 1.38))
+    // the elbow out to its side; level with the hand when reaching over the board, lower at rest
+    const alto = limitar((L.p.y - mesa.y - 0.05) / 0.1, 0, 1)
+    const polo = V().addScaledVector(esquerda, L.sinal).addScaledVector(Y, -0.55 + 0.5 * alto).addScaledVector(frente, -0.45)
+    doisOssos(braco, ante, mao, punho, polo)
+    // the hand, palm down, along `d`
+    if (L.med && L.ind && L.min) {
+      const em = mao.getWorldPosition(V())
+      const d0 = L.med.getWorldPosition(V()).sub(em).normalize()
+      const l0 = L.ind.getWorldPosition(V()).sub(L.min.getWorldPosition(V()))
+      l0.addScaledVector(d0, -l0.dot(d0)).normalize()
+      const l1 = V().crossVectors(Y, L.d).normalize().multiplyScalar(-L.sinal)
+      qa.setFromRotationMatrix(new THREE.Matrix4().makeBasis(d0, l0, V().crossVectors(d0, l0)))
+      qb.setFromRotationMatrix(new THREE.Matrix4().makeBasis(L.d.clone(), l1, V().crossVectors(L.d, l1)))
+      girarNoMundo(mao, qb.multiply(qa.invert()))
+      const eixo = V().crossVectors(Y, L.d).normalize()
+      for (const dedo of L.dedos) for (const o of dedo.slice(0, 2)) girarNoMundo(o, Q().setFromAxisAngle(eixo, L.aperto * 0.75))
+      for (const o of L.dedao) girarNoMundo(o, Q().setFromAxisAngle(L.d, L.sinal * L.aperto * 0.35))
+    }
+    if (guarda) [braco, ante, mao].forEach((o, i) => { o.quaternion.copy(guarda[i].slerp(qa.copy(o.quaternion), L.peso)) })
+    braco.updateMatrixWorld(true)
+  }
+
+  function porPernas() {
+    for (const l of ["L", "R"]) {
+      const L = LADOS[l]
+      if (!L.coxa || !L.canela || !L.pe) continue
+      const de = L.pe.getWorldPosition(V()), pe = L.pe.getWorldQuaternion(Q())
+      // the feet on the ground, in front of the table's foot
+      const f = Math.min((de.x - s * X) * -s, X - 0.25)
+      doisOssos(L.coxa, L.canela, L.pe, noMundo(f, corpo.tornozelo + 0.004, L.sinal * 0.085), V().copy(frente).addScaledVector(Y, 0.5).addScaledVector(esquerda, L.sinal * 0.15))
+      girarNoMundo(L.pe, pe.multiply(L.pe.getWorldQuaternion(Q()).invert()))
+    }
+  }
+
+  // ---------- a move ----------
+  let lance = null
+  const noDedo = (p, casa, y = 0) => V(casa.x, mesa.y + 0.004 + y + p.alto * 0.78, casa.z)
+  function mover(l, dur = 1.35) {
     if (lance) acabar()
-    lance = { ...l, t: 0, dur, espera: 0, pousou: false, relogio: dur > 1 }
+    const R = LADOS.R, P = l.peca
+    const T = []
+    const ate = (p, seg, o = {}) => T.push({ p, seg, d: PEGA, arco: 0, aperto: 0.35, ...o })
+    const espaco = (a, c) => 0.30 + Math.min(0.22, a.distanceTo(c) * 0.5)
+    const pegar = (peca, de) => ate(noDedo(peca, de), espaco(R.p, noDedo(peca, de)) + 0.06, { arco: 0.06 })
+    const levar = (peca, de, para, fim) => {
+      ate(noDedo(peca, de), 0.07, { aperto: 0.85 })
+      ate(noDedo(peca, para), espaco(de, para), { arco: 0.05 + Math.min(0.09, de.distanceTo(para) * 0.6), aperto: 0.85, leva: peca, fim })
+    }
+    pegar(P, l.de)
+    levar(P, l.de, l.para, () => { l.pousar(); aoPousar(!!l.levada) })
+    if (l.levada) {
+      // what was there comes away in the same hand (en passant: from the square beside)
+      const c = l.levada, de = c.o.position.clone()
+      ate(noDedo(c, de, 0.03), 0.1 + (de.distanceTo(l.para) > 0.01 ? 0.12 : 0), { aperto: 0.85 })
+      ate(noDedo(c, l.lugar), espaco(de, l.lugar), { arco: 0.08, aperto: 0.8, leva: c, encolhe: true, fim: () => l.guardar() })
+    }
+    if (l.torre) {
+      pegar(l.torre.peca, l.torre.de)
+      levar(l.torre.peca, l.torre.de, l.torre.para, () => { l.torre.peca.o.position.copy(l.torre.para); aoPousar(false) })
+    }
+    if (dur > 0.75) {
+      const bt = pecas.botao(s)
+      ate(V(bt.x, bt.y + 0.035, bt.z), espaco(l.para, bt) + 0.02, { arco: 0.05, aperto: 0.15 })
+      ate(V(bt.x, bt.y, bt.z), 0.06, { aperto: 0.1, fim: aoBater })
+      ate(V(bt.x, bt.y + 0.04, bt.z), 0.1, { aperto: 0.1 })
+    }
+    const r = descanso("R")
+    ate(r.p, 0.5, { d: r.d, arco: 0.05, aperto: 0.2 })
+    // as fast as the game is going
+    lance = { ...l, T, i: 0, t: 0, v: 1 / limitar(dur / 1.35, 0.5, 1), deP: R.p.clone(), deD: R.d.clone(), deA: R.aperto }
+    lance.corpo = corpoPara(T[0].p, T[0].d)
   }
   /** Whatever the hand was at, done at once. */
   function acabar() {
     if (!lance) return
-    if (!lance.pousou) lance.soltar()
+    const L = lance
     lance = null
+    for (const t of L.T.slice(L.i)) if (t.fim !== aoBater) t.fim?.()
+  }
+  function andar(dt) {
+    const L = lance, R = LADOS.R
+    L.t += dt * L.v
+    while (L.t >= L.T[L.i].seg) {
+      const t = L.T[L.i]
+      L.t -= t.seg
+      R.p.copy(t.p)
+      R.d.copy(t.d)
+      R.aperto = t.aperto
+      L.deP.copy(t.p); L.deD.copy(t.d); L.deA = t.aperto
+      t.fim?.()
+      if (++L.i >= L.T.length) { lance = null; return }
+    }
+    const t = L.T[L.i], k = suave(L.t / t.seg)
+    R.p.copy(L.deP).lerp(t.p, k)
+    // up first and down last: over the other pieces, not through them
+    R.p.y += t.arco * Math.pow(Math.sin(Math.PI * k), 0.7)
+    R.d.copy(L.deD).lerp(t.d, k).normalize()
+    R.aperto = L.deA + (t.aperto - L.deA) * k
+    if (t.leva) {
+      t.leva.o.position.set(R.p.x, R.p.y - mesa.y - 0.004 - t.leva.alto * 0.78, R.p.z)
+      t.leva.m.rotation.z = s * 0.16 * Math.sin(Math.PI * k)
+      if (t.encolhe) pecas.encolher(t.leva, k)
+    }
   }
 
-  function mexerLance(dt) {
-    const L = lance
-    // the hand still on its way to the piece, or to its square, holds the move (half a second at most)
-    const k0 = L.t / L.dur, chega = (k0 > 0.24 && k0 < 0.3) || (k0 > 0.62 && k0 < 0.68)
-    if (chega && L.espera < 0.5 && b.pegada("R", palma) && palma.distanceTo(tmp.set(alvo.x - s * 0.05, alvo.y - 0.05, alvo.z)) > 0.06) L.espera += dt
-    else {
-      L.t += dt
-      if (!chega) L.espera = 0
-    }
-    const k = L.t / L.dur
-    const de = L.de, para = L.para
-    const P = L.peca
-    const alto = P.alto
-    // 0–.26 reach · .26–.34 close · .34–.68 carry · .68–.76 let go · then the clock · back
-    const vai = suave(entre(k, 0.34, 0.68))
-    const longe = de.distanceTo(para)
-    const pos = L.pos ??= V()
-    pos.copy(de).lerp(para, vai)
-    pos.y = Math.sin(Math.PI * entre(k, 0.3, 0.72)) * (0.1 + longe * 0.16)
-    if (k >= 0.3 && !L.pousou) P.o.position.copy(pos)
-    punho(pos, alto, alvo)
-    if (k < 0.3) alvo.y += 0.07 * (1 - suave(entre(k, 0.1, 0.28)))
-    if (k > 0.72) alvo.y += 0.08 * suave(entre(k, 0.72, 0.84))
-    if (L.levada) {
-      const q = suave(entre(k, 0.46, 0.72))
-      if (q > 0 && !L.pousou) {
-        L.origem ??= L.levada.o.position.clone()
-        L.levada.o.position.copy(L.origem).lerp(L.lugar, q)
-        L.levada.o.position.y = Math.sin(Math.PI * q) * 0.14
-        L.levada.m.rotation.z = Math.sin(Math.PI * q) * 0.35
-      }
-      if (!L.pousou) punho(L.levada.o.position, L.levada.alto, alvoE)
-    }
-    if (k >= 0.7 && !L.pousou) {
-      L.pousou = true
-      if (L.levada) L.levada.m.rotation.z = 0
-      const t = L.torre
-      const t0 = t && t.peca.o.position.clone()
-      L.soltar()
-      if (t) { t.peca.o.position.copy(t0); L.andaTorre = { peca: t.peca, de: t0, para: t.para } }
-      aoPousar(!!L.levada)
-    }
-    if (L.andaTorre) {
-      const q = suave(entre(k, 0.72, 0.9))
-      L.andaTorre.peca.o.position.copy(L.andaTorre.de).lerp(L.andaTorre.para, q)
-      L.andaTorre.peca.o.position.y = Math.sin(Math.PI * q) * 0.05
-    }
-    if (L.relogio && k > 0.84) {
-      const q = suave(entre(k, 0.84, 1.0)), bt = pecas.botao(s)
-      alvo.lerp(tmp.set(bt.x + s * 0.03, bt.y + 0.06 + 0.06 * (1 - suave(entre(k, 1.0, 1.05))), bt.z + 0.03), q)
-      if (k >= 1.05 && !L.bateu) { L.bateu = true; aoBater() }
-    }
-    ult.copy(alvo)
-    olhaPara.copy(alvo)
-    L.maoE = L.levada && k > 0.26 && k < 0.72
-    const fim = L.relogio ? 1.12 : 0.84
-    if (k >= fim) { if (L.andaTorre) L.andaTorre.peca.o.position.copy(L.andaTorre.para); lance = null }
-    return true
-  }
+  // ---------- each frame ----------
+  let agora = Math.random() * 20, pensa = 0, naVez = false, triste = 0
+  let humor = { nome: "neutro", ate: 0 }, festa = 0, festeja = 0, clipeFesta = null
+  const jeito = { dobra: 0.12, torce: 0, tomba: 0, desce: 0.3, gira: 0 }
+  const olha = V(0, mesa.y, 0), cab = V(), ritmo = 0.85 + Math.random() * 0.2
+  let pesoFesta = 0
 
   function atualizar(dt) {
     agora += dt
-    if (festa && !lance) { vibra = agora + festa; humor = { nome: "feliz", ate: vibra + 2 }; festa = 0 }
-    const mexendo = lance ? mexerLance(dt) : false
-    peso += ((mexendo ? 1 : 0) - peso) * (1 - Math.exp(-dt * (mexendo ? 13 : 6)))
-    if (!mexendo) alvo.copy(ult)
+    if (festa && !lance) { festeja = agora + festa; humor = { nome: "feliz", ate: festeja + 2 }; festa = 0; clipeFesta = FESTAS.find((c) => b.tem(c)) }
+    if (lance) andar(dt)
+    const emFesta = agora < festeja && !!clipeFesta
+    pesoFesta += ((emFesta ? 1 : 0) - pesoFesta) * mola(dt, emFesta ? 7 : 5)
     pensa = naVez ? pensa + dt : 0
-    const matuta = naVez && pensa > 3.5 && !mexendo && agora > vibra
-    pesoE += ((mexendo && lance?.maoE ? 1 : 0) - pesoE) * (1 - Math.exp(-dt * 9))
-    // how far the hand goes, from the stool: leaning first, then up off it
-    const dist = mexendo ? Math.hypot(alvo.x - SENTA.x, alvo.z * 0.9) : 0
-    const sobe = mexendo ? suave(entre(dist, 0.47, 0.66)) : 0
-    ergue += (sobe - ergue) * (1 - Math.exp(-dt * (sobe > ergue ? 9 : 5)))
-    const quer = mexendo ? limitar((dist - 0.3) * 1.7, 0.08, 0.8) + sobe * 0.15 + suave(entre(dist, 0.7, 1.0)) * 0.3 : agora < vibra ? -0.08 : matuta ? 0.2 : 0.1
-    curva += (quer - curva) * (1 - Math.exp(-dt * (mexendo ? 9 : 4)))
-    fundo += ((mexendo ? suave(entre(dist, 0.7, 1.0)) : 0) - fundo) * (1 - Math.exp(-dt * 8))
-    b.raiz.position.lerpVectors(SENTA, DE_PE, ergue).lerp(LONGE, fundo * ergue)
-    b.raiz.position.z += alvo.z * 0.6 * ergue
-    // what the arm still misses, the body gives: nobody's arms are the same
-    if (mexendo && peso > 0.6 && b.pegada("R", palma)) {
-      falta.x += (alvo.x - s * 0.05 - palma.x) * Math.min(1, dt * 5)
-      falta.z += (alvo.z - palma.z) * Math.min(1, dt * 5)
-      falta.clampLength(0, 0.24)
-    } else falta.multiplyScalar(Math.exp(-dt * 5))
-    b.raiz.position.add(falta)
-    b.bracosMaiores(1 + (0.16 + 0.14 * fundo) * Math.max(peso, pesoE))
-    clipe = sobe > 0.25 && b.tem("em_pe") ? "em_pe" : "sentado_quieto"
-    b.curvar(curva)
-    if (!mexendo) {
-      // the board mostly; now and then whoever is across
-      const espia = Math.sin(agora * 0.31 + fase) > (naVez ? 0.93 : 0.55)
-      espia ? olhaPara.set(-m.x, 1.25, m.z) : olhaPara.set(Math.sin(agora * 0.5 + fase) * 0.16, mesaY, Math.cos(agora * 0.37 + fase) * 0.14)
-    }
-    if (agora < vibra) olhaPara.set(-s * 0.2, 1.5, 1.6)
-    b.osso("cabeca", cab) ?? cab.set(m.x, m.assento + 0.8, m.z)
-    let a = Math.atan2(olhaPara.x - cab.x, olhaPara.z - cab.z) - m.giro
-    a = Math.atan2(Math.sin(a), Math.cos(a))
-    const queda = Math.atan2(cab.y - olhaPara.y, Math.hypot(olhaPara.x - cab.x, olhaPara.z - cab.z)) - curva * 0.8
-    giro += (limitar(a, -0.9, 0.9) - giro) * (1 - Math.exp(-dt * 4))
-    desce += (limitar(queda, -0.25, 0.3) * 0.7 - desce) * (1 - Math.exp(-dt * 4))
-    b.olhar(giro, desce, Math.sin(agora * 0.4 + fase) * 0.03 )
-    const maos = { peso: { L: 0, R: 0 } }
-    if (peso > 0.01) { maos.R = alvo; maos.peso.R = suave(peso) }
-    const diante = V(Math.sin(m.giro), 0, Math.cos(m.giro)), ladoE = V(Math.cos(m.giro), 0, -Math.sin(m.giro))
-    if (agora < vibra) {
-      const k = suave(Math.min(1, (vibra - agora) / 0.4)), pulo = Math.abs(Math.sin(agora * 7)) * 0.07
-      for (const [L, q] of [["L", 1], ["R", -1]]) { maos[L] = cab.clone().addScaledVector(ladoE, q * 0.34).addScaledVector(diante, 0.06).setY(cab.y + 0.34 + pulo); maos.peso[L] = k }
-    } else if (pesoE > 0.01) {
-      maos.L = alvoE
-      maos.peso.L = suave(pesoE)
-    }
-    b.alcancar(maos)
+    const matuta = naVez && pensa > 3 && !lance
+
+    // what the trunk does: after the hand, or over the board as they think, or back in the seat
+    const R = LADOS.R
+    let quer = { dobra: 0.12, torce: 0, tomba: 0 }
+    if (lance) quer = corpoPara(R.p, R.d)
+    else if (agora < triste) quer.dobra = Math.min(0.34, corpo.maxima)
+    else if (matuta) quer = { dobra: Math.min(0.3, corpo.maxima) + Math.sin(agora * 0.35) * 0.03, torce: Math.sin(agora * 0.23) * 0.07, tomba: Math.sin(agora * 0.19 + 1) * 0.05 }
+    else quer = { dobra: 0.12 + Math.sin(agora * 0.3) * 0.02, torce: Math.sin(agora * 0.21) * 0.05, tomba: Math.sin(agora * 0.17) * 0.03 }
+    for (const n of ["dobra", "torce", "tomba"]) jeito[n] += (quer[n] * (1 - pesoFesta) - (n === "dobra" ? 0.1 * pesoFesta : 0) - jeito[n]) * mola(dt, lance ? 11 : 3.5)
+
+    // the eyes: the hand as it moves, the other's hand, the board, now and then whoever is across
+    if (lance) olha.copy(R.p)
+    else if (emFesta) olha.set(-s * 0.1, mesa.y + 0.75, 1.4)
+    else if (agora < triste) olha.set(s * 0.12, mesa.y, 0)
+    else if (api.outro?.ocupado) olha.copy(api.outro.maoEm)
+    else if (Math.sin(agora * 0.31) > (naVez ? 0.94 : 0.6)) olha.set(-s * X, mesa.y + 0.5, 0)
+    else olha.set(Math.sin(agora * 0.5) * 0.14, mesa.y, Math.cos(agora * 0.37) * 0.12)
+    O.cabeca.getWorldPosition(cab)
+    const f = (olha.x - cab.x) * -s, l = (olha.z - cab.z) * s
+    const gira = limitar(Math.atan2(l, Math.max(0.05, f)), -0.85, 0.85)
+    const desce = limitar(Math.atan2(cab.y + 0.1 - olha.y, Math.hypot(f, l)) * 0.62, -0.3, agora < triste ? 0.55 : 0.42)
+    jeito.gira += (gira - jeito.gira) * mola(dt, 5)
+    jeito.desce += (desce - jeito.desce) * mola(dt, 5)
+
     b.emocao(agora < humor.ate ? humor.nome : "neutro")
-    b.acao(clipe, { transicao: 0.3 })
-    b.atualizar(agora * ritmo + fase)
-    if (agora > vibra) {
-      apontar("R", alvo.x - s * 0.06, alvo.y - 0.07, alvo.z, suave(peso))
-      apontar("L", alvoE.x - s * 0.06, alvoE.y - 0.07, alvoE.z, suave(pesoE))
-    }
+    b.acao(emFesta ? clipeFesta : "sentado_quieto", { transicao: 0.35 })
+    b.atualizar(agora * ritmo)
+    b.raiz.updateMatrixWorld(true)
+    // whatever the clip, the hips and legs are the stool's
+    girarNoMundo(O.quadril, senta.quadril.clone().multiply(O.quadril.getWorldQuaternion(Q()).invert()))
+    const h = O.quadril.getWorldPosition(V())
+    const fora = b.raiz.position.clone().sub(h)
+    if (emFesta || pesoFesta > 0.02) fora.y += Math.abs(Math.sin(agora * 6)) * 0.018 * pesoFesta
+    O.quadril.position.add(O.quadril.parent.worldToLocal(h.clone().add(fora)).sub(O.quadril.parent.worldToLocal(h.clone())))
+    for (const p of Object.values(senta.pernas)) for (const [o, q] of p) o.quaternion.copy(q)
+    O.quadril.updateMatrixWorld(true)
+    porPernas()
+    dobrar(jeito.dobra, jeito.torce, jeito.tomba, jeito.desce, jeito.gira)
+    const e = descanso("L")
+    LADOS.L.p.copy(e.p).addScaledVector(Y, Math.max(0, Math.sin(agora * 0.9)) * 0.004)
+    LADOS.L.d.copy(e.d)
+    for (const q of ["L", "R"]) { LADOS[q].peso = 1 - pesoFesta; porMao(LADOS[q]) }
   }
 
-  return {
-    b, s, mover, acabar, atualizar,
+  const api = {
+    b, s, mover, acabar, atualizar, corpo, lados: LADOS, outro: null,
     get ocupado() { return !!lance },
+    get maoEm() { return LADOS.R.p },
     get pensando() { return pensa },
-    vez(sim) { if (sim !== naVez) pensa = 0; naVez = sim },
-    sentir(nome, seg = 3) { humor = { nome, ate: agora + seg } },
+    get festejando() { return agora < festeja },
+    vez(sim) { if (sim !== naVez) pensa = 0; naVez = sim; if (sim) triste = festeja = 0 },
+    sentir(nome, seg = 3) { humor = { nome, ate: agora + seg }; if (nome === "triste") triste = agora + seg },
     festejar(seg = 4) { festa = seg },
     cabeca: (v) => b.osso("cabeca", v),
   }
+  return api
 }

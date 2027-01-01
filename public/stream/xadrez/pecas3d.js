@@ -29,6 +29,7 @@ export async function montarPecas(marca) {
   const C = marca.casa
   const PE = C * 0.8
   const MAT = { w: madeira("#fff3da", "#d9bf95", 0.5), b: madeira("#3a4a86", "#151f4a", 0.75) }
+  const ALTURA = new THREE.Box3().setFromBufferAttribute(formas.k.attributes.position).max.y * PE // the tallest, the king
   const grupo = new THREE.Group()
   grupo.position.set(marca.x, marca.y, marca.z)
   let lado = "w"
@@ -64,12 +65,17 @@ export async function montarPecas(marca) {
   /** The place beside the board of the nth piece `cor` took: on the near edge, its own half, two rows. */
   function aoLado(cor, n) {
     const s = mao(cor)
-    return V(s * (0.40 - (n % 8) * 0.049), 0, 8 * C * 0.5 + 0.052 + Math.floor(n / 8) * 0.048)
+    return V(s * (4.1 - (n % 8) * 0.52) * C, 0, (4 + 0.72 + Math.floor(n / 8) * 0.56) * C)
+  }
+  /** A piece on its way off the board: a little smaller by the side of it, `k` of the way. */
+  function encolher(p, k) {
+    p.m.scale.setScalar(PE * (1 - 0.38 * k))
+    p.s.scale.setScalar(1 - 0.38 * k)
   }
   function porAoLado(p, cor, n) {
     p.o.position.copy(aoLado(cor, n))
-    p.m.scale.setScalar(PE * 0.62)
-    p.s.scale.setScalar(0.62)
+    p.m.rotation.z = 0
+    encolher(p, 1)
   }
 
   function montar(fen, minhaCor, capturas = []) {
@@ -98,7 +104,8 @@ export async function montarPecas(marca) {
   /**
    * A move taken off the position and given to whoever carries it: { peca, de, para, levada, lugar, torre, soltar }:
    * the piece and its two points (in the world), the one it takes and its place beside the board, the castling rook;
-   * `soltar()` puts everything exactly where it ends (and promotes). Null when the piece isn't there.
+   * `pousar()` puts the piece exactly on its square (and promotes it), `guardar()` the taken one in its place, and
+   * `soltar()` everything at once. Null when the piece isn't there.
    */
   function pegar(l) {
     const p = em.get(l.de)
@@ -115,10 +122,15 @@ export async function montarPecas(marca) {
     return {
       peca: p, de: ponto(l.de), para: ponto(l.para), levada, lugar: levada ? aoLado(l.cor, n) : null,
       torre: torre ? { peca: torre, de: ponto(r.de), para: ponto(r.para) } : null,
-      soltar() {
+      pousar() {
         p.o.position.copy(ponto(l.para))
+        p.m.rotation.z = 0
         if (l.promocao) trocar(p, l.promocao)
-        if (levada) porAoLado(levada, l.cor, n)
+      },
+      guardar() { if (levada) porAoLado(levada, l.cor, n) },
+      soltar() {
+        this.pousar()
+        this.guardar()
         if (torre) torre.o.position.copy(ponto(r.para))
       },
     }
@@ -126,7 +138,7 @@ export async function montarPecas(marca) {
 
   // the clock, behind the board, its face to the camera
   const rel = new THREE.Group()
-  const KR = 0.3
+  const KR = 0.2
   const caixa = new THREE.Mesh(formas.relogio, madeira("#a5673a", "#6e3f24", 0.4))
   caixa.userData.cor = caixa.material
   caixa.userData.g = G_SOLIDO
@@ -145,7 +157,7 @@ export async function montarPecas(marca) {
   rosto.rotation.x = -0.308
   rel.add(caixa, rosto, Object.assign(sombra(0.5, 0.5, 0.45), {}))
   rel.scale.setScalar(KR)
-  rel.position.set(0, 0, -(4 * C + 0.088))
+  rel.position.set(0, 0, -(4 * C + 0.077))
   grupo.add(rel)
   let escrito = ""
   /** The times, the left seat's first: [{ texto, anda, pouco }, …]. */
@@ -170,5 +182,5 @@ export async function montarPecas(marca) {
   }
   marcar([{ texto: "" }, { texto: "" }])
 
-  return { grupo, montar, pegar, marcar, mao, get lado() { return lado }, ponto: (c) => ponto(c).add(grupo.position), botao: (s) => V(s * 0.36 * KR, 0.6 * KR, rel.position.z - 0.02).add(grupo.position) }
+  return { ALTURA, encolher, relogioCaixa: () => ({ x: 0.58 * KR, z0: rel.position.z - 0.2 * KR, z1: rel.position.z + 0.2 * KR, y1: grupo.position.y + 0.5 * KR }), grupo, montar, pegar, marcar, mao, get lado() { return lado }, ponto: (c) => ponto(c).add(grupo.position), botao: (s) => V(s * 0.36 * KR, 0.6 * KR, rel.position.z - 0.07 * KR).add(grupo.position) }
 }
