@@ -16,14 +16,14 @@ export function colocarNomes(rostos, { W, H, margem = 8 } = {}) {
     const i = rostos.indexOf(f)
     let melhor = null
     // on the chest, lower and to the sides of it, then over the head
-    for (const [dy, custo] of [[1.25, 0], [1.6, 0.06], [2.0, 0.14], [2.45, 0.24], [-1.45, 0.2], [-1.85, 0.3]])
-      for (const dx of [0, -0.35, 0.35, -0.7, 0.7, -1.05, 1.05]) {
+    for (const [dy, custo] of [[1.25, 0], [1.6, 0.06], [2.0, 0.14], [2.45, 0.24], [-1.45, 0.2], [-1.85, 0.3], [-2.3, 0.45], [-2.8, 0.6], [-3.4, 0.8], [3.0, 0.5], [3.6, 0.8]])
+      for (const dx of [0, -0.35, 0.35, -0.7, 0.7, -1.05, 1.05, -1.6, 1.6, -2.2, 2.2]) {
         const x = Math.min(W - margem - f.w / 2, Math.max(margem + f.w / 2, f.x + dx * f.r))
         const y = Math.min(H - margem - f.h / 2, Math.max(margem + f.h / 2, f.y + dy * f.r))
         const c = caixa(x, y, f.w, f.h), area = f.w * f.h
         let nota = custo + Math.abs(dx) * 0.16
         for (let k = 0; k < faces.length; k++) nota += ((k === i ? 6 : 4) * toca(c, faces[k])) / area
-        for (const p of postas) nota += (9 * toca(c, caixa(p.x, p.y, p.w + 6, p.h + 4))) / area
+        for (const p of postas) nota += toca(c, caixa(p.x, p.y, p.w + 6, p.h + 4)) ? 5 + (9 * toca(c, caixa(p.x, p.y, p.w + 6, p.h + 4))) / area : 0
         if (!melhor || nota < melhor.nota) melhor = { x, y, nota, w: f.w, h: f.h }
       }
     postas.push(melhor)
