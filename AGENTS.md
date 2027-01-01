@@ -341,6 +341,16 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   the air, which this page learns from `obsSourceActiveChanged` (at its permission level `getCurrentScene` doesn't
   answer): reloaded while on the air, the scene has to leave and come back. Recording this page in WSL's headless
   Chromium crashes Mesa's driver (so does the goal's highlight): film it in a portable OBS.
+- **The chess square** (Luan, 2027-01-01: "a partida do chess.com aparece ali programaticamente na cena"; he plays
+  5 min blitz, mostly strangers in the normal queue): the "Xadrez" scene is `public/stream/xadrez.html`: the flat board
+  with his camera, and the same game at a table in a square in 3D (`public/stream/xadrez/`; baked in Blender by
+  `scripts/xadrez/blender/assar.sh`, kept out of git in `assado/` and published as the prerelease `personagens-xadrez`,
+  a zip holding `xadrez/`). The Sala dock's Xadrez tab (`xadrez/painel.js`) picks the camera, who sits across, the
+  night. The game comes from the bridge on the stream PC (`scripts/xadrez/ponte.mjs`, 127.0.0.1:8821, started at login
+  by "Xadrez muanlartins.vbs"), whose reader page reads the **picture** of the chess.com tab he shares: never an
+  extension or anything in chess.com's page, and never an evaluation or a hint, for its fair play rules. The players'
+  bodies are measured so they never enter the table: after changing them or the table, run
+  `scripts/xadrez/teste/varre.mjs`. `?demo` plays a sample game.
 - **The Ringue** (Luan, 2026-12-18: the chat's disputes settled in a boxing match, him narrating; reworked 2026-12-29,
   his: more effects, styles, "poderes", combos, 30 s rounds, the chat, a proper prize): the "Ringue" scene is
   `public/stream/ringue.html`, a boxing hall in 3D (built in Blender: `ringue/arena/`, `ringue/arena.js`) with two

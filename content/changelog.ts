@@ -153,6 +153,18 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "xadrez-na-praca",
+    date: "2027-01-01",
+    front: "cenas",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Xadrez na praça",
+    text: "Minhas partidas do chess.com na live, num tabuleiro de praça em 3D com a torcida em volta da mesa.",
+    media: [
+      media("xadrez-na-praca", "A mesa de xadrez na praça: os dois jogadores debruçados no tabuleiro, o relógio entre eles e a torcida em volta"),
+      media("xadrez-na-praca-cima", "O tabuleiro visto de cima, com as peças de madeira e latão e as mãos dos dois na beirada"),
+    ],
+  },
+  {
     id: "jogar-na-live",
     date: "2026-12-30",
     front: "comunidade",
