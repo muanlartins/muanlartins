@@ -28,17 +28,16 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 
 ## Onde está
 
-| Parte | Estado em 2026-12-31 |
+| Parte | Estado em 2027-01-01 |
 |---|---|
 | Direção: praça, vizinhança, menu, ilhas por rank | aprovada |
 | Personagens leves, com animação na placa de vídeo | pronto |
-| Andar, correr, pular, sentar, câmera atrás | pronto |
-| Trem do céu, com três estações | pronto |
+| Andar, correr, pular, sentar, câmera atrás | refeito depois do feedback de 01/01; pra ver |
+| Trem do céu, com três estações | agora vem quando se chama e diz pra onde vai; pra ver |
 | Mirante, a ilha de quem chegou no Diamante | pra ver ([ilhas.md](ilhas.md)) |
 | Entrada com a Zosia e a Lumi, e três tarefas pra começar | pra ver; os textos são rascunho |
-| Cinema, fliperama e oficina por dentro | pra ver |
-| Casa da Festa, a primeira cena da live que virou lugar | pra ver |
-| Ginásio: a arena do Ringue, com treino o dia todo | pra ver; o combate de verdade é outra conversa |
+| Cada cena da live é uma ilha, e se entra andando: Cinema, Fliperama, Oficina, Ginásio, Festa, Estádio, Tribunal, Escola, Teatro, Estúdio, Sala de Análise, Consultório | pra ver |
+| Castelo de andares no céu, visto de todo lugar, e o andar 1 com o de cima por teto | pra ver |
 | Casa com 39 móveis, decorar, visitar vizinho | pra ver |
 | Visitar a casa de quem está online, com porta que tranca | pra ver; precisa do servidor |
 | Bichinhos: gato, cachorro, nuvelo e dragãozinho | pra ver ([bichinhos.md](bichinhos.md)) |
@@ -96,6 +95,13 @@ no WSL; no Windows e no celular ainda não medi.
   altura dele.
 - **A rotina** de cada morador e **o trem** são contas em cima do relógio. Todo mundo vê a mesma coisa sem o servidor
   mandar nada.
+- **As ilhas das cenas** (`bancada/cenas.js`, `ILHAS` em `servidor/lugares.js`, `blender/mapa.py`): nada de teleporte. De longe, a ilha é a versão
+  leve (`blender/longe.sh`, um oitavo dos triângulos, sem grama); a 42 m da beira vem a inteira, a 26 m do prédio vem a sala, e o prédio se abre do
+  telhado pra baixo quando se pisa na soleira. O Estádio é a céu aberto (`aberto`), sem sala.
+- **O que se faz em cada uma** (`bancada/cenarios.js`): lição na lousa da Escola, martelo no Tribunal, refletor que segue quem sobe no palco do Teatro, NO AR
+  no Estúdio quando alguém senta, três visões de uma jogada de exemplo na Análise, respirar junto no Consultório. Os quadros são contas sobre o
+  relógio. **A bola do Estádio** (`bancada/estadio.js`) ainda é só do navegador de quem chuta: os outros não a veem andar.
+- **Os assentos das salas novas** saem dos modelos (`node scripts/mundo/blender/assentos.mjs`). A ordem deles é o que o servidor manda: assento novo vai no fim.
 - **Lugar fechado** é uma cena própria (`sala.js`), com luz e chão próprios. A parede entre você e a câmera some, como numa
   casa de boneca. Só carrega quando alguém entra.
 - **Cinema:** a live é o player do YouTube atrás da imagem, com um furo na tela por onde ele aparece. Conta como
@@ -143,7 +149,8 @@ Pra refazer os modelos, que ficam fora do git, em `~/.local/share/muanlartins/mu
 
 ```sh
 uv run --no-project --with numpy --with pillow python3 -I scripts/mundo/texturas/pintar.py ~/.local/share/muanlartins/mundo/modelos/pintura.webp
-scripts/mundo/blender/fazer.sh praca bairro mirante trilho trem-loco trem-carro moveis quarto sala-cinema sala-fliperama sala-oficina
+scripts/mundo/blender/fazer.sh praca bairro mirante trilho trem-loco trem-carro moveis quarto sala-cinema sala-fliperama sala-oficina   # e sala-, casca-, ilha-<lugar>
+scripts/mundo/blender/longe.sh && node scripts/mundo/blender/assentos.mjs
 node scripts/mundo/assar/assar.mjs movimentos && node scripts/mundo/assar/assar.mjs chao    # com a bancada ligada
 ```
 

@@ -9,6 +9,10 @@ http://127.0.0.1:8193/aincrad/index.html
 
 Da obra que inspira a ideia fica só a ideia: uma torre, um guardião por andar, subir junto. Nomes, criaturas e lugares são nossos.
 
+**Feedback do Luan, 2027-01-01:** o combate em turnos com ritmo está aprovado ("essencialmente genial"), falta polir. Bloqueio perfeito já não
+tira todo o dano e o golpe perfeito rende menos. Ele quer oponentes na estética do jogo, menos Σ espalhado e a torre com cara de castelo de andares
+(feito em `aincrad/blender/castelo.py`: o castelo no céu e o teto do andar). O resto fica pra sessão dedicada.
+
 ## A ideia em cinco linhas
 
 - Quem passa de Lenda Supersônica (20.000 Σ) ganha a torre. Cada andar abre com uma pontuação de Σ.
