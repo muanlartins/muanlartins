@@ -14,7 +14,7 @@
   ],
   "de": 9417.1,
   "ate": 9420.3,
-  "y": 1070,
+  "y": 300,
   "tamanho": 104
  },
  "trechos": [
@@ -22,37 +22,21 @@
    "de": 9417.1,
    "ate": 9425.0,
    "camera": "conversa",
-   "caixa": [
-    64,
-    64,
-    1026,
-    577
-   ],
-   "baixo": [
-    1130,
-    290,
-    790,
-    790
-   ],
-   "seco": true
+   "baixo": "palco",
+   "seco": true,
+   "quadro": "camera",
+   "legenda_y": 1600,
+   "filtro": false
   },
   {
    "de": 9459.2,
    "ate": 9491.1,
    "camera": "conversa",
-   "caixa": [
-    64,
-    64,
-    1026,
-    577
-   ],
-   "baixo": [
-    1130,
-    290,
-    790,
-    790
-   ],
-   "seco": true
+   "baixo": "palco",
+   "seco": true,
+   "quadro": "camera",
+   "legenda_y": 1600,
+   "filtro": false
   }
  ],
  "palavras": [
@@ -147,5 +131,8 @@
   "reacao": "choque",
   "texto": "FALTA UM|SEGUIDOR",
   "variante": "john"
+ },
+ "cta": {
+  "y": 300
  }
 }

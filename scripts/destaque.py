@@ -92,6 +92,9 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
 - "cta": the quick call over the reel's last seconds, on the channel's plate, never a card after it (default in
   "simples": {"texto": "lives na ttv/muanlartins", "dura": 1.8, "y": 1190}; false leaves it out; {"y": 300} puts it where the title was in a "quadro": "camera" reel, off his
   face).
+- "beeps": [[from, to]] in the live's seconds: a swear word covered by a TV beep, his voice silenced under it and the
+  game going on (Luan, 2027-01-01). Edges from the mic's own loudness, not whisper's times, leaving the word's first
+  sound; the caption has it with asterisks ("f***r").
 - "nota": {"audio" (under Videos), "de", "ate" (its seconds used), "texto", "palavras": [[from, to, word]] (the audio's
   seconds)}: a plain grey card joined at the end with a voice note of his, captioned, and the CTA over its last
   seconds instead of the reel's (2026-12-31, "corte do editor": he found out later what went wrong in the clip).
@@ -119,6 +122,7 @@ import importlib.util
 import json
 import math
 import multiprocessing
+import os
 import re
 import subprocess
 import sys
@@ -1039,13 +1043,26 @@ def sob_a_voz(mic, dip=6.0):
     return (10 ** (db / 20)).astype(np.float32)[:, None]
 
 
-def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None, jogo_ganho=0, game=None, at=None):
+def beep(length):
+    """TV's censor tone, 1 kHz, `length` seconds."""
+    t = np.arange(int(length * SR)) / SR
+    return (np.sin(2 * np.pi * 1000 * t) * np.clip(np.minimum(t, length - t) / 0.005, 0, 1)).astype(np.float32)
+
+
+def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None, jogo_ganho=0, game=None, at=None, beeps=()):
     """The live's mix per stretch (15 ms fades at the cuts), its loud parts at -20 dBFS, the effects over it ("sons"
     by live second, `extra` by the short's: the transitions')."""
     chunks = []
     for i, ((a, b), t) in enumerate(zip(clock.spans, trechos)):
         n = int(round((b - a) * SR))
         g = 10 ** (t.get("jogo_ganho", jogo_ganho) / 20)
+
+        def sem_palavrao(x):
+            """`x` silent under each beep, with 5 ms edges."""
+            s = a + np.arange(len(x)) / SR
+            for c, d in beeps:
+                x = x * np.clip(np.maximum(c - s, s - d) / 0.005, 0, 1)[:, None].astype(np.float32)
+            return x
 
         def do_jogo():
             if t.get("jogo_arquivo"):
@@ -1060,15 +1077,15 @@ def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None, jogo_ganho=0,
         if som == "mudo":
             x = np.zeros((n, 2), np.float32)
         elif som == "eu":
-            mic, jogo = pcm(live, a, b - a, stream="0:a:1"), do_jogo()
+            mic, jogo = sem_palavrao(pcm(live, a, b - a, stream="0:a:1")), do_jogo()
             k = min(len(mic), len(jogo))
             if g != 1:
                 jogo = jogo[:k] * sob_a_voz(mic[:k])
             x = mic[:k] + jogo[:k]
         elif som == "mic":  # his voice alone (under a slowed replay of the game: its sound would be out of step)
-            x = pcm(live, a, b - a, stream="0:a:1")
+            x = sem_palavrao(pcm(live, a, b - a, stream="0:a:1"))
         else:
-            x = do_jogo() if som == "jogo" else pcm(live, a, b - a, stream="0:a:0")
+            x = do_jogo() if som == "jogo" else sem_palavrao(pcm(live, a, b - a, stream="0:a:0"))
         x = x[:n]
         x = np.pad(x, ((0, n - len(x)), (0, 0)))
         x *= 10 ** (t.get("ganho", 0) / 20)  # "ganho": dB on this stretch's sound (the game alone is quieter than his voice)
@@ -1082,9 +1099,10 @@ def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None, jogo_ganho=0,
     rms = np.sqrt((mix.mean(axis=1)[: len(mix) // win * win].reshape(-1, win) ** 2).mean(axis=1))
     mix *= 0.1 / (np.percentile(rms, 90) + 1e-9)
     peak = 0.1 * 2.8  # speech's typical peak at that level: the effects' gains are set against it, as in edicao.py
+    extra = list(extra) + [(clock.out(c), beep(d - c), -5) for c, d in beeps]
     # a sound may end with {"trecho": k}: placed in that stretch when its seconds are played twice (a teaser)
     placed = [(clock.out(t, next((h["trecho"] for h in how if isinstance(h, dict)), None)), name, gain,
-               *[h for h in how if not isinstance(h, dict)]) for t, name, gain, *how in sons] + list(extra)
+               *[h for h in how if not isinstance(h, dict)]) for t, name, gain, *how in sons] + extra
     for o, name, gain, *how in placed:
         s = sound(name) * peak * 10 ** (gain / 20)
         o -= len(s) / SR if how and how[0] == "fim" else 0
@@ -1205,14 +1223,14 @@ def main():
         fx.extra = (module, ctx)
         extra_sounds = [(o, name, gain) for o, name, gain in module.sons(ctx)] if hasattr(module, "sons") else []
     frames = int(round(clock.length * FPS))
-    n = desenha(fx, frames, work, 1 if roteiro.get("extra") else 4)
+    n = desenha(fx, frames, work, 1 if roteiro.get("extra") else int(os.environ.get("PARTES", 4)))
     if n < frames - len(trechos):  # the last part short: a stretch came out with fewer frames
         raise SystemExit(f"faltaram quadros no fim: {n} de {frames}")
     print(f"  {n} quadros, {n / FPS:.2f} s")
 
     mix = mixdown(live, trechos, clock, roteiro.get("sons", []), transition_sounds(fx.cuts) + extra_sounds
                   + ([(fx.cta["de"], "pop", -16)] if fx.cta else []),
-                  roteiro.get("som"), roteiro.get("jogo_ganho", 0), game, at)
+                  roteiro.get("som"), roteiro.get("jogo_ganho", 0), game, at, roteiro.get("beeps", []))
     (work / "som-cru.f32").write_bytes(mix.astype(np.float32).tobytes())
     raw = ["-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "som-cru.f32"]
     probe = subprocess.run(["ffmpeg", "-hide_banner", *raw, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
