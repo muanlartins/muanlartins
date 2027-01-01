@@ -23,6 +23,10 @@ const SONS = {
   certo: [[784, 0, 0.12, 0.3, "triangle"], [1047, 0.08, 0.12, 0.3, "triangle"], [1319, 0.16, 0.12, 0.3, "triangle"], [1568, 0.24, 0.35, 0.35, "triangle"]],
   tique: [[1300, 0, 0.04, 0.18, "square"]],
   bum: [[110, 0, 0.7, 0.9, "sawtooth"], [70, 0, 0.9, 1, "square"], [44, 0.02, 1.1, 1, "sine"]],
+  passou: [[523, 0, 0.12, 0.3, "triangle"], [659, 0.1, 0.12, 0.3, "triangle"], [784, 0.2, 0.12, 0.3, "triangle"], [1047, 0.3, 0.5, 0.4, "triangle"]],
+  virou: [[196, 0, 0.35, 0.5, "sawtooth"], [185, 0, 0.35, 0.4, "square"]],
+  caiu: [[330, 0, 0.18, 0.5, "sawtooth"], [247, 0.16, 0.18, 0.5, "sawtooth"], [131, 0.32, 0.6, 0.7, "sawtooth"]],
+  stop: [[988, 0, 0.1, 0.5, "square"], [988, 0.14, 0.1, 0.5, "square"], [1319, 0.28, 0.45, 0.5, "square"]],
   sinal: [[1568, 0, 0.7, 0.5, "square"], [2093, 0, 0.7, 0.35, "square"], [784, 0, 0.5, 0.5, "sawtooth"]],
 } satisfies Record<string, Nota[]>
 
@@ -40,6 +44,24 @@ export function tocar(nome: keyof typeof SONS) {
     o.connect(g).connect(audio.destination)
     o.start(t)
     o.stop(t + dura)
+  }
+}
+
+/** The doll's song, a note a syllable: this game's own tune. */
+const CANTO = [587, 587, 698, 698, 587, 523, 587, 698, 880]
+export function cantar(i: number) {
+  if (audio?.state !== "running") return
+  const t = audio.currentTime
+  for (const [hz, volume, forma] of [[CANTO[i], 0.2, "triangle"], [CANTO[i] * 2, 0.05, "sine"]] as const) {
+    const o = audio.createOscillator()
+    const g = audio.createGain()
+    o.type = forma
+    o.frequency.value = hz
+    g.gain.setValueAtTime(volume, t)
+    g.gain.exponentialRampToValueAtTime(0.001, t + (i === 8 ? 0.5 : 0.3))
+    o.connect(g).connect(audio.destination)
+    o.start(t)
+    o.stop(t + 0.55)
   }
 }
 
