@@ -4,13 +4,14 @@ A base está pronta (2027-01-01) e o trabalho se divide daqui. Cada sessão come
 
 **Regras de todas:** é surpresa, então nada de push, PR, roadmap ou menção em público. Nada pago sem o OK do Luan. O repositório é público: nenhum
 endereço de servidor nem segredo nele. Cada sessão num worktree próprio, criado a partir de `worktree-mundo` (não da `main`), e volta pra ela no
-fim. Duas sessões que mexem em `bancada/mundo.js` ao mesmo tempo vão brigar: uma por vez, ou a mesma pessoa junta. Os modelos ficam fora do git, em
+fim. Crie com `git worktree add` no terminal: em 01/01 o worktree e o branch do mundo sumiram quando a sessão dona deles saiu
+da lista, e voltaram pelo commit. Duas sessões que mexem em `bancada/mundo.js` ao mesmo tempo vão brigar: uma por vez, ou a mesma pessoa junta. Os modelos ficam fora do git, em
 `~/.local/share/muanlartins/mundo`, e são os mesmos pra todas: antes de refazer um, guardar cópia.
 
 ## 1. Servidor e contas
-Entrar com a Twitch de verdade; salvar casa, bicho, ilha e lugar; onde o servidor mora (preço fixo); o que impede abuso; backup.
-**Cuidado especial:** é o risco do projeto. Ler `seguranca-e-custo.md`, e passar por uma revisão de segurança antes de abrir pra alguém.
-Também aqui: a bola do Estádio igual pra todo mundo. **Do Luan:** o OK do custo mensal.
+**Feita em 2027-01-01, tudo local:** login, contas salvas, quem mora, denúncia, expulsão, apagar os dados, cópia do dia e economia
+de dados. Falta o Luan entrar com a conta dele, os moradores de verdade no lugar dos inventados (com a sessão 4, que traz os
+personagens) e o dia do deploy (`seguranca-e-custo.md`), que fica pra perto do teste fechado.
 
 ## 2. Celular e máquina fraca
 Medir num celular de verdade e num notebook sem placa de vídeo, com a máquina livre, e cortar o que for preciso. Nunca foi medido, e pode mudar o

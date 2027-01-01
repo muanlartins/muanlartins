@@ -3,17 +3,17 @@
 //   const r = await criarRede({ url, ficha, moradores, chao, eu, aoFalar(p, texto), aoMudar() })
 //   r.passo(dt, { parado }) each frame · r.pedir({ t: "frase", f }) · r.frase(texto) · r.gesto(clipe) · r.ir(...) · r.estado
 import { MODELOS } from "./moradores.js"
+import * as P from "../servidor/protocolo.js"
+import * as L from "../servidor/lugares.js"
 
 const volta = (d) => Math.atan2(Math.sin(d), Math.cos(d))
 /** Until the server sends each one's character: one of the sample residents, always the same for a name. */
 const modeloDe = (nome) => { let h = 2166136261; for (const c of nome) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return "g" + ((h >>> 0) % MODELOS) }
 
-export async function criarRede({ porta = 8191, ficha = null, moradores, chao, eu, trem, lugar = "praca", aoFalar, aoMudar, aoSerPosto, aoCasa, assentosDaCasa }) {
-  const http = `http://${location.hostname}:${porta}`
-  const P = await import(`${http}/protocolo.js`), L = await import(`${http}/lugares.js`)
+export async function criarRede({ porta = 8191, ficha = null, moradores, chao, eu, trem, lugar = null, aoFalar, aoEntrar, aoAviso, aoBicho, aoMudar, aoSerPosto, aoCasa, assentosDaCasa }) {
   const { gente } = moradores, pessoas = new Map()
-  let ws = null, hz = P.HZ, epoca = 0, mandado = "", resto = 0, tentativas = 0, vivo = true, sentado = -1, espera = null
-  const r = { pessoas, estado: "ligando", texto: "", fantasmas: 0, fantasma: !ficha, P, L, bloqueadas: [], visual: null, emCasa: new Map() }
+  let ws = null, hz = P.HZ, epoca = 0, mandado = "", resto = 0, tentativas = 0, vivo = true, sentado = -1, espera = null, olhou = 0, sozinho = false
+  const r = { pessoas, estado: "ligando", texto: "", fantasmas: 0, fantasma: !ficha, P, L, bloqueadas: [], dono: false, emCasa: new Map() }
   const mudar = (estado, texto = "") => { r.estado = estado; r.texto = texto; aoMudar?.() }
   const pedir = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)) }
 
@@ -23,7 +23,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     const feito = await moradores.nova(modeloDe(d.nome)).catch(() => null)
     if (!feito) return
     if (p.foi) return feito.g.descartar?.()
-    Object.assign(p, feito, { id: d.i, k: -2, nome: d.nome, sigma: 0, remoto: true, x: d.x, z: d.z, giro: d.giro, quer: d.giro, estado: d.estado, v: 0 }); p.y = chao().altura(p.x, p.z) ?? 0.13
+    Object.assign(p, feito, { id: d.i, k: -2, nome: d.nome, sigma: d.s ?? 0, remoto: true, x: d.x, z: d.z, giro: d.giro, quer: d.giro, estado: d.estado, v: 0 }); p.y = chao().altura(p.x, p.z) ?? 0.13
     p.de = p.ate = { x: d.x, z: d.z }; p.t = 1; p.dura = 1
     p.g.tocar("em_pe"); moradores.assentar(p); const vago = gente.findIndex((o) => o.remoto && o.foi); if (vago > 0) gente[vago] = p; else gente.push(p) // the place of whoever left, so the list doesn't grow
     if (d.a !== undefined) sentar(p, d.a)
@@ -46,8 +46,8 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
 
   // ---------------------------------------------------------------- the line
   const receber = {
-    bemvindo(m) { hz = m.hz; r.eu = m.i; r.bloqueadas = m.bloqueados; tentativas = 0; mudar("dentro") },
-    sala(m) { r.sala = m.sala; r.emCasa.clear(); sentado = -1; for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; if (m.trens) trem.situar(m.trens); aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
+    bemvindo(m) { hz = m.hz; r.eu = m.i; r.bloqueadas = m.bloqueados; r.fantasma = m.fantasma; r.dono = Boolean(m.dono); tentativas = 0; aoEntrar?.(m); mudar("dentro") },
+    sala(m) { r.sala = m.sala; r.emCasa.clear(); sentado = m.a ?? -1; for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; if (m.trens) trem.situar(m.trens); aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
     trens: (m) => trem.situar(m.lista),
     entrou: (m) => entrou(m.p), saiu: (m) => saiu(m.i),
     viajou(m) { const p = pessoas.get(m.i); if (p?.raiz) pular(p, m) },
@@ -57,12 +57,15 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     levantou(m) { if (m.epoca !== undefined) { epoca = m.epoca; sentado = -1; return } const p = pessoas.get(m.i); if (p) soltar(p) },
     fantasmas(m) { r.fantasmas = m.n; aoMudar?.() }, ritmo(m) { hz = m.hz },
     emcasa(m) { if (m.sim) r.emCasa.set(m.i, m.nome); else r.emCasa.delete(m.i); aoMudar?.() },
+    bicho(m) { const p = pessoas.get(m.i); if (p) { p.b = m.b; aoBicho?.(p) } },
+    bloqueado(m) { r.bloqueadas.push({ b: m.b, nome: m.nome }); aoAviso?.("bloqueado", m.nome) }, desbloqueado(m) { r.bloqueadas = r.bloqueadas.filter((x) => x.b !== m.b); aoAviso?.("desbloqueado") },
+    denunciado: () => aoAviso?.("denunciado"), expulso: (m) => aoAviso?.("expulso", m.nome),
     planta: (m) => aoCasa?.("planta", m.planta), porta: (m) => aoCasa?.("porta", m.aberta), trancou: () => aoCasa?.("trancou"),
-    recusado(m) { if (["casa", "visitar", "decorar"].includes(m.de)) aoCasa?.("recusado", m.motivo); if (m.de === "sentar" || m.de === "embarcar") aoSerPosto?.(null, m.motivo) },
+    recusado(m) { if (["casa", "visitar", "decorar"].includes(m.de)) aoCasa?.("recusado", m.motivo); if (["bloquear", "denunciar", "expulsar"].includes(m.de)) aoAviso?.("recusado", m.motivo); if (m.de === "sentar" || m.de === "embarcar") aoSerPosto?.(null, m.motivo) },
   }
   function ligar() {
     ws = new WebSocket(`ws://${location.hostname}:${porta}/mundo`); ws.binaryType = "arraybuffer"; mudar("ligando")
-    ws.onopen = () => pedir({ t: "entrar", v: P.VERSAO, ...(ficha && { ficha }), lugar })
+    ws.onopen = () => pedir({ t: "entrar", v: P.VERSAO, ...(ficha && { ficha }), ...(lugar && { lugar }) })
     ws.onmessage = ({ data }) => {
       if (typeof data === "string") { for (const m of JSON.parse(data)) receber[m.t]?.(m); return }
       const m = P.lerDoServidor(data)
@@ -72,7 +75,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     ws.onclose = ({ code }) => {
       for (const i of [...pessoas.keys()]) saiu(i)
       const f = P.FECHOS[code] ?? P.FECHOS[4011]
-      mudar("fora", f.texto); sentado = -1
+      r.codigo = code; mudar("fora", f.texto); sentado = -1
       // by itself only when it makes sense: two tabs of one account would throw each other out for ever
       if (vivo && f.volta) espera = setTimeout(ligar, Math.min(30, 2 ** tentativas++) * 1000 * (0.7 + Math.random() * 0.6))
     }
@@ -93,7 +96,8 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     /** `fora`: where I left the street while I'm in a room of my own · `calado`: on a trip, seated or riding: there's nothing of mine to say about where I am. */
     passo(dt, { calado = false, fora = null } = {}) {
       resto += dt
-      if (!r.fantasma && !calado && sentado < 0 && resto > 1 / hz && r.estado === "dentro" && ws.bufferedAmount < 200) {
+      if ((olhou -= dt) < 0) { olhou = 0.5; sozinho = ![...pessoas.values()].some((p) => p.estado !== P.DENTRO && Math.hypot(p.x - eu.x, p.z - eu.z) < P.MEIO) } // nobody near to see it smoothly
+      if (!r.fantasma && !calado && sentado < 0 && resto > 1 / (sozinho ? Math.min(hz, P.SOZINHO) : hz) && r.estado === "dentro" && ws.bufferedAmount < 200) {
         resto = 0
         const v = eu.v ?? 0, o = fora ?? eu, b = P.escreverMover({ epoca, x: o.x, z: o.z, giro: eu.giro, estado: fora ? P.DENTRO : v < 0.15 ? P.PARADO : v > P.ANDAR * 1.06 ? P.CORRENDO : P.ANDANDO }), igual = b.join()
         if (igual !== mandado) { ws.send(b); mandado = igual }

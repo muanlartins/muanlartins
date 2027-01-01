@@ -18,7 +18,7 @@ export function criarChegada(w) {
   const el = document.createElement("div"); el.className = "recepcao"; document.body.append(el)
   let fase = "porta", t = 0, k = 0, falaN = -1, escrito = 0, aoFim = null, tarefas = null
   document.body.classList.add("chegando")
-  el.innerHTML = `<section class="porta"><img src="/marca/mark-on-klein.svg" alt=""><h1>Mundo<br>muanlartins</h1><p>A torcida mora aqui. Aberto 24 horas.</p><div><button class="cortado principal">Entrar com a Twitch</button><button class="cortado">Só dar uma olhada</button></div><div class="vindo" role="status"><span>Trazendo as ilhas</span><i><u></u></i></div></section>
+  el.innerHTML = `<section class="porta"><img src="/marca/mark-on-klein.svg" alt=""><h1>Mundo<br>muanlartins</h1><p>A torcida mora aqui. Aberto 24 horas.</p><div><button class="cortado principal">${w.semConta() ? "Entrar com a Twitch" : "Entrar"}</button><button class="cortado">Só dar uma olhada</button></div><div class="vindo" role="status"><span>Trazendo as ilhas</span><i><u></u></i></div></section>
     <section class="fala" hidden aria-live="polite"><b></b><p></p><button class="seguir cortado">Continuar<kbd>E</kbd></button><button class="pular">Pular</button></section>`
   const porta = el.querySelector(".porta"), fala = el.querySelector(".fala")
   const longe = () => { const a = 0.52 + t * 0.018, r = w.dePe() ? 104 : 60; return { p: new THREE.Vector3(Math.sin(a) * r + 14, 15 + Math.sin(t * 0.2) * 0.8, Math.cos(a) * r), a: new THREE.Vector3(w.dePe() ? 12 : 4 - r * 0.12, w.dePe() ? 8 : 1.5, 0), f: 40 } }
@@ -26,12 +26,24 @@ export function criarChegada(w) {
   const junto = () => { const a = eu.giro, f = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), l = new THREE.Vector3(f.z, 0, -f.x), d = w.dePe() ? 1.25 : 1; return { p: w.onde().addScaledVector(f, -2.5 * d).addScaledVector(l, 1.25).add(new THREE.Vector3(0, 1.62, 0)), a: w.onde().addScaledVector(f, 1.9).addScaledVector(l, 0.1).add(new THREE.Vector3(0, w.dePe() ? 0.25 : 0.5, 0)), f: w.dePe() ? 54 : 42 } }
   const entre = (A, B, q, arco = 0) => { const p = A.p.clone().lerp(B.p, q); p.y += Math.sin(q * Math.PI) * arco; return { p, a: A.a.clone().lerp(B.a, q), f: A.f + (B.f - A.f) * q } }
   let de = null
-  function entrar(olhando) {
+  function entrar(olhando, novo) {
     if (fase !== "porta" || !chegou) return
     som.acordar(); som.tocar("viajar"); porta.classList.add("sai"); de = longe(); fase = "queda"; k = 0
-    aoFim = olhando || w.conhece() ? acabar : receber; w.cair(calmo ? 0.3 : 3.4)
+    aoFim = olhando || !(novo ?? !w.conhece()) ? acabar : receber; w.cair(calmo ? 0.3 : 3.4)
   }
-  const [b1, b2] = porta.querySelectorAll("button"); b1.onclick = () => entrar(false); b2.onclick = () => { w.olhar(); entrar(true) }; botoes(false)
+  const [b1, b2] = porta.querySelectorAll("button"); botoes(false)
+  // first the world's server says who this is and where they were; then the fall, or straight to their own bed
+  async function ligar(olhando) {
+    if (fase !== "porta" || !chegou) return
+    if (!olhando && w.semConta()) return w.irPraTwitch()
+    som.acordar(); b1.disabled = b2.disabled = true; const antes = b1.textContent; if (!olhando) b1.textContent = "Entrando…"
+    const r = await w.conectar(olhando); b1.disabled = b2.disabled = false; b1.textContent = w.semConta() ? "Entrar com a Twitch" : antes
+    if (r.nao) { recado.textContent = r.nao; recado.hidden = false; return }
+    if (r.casa) { porta.classList.add("sai"); fase = "casa"; return }
+    entrar(olhando || r.visita, r.novo)
+  }
+  const recado = document.createElement("p"); recado.className = "recado"; recado.hidden = true; recado.setAttribute("role", "alert"); porta.append(recado)
+  b1.onclick = () => ligar(false); b2.onclick = () => ligar(true)
   // nobody falls into a world that's half there: the buttons come once every island has
   let chegou = false, barra = 0
   const vindo = porta.querySelector(".vindo")
@@ -63,9 +75,12 @@ export function criarChegada(w) {
   }
   return {
     get ativa() { return fase !== "fim" },
+    /** Home already: no fall and nobody at the gate. */
+    encerrar() { if (fase !== "fim") acabar() },
     passo(dt) {
       t += dt
       if (tarefas) { for (const x of tarefas) if (!x.ok && x.feita()) { x.ok = true; x.li.className = "feita"; som.tocar("escolher") } if (tarefas.every((x) => x.ok)) { const o = tarefas.o; tarefas = null; setTimeout(() => o.classList.add("sai"), 1800); setTimeout(() => o.remove(), 2600) } }
+      if (fase === "casa") return longe()
       if (fase === "porta") { if (!chegou) esperar(dt); return longe() }
       if (fase === "queda") { k = Math.min(1, k + dt / (calmo ? 0.3 : 3.8)); const r = entre(de, aoFim === receber ? junto() : w.costas(), macio(k), calmo ? 0 : 7); if (k === 1) aoFim(); return r }
       if (fase === "encontro") { if (falaN >= 0) { const f = FALAS[falaN][1]; if (escrito < f.length) { escrito = Math.min(f.length, escrito + dt * 42); fala.querySelector("p").textContent = f.slice(0, Math.floor(escrito)) } } return junto() }

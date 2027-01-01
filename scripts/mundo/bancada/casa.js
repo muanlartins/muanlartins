@@ -188,7 +188,7 @@ export async function criarCasa({ ler, pintura, hora, render, alinhar, sigma }) 
     sala, porta: { x: -QUARTO.porta, z: D / 2 - 0.75 }, get editando() { return editando }, get minha() { return minha },
     ligar(s, t) { som = s; tela = t; t.append(gaveta, barra) },
     get pecas() { return pecas.length }, total,
-    /** Opens someone's: yours from this browser, or a neighbour's. */
+    /** Opens someone's: yours from this browser when there's no server, or a neighbour's. */
     entrar(quem, semente = 0, daRede = null) {
       dono = quem; minha = !quem; voltas = []
       if (daRede) return abrir(daRede)

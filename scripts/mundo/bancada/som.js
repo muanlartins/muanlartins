@@ -79,12 +79,10 @@ export function criarSom({ contexto = null } = {}) {
     for (let i = 0; i < 3; i++) { const o = ac.createOscillator(), g = ac.createGain(), a = t + i * 0.06; o.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(0.014, a + 0.01); g.gain.linearRampToValueAtTime(0, a + 0.045); o.connect(g).connect(lugar); o.start(a); o.stop(a + 0.06) }
   }
   const vida = () => { if (Math.random() < 0.5) (Math.random() < noite ? grilo : passaro)(); timer = setTimeout(vida, 450 + Math.random() * 1900) }
-  /** A ball hit, 0 to 1. */
-  const bola = (k) => { if (!ac || !saida) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(75, t + 0.12); g.gain.setValueAtTime(0.5 * k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(g).connect(menu); o.start(t); o.stop(t + 0.2) }
   /** Hands clapping, a room of them, two seconds and a half. */
   const palmas = () => { if (!ac || !saida) return; for (let i = 0; i < 90; i++) { const t = ac.currentTime + Math.random() * 2.4, s = ac.createBufferSource(), n = Math.floor(ac.sampleRate * 0.03), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / n) ** 3; const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = "bandpass"; f.frequency.value = 900 + Math.random() * 1100; g.gain.value = 0.3 * Math.sin(Math.min(1, (t - ac.currentTime) / 0.5 + 0.2) * 1.57); s.buffer = b; s.connect(f).connect(g).connect(menu); s.start(t) } }
   return {
-    bola, palmas,
+    palmas,
     /** From a click or a key: the sounds may start. */
     acordar() { if (!preparar()) return; ac.resume?.()?.catch?.(() => {}); if (!timer && !contexto) { vento.g.gain.setTargetAtTime(0.16, ac.currentTime, 1.5); timer = setTimeout(vida, 600) } },
     tocar(nome, ...a) { if (saida && volume > 0) TOQUES[nome]?.(...a) },

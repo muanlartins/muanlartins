@@ -1,6 +1,5 @@
 // The world's door: HTTP, the WebSocket handshake, every limit before someone is let in, and the clock.
 import { randomBytes } from "node:crypto"
-import { readFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { join } from "node:path"
 import { Registro } from "./disco.mjs"
@@ -11,7 +10,7 @@ import { Contas } from "./contas.mjs"
 import { BINARIO, FECHAR, Leitor, PING, PONG, TEXTO, aceite, chaveValida, quadro, quadroDeFecho } from "./ws.mjs"
 
 export const PADRAO = {
-  origens: ["http://localhost:8190", "http://127.0.0.1:8190"],
+  origens: ["http://localhost:8190", "http://127.0.0.1:8190", "http://localhost:3000"],
   proxy: null, // { segredo, cabecalho, cabecalhoIp }
   chaveAdmin: null,
   pasta: null, // null: nothing touches the disk
@@ -31,8 +30,6 @@ export const PADRAO = {
   banidosCada: 2 * 60e3, reverCada: 50 * 60e3, // Twitch asks for every token to be checked each hour
 }
 const PEQUENA = 512 // bytes: every message but a house, and the most a stranger can send
-const ESTATICOS = ["/protocolo.js", "/lugares.js"]
-const AQUI = import.meta.dirname
 
 export function criarServidor(opcoes = {}) {
   const cfg = { ...PADRAO, ...opcoes }, { identificar } = cfg
@@ -182,7 +179,6 @@ export function criarServidor(opcoes = {}) {
     if (!endereco) return dizer(403, {})
     if (!doIp(chaveDoIp(endereco)).http.tirar(agora())) return dizer(429, {})
     if (req.method === "GET" && pathname === "/estado") return dizer(200, { v: VERSAO, modo: orcamento.modo, hz: RITMO / mundo.lento, pessoas: mundo.membros.size, fantasmas: mundo.fantasmas.size, vagas: cfg.maxMembros - mundo.membros.size })
-    if (req.method === "GET" && ESTATICOS.includes(pathname) && !cfg.proxy) return dizer(200, readFileSync(join(AQUI, pathname), "utf8"), "text/javascript")
     if (pathname.startsWith("/admin/") && cfg.chaveAdmin && igual(req.headers["x-mundo-admin"], cfg.chaveAdmin)) return administrar(req, pathname, dizer)
     dizer(404, {})
   }

@@ -18,7 +18,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&l
 
 export function criarMenu({ mundo, som, eu, forma = "losango" }) {
   const R = (s) => window.Sigma.ranque(s)
-  const meu = R(eu.sigma), parte = meu.ate ? (eu.sigma - meu.desde) / (meu.ate - meu.desde) : 1
+  let meu, parte; const contar = () => { meu = R(eu.sigma); parte = meu.ate ? (eu.sigma - meu.desde) / (meu.ate - meu.desde) : 1 }; contar()
   const tela = el(`<div id="tela">
     <div class="placa"><div class="cortado"><img src="${meu.emblema}" alt=""><span><b>${esc(eu.nome)}</b><div class="barra" style="--p:${parte}"><i></i></div></span></div></div>
     <div class="lugar"><b></b><span></span><small hidden></small></div>
@@ -42,16 +42,23 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
   const opcoes = (nome, valores, agora) => `<div class="opcoes" role="group">${valores.map(([v, t]) => `<button class="cortado" data-ajuste="${nome}" data-valor="${v}" aria-pressed="${v === agora}">${t}</button>`).join("")}</div>`
   const doBicho = () => { const { tipo, pelo, tipos, pelos } = mundo.bichos; return tipo ? [tipos.find(([t]) => t === tipo)?.[1], pelos.find(([p]) => p === pelo)?.[1]].filter(Boolean).join(", ") : "Nenhum por enquanto" }
   // a page inside another: which icon it lights, and where "Voltar" goes
-  const DENTRO = { bicho: "eu" }, aba = (id) => DENTRO[id] ?? id
+  const DENTRO = { bicho: "eu", pessoa: "torcida", dados: "ajustes" }, aba = (id) => DENTRO[id] ?? id
+  let quem = null, certeza = false
+  const MOTIVOS = ["Ofensa", "Assédio", "Nome ou personagem ofensivo", "Trapaça", "Outro"] // servidor/protocolo.js's, by their place
   const PAINEIS = {
+    pessoa: () => [quem.nome, "", `<h3>Bloquear</h3><p class="dica">Vocês dois deixam de se ver e de se ouvir. A pessoa não recebe aviso.</p><div class="frases"><button class="cortado" data-bloquear="1">Bloquear</button></div>
+      <h3>Denunciar</h3><p class="dica">A denúncia chega pro Luan, que decide o que fazer.</p><div class="frases motivos">${MOTIVOS.map((m, k) => `<button class="cortado" data-denunciar="${k}">${m}</button>`).join("")}</div>
+      ${mundo.conta.dono ? `<h3>Tirar do mundo</h3><div class="frases">${[[1, "Por 1 hora"], [24, "Por 1 dia"], [168, "Por 1 semana"], ["", "Pra sempre"]].map(([h, t]) => `<button class="cortado" data-expulsar="${h}">${t}</button>`).join("")}</div>` : ""}`],
+    dados: () => ["Seus dados", "", `<p class="dica">O mundo guarda a sua casa, o seu bichinho, a ilha onde você mora, onde você parou e quem você bloqueou. Seus Σ e o seu personagem são do site e continuam lá.</p>
+      <div class="frases um"><button class="cortado perigo" data-apagar="1">${certeza ? "Apagar mesmo, não tem volta" : "Apagar tudo do mundo"}</button></div>`],
     bicho: () => ["Meu bichinho", "", `<h3>Qual</h3><div class="bichos">${mundo.bichos.tipos.map(([t, n]) => `<button class="cortado" data-bicho="${t}" aria-pressed="${t === mundo.bichos.tipo}"><b>${n}</b></button>`).join("")}</div>
       ${mundo.bichos.pelos.length ? `<h3>Cor</h3><div class="cores-bicho">${mundo.bichos.pelos.map(([p, n, k]) => `<button class="cortado" data-pelo="${p}" aria-pressed="${p === mundo.bichos.pelo}"><i style="--c:${k}"></i>${n}</button>`).join("")}</div><p class="dica">Chegue perto dele e aperte E pra fazer carinho.</p>` : ""}`],
     eu: () => [eu.nome, "", `<div class="eu-topo"><img src="${meu.emblema}" alt=""><div><strong>${meu.nome}</strong><div class="barra" style="--p:${parte}"><i></i></div><small><span>${num(eu.sigma)} Σ</span>${meu.ate ? `<span>faltam ${num(meu.ate - eu.sigma)} Σ pra ${meu.proximo}</span>` : ""}</small></div></div>
-      <div class="tres">${[[eu.horas, "horas assistidas"], [eu.lives, "lives"], [eu.seguidas, "lives seguidas"]].map(([n, t]) => `<div class="cortado"><b>${num(n)}</b><small>${t}</small></div>`).join("")}</div>
+      ${eu.horas === undefined ? "" : `<div class="tres">${[[eu.horas, "horas assistidas"], [eu.lives, "lives"], [eu.seguidas, "lives seguidas"]].map(([n, t]) => `<div class="cortado"><b>${num(n)}</b><small>${t}</small></div>`).join("")}</div>`}
       <h3>Seu</h3><div class="linhas">${mundo.bichos ? linha("bicho", "Meu bichinho", doBicho(), 'data-painel="bicho"') : ""}${linha("casa", "Minha casa", mundo.lugares[mundo.lugares.casa.ilha ?? "vizinhanca"].nome, 'data-ir="casa"')}${linha("personagem", "Mudar o personagem", "No espelho da sua casa", 'data-ir="casa"')}${atalho("praca", "Como ganhar Σ", "praca")}</div>`],
     mapa: () => ["Mapa", mundo.lugares[mundo.aqui()].nome, `<div class="mapa"><div class="planta cortado" style="--asp:${mundo.planta.w}/${mundo.planta.h};background-image:url(${mundo.planta.url})">${Object.entries(mundo.lugares).map(([id, l]) => { const [x, y] = mundo.planta.em(l.pino ?? l.pos); return `<button class="pino${id === mundo.aqui() ? " aqui" : ""}" tabindex="-1" data-ir="${id}" aria-label="${esc(l.nome)}" style="left:${x}%;top:${y}%">${icone(l.icone, 15)}</button>` }).join("")}</div>
       <div class="linhas">${Object.entries(mundo.lugares).map(([id, l]) => linha(l.icone, l.nome, "", `data-ir="${id}"`)).join("")}</div></div>`],
-    torcida: () => { const g = mundo.pessoas(), emCasa = mundo.emCasa(); return ["Torcida", `${g.length + 1} no mundo agora`, `<div class="linhas">${g.sort((a, b) => b.sigma - a.sigma).map((p) => `<div class="linha cortado pessoa"><img src="${R(p.sigma).emblema}" alt=""><span><b>${esc(p.nome)}</b><small>${esc(p.onde)}</small></span><button class="acao cortado" data-acenar="${p.i}" aria-label="Acenar pra ${esc(p.nome)}">${icone("aceno", 16)}<span>Acenar</span></button><button class="acao cortado" data-ate="${p.i}" aria-label="Ir até ${esc(p.nome)}">${icone("ir", 16)}<span>Ir até</span></button></div>`).join("")}</div>${emCasa.length ? `<h3>Em casa, com a porta aberta</h3><div class="linhas">${emCasa.map((p) => `<div class="linha cortado pessoa">${icone("casa")}<span><b>${esc(p.nome)}</b><small>Recebendo visita</small></span><button class="acao cortado" data-visitar="${p.i}" aria-label="Visitar ${esc(p.nome)}">${icone("ir", 16)}<span>Visitar</span></button></div>`).join("")}</div>` : ""}`] },
+    torcida: () => { const g = mundo.pessoas(), emCasa = mundo.emCasa(); return ["Torcida", `${g.length + 1} no mundo agora`, `<div class="linhas">${g.sort((a, b) => b.sigma - a.sigma).map((p) => `<div class="linha cortado pessoa"><img src="${R(p.sigma).emblema}" alt=""><span><b>${esc(p.nome)}</b><small>${esc(p.onde)}</small></span><button class="acao cortado" data-acenar="${p.i}" aria-label="Acenar pra ${esc(p.nome)}">${icone("aceno", 16)}<span>Acenar</span></button><button class="acao cortado" data-ate="${p.i}" aria-label="Ir até ${esc(p.nome)}">${icone("ir", 16)}<span>Ir até</span></button>${p.daRede ? `<button class="acao mais cortado" data-pessoa="${p.i}" aria-label="Bloquear ou denunciar ${esc(p.nome)}"><b aria-hidden="true">···</b></button>` : ""}</div>`).join("")}</div>${emCasa.length ? `<h3>Em casa, com a porta aberta</h3><div class="linhas">${emCasa.map((p) => `<div class="linha cortado pessoa">${icone("casa")}<span><b>${esc(p.nome)}</b><small>Recebendo visita</small></span><button class="acao cortado" data-visitar="${p.i}" aria-label="Visitar ${esc(p.nome)}">${icone("ir", 16)}<span>Visitar</span></button></div>`).join("")}</div>` : ""}`] },
     falar: () => ["Falar", "", FRASES.map(([t, f]) => `<h3>${t}</h3><div class="frases">${f.map(([x, g]) => `<button class="cortado" data-frase="${esc(x)}" data-gesto="${g ?? ""}">${esc(x)}</button>`).join("")}</div>`).join("") + `<h3>Gestos</h3><div class="frases">${GESTOS.map(([g, t, ic]) => `<button class="cortado" data-gesto="${g}">${icone(ic, 18)}${t}</button>`).join("")}</div>`],
     live: () => ["Live", "", `<div class="proxima cortado"><small>Próxima live (exemplo)</small><b>Hoje, 21h</b><span>Rocket League com a torcida</span></div><div class="linhas">${atalho("acervo", "Lives gravadas", "cinema")}${atalho("agenda", "Agenda da semana", "torre")}${atalho("jogar", "Minijogos", "fliperama")}${atalho("pix", "Mandar um Pix", "correio")}${atalho("frase", "Mural da torcida", "arvore")}${atalho("obra", "Próximos passos", "obra")}</div>`],
     ajustes: () => ["Ajustes", "", `<div class="ajuste">${icone("som")}<b>Som</b><input type="range" min="0" max="100" value="${Math.round(som.volume() * 100)}" aria-label="Volume"></div>
@@ -59,11 +66,13 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
       <div class="ajuste">${icone("imagem")}<b>Imagem</b>${opcoes("imagem", [["auto", "Automática"], ["leve", "Leve"], ["media", "Média"], ["alta", "Alta"]], mundo.ajustes.imagem)}</div>
       <div class="ajuste">${icone("torcida")}<b>Nomes sobre as pessoas</b>${opcoes("nomes", [["sim", "Mostrar"], ["nao", "Esconder"]], mundo.ajustes.nomes)}</div>
       <div class="ajuste">${icone("movimento")}<b>Movimento do menu</b>${opcoes("movimento", [["sim", "Normal"], ["nao", "Reduzido"]], mundo.ajustes.movimento)}</div>
-      <h3>Sair</h3><div class="linhas">${linha("estacao", "Sair do mundo", "Esse menu tem o botão", 'data-ir="estacao"')}</div>`],
+      ${mundo.conta.bloqueadas.length ? `<h3>Pessoas bloqueadas</h3><div class="linhas">${mundo.conta.bloqueadas.map((p) => `<div class="linha cortado pessoa"><span><b>${esc(p.nome)}</b></span><button class="acao cortado" data-desbloquear="${esc(p.b)}">Desbloquear</button></div>`).join("")}</div>` : ""}
+      ${mundo.conta.entrou ? `<h3>Conta</h3><div class="linhas">${linha("personagem", "Seus dados no mundo", "O que fica guardado, e como apagar", 'data-painel="dados"')}${linha("estacao", "Sair da conta", "Volta pra porta do mundo", 'data-sair="1"')}</div>` : ""}`],
   }
   // where the panel's beak points: the icon picked
   const apontar = () => { const b = $(`#aba-${aba(atual)}`), y = b.offsetTop + b.offsetHeight / 2; painel.style.setProperty("--y", y + "px"); painel.style.setProperty("--yf", y - folha.offsetTop + "px"); painel.style.setProperty("--x", b.offsetLeft + b.offsetWidth / 2 + "px") }
   function mostrar(id, primeira = false) {
+    if (id !== "dados") certeza = false
     atual = id
     for (const b of $$(".icones button")) { const s = b.dataset.id === aba(id); b.setAttribute("aria-selected", s); b.tabIndex = s ? 0 : -1 }
     const [titulo, sub, corpo] = PAINEIS[id]()
@@ -92,6 +101,11 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
     else if (d.ir) viajar(() => mundo.viajar(d.ir))
     else if (d.ate) viajar(() => mundo.irAte(Number(d.ate)))
     else if ("bicho" in d || d.pelo) { som.tocar("escolher"); const q = d.pelo ? `[data-pelo="${d.pelo}"]` : `[data-bicho="${d.bicho}"]`; mundo.bichos.escolher(d.bicho ?? mundo.bichos.tipo, d.pelo); mostrar("bicho"); $(q)?.focus() }
+    else if (d.pessoa) { som.tocar("escolher"); quem = { i: Number(d.pessoa), nome: mundo.pessoas().find((p) => p.i === Number(d.pessoa))?.nome }; if (quem.nome) { mostrar("pessoa"); $(".volta")?.focus({ focusVisible: false }) } }
+    else if (d.bloquear || d.denunciar || "expulsar" in d) { som.tocar("escolher"); const { i, nome } = quem; fechar(true); if (d.bloquear) mundo.conta.bloquear(i, nome); else if (d.denunciar) mundo.conta.denunciar(i, nome, Number(d.denunciar)); else mundo.conta.expulsar(i, nome, d.expulsar ? Number(d.expulsar) : undefined) }
+    else if (d.desbloquear) { som.tocar("escolher"); mundo.conta.desbloquear(d.desbloquear) }
+    else if (d.apagar) { if (certeza) { fechar(true); mundo.conta.apagar() } else { certeza = true; mostrar("dados"); $("[data-apagar]").focus() } }
+    else if (d.sair) mundo.conta.sair()
     else if (d.painel) { som.tocar("escolher"); mostrar(d.painel); $(DENTRO[d.painel] ? ".volta" : "[data-painel]")?.focus({ focusVisible: false }) }
     else if (d.visitar) viajar(() => mundo.visitar(Number(d.visitar)))
     else if (d.acenar) { som.tocar("escolher"); mundo.acenar(Number(d.acenar)) }
@@ -154,6 +168,9 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
     aoFazer: null,
     /** What E does from here, or null. */
     fazer(t, pode) { if (t === feito) return; feito = t; const b = $(".fazer"); b.hidden = !t; b.classList.toggle("so-aviso", !pode); if (t) b.querySelector("span").textContent = t },
+    /** Who this is, once the server says so. */
+    eu(novo) { Object.assign(eu, novo); contar(); const p = $(".placa"); p.querySelector("img").src = meu.emblema; p.querySelector("b").textContent = eu.nome; p.querySelector(".barra").style.setProperty("--p", parte); if (aberto) mostrar(atual) },
+    rever() { if (aberto && ["ajustes", "torcida"].includes(atual)) mostrar(atual) },
     tela, abrir, fechar, escolher, get aberto() { return aberto },
     lugar(nome, hora) { $(".lugar b").textContent = nome; $(".lugar span").textContent = hora },
     chegada(nome, sub) { const c = $(".chegada"); c.classList.remove("vai"); void c.offsetWidth; c.querySelector("b").textContent = nome; c.querySelector("span").textContent = sub; c.classList.add("vai") },

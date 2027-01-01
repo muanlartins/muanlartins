@@ -30,6 +30,7 @@ createServer(async (req, res) => {
     res.writeHead(code, { ...cabe, "content-encoding": "gzip" }).end(leve)
   }
   try {
+    if (pathname === "/perfil") return await responder(200, TIPOS[".html"], `<!doctype html><meta charset="utf-8"><title>Entrando</title><script type="module">import { voltar } from "/bancada/conta.js"; location.replace(voltar())</script>`) // the site's page, as far as signing in goes
     if (pathname === "/lives.json") { // the lives the cinema shows: what the site already has of each
       const pasta = join(AQUI, "../../../content/lives"), dias = (await readdir(pasta)).filter((f) => /^\d{4}-\d\d-\d\d\w*\.json$/.test(f)).sort().reverse().slice(0, 16)
       const lives = await Promise.all(dias.map(async (f) => { const j = JSON.parse(await readFile(join(pasta, f), "utf8")); return { dia: j.date, video: j.video, dura: j.length, titulo: j.youtube?.title ?? j.youtube?.titulo ?? j.summary?.pt?.split(/[.:]/)[0] ?? j.date } }))

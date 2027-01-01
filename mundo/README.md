@@ -19,8 +19,9 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 - Várias ilhas de moradia, as mais privilegiadas conforme o rank de Σ. Os ranks crescem junto com a torcida.
 - Servidor de preço fixo, na região mais barata (`us-east-1`). Nunca pagar por mensagem.
 - Σ é a moeda e nunca é gasta: o rank abre o catálogo e o total de Σ é quanto cabe montado. O do Pix conta igual.
-- Mora no mundo, mesmo fora do ar, quem segue o canal e fez um personagem. Quem não fez aparece só quando entra. Sem
-  Twitch, a pessoa é um fantasminha que observa.
+- Mora no mundo quem entrou uma vez com a Twitch e segue o canal (Luan, 2027-01-01). O resto é um fantasminha que observa.
+  Quem é banido na Twitch fica fora. Só o Luan expulsa, e as denúncias chegam no Discord.
+- Quem volta em menos de 10 minutos aparece onde parou. Depois disso, acorda na própria cama.
 - Na primeira versão, só mensagens prontas. Voz, texto livre, móveis e bichos ganham sessões próprias.
 - Cenário colorido e pintado. O azul Klein é só do que é mágico.
 - Canal, conteúdo, pessoal e profissional deixam de ser divisões. Tudo tem um lugar no mundo e um atalho no menu.
@@ -45,9 +46,10 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 | Várias pessoas juntas, visitante sem corpo | funciona no servidor desta máquina |
 | Câmera pra live | pra ver, ainda fora do OBS |
 | Torre e combate | proposta com um andar jogável ([aincrad.md](aincrad.md)) |
-| Entrar com a Twitch de verdade | falta: no teste, o nome vem do endereço |
-| Casa salva na conta | o servidor já guarda; falta a conta de verdade (Twitch) |
-| Bicho e ilha salvos na conta | falta |
+| Entrar com a Twitch de verdade | pronto (`?twitch`); testado com uma Twitch simulada, falta a conta do Luan |
+| Casa, bicho, ilha e lugar salvos na conta | pronto |
+| Bloquear, denunciar, expulsar, apagar os próprios dados | pronto, no menu |
+| Moradores de verdade, com o personagem de cada um, no lugar dos inventados | falta, e é obrigatório antes de abrir |
 | Celular e notebook fraco de verdade | falta medir |
 | Servidor na AWS | nada contratado |
 
@@ -101,7 +103,7 @@ no WSL; no Windows e no celular ainda não medi.
   telhado pra baixo quando se pisa na soleira. O Estádio é a céu aberto (`aberto`), sem sala.
 - **O que se faz em cada uma** (`bancada/cenarios.js`): lição na lousa da Escola, martelo no Tribunal, refletor que segue quem sobe no palco do Teatro, NO AR
   no Estúdio quando alguém senta, três visões de uma jogada de exemplo na Análise, respirar junto no Consultório. Os quadros são contas sobre o
-  relógio. **A bola do Estádio** (`bancada/estadio.js`) ainda é só do navegador de quem chuta: os outros não a veem andar.
+  relógio. O Estádio não tem nada pra fazer, de propósito: a bola saiu em 2027-01-01 e a sessão 6 decide o que ele vira.
 - **Os assentos das salas novas** saem dos modelos (`node scripts/mundo/blender/assentos.mjs`). A ordem deles é o que o servidor manda: assento novo vai no fim.
 - **Pular em cima das coisas:** `chao.mundo` guarda também a altura do que não é chão (`cima`: borda da fonte, banco, mureta). `pe` é onde o pé fica e
   `solto` é o passo no ar, na água e em cima de algo (`chao.js`). Os moradores e os caminhos só usam o chão.
@@ -133,6 +135,7 @@ no WSL; no Windows e no celular ainda não medi.
 | `bancada/sala.js`, `casa.js`, `interiores.js` | lugar fechado, a casa, os três prédios |
 | `bancada/bichos.js`, `trem.js`, `moradores.js`, `rotina.js` | bichinhos, trem, moradores |
 | `bancada/rede.js`, `servidor/` | as outras pessoas ([como funciona](../scripts/mundo/servidor/README.md)) |
+| `bancada/conta.js` | entrar com a Twitch, do mesmo jeito que o site |
 | `bancada/camera.js` | a câmera pra live |
 | `bancada/visual.js`, `texturas/` | luz, pintura, céu, grama, bloom |
 | `blender/`, `assar/` | os modelos, e o que se tira deles |
@@ -149,6 +152,7 @@ MUNDO_PASTA=memoria node scripts/mundo/servidor/servidor.mjs    # só pra ter ma
 |---|---|
 | `&chegada` · `&direto` | repete a chegada inteira · pula a entrada |
 | `&servidor&ficha=ana` · `&servidor` | entra como `ana` · como visitante |
+| `&twitch` | entra com a Twitch de verdade; só na porta 3000 (`servidor.mjs 3000`), que a Twitch conhece |
 | `&camera` · `&hora=noite` · `&hora=real` | a câmera da live · a hora do dia |
 | `&gente=8` · `&grama=0.3` · `&dpr=1` | pra aparelho fraco |
 
