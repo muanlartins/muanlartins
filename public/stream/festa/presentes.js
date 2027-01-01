@@ -286,12 +286,12 @@ export function criarPresentes({ cena, gente, mundo, som, faiscas, confete }) {
       s.visible = forca > 0.01
       s.material.color.copy(cor)
       s.position.copy(onde)
-      s.position.z += 0.16 // behind it, from the camera
+      s.position.z += 0.52 // behind it and whoever opens it, short of the table
     }
     raio.material.opacity = Math.min(1, forca) * (giro ? 0.9 : 0.35)
     raio.material.rotation = giro
     raio.scale.setScalar(tam * 1.5)
-    halo.material.opacity = Math.min(1, forca) * 0.85
+    halo.material.opacity = Math.min(1, forca) * 0.5
     halo.scale.setScalar(tam)
   }
   // the room, by how rare it is: a laugh at socks, a gasp and everybody off the ground at the Mercado Negro

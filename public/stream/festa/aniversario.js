@@ -1743,6 +1743,7 @@ export function criarAniversario({ cena, nav, gente, cam, camera, base, dono, bo
     proximoPresente,
     semRecado,
     set moverDono(f) { moverDono = f },
+    get itemNoAr() { return !!presentes.reage },
     atrasDaMesa: (o) => Math.abs(ONDE.x - o.x) < 2.3 && ONDE.z - o.z < 0 && ONDE.z - o.z > -2,
     presente,
     balao,
