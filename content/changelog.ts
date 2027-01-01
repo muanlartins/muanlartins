@@ -127,6 +127,14 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "xadrez-na-praca",
+    status: "proximo",
+    front: "jogos",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Xadrez na praça",
+    text: "Minhas partidas do chess.com na live, num tabuleiro de praça com a torcida em volta da mesa.",
+  },
+  {
     id: "celeste-videos",
     status: "ideia",
     front: "jogos",

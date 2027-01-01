@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Leitor do xadrez · muanlartins</title>
+    <link rel="stylesheet" href="/stream/stream.css" />
+    <style>
+      html, body { overflow: auto; background: var(--navy); }
+      body { padding: 24px; font-size: 16px; line-height: 1.4; max-width: 560px; }
+      h1 { margin: 0 0 4px; font-size: 24px; }
+      p { margin: 0 0 16px; }
+      .mudo { color: rgb(244 245 247 / 0.7); font-size: 14px; }
+      button, input, select { font: inherit; color: var(--paper); background: rgb(0 47 167 / 0.45); border: 1px solid rgb(133 167 255 / 0.6); padding: 8px 12px; min-height: 40px; }
+      button { cursor: pointer; }
+      button.primario { background: var(--klein); font-weight: 600; }
+      option { background: var(--navy); }
+      :focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+      dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 20px 0; }
+      dt { color: rgb(244 245 247 / 0.7); }
+      dd { margin: 0; overflow-wrap: anywhere; }
+      .campos { display: grid; gap: 12px; margin: 20px 0; }
+      label { display: grid; gap: 4px; }
+      #situacao { font-size: 20px; font-weight: 600; }
+      #ponte { background: var(--loss); padding: 8px 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Leitor do xadrez</h1>
+    <p class="mudo">Lê a partida pela imagem da aba do chess.com e manda pra cena. Não mexe em nada no chess.com. Deixa essa página aberta em outra janela.</p>
+    <p id="ponte" role="alert" hidden>A ponte do xadrez não respondeu. Liga ela de novo.</p>
+    <p id="situacao" role="status">Desligado</p>
+    <button id="ligar" class="primario">Ler a aba do chess.com</button>
+    <dl>
+      <dt>Últimos lances</dt><dd id="lances">…</dd>
+      <dt>Em cima</dt><dd><span id="nome-cima">…</span> · <span id="relogio-cima">…</span></dd>
+      <dt>Embaixo</dt><dd><span id="nome-baixo">…</span> · <span id="relogio-baixo">…</span></dd>
+      <dt>Velocidade</dt><dd id="ritmo">…</dd>
+    </dl>
+    <button id="nova">Partida nova</button>
+    <button id="foto">Guardar foto da leitura</button>
+    <div class="campos">
+      <label>Seu usuário no chess.com <input id="usuario" autocomplete="off" spellcheck="false" /></label>
+      <label>Atraso na live
+        <select id="atraso"><option value="0">Sem atraso</option><option value="5">5 segundos</option><option value="15">15 segundos</option><option value="30">30 segundos</option></select>
+      </label>
+    </div>
+    <p id="aviso" role="status"></p>
+    <script type="module" src="leitor.js"></script>
+  </body>
+</html>

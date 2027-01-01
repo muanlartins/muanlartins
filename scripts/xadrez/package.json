@@ -1,0 +1,11 @@
+{
+  "name": "xadrez",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test teste/*.test.mjs" },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "chess.js": "1.4.0",
+    "tesseract.js": "7.0.0"
+  }
+}

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Xadrez · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source "Tela · Xadrez", 1920×1080. Luan's chess.com game on the live (Luan, 2027-01-01: "a partida do
+      chess.com aparece ali programaticamente na cena pra todo mundo ver"), as scripts/xadrez/ponte.mjs reads it from
+      the picture of his tab: the board from his side, both players with their clocks, the last moves and the result.
+      This is the flat view; the square with people round the table is the next step (see the roadmap).
+
+      The camera goes in the hole at 1080, 192, 792 × 446. Never an evaluation or a hint while a game is on: he sees the
+      live, and chess.com's fair play rules are about exactly that.
+
+      ?ponte= another bridge (default http://127.0.0.1:8821); ?demo plays a sample game by itself.
+    -->
+    <style>
+      .ground { background: var(--navy); }
+      .mesa { position: absolute; left: 48px; top: 48px; width: 984px; height: 984px; box-shadow: 0 0 0 10px var(--klein), 0 24px 60px rgb(0 0 0 / 0.35); }
+      .tabuleiro > div { position: absolute; inset: 0; }
+      .casas { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
+      .casas .clara { background: #dfe7fb; }
+      .casas .escura { background: #5d82dc; }
+      .tabuleiro b { position: absolute; font-size: 22px; font-weight: 700; line-height: 1; }
+      .tabuleiro b.escura { color: #4468c4; }
+      .tabuleiro b.clara { color: #eef2fd; }
+      .luz, .peca { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; }
+      .luz.de { background: rgb(255 209 102 / 0.5); }
+      .luz.para { background: rgb(255 209 102 / 0.72); }
+      .luz.xeque { background: radial-gradient(circle, rgb(220 40 45 / 0.95) 20%, rgb(220 40 45 / 0.5) 60%, transparent 75%); animation: xeque 0.9s var(--ease) infinite alternate; }
+      @keyframes xeque { to { opacity: 0.55; } }
+      .peca.anda { transition: transform 0.24s var(--ease); }
+      .peca.caiu { transition: opacity 0.3s; opacity: 0; }
+      .peca svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 3px rgb(0 20 71 / 0.35)); }
+      svg.peca-w { fill: #fff; stroke: #001447; }
+      svg.peca-b { fill: #0a1f5c; stroke: #000a26; }
+      svg[class^="peca-"] { stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+      .risco { fill: none; }
+      .peca-w .olho { fill: #001447; stroke: none; }
+      .peca-b .olho { fill: #cfdcff; stroke: none; }
+      .peca-b .risco { stroke: #85a7ff; }
+
+      .gente { position: absolute; left: 1080px; width: 792px; height: 120px; display: flex; align-items: stretch; background: var(--klein); }
+      #outro { top: 48px; }
+      #eu { top: 912px; }
+      .cor { width: 20px; flex: none; }
+      .cor.w { background: #fff; }
+      .cor.b { background: #000a26; }
+      .quem { flex: 1; min-width: 0; padding: 14px 20px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+      .nome { display: flex; align-items: baseline; gap: 14px; font-size: 38px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+      .nome span { overflow: hidden; text-overflow: ellipsis; }
+      .nome em { font-style: normal; font-size: 22px; padding: 2px 8px; background: var(--ouro); color: var(--navy); }
+      .nome small { font-size: 28px; font-weight: 500; color: #cfdcff; }
+      .presas { display: flex; height: 34px; }
+      .presas svg { width: 34px; height: 34px; margin-right: -12px; flex: none; }
+      .presas svg.outra { margin-left: 16px; }
+      .presas .peca-b { stroke: #85a7ff; }
+      .relogio { width: 232px; flex: none; display: grid; place-items: center; font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; background: rgb(0 20 71 / 0.55); color: rgb(244 245 247 / 0.75); }
+      .relogio.anda { background: var(--paper); color: var(--klein); }
+      .relogio.pouco { font-size: 64px; }
+      .relogio.anda.pouco { background: var(--loss); color: var(--paper); }
+
+      #camera { position: absolute; left: 1080px; top: 192px; width: 792px; height: 446px; background: #000d33; }
+      .lances { position: absolute; left: 1080px; top: 662px; width: 792px; height: 226px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+      .lances p { margin: 0; height: 56px; display: grid; grid-template-columns: 90px 1fr 1fr; align-items: center; font-size: 34px; font-weight: 600; border-top: 1px solid rgb(133 167 255 / 0.25); }
+      .lances p i { font-style: normal; font-weight: 500; color: var(--klein-claro); font-size: 28px; }
+      .lances .ultimo { justify-self: start; margin-left: -12px; padding: 2px 12px; background: var(--ouro); color: var(--navy); }
+
+      .espera, .fim { position: absolute; display: grid; place-content: center; text-align: center; opacity: 0; transition: opacity 0.4s var(--ease); }
+      .visivel { opacity: 1; }
+      .espera { inset: 0; background: rgb(0 20 71 / 0.72); font-size: 48px; font-weight: 700; }
+      /* over the moves, never the board: the final position is what everyone wants to look at */
+      .fim { left: 1080px; top: 662px; width: 792px; height: 226px; background: var(--klein); gap: 6px; transform: translateY(24px); transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); }
+      .fim.visivel { transform: none; }
+      .fim strong { font-size: 112px; line-height: 1; letter-spacing: -0.02em; }
+      .fim span { font-size: 40px; font-weight: 500; }
+      .fim.vitoria { background: var(--ouro); color: var(--navy); }
+      .fim.derrota { background: var(--loss); }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-sem-neve>
+      <div class="ground"></div>
+      <div class="mesa">
+        <div id="tabuleiro" style="position: absolute; inset: 0"></div>
+        <div class="espera visivel">Esperando a partida</div>
+      </div>
+      <div class="gente" id="outro"></div>
+      <div id="camera"></div>
+      <div class="lances"></div>
+      <div class="gente" id="eu"></div>
+      <div class="fim"><strong></strong><span></span></div>
+    </main>
+    <script src="stream.js"></script>
+    <script type="module">
+      import { desenhar, tabuleiro } from "./xadrez/tabuleiro.js"
+      const $ = (s) => document.querySelector(s)
+      const quadro = tabuleiro($("#tabuleiro"))
+      quadro.montar("8/8/8/8/8/8/8/8")
+      frame($("#camera"), { band: 10 })
+      const texto = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+      const ORDEM = "pnbrq"
+      let estado = null
+
+      /** What `cor` has taken, cheapest first. */
+      function presas(cor) {
+        const levou = estado.lances.filter((l) => l.cor === cor && l.captura).map((l) => l.captura).sort((a, b) => ORDEM.indexOf(a) - ORDEM.indexOf(b))
+        return levou.map((p, i) => desenhar(p, cor === "w" ? "b" : "w").replace('class="', `class="${i && levou[i - 1] !== p ? "outra " : ""}`)).join("")
+      }
+
+      function cartao(el, cor, padrao) {
+        const j = estado.jogadores[cor]
+        el.innerHTML = `<div class="cor ${cor}"></div><div class="quem"><div class="nome">${j.titulo ? `<em>${texto(j.titulo)}</em>` : ""}<span>${texto(j.nome ?? padrao)}</span>${j.rating ? `<small>${j.rating}</small>` : ""}</div><div class="presas">${presas(cor)}</div></div><div class="relogio" data-cor="${cor}"></div>`
+      }
+
+      function lances() {
+        const linhas = []
+        const comeca = estado.inicioFen?.split(" ")[1] === "b" ? 1 : 0
+        estado.lances.forEach((l, i) => {
+          const n = Math.floor((i + comeca) / 2)
+          linhas[n] ??= { n: n + 1 }
+          linhas[n][l.cor] = l.san
+        })
+        // the knight's N, the bishop's B… as the pieces are called in Portuguese
+        const PT = { N: "C", B: "B", R: "T", Q: "D", K: "R" }
+        const pt = (san) => (san ?? "").replace(/[NBRQK]/g, (c) => PT[c])
+        const ultimo = estado.lances.at(-1)?.cor
+        $(".lances").innerHTML = linhas.slice(-4).map((l, i, v) => `<p><i>${l.n}.</i>${["w", "b"].map((c) => `<span class="${i === v.length - 1 && c === ultimo ? "ultimo" : ""}">${pt(l[c])}</span>`).join("")}</p>`).join("")
+      }
+
+      function relogios() {
+        if (!estado) return
+        for (const el of document.querySelectorAll(".relogio")) {
+          const cor = el.dataset.cor
+          const r = estado.relogio[cor]
+          // the clocks start with each side's first move
+          const anda = estado.fase === "jogando" && estado.vez === cor && estado.lances.length > 1
+          const ms = r ? Math.max(0, r.ms - (anda ? Math.min(3000, Math.max(0, Date.now() - r.em)) : 0)) : null
+          const s = Math.floor((ms ?? 0) / 1000)
+          const minutos = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+          const certo = ms === null ? "" : ms < 20000 ? `${minutos}.${Math.floor(ms / 100) % 10}` : minutos
+          if (el.textContent !== certo) el.textContent = certo
+          el.classList.toggle("anda", anda)
+          el.classList.toggle("pouco", ms !== null && ms < 20000)
+        }
+      }
+      setInterval(relogios, 100)
+
+      function resultado() {
+        const r = estado.resultado
+        const el = $(".fim")
+        el.classList.toggle("visivel", !!r)
+        if (!r) return
+        const ganhei = r.vencedor === estado.minhaCor
+        el.className = `fim visivel ${!r.vencedor ? "" : ganhei ? "vitoria" : "derrota"}`
+        $(".fim strong").textContent = !r.vencedor ? "EMPATE" : ganhei ? "VITÓRIA" : "DERROTA"
+        $(".fim span").textContent = `por ${r.motivo}`
+      }
+
+      function mostrar(novo) {
+        estado = novo
+        $(".espera").classList.toggle("visivel", novo.fase === "nenhuma")
+        if (novo.fen) quadro.mostrar(novo)
+        cartao($("#outro"), novo.minhaCor === "w" ? "b" : "w", "Adversário")
+        cartao($("#eu"), novo.minhaCor, "muanlartins")
+        lances()
+        relogios()
+        resultado()
+      }
+
+      if (params.has("demo")) import("./xadrez/demo.js").then((d) => d.tocar(mostrar, params))
+      else new EventSource(`${params.get("ponte") ?? "http://127.0.0.1:8821"}/eventos`).addEventListener("partida", ({ data }) => mostrar(JSON.parse(data)))
+    </script>
+  </body>
+</html>
