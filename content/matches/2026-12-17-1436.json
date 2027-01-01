@@ -67,7 +67,7 @@
         6,
         5
       ],
-      "overtime": true,
+      "overtime": false,
       "mates": [],
       "rank": {
         "tier": "unranked",

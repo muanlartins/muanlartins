@@ -1,0 +1,114 @@
+{
+  "data": "2026-12-17",
+  "nome": "no-detalhe",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "1:15:49",
+      "1:23:01",
+      "Time Tales 4-2"
+    ],
+    "2": [
+      "1:25:04",
+      "1:33:02",
+      "Time JK 7-1"
+    ],
+    "3": [
+      "1:45:16",
+      "1:53:03",
+      "Time JK 4-3 na prorrogação"
+    ]
+  },
+  "modo": "2v2 privada",
+  "capitulos": {
+    "1": "Semifinal 1: a estreia do Tales",
+    "2": "Semifinal 2: Duolingo e Exponja x JK e Hartz",
+    "3": "A grande final"
+  },
+  "titulo": "Uma final decidida no detalhe",
+  "descricao": "torneio 2v2 da torcida, com o Tales chegando agora e já na final",
+  "publicar": "2027-01-04T19:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "76:05.27",
+        "ate": "76:08.42",
+        "titulo": [
+          "SEMIFINAL"
+        ],
+        "falas": [
+          [
+            "76:05.43",
+            "76:08.28",
+            "E o Talvez Tales, o nosso mais novo integrante da equipe."
+          ]
+        ]
+      },
+      {
+        "de": "107:42.20",
+        "ate": "107:49.40",
+        "titulo": [
+          "A FINAL"
+        ],
+        "falas": [
+          [
+            "107:42.42",
+            "107:45.20",
+            "A grande final tá dando o que falar, senhoras e senhores."
+          ],
+          [
+            "107:45.84",
+            "107:47.44",
+            "A grande final tá dando o que falar."
+          ],
+          [
+            "107:48.02",
+            "107:49.30",
+            "Todo mundo tweetando."
+          ]
+        ]
+      },
+      {
+        "de": "112:12.20",
+        "ate": "112:23.38",
+        "titulo": [
+          "3 A 3",
+          "PRORROGAÇÃO"
+        ],
+        "falas": [
+          [
+            "112:12.39",
+            "112:15.20",
+            "A gente vai pro overtime. É muita emoção."
+          ],
+          [
+            "112:15.55",
+            "112:18.35",
+            "Coração tá palpitando, coração tá na boca."
+          ],
+          [
+            "112:18.41",
+            "112:20.10",
+            "Torcida não consegue se conter."
+          ],
+          [
+            "112:20.17",
+            "112:23.20",
+            "Olha como é que ela tá apertada, com 20 pessoas."
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "QUEM LEVA",
+      "O TÍTULO?"
+    ]
+  },
+  "inicio": {
+    "1": "1:15:47.35"
+  }
+}

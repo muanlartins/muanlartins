@@ -1,0 +1,117 @@
+{
+  "data": "2026-12-17",
+  "nome": "narrador-em-campo",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "2:02:54",
+      "2:09:38",
+      "Time Mateuzinho 3-2"
+    ],
+    "2": [
+      "2:13:03",
+      "2:19:31",
+      "Time Hartz 2-1 na prorrogação"
+    ],
+    "3": [
+      "2:25:01",
+      "2:31:12",
+      "Time Hartz 2-1"
+    ]
+  },
+  "modo": "3v3 privada",
+  "capitulos": {
+    "1": "Jogo 1: time Arthur x time Mateuzinho",
+    "2": "Jogo 2: time Hartz x time Mateuzinho",
+    "3": "Jogo 3: o narrador em campo"
+  },
+  "titulo": "O narrador teve que entrar em campo",
+  "descricao": "faltou um no 3v3 da torcida, aí sobrou pra mim",
+  "publicar": "2027-01-05T12:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "122:57.65",
+        "ate": "123:07.95",
+        "titulo": [
+          "3V3 DA TORCIDA"
+        ],
+        "falas": [
+          [
+            "122:57.86",
+            "123:00.60",
+            "Senhores, o jogo 3v3 é outro ritmo."
+          ],
+          [
+            "123:02.77",
+            "123:05.70",
+            "A soma de mais dois jogadores no campo, mais um de cada lado,"
+          ],
+          [
+            "123:06.29",
+            "123:07.90",
+            "faz com que fique muito intenso."
+          ]
+        ]
+      },
+      {
+        "de": "144:38.00",
+        "ate": "144:44.15",
+        "titulo": [
+          "FALTOU UM"
+        ],
+        "falas": [
+          [
+            "144:38.12",
+            "144:41.38",
+            "Eu acho que eu vou ter que entrar pra substituir ele, hein?"
+          ],
+          [
+            "144:41.56",
+            "144:44.00",
+            "Pra gente não ficar aqui muito tempo cozinhando."
+          ]
+        ]
+      },
+      {
+        "de": "144:49.60",
+        "ate": "144:56.80",
+        "titulo": [
+          "MUDANÇA DE PLANOS"
+        ],
+        "falas": [
+          [
+            "144:49.70",
+            "144:51.40",
+            "Vamos, senhoras e senhores."
+          ],
+          [
+            "144:51.67",
+            "144:53.00",
+            "O narrador"
+          ],
+          [
+            "144:55.40",
+            "144:56.72",
+            "vai ter que entrar em campo."
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "E O NARRADOR,",
+      "SABE JOGAR?"
+    ]
+  },
+  "inicio": {
+    "2": "2:13:02.4",
+    "3": "2:25:02.15"
+  },
+  "fim": {
+    "3": "2:31:31.7"
+  }
+}
