@@ -180,7 +180,8 @@
         position: absolute;
       }
 
-      /* While its data and characters come: what's next, over the page's own ground. */
+      /* While its data and characters come: what's next, over the page's own ground. (Never `carregando` on the body: that's
+         stream.css's little loading box, which cut the whole page down to it until 2027-01-01.) */
       #espera {
         position: absolute;
         left: 600px;
@@ -188,10 +189,10 @@
         z-index: 3;
         visibility: hidden;
       }
-      body.carregando #espera {
+      body.preparando #espera {
         visibility: visible;
       }
-      body.carregando #medidor {
+      body.preparando #medidor {
         visibility: hidden;
       }
       #espera b {
@@ -206,7 +207,7 @@
         width: 620px;
         height: 10px;
         margin-top: 24px;
-        background: linear-gradient(90deg, #ff7a1a, #ffd166) 0 0 / calc(var(--p, 0.06) * 100%) 100% no-repeat rgb(0 20 71 / 0.75);
+        background: linear-gradient(90deg, #ff7a1a, #ffd166) 0 0 / calc(var(--p, 0.06) * 100%) 100% no-repeat rgb(133 167 255 / 0.22);
       }
 
       /* the ball */
@@ -788,7 +789,7 @@
       }
     </style>
   </head>
-  <body class="carregando">
+  <body class="preparando">
     <div id="palco">
       <canvas id="fundo" width="1920" height="1080"></canvas>
       <div id="cenas"></div>
