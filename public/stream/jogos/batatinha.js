@@ -16,15 +16,17 @@ export const ESCALA = 1.65
 const LARGADA = -9
 const CHEGADA = 2.3
 const MEIO = -0.7 // the lanes' middle
-const LARGO = 8.4
+const LARGO = 6.4
+const MURO = -11.3
 const CHEGANDO = 550 // what a phone said on the last instant is still on its way
-const BX = 5
+const BX = 4 // clear of the tree, from behind the runners
 const BZ = 1.7
-const CONVITE = [[-1.6, 2.1, -1.1], [-1.9, 1.25, -9], 36]
+// (what the card on the left and the list on the right leave free: lobby.js)
+const CONVITE = [[-0.7, 2.0, -1.6], [-0.7, 1.2, -9.5], 40]
 // TODO(Luan): rascunho
 const SILABAS = ["Ba", "ta", "ti", "nha", "fri", "ta", "um,", "dois,", "três!"]
 const PALAVRA = [4, 6, 7, 8] // where a word begins
-const ROSA = [1.15, 0.42, 0.78]
+const ROSA = [1.25, 0.34, 0.72]
 const num = (n) => String(n).padStart(3, "0")
 
 export async function montar({ c, som, hud, sala, foto }) {
@@ -78,10 +80,9 @@ export async function montar({ c, som, hud, sala, foto }) {
   const branco = new THREE.MeshBasicMaterial({ color: "#ffffff" })
   const halo = new THREE.SpriteMaterial({ map: mancha([[0, "rgba(255,120,90,1)"], [0.3, "rgba(255,40,25,.6)"], [1, "rgba(255,0,0,0)"]]), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })
   const feixe = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { f: { value: 0 } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { f: { value: 0 } },
     vertexShader: "varying float k; void main(){ k = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
-    fragmentShader: "varying float k; uniform float f; void main(){ gl_FragColor = vec4(vec3(1.,.12,.08) * f * .2 * k * k, 1.); }",
+    fragmentShader: "varying float k; uniform float f; void main(){ gl_FragColor = vec4(1., .1, .06, f * .24 * k * k); }",
   })
   const bola = new THREE.SphereGeometry(1, 28, 18)
   for (const s of [-1, 1]) {
@@ -131,7 +132,7 @@ export async function montar({ c, som, hud, sala, foto }) {
   const pocas = []
   function poca(p) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tinta, transparent: true, depthWrite: false }))
-    m.position.set(p.x, 0.024 + pocas.length * 0.0004, p.z - 0.1)
+    m.position.set(p.x, 0.034 + pocas.length * 0.001, p.z - 0.1)
     m.rotation.y = sorte(0, 6)
     c.cena.add(m)
     pocas.push(m)
@@ -159,7 +160,8 @@ export async function montar({ c, som, hud, sala, foto }) {
     a.pintado = sim
     for (const [u, de] of a.fatores) {
       u.value.copy(de)
-      if (sim) u.value.isColor ? u.value.multiply(new THREE.Color(...ROSA)) : u.value.multiply(V(...ROSA))
+      // (times their own colour, a green jacket would only go dark)
+      if (sim) u.value.fromArray(ROSA).multiplyScalar(Math.max(1, ...de.toArray()))
     }
   }
 
@@ -202,22 +204,23 @@ export async function montar({ c, som, hud, sala, foto }) {
     for (const s of [1, -1]) {
       const frente = V(Math.sin(g) * s, 0, Math.cos(g) * s)
       // laid on the jacket: each of its columns sits on the cloth in front of it, so it bends with the chest
-      const w = 0.3
-      const h = 0.19
-      const geo = new THREE.PlaneGeometry(w, h, 6, 1)
+      const w = 0.25
+      const h = 0.156
+      const geo = new THREE.PlaneGeometry(w, h, 6, 4)
+      const p = geo.attributes.position
+      const alto = centro.y - 0.05
       const fundo = []
-      for (let i = 0; i <= 6; i++) {
-        raio.set(centro.clone().addScaledVector(direita, s * (i / 6 - 0.5) * w).addScaledVector(frente, 1.5).setY(centro.y - 0.01), frente.clone().negate())
+      for (let i = 0; i < p.count; i++) {
+        raio.set(centro.clone().addScaledVector(direita, s * p.getX(i)).addScaledVector(frente, 1.5).setY(alto + p.getY(i)), frente.clone().negate())
         raio.far = 1.5
         fundo.push(raio.intersectObjects(malhas, false)[0]?.distance ?? null)
       }
       const perto = Math.min(...fundo.filter((d) => d !== null), 1.4)
-      const p = geo.attributes.position
-      for (let i = 0; i < p.count; i++) p.setZ(i, -limitar((fundo[i % 7] ?? perto + 0.05) - perto, 0, 0.09))
+      for (let i = 0; i < p.count; i++) p.setZ(i, -limitar((fundo[i] ?? perto + 0.05) - perto, 0, 0.16))
       geo.computeVertexNormals()
       const m = new THREE.Mesh(geo, placa(n))
       m.position.copy(centro).addScaledVector(frente, 1.5 - perto + 0.014)
-      m.position.y = centro.y - 0.01
+      m.position.y = alto
       m.rotation.y = g + (s < 0 ? Math.PI : 0)
       c.cena.add(m)
       m.updateMatrixWorld(true)
@@ -240,16 +243,18 @@ export async function montar({ c, som, hud, sala, foto }) {
   const pista = () => jogo?.pista ?? 19000
   const zDe = (r) => r.z0 + (CHEGADA + 0.35 - r.z0) * limitar(r.v / pista())
   const naPista = () => [...corrida.values()].filter((r) => r.onde === "pista")
-  function raias() {
-    const n = corrida.size
-    const filas = n > 11 ? 2 : 1
+  function raias(quem = [...corrida.values()], ja = true) {
+    const n = quem.length
+    const filas = n > 6 ? 2 : 1
     const cols = Math.ceil(n / filas)
-    const vao = Math.min(1.15, LARGO / Math.max(1, cols - 1 + (filas > 1 ? 0.5 : 0)))
-    for (const r of corrida.values()) {
-      const f = r.i % filas
-      r.x = MEIO + (Math.floor(r.i / filas) - (cols - 1) / 2 + (f ? 0.5 : 0) - (filas > 1 ? 0.25 : 0)) * vao
+    const vao = Math.min(0.92, LARGO / Math.max(1, cols - 1 + (filas > 1 ? 0.5 : 0)))
+    quem.sort((a, b) => a.i - b.i).forEach((r, i) => {
+      const f = i % filas
+      r.quer = MEIO + (Math.floor(i / filas) - (cols - 1) / 2 + (f ? 0.5 : 0) - (filas > 1 ? 0.25 : 0)) * vao
+      if (!ja) return
+      r.x = r.quer
       r.z0 = LARGADA - 0.25 - f * 0.95
-    }
+    })
   }
   async function entrar(r, a) {
     a.onde = "pista"
@@ -324,6 +329,9 @@ export async function montar({ c, som, hud, sala, foto }) {
   // ---------- each frame: who walks, walks; who stops under her eyes stays as they were ----------
   const perna = new Map()
   c.aCada((dt, t) => {
+    const fora = Math.max(0, MURO - c.cam.olho.z)
+    const corta = fora ? fora + 0.7 : 0.1
+    if (Math.abs(c.camera.near - corta) > 0.01) (c.camera.near = corta), c.camera.updateProjectionMatrix()
     if (set.fixos.frente) set.fixos.frente.visible = c.cam.olho.z < 8.7
     const canta = jogo?.fase === "anda"
     const olhando = jogo?.fase === "parada" || jogo?.fase === "tiros"
@@ -336,8 +344,9 @@ export async function montar({ c, som, hud, sala, foto }) {
       else if (certo > r.v) r.v += Math.min(certo - r.v, dt * 2200)
       const z = zDe(r)
       const passo = (z - a.pos.z) / Math.max(dt, 1e-3)
-      a.pos.set(r.x, 0, z)
       const anda = r.v > v0 + 0.01
+      if (anda) r.x += limitar(r.quer - r.x, -dt * 0.35, dt * 0.35)
+      a.pos.set(r.x, 0, z)
       const modo = anda ? "anda" : olhando ? "estatua" : canta ? "parado" : "espera"
       if (!perna.has(a)) perna.set(a, (a.boneco.passada("andar") || 1) * 1)
       if (anda) a.vel = limitar(passo / perna.get(a), 0.55, 2)
@@ -347,7 +356,7 @@ export async function montar({ c, som, hud, sala, foto }) {
       if (modo === "anda") a.cara(um(["confiante", "sorriso", "neutro"])).tocar("andar", { transicao: 0.16, de: sorte(0, 1), vel: a.vel })
       else if (modo === "estatua") {
         // mid-step, if that's where it caught them
-        a.cara(um(["grito2", "gole", "neutro", "triste"]))
+        a.cara(um(["grito2", "gole", "neutro", "confiante"]))
         if (era !== "anda" && era !== "parado") a.tocar("em_pe", { transicao: 0.1, de: sorte(0, 2) })
         a.vel = 0
       } else if (modo === "parado") era === "anda" ? (a.vel = 0) : a.cara("neutro").tocar("em_pe", { transicao: 0.3, de: sorte(0, 2) })
@@ -440,8 +449,8 @@ export async function montar({ c, som, hud, sala, foto }) {
   function rostos(mais = 0) {
     const m = meioDaPista()
     const fov = 32
-    const d = Math.max(4.6, (m.largo + 1.9) / 2 / (Math.tan((fov * Math.PI) / 360) * 1.777)) + mais
-    return [[m.x * 0.8, 1.75 + d * 0.11, m.frente + d], [m.x, 0.95, m.frente - 1.2], fov]
+    const d = Math.max(4.4, (m.largo + 1.5) / 2 / (Math.tan((fov * Math.PI) / 360) * 1.777)) + mais
+    return [[m.x * 0.8 - 0.4, 1.55 + d * 0.1, m.frente + d], [m.x - 0.4, 0.8, m.frente - 1.2], fov]
   }
   const acompanhar = () => c.segue((cam, dt) => {
     const [o, a] = rostos()
@@ -452,11 +461,11 @@ export async function montar({ c, som, hud, sala, foto }) {
   /** From behind them, low, and her over everybody. */
   function porTras() {
     const m = meioDaPista()
-    const z = Math.max(-11.25, m.tras - 3.4)
-    return [[limitar(m.x - 1.6, -5, 3), 2.35, z], [BX - 1.5, 2.3, BZ], 40]
+    // (at the start that's outside the gate: what's nearer than the yard isn't drawn, `atravessar`)
+    return [[limitar(m.x + 1.9, -2, 2.4), 2.75, m.tras - 4.7], [limitar(m.x + 1.9, -2, 2.4) * 0.45 + 0.9, 1.75, BZ], 38]
   }
-  const GERAL = [[-2.4, 3.3, 11.2], [1.25, 1.9, -2], 33]
-  const ROSTO_DELA = [[2.2, 3.1, 8.6], [4.1, 3.3, 1.7], 30]
+  const GERAL = [[-2.2, 2.9, 9.6], [1.15, 2.05, -2], 36]
+  const ROSTO_DELA = [[1.2, 3.1, 8.6], [3.1, 3.3, 1.7], 30]
 
   const FASES = {
     chamada() {
@@ -507,7 +516,7 @@ export async function montar({ c, som, hud, sala, foto }) {
       limpar()
       mostrar(estado, true)
       porEstado(j)
-      spans.forEach((s) => s.classList.add("foi"))
+      spans.forEach((s, i) => (s.classList.add("foi"), s.classList.toggle("agora", i === 8)))
       letra.classList.add("virou")
       mostrar(letra, true)
       mostrar(olhos, true)
@@ -515,8 +524,9 @@ export async function montar({ c, som, hud, sala, foto }) {
       virar()
       campo?.varre()
       const dura = Math.max(0.5, ((j.fecha ?? performance.now()) - performance.now()) / 1000)
-      await c.espera(Math.min(1.35, dura * 0.5))
+      await c.espera(0.55)
       mostrar(letra, false)
+      await c.espera(Math.min(0.9, dura * 0.3))
       // along their faces, nobody breathing
       const [o, a, f] = rostos(-0.4)
       c.corte([o[0] - 0.7, o[1] - 0.25, o[2]], [a[0] - 0.5, a[1], a[2]], f)
@@ -682,6 +692,7 @@ export async function montar({ c, som, hud, sala, foto }) {
         c.fase()
         clearTimeout(fecho)
         if (j.fase === "anda") for (const r of corrida.values()) (r.anda = false), (r.caindo = false)
+        if (j.fase === "anda") raias(naPista(), false)
         // at the turn by the clock; then what the last finger said has time to come
         if (j.fase === "anda" || j.fase === "parada") fecho = setTimeout(() => sala.acao("fechar"), Math.max(0, j.fecha - performance.now()) + (j.fase === "parada" ? CHEGANDO : 0))
       }
@@ -695,7 +706,7 @@ export async function montar({ c, som, hud, sala, foto }) {
       if (r) r.anda = Boolean(m.anda)
     },
     gente: (l) => plateia.gente(l, [...corrida.keys()]),
-    lobby: [[-1.2, 2.5, 4.2], [-3.4, 1.2, -4.4], 36],
+    lobby: CONVITE,
     vazio() {
       visto = ""
       jogo = null

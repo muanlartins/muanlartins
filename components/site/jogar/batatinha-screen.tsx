@@ -215,9 +215,9 @@ function Correr({ jogo, room, numero, ja, teclado }: { jogo: RunGame; room: Room
           </div>
         ) : (
           <>
-            <p className="mt-6 flex flex-wrap justify-center gap-x-1.5 text-4xl font-semibold" aria-hidden="true">
+            <p className="mt-6 flex flex-wrap justify-center text-4xl font-semibold" aria-hidden="true">
               {T.song.map((s, k) => (
-                <span key={k} className={cn("transition-opacity duration-100", k === 4 && "ml-2", k >= 6 && "ml-2", k > silaba && "opacity-35")}>
+                <span key={k} className={cn("transition-opacity duration-100", (k === 4 || k >= 6) && "ml-3", k > silaba && "opacity-35")}>
                   {s}
                 </span>
               ))}
@@ -237,7 +237,7 @@ function Correr({ jogo, room, numero, ja, teclado }: { jogo: RunGame; room: Room
 /** The doll's head: the back of it while she sings, her eyes once she turns. */
 const Boneca = ({ olha, className }: { olha: boolean; className?: string }) => (
   <svg viewBox="0 0 200 200" className={className} aria-hidden="true">
-    <g fill="#2a1a3a">
+    <g fill="#55309a">
       <path d="M30 120c-16 12-20 40-10 62 14-4 26-18 30-40z" />
       <path d="M170 120c16 12 20 40 10 62-14-4-26-18-30-40z" />
       <circle cx="100" cy="92" r="72" />
@@ -247,7 +247,7 @@ const Boneca = ({ olha, className }: { olha: boolean; className?: string }) => (
     {olha ? (
       <>
         <path d="M44 98c0-26 20-36 56-36s56 10 56 36c0 36-26 60-56 60s-56-24-56-60z" fill="#ffdcc2" />
-        <path d="M40 94c6-38 30-52 60-52s54 14 60 52c-20-14-40-20-60-20s-40 6-60 20z" fill="#2a1a3a" />
+        <path d="M40 94c6-38 30-52 60-52s54 14 60 52c-20-14-40-20-60-20s-40 6-60 20z" fill="#55309a" />
         <g fill="#fff">
           <circle cx="76" cy="106" r="15" />
           <circle cx="124" cy="106" r="15" />
@@ -256,10 +256,10 @@ const Boneca = ({ olha, className }: { olha: boolean; className?: string }) => (
           <circle cx="76" cy="106" r="8" />
           <circle cx="124" cy="106" r="8" />
         </g>
-        <path d="M88 138h24" stroke="#a04a3c" strokeWidth="5" strokeLinecap="round" />
+        <path d="M84 134q16 11 32 0" fill="none" stroke="#d8553f" strokeWidth="5" strokeLinecap="round" />
       </>
     ) : (
-      <path d="M100 22v136" stroke="#4a3160" strokeWidth="4" />
+      <path d="M100 22v136" stroke="#7a55c4" strokeWidth="4" />
     )}
   </svg>
 )

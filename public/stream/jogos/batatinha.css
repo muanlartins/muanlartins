@@ -7,12 +7,12 @@
 .t-canto span.agora { color: var(--ouro); animation: t-pula 0.28s var(--ease); }
 .t-canto.virou { background: var(--loss); }
 @keyframes t-pula { 40% { transform: translateY(-16px) scale(1.14); } }
-.t-estado { position: absolute; right: 44px; top: 40px; display: grid; gap: 6px; min-width: 330px; color: var(--paper); font-size: 30px; font-weight: 600; opacity: 0; transform: translateX(60px); transition: opacity 0.3s, transform 0.45s var(--ease); }
+.t-estado { position: absolute; left: 44px; top: 40px; display: grid; gap: 6px; min-width: 330px; color: var(--paper); font-size: 30px; font-weight: 600; opacity: 0; transform: translateX(-60px); transition: opacity 0.3s, transform 0.45s var(--ease); }
 .t-estado.vai { opacity: 1; transform: none; }
 .t-estado p { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; margin: 0; padding: 8px 22px 11px; background: var(--navy); }
 .t-estado b { font-size: 42px; line-height: 1; font-variant-numeric: tabular-nums; }
 .t-estado p.passou b { color: var(--ouro); } .t-estado p.fora b { color: #ff8fc4; }
-.t-olhos { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.18s; background: radial-gradient(ellipse at center, transparent 46%, rgb(150 8 24 / 0.62)); }
+.t-olhos { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.18s; background: radial-gradient(ellipse at center, transparent 46%, rgb(96 0 14 / 0.72)); }
 .t-olhos.vai { opacity: 1; }
 .etiqueta.caiu { background: #ff6fae; color: var(--navy); }
 .etiqueta.atravessou { background: var(--ouro); color: var(--navy); }

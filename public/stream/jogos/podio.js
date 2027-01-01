@@ -21,16 +21,16 @@ export function criarPodio({ c, som, plateia, etiquetas, gritar, grupo, degraus,
     const s = i % 2 ? 1 : -1
     const k = i >> 1
     const fila = Math.floor(k / 3)
-    return { x: x + s * (2.5 + (k % 3) * 0.86 - (fila % 2) * 0.08), z: z + 1.6 - fila * 0.95 - (k % 3) * 0.1, giro: -s * 0.3 }
+    return { x: x + s * (2.3 + (k % 3) * 0.78 - (fila % 2) * 0.1), z: z + 1.6 - fila * 0.95 - (k % 3) * 0.1, giro: -s * 0.3 }
   }
   return {
     aoLado,
     /** The shot that holds it and `n` more at its sides, no wider than it takes: the faces are what it's for. */
     quadro(n) {
       const colunas = Math.min(3, Math.ceil(n / 2))
-      const largo = colunas ? 2.95 + 0.86 * (colunas - 1) : 2.7
-      const fov = (Math.atan(largo / (1.777 * 8.1)) * 360) / Math.PI
-      return [[x, y + 3.1, z + 9.4], [x, y + 1.72 - (fov - 22) * 0.02, z], fov]
+      const largo = colunas ? 2.8 + 0.78 * (colunas - 1) : 2.5
+      const fov = (Math.atan(largo / (1.777 * 7.9)) * 360) / Math.PI
+      return [[x, y + 2.5, z + 9.4], [x, y + 1.9 - (fov - 20) * 0.01, z], fov]
     },
     recolher() {
       grupo.visible = false
