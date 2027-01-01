@@ -9,7 +9,7 @@ import { Cliente, ORIGEM } from "./cliente.mjs"
 import { Registro } from "./disco.mjs"
 import { Balde, Orcamento, chaveDoIp, ipDe } from "./guardas.mjs"
 import { criarTwitch, fichaDeTeste } from "./identidade.mjs"
-import { ASSENTOS, LUGARES, SALAS } from "./lugares.js"
+import { ASSENTOS, LUGARES, LUGARES_DO_TREM, SALAS } from "./lugares.js"
 import * as P from "./protocolo.js"
 import { criarServidor } from "./rede.mjs"
 import { BINARIO, Leitor, TEXTO, quadro } from "./ws.mjs"
@@ -146,6 +146,27 @@ prova("a seat across the plaza is too far, one that doesn't exist is nothing", {
   c.mensagens.length = 0
   for (const a of [-1, 1.5, 999, "0", null, 12]) { c.pedir({ t: "sentar", a }); await dormir(400) }
   assert.ok(c.mensagens.filter((m) => m.t === "recusado").every((m) => ["assento", "calma"].includes(m.motivo)))
+})
+prova("the sky train is boarded at a station, one to a seat, and left by going somewhere", {}, async ({ s, entrar }) => {
+  const a = await entrar("ana", { lugar: "estacao" }), b = await entrar("bia", { lugar: "estacao" }), longe = await entrar("leo", { lugar: "cinema" })
+  longe.pedir({ t: "embarcar", l: 0 }); assert.equal((await longe.esperar("recusado")).motivo, "longe")
+  a.pedir({ t: "embarcar", l: 3 }); await a.esperar("sentou")
+  assert.equal((await b.esperar("sentou")).a, ASSENTOS.length + 3)
+  b.pedir({ t: "embarcar", l: 3 }); assert.equal((await b.esperar("recusado")).motivo, "ocupado")
+  for (const l of [-1, LUGARES_DO_TREM, 1.5, "0", null]) { b.pedir({ t: "embarcar", l }); await dormir(350) }
+  assert.equal(pessoaDe(s, "bia").assento, -1)
+  const { x, z } = pessoaDe(s, "ana"); a.mover(x + 0.1, z); await dormir(150)
+  assert.equal(pessoaDe(s, "ana").x, x); assert.equal(pessoaDe(s, "ana").estado, P.NO_TREM) // the seat holds, however long the ride
+  a.pedir({ t: "ir", lugar: "estacaoVizinhanca" }); await a.esperar("chegou"); await b.esperar("viajou")
+  assert.equal(pessoaDe(s, "ana").assento, -1); assert.equal(s.mundo.assentos.size, 0)
+})
+prova("one may go to a spot of the same room, never off the islands", {}, async ({ s, entrar }) => {
+  const c = await entrar("ana")
+  c.pedir({ t: "ir", x: 3, z: 9, giro: 1 }); const m = await c.esperar("chegou")
+  assert.deepEqual([m.x, m.z, m.giro], [3, 9, 1])
+  for (const q of [{ x: 30, z: 30 }, { x: "3", z: 9 }, { x: 3 }]) { c.pedir({ t: "ir", ...q }); await dormir(30) }
+  await dormir(100); assert.deepEqual([pessoaDe(s, "ana").x, pessoaDe(s, "ana").z], [3, 9])
+  c.mover(3, 9, 1, P.DENTRO); await dormir(150); assert.equal(pessoaDe(s, "ana").estado, P.DENTRO)
 })
 prova("phrases and gestures go by number, never by text", {}, async ({ s, entrar }) => {
   const a = await entrar("fala"), b = await entrar("ouve")

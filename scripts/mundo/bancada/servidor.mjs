@@ -30,8 +30,8 @@ createServer(async (req, res) => {
       const g = guardados.get(chave)
       return responder(g.code, g.tipo, g.corpo)
     }
-    const raiz = pathname.startsWith("/bancada/") ? AQUI : pathname.startsWith("/assar/") ? join(AQUI, "../assar") : pathname.startsWith("/modelos/") ? MODELOS : PUBLICO
-    const rel = normalize(decodeURIComponent(pathname.replace(/^\/(bancada|assar|modelos)\//, "/")))
+    const raiz = pathname.startsWith("/bancada/") ? AQUI : pathname.startsWith("/assar/") ? join(AQUI, "../assar") : pathname.startsWith("/aincrad/") ? join(AQUI, "../aincrad") : pathname.startsWith("/modelos/") ? MODELOS : PUBLICO
+    const rel = normalize(decodeURIComponent(pathname.replace(/^\/(bancada|assar|aincrad|modelos)\//, "/")))
     if (rel.includes("..")) return responder(403, "text/plain", "")
     responder(200, TIPOS[extname(rel)] ?? "application/octet-stream", await readFile(join(raiz, rel)))
   } catch {

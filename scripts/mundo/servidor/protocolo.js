@@ -9,15 +9,21 @@ export const UNIDADE = 200
 export const ALCANCE = 32767 / UNIDADE
 
 export const PARADO = 0, ANDANDO = 1, CORRENDO = 2, SENTADO = 3
+/** Indoors, in a room of one's own: the others don't see them. · In the sky train: where it is, everybody works out. */
+export const DENTRO = 4, NO_TREM = 5
 /** States from here up are gestures: GESTO + the place in GESTOS. */
 export const GESTO = 16
 export const ANDAR = 2.2, CORRER = 4.6 // metres per second
 
 export const GESTOS = [
-  { id: "aceno", texto: "Acenar", dura: 2.6 },
-  { id: "danca", texto: "Dançar", dura: 6 },
-  { id: "palmas", texto: "Bater palma", dura: 2.8 },
-  { id: "comemorar", texto: "Comemorar", dura: 2.8 },
+  { id: "aceno", clipe: "dar_tchau", texto: "Acenar", dura: 2.6 },
+  { id: "danca", clipe: "danca", texto: "Dançar", dura: 12 },
+  { id: "palmas", clipe: "bater_palmas", texto: "Bater palma", dura: 2.8 },
+  { id: "comemorar", clipe: "comemora", texto: "Comemorar", dura: 2.8 },
+  { id: "passinho", clipe: "passinho", texto: "Passinho", dura: 6 },
+  { id: "rir", clipe: "rir", texto: "Rir", dura: 2.8 },
+  { id: "reverencia", clipe: "reverencia", texto: "Reverência", dura: 2.8 },
+  { id: "triste", clipe: "triste", texto: "Ficar triste", dura: 2.8 },
 ]
 const f = (texto, gesto) => ({ texto, gesto: gesto ? GESTOS.findIndex((g) => g.id === gesto) : -1 })
 /** What can be said, in the menu's order (bancada/menu.js). */
@@ -25,7 +31,7 @@ export const FRASES = [
   f("Oi, galera!", "aceno"), f("Cheguei!", "aceno"), f("Já volto!"), f("Tchau!", "aceno"),
   f("Bora!", "comemorar"), f("GOOOL!", "comemorar"), f("Que defesa!", "palmas"), f("GG!", "palmas"),
   f("Bora jogar?", "aceno"), f("Vem ver a live!", "aceno"), f("Vem cá!", "aceno"), f("Cadê todo mundo?"),
-  f("Boa!", "palmas"), f("Kkkkk"), f("Errei feio."), f("Valeu!", "aceno"),
+  f("Boa!", "palmas"), f("Kkkkk", "rir"), f("Errei feio.", "triste"), f("Valeu!", "aceno"),
 ]
 export const MOTIVOS = ["Ofensa", "Assédio", "Nome ou personagem ofensivo", "Trapaça", "Outro"]
 
@@ -68,7 +74,7 @@ export function escreverMover({ epoca, x, z, giro, estado }) {
 /** null when it isn't a move. */
 export function lerMover(dados) {
   const v = ver(dados)
-  if (v.byteLength !== BYTES_MOVER || v.getUint8(0) !== MOVER || v.getUint8(7) > CORRENDO) return null
+  if (v.byteLength !== BYTES_MOVER || v.getUint8(0) !== MOVER || (v.getUint8(7) > CORRENDO && v.getUint8(7) !== DENTRO)) return null
   return { epoca: v.getUint8(1), ...lerLugar(v, 2) }
 }
 

@@ -18,12 +18,13 @@ export async function assarChao(render, malhas, partida) {
     return (i, j) => { const k = ((nz * S - 1 - j) * nx * S + i) * 4; return px[k + 3] ? [px[k], px[k + 1]] : null }
   }
   // a floor is looked for from the lowest storey up: the bridges arch higher than the ground
-  const andares = [0, 0.8, 1.6].map((b) => [b, [0.75, 1.15, 1.5].map((y) => fatia(b + y))]), tudo = fatia(40)
-  const chao = new Uint8Array(nx * nz), teto = new Uint8Array(nx * nz)
+  const andares = [0, 0.8, 1.6].map((b) => [b, [0.75, 1.15, 1.5].map((y) => fatia(b + y))]), tudo = fatia(40), meio = fatia(2.4)
+  const chao = new Uint8Array(nx * nz), teto = new Uint8Array(nx * nz), vista = new Uint8Array(nx * nz) // `vista`: what would hide somebody from the camera
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     let top = 0
     for (let a = 0; a < S; a++) for (let b = 0; b < S; b++) { const t = tudo(i * S + a, j * S + b); if (t) top = Math.max(top, t[0]) }
     teto[j * nx + i] = Math.min(255, Math.round(top / 0.08))
+    { const v = meio(i * S, j * S), w = meio(i * S + 1, j * S + 1), dentro = (v && v[1] > 0.5) || (w && w[1] > 0.5); vista[j * nx + i] = dentro ? teto[j * nx + i] : Math.min(teto[j * nx + i], Math.max(0, Math.round(Math.max(v?.[0] ?? 0, w?.[0] ?? 0) / 0.08))) }
     for (const [base, fs] of andares) {
       let alto = -Infinity, ruim = false, vazios = 0 // the bridge's planks have gaps
       for (let a = 0; a < S; a++) for (let b = 0; b < S; b++) for (const f of fs) { const v = f(i * S + a, j * S + b); if (!v) vazios++; else if (v[1] > 0.5) ruim = true; else alto = Math.max(alto, v[0]) }
@@ -57,5 +58,5 @@ export async function assarChao(render, malhas, partida) {
   for (let k = 0; k < chao.length; k++) if (!fica[k]) chao[k] = 0
   alvo.dispose(); mat.dispose()
   const comprimir = async (d) => new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer())
-  return { bytes: escrever({ v: 1, nx, nz }, { chao: { dados: await comprimir(chao) }, teto: { dados: await comprimir(teto) } }), livres: fica.reduce((a, b) => a + b, 0), nx, nz, chao, teto }
+  return { bytes: escrever({ v: 1, nx, nz }, { chao: { dados: await comprimir(chao) }, teto: { dados: await comprimir(vista) } }), livres: fica.reduce((a, b) => a + b, 0), nx, nz, chao, teto }
 }

@@ -30,7 +30,7 @@ def bolas_em(bm, a, b, ra, rb, k=0.28):
     n = max(1, int(np.linalg.norm(b - a) / (min(ra, rb) * k)))
     for i in range(n + 1):
         t = i / n
-        bola(bm, a + (b - a) * t, ra + (rb - ra) * t)
+        bola(bm, a + (b - a) * t, ra + (rb - ra) * t, sub=2)
 def bola(bm, p, r, e=(1, 1, 1), sub=3):
     m = Matrix.Translation(B(p)) @ Matrix.Diagonal((e[0], e[2], e[1], 1))
     bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r, matrix=m)
@@ -142,9 +142,9 @@ def olho(X, arv, centro, dir_, rx, ry, na=8, nb=20, giro=0.0, lado=1):
             h = np.array(h) if h else np.array(centro); n = unit(np.array(n)) if n else d
             P.append(h + d * (0.0015 + 0.011 * (1 - k * k) ** 1.0)); N.append(unit(n * 0.6 + d * 0.4)); U.append((x * lado, y))
     X.por(P, grade(na, nb, True), OLHO, [("cabeca", 1.0)], np.tile((0, 1, 0), (len(P), 1)), U, N)
-def sobre(arv, p, d=(0, 0, 1), folga=0.0):
+def sobre(arv, p, d=(0, 0, 1), folga=0.0, longe=0.9):
     """The point of the skin in front of `p`."""
-    h, n, _, _ = arv.ray_cast(Vector(np.array(p, float) + unit(np.array(d, float)) * 0.3), Vector(-unit(np.array(d, float))))
+    h, n, _, _ = arv.ray_cast(Vector(np.array(p, float) + unit(np.array(d, float)) * longe), Vector(-unit(np.array(d, float))))
     return np.array(h) + np.array(n) * folga if h else np.array(p, float)
 def espelho(f):
     for s in (1, -1): f(s)
@@ -167,16 +167,16 @@ def dedos(X, arv, J, pata=0.042):
             x, _, z = J[p + "pe" + l]; zc = z + (0.024 if p == "f" else 0.049)
             for d in (-1, 1):
                 q = [(x + d * pata * 0.27, 0.03 + k * 0.012, zc + 0.06) for k in range(-1, 2)]
-                tubo(X, [(*sobre(arv, a, (0, 0.25, 1), 0.0004), 0.0019) for a in q], TRACO, f"{p}pe{l}", 4, 4)
+                tubo(X, [(*sobre(arv, a, (0, 0, 1), 0.0004, 0.05), 0.0019) for a in q], TRACO, f"{p}pe{l}", 4, 4)
 def boca(X, arv, cx, y, abre, queda, r=0.0026, desce=0.02):
     """The w under the nose."""
     tubo(X, [(*sobre(arv, (0, y + desce, 0), folga=0.0008), r), (*sobre(arv, (0, y, 0), folga=0.0008), r)], TRACO, "cabeca", 3, 5)
     for s in (1, -1):
-        tubo(X, [(*sobre(arv, (s * abre * k, y - queda * math.sin(math.pi * min(1, k * 1.1)) + (0.012 * max(0, k - 0.7) / 0.3), 0), (s * k * 0.9, 0, 1), 0.0008), r * (1 - 0.5 * k)) for k in (0, 0.25, 0.5, 0.75, 1)], TRACO, "cabeca", 9, 5)
+        tubo(X, [(*sobre(arv, (s * abre * k, y - queda * math.sin(math.pi * min(1, k * 1.1)) + (0.012 * max(0, k - 0.7) / 0.3), 0), (0, 0, 1), 0.0008), r * (1 - 0.5 * k)) for k in (0, 0.25, 0.5, 0.75, 1)], TRACO, "cabeca", 9, 5)
 def bigodes(X, arv, y, x0, comp, r=0.0013):
     for s in (1, -1):
         for d in (-1, 1):
-            p = sobre(arv, (s * x0, y + d * 0.008, 0), (s * 0.6, 0, 1))
+            p = sobre(arv, (s * x0, y + d * 0.008, 0))
             tubo(X, [(*p, r), (p[0] + s * comp * 0.55, p[1] + d * 0.012 + 0.006, p[2] + 0.004, r), (p[0] + s * comp, p[1] + d * 0.026 - 0.008, p[2] - 0.03, r * 0.2)], BIGODE, "cabeca", 7, 4)
 
 def gato(longe=False):
@@ -191,7 +191,7 @@ def gato(longe=False):
     bola(bm, c + V(0, -0.064, 0.085), 0.031)
     for s in (1, -1): # cheeks and chest
         for k, (dy, dz, l) in enumerate(((-0.03, 0.02, 0.06), (-0.058, 0.015, 0.058), (-0.08, 0.02, 0.046))): tufo(bm, c + V(s * (0.098 - k * 0.013), dy, dz), (s, -0.45 - 0.35 * k, -0.25), l, 0.03)
-    for x, y, l in ((0, 0.315, 0.085), (0.032, 0.335, 0.066), (-0.032, 0.335, 0.066), (0.02, 0.285, 0.056), (-0.02, 0.285, 0.056)): tufo(bm, (x, y, 0.185), (x * 4, -0.9, 0.72), l, 0.03, 0.6, 0.0)
+    for x, y, l in ((0, 0.335, 0.1), (0.034, 0.345, 0.074), (-0.034, 0.345, 0.074)): tufo(bm, (x, y, 0.17), (x * 5, -0.95, 0.6), l, 0.042, 0.7, 0.0)
     rabo = suaviza([(0, 0.3, -0.225), (0, 0.325, -0.3), (0, 0.345, -0.38), (0, 0.36, -0.46), (0, 0.375, -0.54), (0, 0.39, -0.61)], 18)
     corrente(bm, [(*p, r) for p, r in zip(rabo, np.interp(np.linspace(0, 1, 18), (0, 0.3, 0.8, 1), (0.034, 0.03, 0.033, 0.021)))])
     J["rabo"] = rabo
@@ -203,7 +203,7 @@ def gato(longe=False):
     n = sobre(arv, c + V(0, -0.022, 0)); elipse(X, n + V(0, 0, -0.002), (0.0145, 0.0095, 0.009), NARIZ, "cabeca")
     boca(X, arv, 0, c[1] - 0.055, 0.036, 0.011)
     if not longe: bigodes(X, arv, c[1] - 0.042, 0.05, 0.125); dedos(X, arv, J, 0.04)
-    return J, peles, X, dict(cab=c, r=0.125, barriga=0.25, orelha=0.0)
+    return J, peles, X, dict(cab=c, r=0.125, barriga=0.25, prop=(0.78, 0.27, 1.13, (0, -0.022, 0.016)))
 
 def cachorro(longe=False):
     bm, J, X = bmesh.new(), {}, Pecas()
@@ -219,15 +219,15 @@ def cachorro(longe=False):
     for s in (1, -1):
         for k, (dy, l) in enumerate(((-0.05, 0.055), (-0.085, 0.055))): tufo(bm, c + V(s * (0.1 - k * 0.018), dy, 0.0), (s, -0.7 - 0.3 * k, -0.35), l, 0.035)
         tufo(bm, (s * 0.07, 0.3, -0.24), (s * 0.2, -0.9, -0.55), 0.06, 0.035)
-    for x, y, l in ((0, 0.37, 0.1), (0.045, 0.4, 0.08), (-0.045, 0.4, 0.08), (0.025, 0.33, 0.07), (-0.025, 0.33, 0.07)): tufo(bm, (x, y, 0.225), (x * 4, -0.9, 0.66), l, 0.04, 0.6, 0.0)
+    for x, y, l in ((0, 0.4, 0.13), (0.045, 0.415, 0.095), (-0.045, 0.415, 0.095)): tufo(bm, (x, y, 0.205), (x * 5, -0.95, 0.58), l, 0.055, 0.7, 0.0)
     for x in (-0.02, 0.015): tufo(bm, c + V(x, 0.125, -0.02), (x * 8, 1, 0.35), 0.05, 0.022)
     rabo = suaviza([(0, 0.375, -0.255), (0, 0.415, -0.31), (0, 0.455, -0.365), (0, 0.495, -0.42), (0, 0.535, -0.475), (0, 0.57, -0.52)], 16)
-    corrente(bm, [(*p, r) for p, r in zip(rabo, np.interp(np.linspace(0, 1, 16), (0, 0.25, 0.65, 1), (0.036, 0.038, 0.048, 0.02)))])
-    for i in (5, 7, 9, 11, 13): tufo(bm, rabo[i], (0, -0.75, -0.75), 0.072, 0.032)
+    corrente(bm, [(*p, r) for p, r in zip(rabo, np.interp(np.linspace(0, 1, 16), (0, 0.25, 0.65, 1), (0.034, 0.042, 0.052, 0.026)))])
+    tufo(bm, rabo[-2], (0, 0.75, -0.65), 0.07, 0.03, 0.9, 0.0)
     J["rabo"] = rabo
     peles, arv = derreter(bm, 0.0095, 5, (3500, 1000))
     def orelha(s): # up, then folding over by its own weight
-        lamina(X, [(s * 0.082, c[1] + 0.085, c[2] - 0.02, 0.046, 0.02), (s * 0.118, c[1] + 0.145, c[2] - 0.02, 0.055, 0.016), (s * 0.162, c[1] + 0.135, c[2] + 0.018, 0.054, 0.014), (s * 0.182, c[1] + 0.07, c[2] + 0.045, 0.043, 0.012), (s * 0.184, c[1] + 0.015, c[2] + 0.052, 0.006, 0.005)], (-s * 0.5, -0.25, 1), ORELHA, ["orelha" + ("E" if s > 0 else "D")], na=12, oco=0.12)
+        lamina(X, [(s * 0.078, c[1] + 0.1, c[2] - 0.028, 0.036, 0.016), (s * 0.118, c[1] + 0.128, c[2] - 0.018, 0.049, 0.017), (s * 0.155, c[1] + 0.088, c[2] - 0.002, 0.055, 0.015), (s * 0.166, c[1] + 0.022, c[2] + 0.01, 0.048, 0.013), (s * 0.158, c[1] - 0.04, c[2] + 0.016, 0.006, 0.006)], (-s, -0.25, -0.55), ORELHA, ["orelha" + ("E" if s > 0 else "D")], na=12, oco=0.1)
     espelho(orelha)
     J["orelhaE"], J["orelhaD"] = tuple(c + V(0.085, 0.095, -0.02)), tuple(c + V(-0.085, 0.095, -0.02))
     espelho(lambda s: olho(X, arv, c + V(s * 0.06, 0.018, 0.1), (s * 0.4, 0.06, 1), 0.031, 0.034, lado=s))
@@ -236,7 +236,7 @@ def cachorro(longe=False):
     l = sobre(arv, c + V(0, -0.085, 0)); J["lingua"] = tuple(l + V(0, 0.003, -0.012))
     lamina(X, [(0, l[1] + 0.004, l[2] - 0.02, 0.016, 0.005), (0, l[1] - 0.006, l[2] + 0.014, 0.019, 0.005), (0, l[1] - 0.034, l[2] + 0.026, 0.02, 0.005), (0, l[1] - 0.056, l[2] + 0.024, 0.006, 0.003)], (0, 0.5, 1), LINGUA, ["lingua"], 7, 8, 0.1)
     if not longe: dedos(X, arv, J, 0.048)
-    return J, peles, X, dict(cab=c, r=0.13, barriga=0.3, orelha=0.0)
+    return J, peles, X, dict(cab=c, r=0.13, barriga=0.3, prop=(0.78, 0.32, 1.1, (0, -0.024, 0.012)))
 
 def nuvelo(longe=False):
     """A lamb of cloud: the islands' own animal."""
@@ -270,13 +270,13 @@ def nuvelo(longe=False):
         q = []
         for k in range(9):
             t = k / 8; g = -0.7 + t * 4.4; r = 0.046 * (1 - 0.45 * t)
-            q.append((s * (0.083 + 0.036 * t), c[1] + 0.083 + math.cos(g) * r, c[2] - 0.035 - math.sin(g) * r, 0.018 * (1 - t) ** 0.65 + 0.003))
+            q.append((s * (0.088 + 0.05 * t), c[1] + 0.088 + math.cos(g) * r, c[2] + 0.018 - math.sin(g) * r, 0.021 * (1 - t) ** 0.65 + 0.003))
         tubo(X, q, CHIFRE, "cabeca", 14, 8)
         olho(X, arv, c + V(s * 0.05, 0.008, 0.09), (s * 0.4, 0.03, 1), 0.029, 0.035, lado=s)
     espelho(lado)
     n = sobre(arv, c + V(0, -0.027, 0)); elipse(X, n + V(0, 0, -0.002), (0.012, 0.0075, 0.007), NARIZ, "cabeca")
     boca(X, arv, 0, c[1] - 0.052, 0.027, 0.008, 0.0023, 0.016)
-    return J, peles, X, dict(cab=c, r=0.108, barriga=0.2, orelha=0.0)
+    return J, peles, X, dict(cab=c, r=0.108, barriga=0.2, prop=(0.9, 0.22, 1.16, (0, -0.012, 0.016)))
 
 def dragao(longe=False):
     """A small dragon the colour of the channel's magic, its tail ending in a diamond."""
@@ -291,24 +291,24 @@ def dragao(longe=False):
     rabo = suaviza([(0, 0.225, -0.215), (0, 0.19, -0.29), (0, 0.165, -0.37), (0, 0.16, -0.45), (0, 0.175, -0.53), (0, 0.205, -0.6)], 20)
     corrente(bm, [(*p, r) for p, r in zip(rabo, np.interp(np.linspace(0, 1, 20), (0, 0.4, 1), (0.066, 0.038, 0.013)))])
     J["rabo"] = rabo
-    peles, arv = derreter(bm, 0.0095, 6, (2900, 850))
+    peles, arv = derreter(bm, 0.0095, 6, (2500, 850))
     # the crest: soft plates from the forehead to the tail
     def placa(p, d, comp, larg, osso):
         d = unit(np.array(d, float))
-        lamina(X, [(*(np.array(p) - d * 0.012), larg * 0.95, 0.011), (*(np.array(p) + d * comp * 0.5), larg, 0.01), (*(np.array(p) + d * comp + V(0, 0, -comp * 0.25)), 0.002, 0.003)], (1, 0, 0), PLACA, [osso], 5, 8, 0.0)
-    for p, d, l, w, o in (((0, 0.598, 0.14), (0, 1, -0.45), 0.055, 0.026, "cabeca"), ((0, 0.565, 0.055), (0, 0.55, -1), 0.06, 0.03, "cabeca"), ((0, 0.47, 0.055), (0, 0.5, -1), 0.05, 0.027, "pescoco"), ((0, 0.385, 0.03), (0, 0.9, -0.75), 0.052, 0.03, "peito"), ((0, 0.356, -0.045), (0, 1, -0.6), 0.052, 0.031, "lombo"), ((0, 0.332, -0.125), (0, 1, -0.75), 0.046, 0.028, "quadril")): placa(p, d, l, w, o)
-    for i, k in ((3, 0.034), (7, 0.028), (11, 0.022)): placa(rabo[i] + V(0, 0.05 - i * 0.0027, 0), (0, 1, -0.5), k, k * 0.65, f"cauda{1 + i // 4}")
+        lamina(X, [(*(np.array(p) - d * 0.012), larg * 0.95, 0.011), (*(np.array(p) + d * comp * 0.5), larg, 0.01), (*(np.array(p) + d * comp + V(0, 0, -comp * 0.25)), 0.002, 0.003)], (1, 0, 0), PLACA, [osso], *((3, 4) if longe else (5, 8)), 0.0)
+    for p, d, l, w, o in (((0, 0.6, 0.15), (0, 1, -0.5), 0.085, 0.036, "cabeca"), ((0, 0.57, 0.06), (0, 0.6, -1), 0.085, 0.038, "cabeca"), ((0, 0.46, 0.035), (0, 0.5, -1), 0.065, 0.033, "pescoco"), ((0, 0.37, 0.02), (0, 0.9, -0.75), 0.078, 0.038, "peito"), ((0, 0.352, -0.05), (0, 1, -0.6), 0.076, 0.038, "lombo"), ((0, 0.335, -0.13), (0, 1, -0.75), 0.066, 0.034, "quadril")): placa(p, d, l, w, o)
+    for i, k, a in ((3, 0.07, 0.042), (7, 0.056, 0.03), (11, 0.044, 0.021), (14, 0.034, 0.015)): placa(rabo[i] + V(0, a, 0), (0, 1, -0.5), k, k * 0.55, f"cauda{1 + i // 4}")
     # the diamond
     q = rabo[-1] + V(0, 0.018, -0.03); dd = unit(rabo[-1] - rabo[-4]); up = unit(np.cross(V(1, 0, 0), dd)) * -1
-    P = [q - dd * 0.05, q + dd * 0.068, q + up * 0.05, q - up * 0.05, q + V(0.02, 0, 0), q - V(0.02, 0, 0)]; T = []
+    P = [q - dd * 0.062, q + dd * 0.095, q + up * 0.068, q - up * 0.068, q + V(0.032, 0, 0), q - V(0.032, 0, 0)]; T = []
     for a, b in ((0, 2), (2, 1), (1, 3), (3, 0)): T += [(a, b, 4), (b, a, 5)]
     P2 = [P[i] for t in T for i in t]; T2 = np.arange(len(P2)).reshape(-1, 3)
     for t in T2:
         if np.dot(np.cross(P2[t[1]] - P2[t[0]], P2[t[2]] - P2[t[0]]), (P2[t[0]] + P2[t[1]] + P2[t[2]]) / 3 - q) < 0: t[1], t[2] = t[2], t[1]
-    X.por(P2, T2, PLACA, [("cauda5", 1.0)], np.tile((0, 0, 1), (len(P2), 1)))
+    X.por(P2, T2, PLACA, [("cauda5", 1.0)], np.tile((0, 0, 1), (len(P2), 1)), N=[unit(np.array(p) - q) for p in P2])
     def lado(s):
         L = "E" if s > 0 else "D"
-        tubo(X, [(s * 0.062, c[1] + 0.1, c[2] - 0.035, 0.022), (s * 0.085, c[1] + 0.15, c[2] - 0.06, 0.018), (s * 0.095, c[1] + 0.19, c[2] - 0.1, 0.011), (s * 0.088, c[1] + 0.222, c[2] - 0.128, 0.002)], CHIFRE, "cabeca", 9, 8)
+        tubo(X, [(s * 0.062, c[1] + 0.1, c[2] - 0.035, 0.022), (s * 0.085, c[1] + 0.15, c[2] - 0.06, 0.018), (s * 0.095, c[1] + 0.19, c[2] - 0.1, 0.011), (s * 0.088, c[1] + 0.222, c[2] - 0.128, 0.002)], CHIFRE, "cabeca", *((5, 5) if longe else (9, 8)))
         lamina(X, [(s * 0.108, c[1] + 0.02, c[2] - 0.045, 0.021, 0.014), (s * 0.165, c[1] + 0.045, c[2] - 0.07, 0.046, 0.01), (s * 0.218, c[1] + 0.06, c[2] - 0.1, 0.036, 0.008), (s * 0.26, c[1] + 0.055, c[2] - 0.13, 0.002, 0.003)], (s * 0.3, 0.1, 1), ORELHA, ["orelha" + L], oco=0.35)
         J["orelha" + L] = (s * 0.108, c[1] + 0.02, c[2] - 0.045)
         olho(X, arv, c + V(s * 0.06, 0.012, 0.1), (s * 0.45, 0.05, 1), 0.037, 0.042, lado=s)
@@ -316,7 +316,7 @@ def dragao(longe=False):
         o = V(s * 0.055, 0.345, 0.03); J[f"asa{L}1"] = tuple(o)
         cot = o + V(s * 0.13, 0.1, -0.035); J[f"asa{L}2"] = tuple(cot)
         dd = [cot + V(s * 0.25, 0.075, -0.06), cot + V(s * 0.195, -0.055, -0.15), cot + V(s * 0.075, -0.115, -0.185), o + V(s * 0.012, -0.05, -0.16)]
-        NR, NG = 7, 5; P, A, W2 = [], [], []
+        NR, NG = (4, 3) if longe else (7, 5); P, A, W2 = [], [], []
         linhas = []
         for a, b in zip(dd, dd[1:]):
             for g in range(NG): linhas.append((a + (b - a) * g / NG, math.sin(math.pi * g / NG)))
@@ -338,7 +338,7 @@ def dragao(longe=False):
         n = sobre(arv, c + V(s * 0.02, -0.018, 0)); elipse(X, n + V(0, 0, -0.0015), (0.005, 0.0038, 0.003), TRACO, "cabeca", 5, 7)
     espelho(lado)
     boca(X, arv, 0, c[1] - 0.06, 0.055, 0.006, 0.0027, 0.0)
-    return J, peles, X, dict(cab=c, r=0.13, barriga=0.22, orelha=0.0)
+    return J, peles, X, dict(cab=c, r=0.13, barriga=0.22, prop=(0.88, 0.22, 1.12, (0, -0.012, 0.01)))
 
 # ---------------------------------------------------------------- who moves what
 def segmentos(J):
@@ -362,6 +362,13 @@ def pesar(P, J, rc):
         if nome.startswith("cauda"): q = q + np.where(P[:, 2] > J["cauda1"][2] + 0.01, 9, 0)
         W[:, OSSOS.index(nome)] = 1 / (q + 0.006) ** 4.5
     return W
+def proporcao(P, w, J, k, y1, f, leva):
+    """Legs `k` as long between the paw and y1; the head `f` bigger about its joint and taken by `leva`. w: how much head."""
+    P = np.array(P, float); c = np.array(J["cabeca"], float); w = np.array(w)[:, None]
+    P = P + w * ((P - c) * (f - 1) + np.array(leva))
+    P[:, 2] -= 0.12 * (c[2] * w[:, 0] + P[:, 2] * (1 - w[:, 0])) # and a shorter back
+    y = P[:, 1]; P[:, 1] = np.where(y < 0.07, y, np.where(y < y1, 0.07 + (y - 0.07) * k, y - (y1 - 0.07) * (1 - k)))
+    return P
 def quatro(W):
     i = np.argsort(-W, axis=1)[:, :4]; w = np.take_along_axis(W, i, 1); w /= w.sum(1, keepdims=True)
     w[w < 0.03] = 0; w /= w.sum(1, keepdims=True)
@@ -382,18 +389,21 @@ def gravar(nome, f):
             if o[0] in "ft" and o[1:4] in ("sup", "inf") or o[1:3] == "pe" and o[0] in "ft": perna += W[:, OSSOS.index(o)] / W.sum(1)
         X.por(P, T, PELE, [(o, W[:, i]) for i, o in enumerate(OSSOS)], np.stack([np.where(ehrabo, 0.08 + 0.92 * eixo, 0), perna, cabeca], 1), None, N)
         P, N, T, A, U, W = X.juntar(); ib, wb = quatro(W)
+        R = P; P = proporcao(P, np.clip(W[:, [OSSOS.index(o) for o in ("cabeca", "orelhaE", "orelhaD", "lingua")]].sum(1) / W.sum(1) * 1.25 - 0.12, 0, 1), J, *info["prop"])
         i16 = lambda x: np.clip(np.round(x * 32767), -32768, 32767).astype(np.int16)
         k = f"n{q}_"
         pos = np.zeros((len(P), 4), np.int16); pos[:, :3] = i16(P); pos[:, 3] = A[:, 0]
         nor = np.zeros((len(P), 4), np.int8); nor[:, :3] = np.round(N * 127)
-        blocos.update({k + "pos": pos, k + "nor": nor, k + "a": np.clip(np.round(np.concatenate([A[:, 1:], np.zeros((len(P), 1))], 1) * 255), 0, 255).astype(np.uint8), k + "uv": i16(U), k + "si": ib, k + "sw": wb, k + "idx": T.astype(np.uint16).ravel()})
+        blocos.update({k + "pos": pos, k + "nor": nor, k + "a": np.clip(np.round(np.concatenate([A[:, 1:], np.zeros((len(P), 1))], 1) * 255), 0, 255).astype(np.uint8), k + "r": np.concatenate([i16(R), np.zeros((len(P), 1), np.int16)], 1), k + "uv": i16(U), k + "si": ib, k + "sw": wb, k + "idx": T.astype(np.uint16).ravel()})
         niveis.append(dict(vertices=len(P), triangulos=len(T)))
         if q == 0:
             J.setdefault("lingua", J["cabeca"])
             for l in "ED":
                 for a in "12": J.setdefault(f"asa{l}{a}", J["peito"])
-            segmentos(J)
-            cab = dict(v=1, tipo=nome, ossos=OSSOS, pais=[OSSOS.index(PAI[o]) if PAI[o] else -1 for o in OSSOS], juntas=[[round(float(x), 5) for x in J[o]] for o in OSSOS], cab=[float(x) for x in info["cab"]], r=info["r"], barriga=info["barriga"])
+            segmentos(J); na = [o in ("cabeca", "orelhaE", "orelhaD", "lingua") for o in OSSOS]
+            Q = proporcao([J[o] for o in OSSOS], [float(x) for x in na], J, *info["prop"]); J = {**J, **{o: tuple(Q[i]) for i, o in enumerate(OSSOS)}}
+            topo = float(P[:, 1].max())
+            cab = dict(topo=round(topo, 4), frente=round(float(P[:, 2].max()), 4)) | dict(v=1, tipo=nome, ossos=OSSOS, pais=[OSSOS.index(PAI[o]) if PAI[o] else -1 for o in OSSOS], juntas=[[round(float(x), 5) for x in J[o]] for o in OSSOS], cab=[float(x) for x in info["cab"]], r=info["r"], barriga=info["barriga"])
     de, dados = 0, b""
     cab["niveis"], cab["blocos"] = niveis, {}
     for n_, a in blocos.items():

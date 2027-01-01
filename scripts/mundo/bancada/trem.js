@@ -1,7 +1,6 @@
 // The sky train: where it is comes from the clock alone, so everybody sees the same one and nobody sends anything.
 //   const trem = await criarTrem({ cena, ler, vestir }) ; trem.passo(segundos) ; trem.perto(x, z, y) → a seat free, or when it comes
 //   trem.assento(lugar) → { x, y, z, giro } of a seat now · trem.parado(lugar) → the stop it's at, or null
-import * as THREE from "three"
 
 const V = 10, A = 1.7, PARA = 13, VAO = 3.72 // cruise m/s, how hard it starts and stops, seconds at a station, from carriage to carriage
 export const TRENS = 2, CARROS = 2

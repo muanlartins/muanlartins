@@ -35,10 +35,11 @@ export const LUGARES = {
   oficina: daPraca(97, 8.6),
   arvore: daPraca(44, 8.6),
   obra: daPraca(245, 11),
-  estacao: daPraca(270, 16.2),
+  estacao: daPraca(270, 17.2),
+  estacaoVizinhanca: naRua(-9.5, 17.5, 0),
   correio: daPraca(160, 7.5),
   vizinhanca: naRua(-16, 0.4, 90),
-  casa: naRua(-11.2, -3.2, 180),
+  casa: naRua(-14.2, -4.9, 180),
   "cinema-dentro": { sala: "cinema", x: 0, z: 9, giro: Math.PI },
   "fliperama-dentro": { sala: "fliperama", x: 0, z: 7, giro: Math.PI },
   "oficina-dentro": { sala: "oficina", x: 0, z: 7, giro: Math.PI },
@@ -52,5 +53,9 @@ export const ASSENTOS = [
   })),
   ...[3, 0, -3].flatMap((z) => [-3.5, -2.1, -0.7, 0.7, 2.1, 3.5].map((x) => ({ sala: "cinema", x, z, giro: Math.PI }))),
 ]
+/** The sky train: two trains of two carriages with four seats, numbered train by train (bancada/trem.js). */
+export const LUGARES_DO_TREM = 16
+/** How close one has to be to a station to get on. */
+export const PERTO_DA_ESTACAO = 8
 /** How close one has to be to sit. */
 export const PERTO_DO_ASSENTO = 3

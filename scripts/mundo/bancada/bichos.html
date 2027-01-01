@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Bancada: bichinhos</title>
+<style>html,body{margin:0;height:100%;background:#a9dcff;overflow:hidden;font:500 15px "Space Grotesk",sans-serif;color:#001447}canvas{display:block}#b{position:fixed;left:16px;bottom:16px;display:flex;gap:6px;flex-wrap:wrap}button{font:inherit;padding:10px 14px;border:0;background:#001447d6;color:#f4f5f7;cursor:pointer}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
+<script type="module">
+// Nothing: the whole family, with buttons. A sheet: ?folha=sentar,andar:0.5,correr… one row each (an action, or andar:<m/s>),
+// its moments across (&n=8 &passo=0.2 s) · &quem=gato.lumi,dragao.anil (a row cycles through them) · &giro=<deg> · &zoom= · &nivel=1
+// ?seguir=gato.lumi someone walks about and it follows (&t=<s>) · ?familia the group portrait (&quem=…) · __medir()
+import * as THREE from "three"
+import { OrbitControls } from "three/addons/controls/OrbitControls.js"
+import { TIPOS, carregarBichos, criarBicho } from "./bichos.js"
+import { criarChao } from "./chao.js"
+const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace
+r.setPixelRatio(Number(q.get("dpr") ?? Math.min(devicePixelRatio, 1.5))); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap
+const cena = new THREE.Scene(), cor = (s) => new THREE.Color().setStyle(s, THREE.LinearSRGBColorSpace); cena.background = cor("#bfe3ff"); cena.fog = new THREE.Fog(cor("#bfe3ff"), 9, 26)
+const sol = new THREE.DirectionalLight(0xffffff, 1); sol.position.set(-5.5, 6.5, 7.5); sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0008; sol.shadow.radius = 3
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: cor("#a8e38c") })), sombra = new THREE.Mesh(chao.geometry, new THREE.ShadowMaterial({ color: cor("#2b3d9c"), opacity: 0.34 }))
+sombra.position.y = 0.002; sombra.receiveShadow = true; cena.add(sol, chao, sombra)
+await carregarBichos()
+const todos = Object.entries(TIPOS).flatMap(([t, { pelos }]) => Object.keys(pelos).map((p) => [t, p])), quem = q.get("quem")?.split(",").map((x) => x.split(".")) ?? todos
+const bichos = [], por = ([t, p], x = 0, z = 0, g = 0) => { const b = criarBicho(t, p); b.raiz.position.set(x, 0, z); b.raiz.rotation.y = g; cena.add(b.raiz); bichos.push(b); return b }
+let camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 90), cada = null, controle = null
+const correr = (b, s, f) => { for (let k = 0; k < s * 60; k++) { f?.(1 / 60); b.atualizar(1 / 60) } }
+if (q.has("folha")) {
+  const linhas = q.get("folha").split(","), n = Number(q.get("n") ?? 8), passo = Number(q.get("passo") ?? 0.2), L = 1.15, A = Number(q.get("alto") ?? 0.95), z = Number(q.get("zoom") ?? 1); chao.visible = sombra.visible = false
+  const w = (n * L) / z, h = w * (innerHeight / innerWidth); camera = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 60); camera.position.set(0, Number(q.get("y") ?? 0), 20)
+  for (const [j, l] of linhas.entries()) for (let i = 0; i < n; i++) {
+    const b = por(quem[q.has("misto") ? i % quem.length : j % quem.length], (i - (n - 1) / 2) * L, 0, (Number(q.get("giro") ?? 35) * Math.PI) / 180); b.raiz.position.y = (linhas.length / 2 - j - 1) * A + 0.1; b.nivel(Number(q.get("nivel") ?? 0))
+    const [a, v] = l.split(":"); if (v) { b.andar(Number(v)); correr(b, 1.5) } else b.acao(a, { mistura: 0.01 }); correr(b, i * passo + (v ? 0 : Number(q.get("de") ?? 0.3)))
+  }
+} else if (q.has("seguir")) {
+  const g = criarChao(700, 480, new Uint8Array(700 * 480).fill(101), new Uint8Array(700 * 480)), dono = { x: 0, z: 0, y: 0, giro: 0, v: 0 }, b = por(q.get("seguir").split(".")), d = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.1, 6, 16).translate(0, 0.76, 0), new THREE.MeshBasicMaterial({ color: cor("#5a78c9") })); d.castShadow = true; cena.add(d); let t = 0
+  camera.position.set(0, 2.2, 6.5)
+  cada = (dt) => { t += dt; const c = t % 24, v = c < 5 ? 1.6 : c < 8 ? 4.2 : 0; dono.v += (v - dono.v) * Math.min(1, dt * 8); if (v) dono.giro += dt * 0.7; dono.x += Math.sin(dono.giro) * dono.v * dt; dono.z += Math.cos(dono.giro) * dono.v * dt; if (c > 17 && c - dt <= 17) b.carinho(); d.position.set(dono.x, 0, dono.z); b.seguir(dono, g, dt); camera.position.set(dono.x + 2.6, 1.7, dono.z + 4.4); camera.lookAt(dono.x, 0.45, dono.z) }
+  window.__b = b; window.__dono = dono
+} else {
+  const lista = q.has("familia") || q.has("quem") ? quem : todos, n = lista.length, LINHA = Math.ceil(n / (n > 7 ? 3 : 1)), poses = (q.get("poses") ?? "sentar,em_pe,deitar,carinho,brincar,em_pe,sentar,dormir,sentar,em_pe").split(",")
+  lista.forEach((x, i) => { const f = Math.floor(i / LINHA), k = i % LINHA, m = Math.min(LINHA, n - f * LINHA), b = por(x, (k - (m - 1) / 2) * 1.05, -f * 1.15, -((k - (m - 1) / 2) * 0.12) + (i % 2 ? 0.35 : -0.3)); b.acao(poses[i % poses.length], { mistura: 0.01 }) })
+  const Z = n > 7 ? 7.6 : 1.5 + n * 0.95; camera.position.set(0, 0.55 + Z * 0.16, Z); camera.lookAt(0, n > 7 ? 0.2 : 0.3, n > 7 ? -1 : 0); controle = new OrbitControls(camera, r.domElement); controle.target.set(0, 0.3, n > 7 ? -1 : 0)
+  if (!navigator.webdriver) { const d = document.createElement("div"); d.id = "b"; for (const a of ["em_pe", "sentar", "deitar", "dormir", "espreguicar", "carinho", "brincar", "pular", "coçar", "pairar", "andar", "trotar", "correr"]) { const e = document.createElement("button"); e.textContent = a.replace("_", " "); e.onclick = () => { for (const b of bichos) { const v = { andar: 0.5, trotar: 1.4, correr: 3.6 }[a]; if (v) b.andar(v); else b.acao(a) } }; d.append(e) } document.body.append(d) }
+}
+const quadro = (dt = 1 / 30) => { if (cada) cada(dt); else for (const b of bichos) b.atualizar(dt); r.render(cena, camera) }
+window.__passa = (s) => { for (let k = 0; k < s * 30; k++) quadro() }; window.__bichos = bichos; window.__quadro = quadro; window.__camera = camera
+const gl = r.getContext(), px = new Uint8Array(4); window.__medir = (k = 60) => { const ler = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0; i < 5; i++) quadro(); ler(); let c = 0; const a = performance.now(); for (let i = 0; i < k; i++) { const b = performance.now(); quadro(); c += performance.now() - b; ler() } return { bichos: bichos.length, ms: +((performance.now() - a) / k).toFixed(2), processador: +(c / k).toFixed(2), chamadas: r.info.render.calls, triangulos: r.info.render.triangles } }
+if (q.has("folha")) r.render(cena, camera); else __passa(q.has("seguir") ? Number(q.get("t") ?? 0.1) : 1.2)
+window.__pronto = true
+if (!navigator.webdriver) { let a = performance.now(); r.setAnimationLoop((t) => { controle?.update(); quadro(Math.min(0.1, (t - a) / 1000)); a = t }) }
+</script>

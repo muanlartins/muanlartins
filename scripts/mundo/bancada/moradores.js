@@ -50,9 +50,11 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   manchas.frustumCulled = false; manchas.renderOrder = 1; cena.add(manchas)
   const MM = new THREE.Matrix4()
   const chaoEm = (x, z, y) => chao.altura(x, z) ?? y
-  function viver(dt, { segundo: s, camera, olhos }) {
+  function viver(dt, { segundo: s, camera, olhos, so }) {
+    if (so) { so.g.atualizar(dt); so.g.nivel(0); so.g.contorno(true); return } // indoors: nobody else is seen
     let m = 0
     for (const p of gente) {
+      if (p.foi || p.escondida) { p.raiz.visible = false; continue }
       if (p.lugar) { const l = trem.assento(p.lugar); Object.assign(p, { x: l.x, y: l.y, z: l.z, giro: l.giro, sentado: false }); p.g.falando = p.k % 2 === 0 && Math.floor(s / 4) % 3 !== 0; if (p.preso > 0) p.preso -= dt; assentar(p) }
       else if (p.k >= 0 && !sozinhos) {
         const r = rotina.agora(p.k, s)
@@ -76,7 +78,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
       }
       p.g.atualizar(dt)
       const d = p.raiz.position.distanceTo(camera.position) * (camera.fov / 46)
-      if (d < 45 && !p.lugar && p.raiz.visible && m < 160) { const h = p.sentado ? 0.13 : chaoEm(p.x, p.z, p.y), r = 0.82 / (1 + Math.max(0, p.y - h) * 1.2); MM.makeScale(r, 1, r).setPosition(p.x, h + 0.025, p.z); manchas.setMatrixAt(m++, MM) }
+      if (d < 45 && !p.lugar && !p.luzinha && p.raiz.visible && m < 160) { const h = p.sentado ? 0.13 : chaoEm(p.x, p.z, p.y), r = 0.82 / (1 + Math.max(0, p.y - h) * 1.2); MM.makeScale(r, 1, r).setPosition(p.x, h + 0.025, p.z); manchas.setMatrixAt(m++, MM) }
       p.g.nivel(d < 9 ? 0 : d < 18 ? 1 : d < 36 ? 2 : 3); p.g.contorno(d < 26)
     }
     manchas.count = m; manchas.instanceMatrix.needsUpdate = true

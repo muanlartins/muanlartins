@@ -28,6 +28,7 @@
 .fazer:hover { background: var(--klein) }
 .fazer kbd { font: 500 14px/24px "Space Grotesk"; min-width: 26px; text-align: center; background: var(--papel); color: var(--navy) }
 @media (max-width: 760px) { .fazer { bottom: max(96px, calc(env(safe-area-inset-bottom) + 96px)) } }
+.fazer.so-aviso { pointer-events: none; padding: 0 22px } .fazer.so-aviso kbd { display: none }
 .aberto .fazer { visibility: hidden }
 .alavanca { position: fixed; left: -56px; top: -56px; width: 112px; height: 112px; rotate: 0deg; pointer-events: none; z-index: 3 }
 .alavanca::before { content: ""; position: absolute; inset: 14px; rotate: 45deg; border: 2px solid rgb(244 245 247 / .75); background: rgb(0 20 71 / .28) }
@@ -134,3 +135,26 @@ input[type=range] { width: 200px; height: 40px; accent-color: var(--klein); poin
   .mapa { grid-template: 1fr / 1.3fr 1fr } .planta { align-self: start } .mapa .linhas { grid-template-columns: 1fr } #tela .pino { width: 24px; height: 24px; margin: -12px } .pino::before { inset: 4px } .pino svg { width: 10px; height: 10px } #tela .mapa .linha { min-height: 44px }
 }
 .calmo *, .calmo *::before, .calmo *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important } .calmo .chegada.vai { animation: some 3s !important } @keyframes some { 0%, 90% { opacity: 1 } 100% { opacity: 0 } } .calmo .plano { transform: none }
+
+/* ------------------------------------------------------------ going through a door, and decorating */
+.passagem { position: fixed; inset: 0; z-index: 9; pointer-events: none; background: radial-gradient(circle at 50% 55%, #fff 0, #eaf0ff 45%, #b9ccff 100%); opacity: 0; transition: opacity .28s ease-in } .passagem.cobre { opacity: 1 } .passagem:not(.cobre) { transition-duration: .5s }
+.gaveta { position: absolute; right: max(24px, env(safe-area-inset-right)); top: 96px; bottom: 24px; width: min(396px, 36vw); filter: drop-shadow(0 14px 34px rgb(0 20 71 / .34)); animation: entra .35s var(--ease) both }
+@keyframes entra { from { opacity: 0; translate: 40px 0 } }
+.gaveta > .folha { --k: 24px; height: 100%; display: flex; flex-direction: column; background: rgb(244 245 247 / .95); pointer-events: auto }
+.saldo { padding: 12px 28px 4px 34px } .saldo .barra { width: 100%; height: 12px; margin: 0; background: rgb(0 47 167 / .14) } .saldo .barra i { background: linear-gradient(90deg, var(--klein), #3f6ff0); transition: width .4s var(--ease) }
+.saldo small { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--suave); min-height: 20px } .saldo .aviso { color: #a32014; font-weight: 500 }
+.abas { display: flex; gap: 2px; padding: 6px 22px 0 28px; border-bottom: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none }
+#tela .abas button { flex: none; height: 44px; padding: 0 7px; font-size: 15px; font-weight: 500; border-bottom: 3px solid transparent; color: var(--suave) } #tela .abas button[aria-selected=true] { color: var(--klein); border-color: var(--klein) }
+.pecas { flex: 1; min-height: 0; overflow: auto; padding: 14px 22px 22px 28px; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--linha-forte) transparent } .pecas h3 { margin: 18px 0 8px; font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--suave) } .pecas h3:first-child { margin-top: 0 }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px }
+#tela .peca { --k: 12px; padding: 6px 8px 10px; text-align: center; background: rgb(0 47 167 / .065); transition: background .15s, color .15s } .peca img { display: block; width: 84px; height: 84px; margin: 0 auto 2px; transition: scale .2s var(--sai) } .peca b { display: block; font-size: 13px; font-weight: 500; line-height: 1.2 } .peca small { font-size: 12px; color: var(--suave) }
+#tela .peca:is(:hover, :focus-visible) { background: var(--klein); color: var(--papel) } .peca:is(:hover, :focus-visible) small { color: var(--papel) } .peca:hover img { scale: 1.08 }
+#tela .peca[aria-disabled] { cursor: default } .peca[aria-disabled] img { opacity: .38; filter: saturate(.3) }
+.cores { display: flex; flex-wrap: wrap; gap: 4px } #tela .cores button { width: 36px; height: 36px; position: relative } .cores button::before { content: ""; position: absolute; inset: 8px; rotate: 45deg; background: var(--c); border: 1.5px solid rgb(0 20 71 / .25) } .cores button[aria-pressed=true]::before { border: 2.5px solid var(--klein); inset: 5px }
+.na-peca { --k: 10px; position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px 0 18px; background: rgb(244 245 247 / .97); pointer-events: auto; will-change: transform; white-space: nowrap } .na-peca b { font-weight: 500 } .na-peca .cores { flex-wrap: nowrap; gap: 0 } #tela .na-peca .cores button { width: 28px } .na-peca .cores button::before { inset: 11px 7px } .na-peca .cores button[aria-pressed=true]::before { inset: 9px 5px }
+#tela .na-peca button[data-faz] { height: 36px; padding: 0 10px; background: rgb(0 47 167 / .09); font-weight: 500 } #tela .na-peca button[data-faz]:hover { background: var(--klein); color: var(--papel) } .na-peca kbd { margin-left: 6px; font: 500 12px/1 "Space Grotesk"; opacity: .6 }
+.decorando .chegada, .decorando .atalhos, .decorando .fazer, .decorando .nomes, .decorando .placa { opacity: 0; visibility: hidden }
+@media (orientation: portrait) { .gaveta { left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; height: 42vh } .na-peca b, .na-peca kbd { display: none } @keyframes entra { from { opacity: 0; translate: 0 40px } } }
+#tela .decorar { --k: 12px; position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: 28px; height: 48px; padding: 0 22px; background: rgb(244 245 247 / .95); font-weight: 500; pointer-events: auto } #tela .decorar:hover { background: var(--klein); color: var(--papel) } .decorar kbd { margin-left: 10px; font: 500 13px/1 "Space Grotesk"; opacity: .6 }
+.lugar small { display: block; font-size: 14px; margin-top: 2px } #tela .frases button[aria-pressed=true] { background: var(--klein); color: var(--papel) } .pelos { margin-top: 8px } .pelos i { width: 12px; height: 12px; rotate: 45deg; margin: 0 4px 0 2px; background: var(--c); border: 1.5px solid rgb(0 20 71 / .3) }
+.visita .placa :is(img, .barra) { display: none } .visita .placa > div { padding-left: 20px }

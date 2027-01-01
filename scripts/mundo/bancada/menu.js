@@ -21,7 +21,7 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
   const meu = R(eu.sigma), parte = meu.ate ? (eu.sigma - meu.desde) / (meu.ate - meu.desde) : 1
   const tela = el(`<div id="tela">
     <div class="placa"><div class="cortado"><img src="${meu.emblema}" alt=""><span><b>${esc(eu.nome)}</b><div class="barra" style="--p:${parte}"><i></i></div></span></div></div>
-    <div class="lugar"><b></b><span></span></div>
+    <div class="lugar"><b></b><span></span><small hidden></small></div>
     <div class="nomes" aria-hidden="true"></div>
     <div class="chegada" aria-live="polite"><b></b><span></span></div>
     <div class="menu ${forma}" role="dialog" aria-label="Menu"><div class="plano">
@@ -43,6 +43,7 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
   const PAINEIS = {
     eu: () => [eu.nome, "", `<div class="eu-topo"><img src="${meu.emblema}" alt=""><div><strong>${meu.nome}</strong><div class="barra" style="--p:${parte}"><i></i></div><small><span>${num(eu.sigma)} Σ</span>${meu.ate ? `<span>faltam ${num(meu.ate - eu.sigma)} Σ pra ${meu.proximo}</span>` : ""}</small></div></div>
       <div class="tres">${[[eu.horas, "horas assistidas"], [eu.lives, "lives"], [eu.seguidas, "lives seguidas"]].map(([n, t]) => `<div class="cortado"><b>${num(n)}</b><small>${t}</small></div>`).join("")}</div>
+      ${mundo.bichos ? `<h3>Seu bichinho</h3><div class="frases">${mundo.bichos.tipos.map(([t, n]) => `<button class="cortado" data-bicho="${t}" aria-pressed="${t === mundo.bichos.tipo}">${n}</button>`).join("")}</div>${mundo.bichos.pelos.length ? `<div class="frases pelos">${mundo.bichos.pelos.map(([p, n, k]) => `<button class="cortado" data-pelo="${p}" aria-pressed="${p === mundo.bichos.pelo}"><i style="--c:${k}"></i>${n}</button>`).join("")}</div>` : ""}` : ""}
       <h3>Atalhos</h3><div class="linhas">${linha("casa", "Minha casa", "Vizinhança", 'data-ir="casa"')}${linha("personagem", "Mudar o personagem", "No espelho da sua casa", 'data-ir="casa"')}${atalho("praca", "Como ganhar Σ", "praca")}</div>`],
     mapa: () => ["Mapa", mundo.lugares[mundo.aqui()].nome, `<div class="mapa"><div class="planta cortado" style="--asp:${mundo.planta.w}/${mundo.planta.h};background-image:url(${mundo.planta.url})">${Object.entries(mundo.lugares).map(([id, l]) => { const [x, y] = mundo.planta.em(l.pino ?? l.pos); return `<button class="pino${id === mundo.aqui() ? " aqui" : ""}" tabindex="-1" data-ir="${id}" aria-label="${esc(l.nome)}" style="left:${x}%;top:${y}%">${icone(l.icone, 15)}</button>` }).join("")}</div>
       <div class="linhas">${Object.entries(mundo.lugares).map(([id, l]) => linha(l.icone, l.nome, "", `data-ir="${id}"`)).join("")}</div></div>`],
@@ -86,6 +87,7 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
     else if (d.id) { escolher(d.id); b.focus() }
     else if (d.ir) viajar(() => mundo.viajar(d.ir))
     else if (d.ate) viajar(() => mundo.irAte(Number(d.ate)))
+    else if ("bicho" in d || d.pelo) { som.tocar("escolher"); const q = d.pelo ? `[data-pelo="${d.pelo}"]` : `[data-bicho="${d.bicho}"]`; mundo.bichos.escolher(d.bicho ?? mundo.bichos.tipo, d.pelo); mostrar("eu"); $(q)?.focus() }
     else if (d.acenar) { som.tocar("escolher"); mundo.acenar(Number(d.acenar)) }
     else if (d.frase || d.gesto) { som.tocar("frase"); mundo.dizer(d.frase ?? "", d.gesto) }
     else if (d.ajuste) { som.tocar("escolher"); for (const x of b.parentElement.children) x.setAttribute("aria-pressed", x === b); mundo.ajustar(d.ajuste, d.valor); tela.classList.toggle("calmo", mundo.ajustes.movimento === "nao") }
@@ -145,11 +147,12 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
   const api = {
     aoFazer: null,
     /** What E does from here, or null. */
-    fazer(t) { if (t === feito) return; feito = t; const b = $(".fazer"); b.hidden = !t; if (t) b.querySelector("span").textContent = t },
+    fazer(t, pode) { if (t === feito) return; feito = t; const b = $(".fazer"); b.hidden = !t; b.classList.toggle("so-aviso", !pode); if (t) b.querySelector("span").textContent = t },
     tela, abrir, fechar, escolher, get aberto() { return aberto },
     lugar(nome, hora) { $(".lugar b").textContent = nome; $(".lugar span").textContent = hora },
     chegada(nome, sub) { const c = $(".chegada"); c.classList.remove("vai"); void c.offsetWidth; c.querySelector("b").textContent = nome; c.querySelector("span").textContent = sub; c.classList.add("vai") },
     /** A name over a head, at pixels; `null` takes it away. */
+    quantos(t) { const q = $(".lugar small"); q.hidden = !t; q.textContent = t },
     nome(i, p, em) {
       let e = etiquetas.get(i)
       if (!em) { if (e) e.hidden = true; return }
