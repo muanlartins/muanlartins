@@ -62,9 +62,14 @@ export async function criarPraca({ tela, api, carregamento, segurar, sons = {} }
     const b = vivo(quem, ESCALA_J)
     const ok = await b.pronto
     if (!ok) return b.descartar()
+    // how high the hips are standing, for when they get up to reach
+    b.acao(b.tem("em_pe") ? "em_pe" : "parado", { transicao: 0 })
+    b.atualizar(0)
+    b.raiz.updateMatrixWorld(true)
+    const quadril = b.raiz.getWorldPosition(V()).y - new THREE.Box3().setFromObject(b.raiz, true).min.y
     const velho = jogadores[lado]
     const s = lado === "e" ? -1 : 1
-    const j = criarJogador({ b, m, s, pecas, mesaY: mMesa.y, aoPousar: sons.peca, aoBater: sons.relogio })
+    const j = criarJogador({ b, m, s, pecas, mesaY: mMesa.y, quadril, aoPousar: sons.peca, aoBater: sons.relogio })
     velho?.acabar()
     velho?.b.descartar()
     b.raiz.visible = true
