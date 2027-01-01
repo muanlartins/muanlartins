@@ -59,6 +59,8 @@ export async function montar({ c, som, hud, sala, atraso, auto, foto }) {
   const degraus = palanque.de("degrau").sort((a, b) => a.lugar - b.lugar).map((m) => V(m.x, m.y, m.z + PODIO_Z))
   for (const m of palanque.de("degrau")) podio.add(c.sombras({ w: 1.3, d: 1.2, x: m.x, y: m.y, z: m.z - 0.1, forca: 0.35 }))
   for (const m of palanque.mats.values()) if (m.map) c.render.initTexture(m.map) // (or its first frame would stall)
+  // the corn's leaves are strips of one side: from behind, pieces of them hung in the air
+  for (const m of [...set.mats.values(), ...palanque.mats.values()]) m.side = THREE.DoubleSide
 
   // ---------- the night: sky, moon and stars; the fire; sparks ----------
   c.cena.fog = new THREE.Fog("#16245c", 16, 70)

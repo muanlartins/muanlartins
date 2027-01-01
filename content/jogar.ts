@@ -13,7 +13,7 @@ export const jogar = {
     change: "Trocar de nome",
     errors: {
       nome: "Esse nome não dá. Usa só letras, números, espaço, ponto ou traço, até 16.",
-      tirado: "Tiraram você da sala hoje. Pra jogar, entra com a Twitch.",
+      tirado: "Tiraram você da sala por hoje.",
       lotada: "A sala está cheia de gente sem Twitch. Entra com a sua conta.",
     },
   },

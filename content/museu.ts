@@ -79,7 +79,39 @@ export const OBRAS: Obra[] = [
 
 /** The Museu's words (drafts for Luan, brand/voz.md). */
 export const MUSEU = {
-  rooms: { obras: "Obras", titulos: "Títulos", ranking: "Ranking" },
+  rooms: { obras: "Obras", titulos: "Títulos", jogos: "Jogos", ranking: "Ranking" },
+  // The phone's games (/jogar), and each viewer's page's showcase of them.
+  // TODO(Luan): rascunho, revisar
+  jogos: {
+    none: "Nenhum jogo registrado ainda. Entra em /jogar durante a live: cada jogo que termina vem pra cá, com a foto do pódio.",
+    error: "Não deu pra carregar os jogos.",
+    filter: "Filtrar os jogos",
+    all: "Todos",
+    more: (n: number) => `Ver todos (${n})`,
+    less: "Ver menos",
+    draw: "Empate",
+    noPhoto: "Sem foto",
+    noAccount: "jogou só com o nome",
+    watch: "Ver na live",
+    ranking: "Quem mais ganhou",
+    profile: "Jogos da live",
+    see: "Ver todos no Museu",
+    noneMine: "Os jogos que você jogar em /jogar durante a live aparecem aqui, com a foto do pódio.",
+    took: "Participou",
+    tiles: { wins: "Vitórias", podiums: "Pódios", games: "Jogos" },
+    alt: (jogo: string, quem: string) => `O fim do jogo ${jogo}: ${quem}`,
+    place: (n: number) => `${n}º lugar`,
+    people: (n: number) => `${n} pessoas`,
+    wins: (n: number) => `${n} ${n === 1 ? "vitória" : "vitórias"}`,
+    games: (n: number) => `${n} ${n === 1 ? "jogo" : "jogos"}`,
+    pontos: (t: string, n: number) => `${t} ${n === 1 ? "ponto" : "pontos"}`,
+    certas: (n: number, total: number) => `${n} de ${total} certas`,
+    palavras: (n: number) => `${n} ${n === 1 ? "palavra" : "palavras"}`,
+    maior: (p: string) => `a maior: ${p}`,
+    desenhos: (n: number) => `${n} ${n === 1 ? "desenho" : "desenhos"}`,
+    rodadas: (n: number) => `${n} ${n === 1 ? "rodada" : "rodadas"}`,
+    votos: (n: number) => `${n} ${n === 1 ? "voto" : "votos"}`,
+  },
   titulos: {
     label: "Sala de troféus",
     champion: "Campeão",
