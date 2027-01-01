@@ -3,6 +3,8 @@
 // it under Luan's voice and he hears it in his headphones), and shows the line with "voz de IA" while it plays.
 // The Galvão tab of the "Controle das cenas" dock (galvao-painel.js) sets how much he speaks, and the Partidas dock sends
 // the frames. ?comentarista= the service's address,
+// Between matches, with this scene on the air, his talk with Luan and the chat plays here too, but never over a screen
+// with a voice of its own (`livre`).
 // ?comentarista=0 for none, ?comentarista=demo a sample line now and then.
 
 import { confronto, ficha } from "./prejogo/estatisticas.js"
@@ -37,7 +39,7 @@ export function contextoDoJogo({ titulo, lados, ds = [], ranks = {} }) {
   return linhas.join("\n")
 }
 
-export function criarComentarista({ endereco, audio, saida, caixa, contexto, resumo }) {
+export function criarComentarista({ endereco, audio, saida, caixa, contexto, resumo, livre = () => true }) {
   let ligado = false
   let fonte = null
   let contando = false
@@ -70,7 +72,7 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
     const minha = vez
     fila = fila.then(async () => {
       const buffer = await som
-      if (!buffer || !ligado || minha !== vez) return
+      if (!buffer || !ligado || minha !== vez || !livre()) return
       const c = audio()
       const f = c.createBufferSource()
       f.buffer = buffer

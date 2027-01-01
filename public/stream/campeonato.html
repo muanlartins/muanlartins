@@ -5846,6 +5846,7 @@
                 return mesaDoGalvao
               },
               caixa: $("comentario"),
+              livre: () => campeonatoNoAr && comTela.includes(tela) && !momentoNoAr(),
               async contexto() {
                 const lados = ladosDoJogo(ultimo?.jogadores ?? [])
                 const doLado = (n) => (ultimo?.jogadores ?? []).filter((j) => j.time === n).map((j) => ({ login: loginDe(lados, j), nome: nomeDe(lados, j), nick: j.nome }))
@@ -5863,7 +5864,7 @@
                   agora: `${lados.lados[0].nome} ${e.placar[0]} a ${e.placar[1]} ${lados.lados[1].nome}, ${e.prorrogacao ? "prorrogação" : `faltam ${relogio(e.tempo)}`}${e.replay ? ", passando o replay" : ""}.${alvo ? ` A câmera segue ${nomeDe(lados, alvo)}.` : ""} Boost: ${e.jogadores.map((j) => `${nomeDe(lados, j)} ${j.demolido ? "demolido" : j.boost}`).join(", ")}.`,
                   placar: e.placar,
                   bola: !bolaParada && !pausada() && !e.replay && !e.acabou,
-                  pode: campeonatoNoAr && comTela.includes(tela) && !momentoNoAr(),
+                  pode: this.livre(),
                 }
               },
             })

@@ -1,16 +1,28 @@
 // The commentator's mind: one headless Claude Code session on Luan's plan (`claude -p` in stream-json, no tools, no MCP,
 // nothing kept on disk), alive only while a private match is. A new one per match, so the frames of past games don't
 // pile up in what each turn reads again.
+//
+// He answers the chat out loud, so nothing private may reach him: until 2027-01-01 the session started in Luan's home
+// and loaded his Claude Code memory (9 thousand tokens of it, every session). Now it starts in an empty folder with
+// memory, CLAUDE.md and the machine's description off; what Claude Code still tells it, the account's e-mail, never gets
+// out (roteiro.mjs's `ler`).
 
 import { spawn } from "node:child_process"
+import fs from "node:fs"
 import os from "node:os"
+import path from "node:path"
+
+const SEM_MEMORIA = { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_ENVIRONMENT_INFO: "1" }
+const VAZIA = path.join(os.tmpdir(), "galvao-vazio")
 
 export class Cerebro {
-  constructor({ modelo, prompt, comando = process.env.COMENTARISTA_CLAUDE || "claude", aoLimite = () => {} }) {
-    Object.assign(this, { modelo, prompt, comando, aoLimite })
+  constructor({ modelo, prompt, comando = process.env.COMENTARISTA_CLAUDE || "claude", aoLimite = () => {}, aoGastar = () => {} }) {
+    Object.assign(this, { modelo, prompt, comando, aoLimite, aoGastar })
     this.processo = null
     this.turno = null
     this.gasto = { turnos: 0, saida: 0, novos: 0, relidos: 0 }
+    this.turnos = 0 // of this session
+    this.custo = 0 // of this session, as it tells it: always the sum so far
   }
 
   get ocupado() {
@@ -19,11 +31,14 @@ export class Cerebro {
 
   iniciar() {
     if (this.processo) return
+    this.turnos = 0
+    this.custo = 0
+    fs.mkdirSync(VAZIA, { recursive: true })
     const p = spawn(
       this.comando,
       ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--model", this.modelo, "--effort", "low", "--tools", "",
         "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence", "--system-prompt", this.prompt],
-      { cwd: os.homedir(), stdio: ["pipe", "pipe", "pipe"] },
+      { cwd: VAZIA, env: { ...process.env, ...SEM_MEMORIA }, stdio: ["pipe", "pipe", "pipe"] },
     )
     this.processo = p
     let resto = ""
@@ -66,6 +81,10 @@ export class Cerebro {
     this.gasto.saida += u.output_tokens ?? 0
     this.gasto.novos += (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0)
     this.gasto.relidos += u.cache_read_input_tokens ?? 0
+    this.turnos++
+    const custo = e.total_cost_usd ?? this.custo
+    this.aoGastar(this.turno?.motivo ?? "outro", { entrada: u.input_tokens ?? 0, escrita: u.cache_creation_input_tokens ?? 0, leitura: u.cache_read_input_tokens ?? 0, saida: u.output_tokens ?? 0, custo: Math.max(0, custo - this.custo) })
+    this.custo = custo
     if (e.is_error) console.error(`cérebro: ${String(e.result).slice(0, 200)}`)
     this.acabar(e.is_error ? null : e.result)
   }
@@ -78,12 +97,12 @@ export class Cerebro {
   }
 
   /** One turn: `texto` and, when there is one, the sheet of frames (JPEG). Resolves to the answer, or null. */
-  pensar(texto, folha = null) {
+  pensar(texto, folha = null, motivo = "outro") {
     if (this.turno) return Promise.resolve(null)
     this.iniciar()
     return new Promise((ok) => {
       // one that hangs is let go with its session: its late answer would come as the next turn's
-      this.turno = { ok, prazo: setTimeout(() => this.parar(), 25_000) }
+      this.turno = { ok, motivo, prazo: setTimeout(() => this.parar(), 25_000) }
       const content = [...(folha ? [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: folha.toString("base64") } }] : []), { type: "text", text: texto }]
       this.processo.stdin.write(`${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`)
     })
