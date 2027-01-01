@@ -177,6 +177,26 @@ export async function criarPessoa(url, mov, { luz = {}, casca = 0.0042, escala =
     contorno(sim) { linha.visible = sim },
     descartar() { raiz.removeFromParent(); material.dispose(); tinta.dispose(); malha.customDepthMaterial.dispose() },
   }
+  // ---------------------------------------------------------------- where a hand is, for what it holds or wears (boxing gloves)
+  const meio = {}
+  /** The middle, at rest, of what bone `i` moves. */
+  function emRepouso(i) {
+    if (meio[i]) return meio[i]
+    const { aPos: P, aOsso: O, aPeso: W } = geos[0].attributes, v = new THREE.Vector3(); let n = 0
+    for (let k = 0; k < P.count; k++) if (O.getX(k) === i && W.getX(k) > 0.6) { v.x += P.getX(k); v.y += P.getY(k); v.z += P.getZ(k); n++ }
+    if (n) v.multiplyScalar(cab.tam / n); v.x += cab.min[0]; v.y += cab.min[1]; v.z += cab.min[2]
+    return (meio[i] = v)
+  }
+  /** That point as bone `i` has it in the picture now, in `raiz`'s space. */
+  p.osso = (i, r, out) => {
+    const L = (y) => { const a = Math.floor(y), f = y - a, d = mov.textura.image.data, h = THREE.DataUtils.fromHalfFloat, o = []; for (let j = 0; j < 12; j++) { const q = i * 12 + j, A = h(d[a * mov.largura * 4 + q]), B = h(d[Math.min(a + 1, mov.linhas - 1) * mov.largura * 4 + q]); o.push(A + (B - A) * f) } return o }
+    const g = u.uAgora.value; let m = L(g.x); if (g.z > 0) { const b = L(g.y); m = m.map((x, j) => x + (b[j] - x) * g.z) }
+    out.set(r.x * m[0] + r.y * m[1] + r.z * m[2] + m[3], r.x * m[4] + r.y * m[5] + r.z * m[6] + m[7], r.x * m[8] + r.y * m[9] + r.z * m[10] + m[11])
+    if (cab.pernas !== 1) { const h = 0.415; out.y -= h * (1 - cab.pernas) } // as the shader does to what's over the hips
+    out.y -= u.uPiso.value
+    return out
+  }
+  p.repouso = (nome) => { const i = OSSOS.indexOf("J_Bip_" + nome); return { i, v: emRepouso(i) } }
   p.tocar("em_pe", { desde: Math.random() * 2 }); p.atualizar(0)
   return p
 }

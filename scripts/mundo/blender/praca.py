@@ -279,6 +279,39 @@ def portal_festa():
             fio([(X + dx * (1 - u) ** 1.5, dz * (1 - u), y - 0.42 - u * (dy - 0.35)) for u in [k / 8 for k in range(9)]], 0.014, "branco", 6)
     marca("luz", (0, 1.6, 1.5), tipo="luz", cor="#ffb45e", raio=5.2)
 
+def ginasio():
+    """The gym: brick under a barrel roof, a pair of gloves over the door, a ring's corner each side of it."""
+    L, D = 5.4, 4.2
+    cx(L + 0.7, D + 1.5, 0.3, (0, 0.5, -0.1), "creme2", 0.1)
+    cx(L, D, 2.5, (0, 0, 0.1), "tijolo", 0.06, segs=2)
+    for s in (-1, 1):
+        cx(0.44, 0.44, 2.75, (s * (L / 2 - 0.1), D / 2 - 0.08, 0.1), "creme2", 0.06, segs=2)
+        vidraca(s * 1.95, D / 2 + 0.02, 1.15, 0.8, 0.95, "creme")
+    R = L / 2 + 0.22
+    arco_ = lambda r, k: (math.cos(k) * r, 2.6 + math.sin(k) * r * 0.66)
+    o = contorno_plano("frontao", [arco_(R - 0.12, math.pi * i / 28) for i in range(29)], D - 0.1, (0, 0, 0), M("creme")); suave(o, False); o.rotation_euler = Euler((math.pi / 2, 0, 0)); o.location = P(0, -D / 2 + 0.06, 0)
+    g = lambda u, t: Vector((math.cos(math.pi * t) * R, D / 2 + 0.3 - (D + 0.6) * u, 2.6 + math.sin(math.pi * t) * R * 0.66))
+    for a, b in ((0.0, 0.5), (1.0, 0.5)): escamas(lambda u, t, a=a, b=b: g(u if a == 0 else 1 - u, a + (b - a) * t), 9, lambda t: 11, "telha2", 2, volta=False, solta=0.02)
+    for z in (D / 2 + 0.3, -D / 2 - 0.3): fio([(*arco_(R, math.pi * i / 28)[:1], z, arco_(R, math.pi * i / 28)[1]) for i in range(29)], 0.12, "branco", 10)
+    fio([(0, D / 2 + 0.34, 2.6 + R * 0.66), (0, -D / 2 - 0.34, 2.6 + R * 0.66)], 0.1, "dourado", 10)
+    # the gloves over the door, tied by their laces
+    def luva(cor, s):
+        fofo([(0, 0, 0.0, 0.46), (0.05 * s, 0, 0.26, 0.4), (-0.06 * s, 0.02, -0.28, 0.34), (-0.34 * s, 0.16, 0.02, 0.2), (-0.3 * s, 0.18, 0.2, 0.17)], cor, 0.055, 3)
+        torno(curva([(0.3, -0.72), (0.34, -0.62), (0.33, -0.42), (0.3, -0.36)], 3), (-0.06 * s, 0, 0), "branco", 24)
+        for k in range(3): fio([(-0.2 * s, 0.3, -0.66 + k * 0.1), (0.08 * s, 0.32, -0.6 + k * 0.1)], 0.02, "navy", 6)
+    grupo(lambda: luva("coral|nada", 1), (-0.52, D / 2 + 0.28, 3.72), 0.18); grupo(lambda: luva("telha2|nada", -1), (0.52, D / 2 + 0.28, 3.72), -0.18)
+    fio([(-0.45, D / 2 + 0.3, 3.0), (-0.3, D / 2 + 0.34, 2.95), (0, D / 2 + 0.36, 3.02), (0.3, D / 2 + 0.34, 2.95), (0.45, D / 2 + 0.3, 3.0)], 0.03, "branco", 6)
+    cx(3.5, 0.26, 0.66, (0, D / 2 + 0.16, 2.22), "navy", 0.12); letreiro("GINÁSIO", 0.52, (0, D / 2 + 0.31, 2.55), "lampada", 0.06, 0.03)
+    porta(-0.48, D / 2 + 0.04, 0.9, 1.5, "coral", "branco"); porta(0.48, D / 2 + 0.04, 0.9, 1.5, "telha2", "branco")
+    # a corner of the ring on each side
+    for s, cor in ((-1, "coral"), (1, "telha2")):
+        X, Z = s * 2.72, D / 2 + 1.0
+        for x, z in ((X, Z), (s * 1.45, Z), (X, D / 2 + 0.1)):
+            if (x, z) == (X, D / 2 + 0.1): continue
+            torno(curva([(0.15, 0), (0.11, 0.08), (0.11, 1.05), (0.15, 1.1), (0.1, 1.2)], 3), (x, z, 0.16), cor + "|nada", 18)
+        for k, kc in enumerate(("branco", "dourado", "branco")): fio([(X, Z, 0.5 + k * 0.28), (s * 2.1, Z, 0.47 + k * 0.28), (s * 1.45, Z, 0.5 + k * 0.28)], 0.032, kc, 8); fio([(X, Z, 0.5 + k * 0.28), (X, D / 2 + 0.05, 0.5 + k * 0.28)], 0.032, kc, 8)
+    marca("luz", (0, D / 2 + 1.5, 1.9), tipo="luz", cor="#ffc98a", raio=5.0)
+
 # ---------------------------------------------------------------- where everything stands
 def por(f, r, graus, y=None, escala=1.0, giro=None):
     """A building at `r` from the middle, `graus` round (0: south), facing the square."""
@@ -293,7 +326,8 @@ por(oficina, 15.6, 97, escala=0.95)
 por(placa_obra, 17.6, 245, escala=0.9)
 por(mural, 13.2, 44)
 por(portal_festa, 13.6, 318)
-for g, c in ((180, 0), (138, 0), (219, 0), (97, 0), (44, 0), (270, 0), (318, 0), (0, 0.0)): caminho(relevo, math.radians(g), 10.75, 12.2 if g not in (0,) else 22.5, semente=g, curva_=0.12 if g == 0 else 0)
+por(ginasio, 15.2, 293, escala=0.92)
+for g, c in ((180, 0), (138, 0), (219, 0), (97, 0), (44, 0), (270, 0), (318, 0), (293, 0), (0, 0.0)): caminho(relevo, math.radians(g), 10.75, 12.2 if g not in (0,) else 22.5, semente=g, curva_=0.12 if g == 0 else 0)
 
 # the bridge to the neighbourhood (bairro.py), leaving between the workshop and the works
 PONTE = math.radians(72)
@@ -330,7 +364,7 @@ EST = (-19.6, 1.5)
 grupo(estacao, (EST[0], EST[1], 0.45), math.pi / 2)
 
 # lamps round the square and lanterns between them
-PO = [math.radians(g) for g in (30, 66, 102, 160, 200, 245, 292, 330)]
+PO = [math.radians(g) for g in (30, 66, 102, 160, 200, 245, 306, 331)]
 for a in PO:
     x, z, _ = polar(10.9, a)
     poste(x, z, 0.0, 2.7)
@@ -347,7 +381,7 @@ por(correio, 9.4, 160, 0.13)
 
 # ---------------------------------------------------------------- trees, bushes and flowers, off what's built
 OCUPADO = [(polar(r, math.radians(g))[0], polar(r, math.radians(g))[1], q) for r, g, q in
-           ((14, 180, 2.3), (14.6, 138, 4.6), (14.4, 219, 3.8), (15.6, 97, 4.2), (17.6, 245, 3.2), (13.2, 44, 1.2), (13.6, 318, 2.9))] + [(EST[0], z, 4.2) for z in (-4, -1, 2, 5, 7)]
+           ((14, 180, 2.3), (14.6, 138, 4.6), (14.4, 219, 3.8), (15.6, 97, 4.2), (17.6, 245, 3.2), (13.2, 44, 1.2), (13.6, 318, 2.9), (15.2, 293, 4.0))] + [(EST[0], z, 4.2) for z in (-4, -1, 2, 5, 7)]
 def livre(x, z, folga):
     # the way to the bridge
     d = abs(x * math.sin(PONTE) + z * math.cos(PONTE)); de_lado = abs(x * math.cos(PONTE) - z * math.sin(PONTE))

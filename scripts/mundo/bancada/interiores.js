@@ -10,6 +10,7 @@ export const INTERIORES = {
   fliperama: { nome: "Fliperama", sub: "Chega numa máquina e aperta E", w: 11, d: 9, luz: 0.62, longe: 6.8, queda: 0.44, lugar: "fliperama-dentro", volta: "fliperama" },
   oficina: { nome: "Oficina", sub: "O que está sendo feito e o que vem aí", w: 11, d: 9, luz: 0.7, longe: 6.8, queda: 0.44, lugar: "oficina-dentro", acao: "Ver o que vem aí", volta: "oficina" },
   festa: { nome: "Casa da Festa", sub: "Chega aí, a porta tá aberta", longe: 6.4, queda: 0.52, lugar: "festa-dentro", volta: "festa" }, // festa.js
+  ginasio: { nome: "Ginásio", sub: "Treino aberto o dia todo", longe: 5.6, queda: 0.36, lugar: "ginasio-dentro", volta: "ginasio" }, // ginasio.js
 }
 /** What each machine opens: pages the channel already has. */
 export const MAQUINAS = {

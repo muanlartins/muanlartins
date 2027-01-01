@@ -21,6 +21,8 @@ export function entreHoras(a, b, k) {
 }
 export const LUZ = new THREE.Vector3(-0.55, 0.65, 0.75).normalize()
 export const tempo = { value: 0 }
+/** The world's clock, the same for everybody: the residents' day, the trains, the training in the gym. */
+export const relogio = { segundo: 0 }
 /** Who the camera follows (x, y, z of the chest; w 1 while it does): the treetops in between open up. */
 export const seguido = { value: new THREE.Vector4() }
 

@@ -499,5 +499,6 @@ test("the party's house: its 56 seats are inside it and on low furniture", () =>
   const sofa = ASSENTOS.findIndex((a) => a.sala === "festa" && Math.abs(a.x - 5.02) < 0.01 && Math.abs(a.z - 10.42) < 0.01)
   assert.ok(sofa > 0)
   assert.equal(ASSENTOS.filter((a) => a.sala === "festa").length, 56)
+  assert.equal(ASSENTOS.filter((a) => a.sala === "ginasio").length, 29)
   assert.ok(ASSENTOS.every((a) => a.sala !== "festa" || (a.x > -7 && a.x < 38 && a.z > -7 && a.z < 43 && a.y < 0.4)))
 })

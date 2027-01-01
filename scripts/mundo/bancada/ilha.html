@@ -14,7 +14,7 @@ import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
-import { HORAS, LUZ, c, carregarPintura, criarAr, criarCeu, criarFinal, criarMateriais, mapaDeLuz, plantar, tempo } from "./visual.js"
+import { HORAS, LUZ, c, carregarPintura, criarAr, criarCeu, criarFinal, criarMateriais, mapaDeLuz, plantar, relogio, tempo } from "./visual.js"
 
 const q = new URLSearchParams(location.search)
 const LIN = THREE.LinearSRGBColorSpace
@@ -181,7 +181,7 @@ function quadro(dt = 1 / 30) {
   tempo.value = t
   camera.updateMatrixWorld()
   ceu.position.copy(camera.position)
-  segundo += dt; trem.passo(segundo)
+  segundo += dt; relogio.segundo = segundo; trem.passo(segundo)
   jogo?.passo(dt)
   camera.updateMatrixWorld()
   moradores?.viver(dt, { segundo, camera, olhos: jogo?.olhos, so: jogo?.dentro ? jogo.eu : null })
@@ -203,7 +203,7 @@ window.__medir = (k = 20) => {
   const ms = (performance.now() - a) / k
   return { ms: +ms.toFixed(1), gente: gente.length, chamadas: final.info.chamadas, triangulos: final.info.triangulos }
 }
-if (q.has("menu")) { const [{ ligarMundo }, { criarCasa }] = await Promise.all([import("./mundo.js"), import("./casa.js")]); const casa = await criarCasa({ ler, pintura, hora: H, render, alinhar, sigma: 2310 }); jogo = window.__jogo = await ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela: render.domElement, aplicarHora, fotografar, qualidade, casa, q, novaLuz: luzDaGente, fazerInterior: async (nome, mais) => nome === "festa" ? (await import("./festa.js")).criarFesta((await import("./interiores.js")).INTERIORES.festa, { pintura, hora: H, alinhar }) : (await import("./interiores.js")).criarInterior(nome, { ler, pintura, hora: H, alinhar, final, ...mais }) }); }
+if (q.has("menu")) { const [{ ligarMundo }, { criarCasa }] = await Promise.all([import("./mundo.js"), import("./casa.js")]); const casa = await criarCasa({ ler, pintura, hora: H, render, alinhar, sigma: 2310 }); jogo = window.__jogo = await ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela: render.domElement, aplicarHora, fotografar, qualidade, casa, q, novaLuz: luzDaGente, fazerInterior: async (nome, mais) => nome === "festa" ? (await import("./festa.js")).criarFesta((await import("./interiores.js")).INTERIORES.festa, { pintura, hora: H, alinhar }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio((await import("./interiores.js")).INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores.mov, novaLuz: luzDaGente, final }) : (await import("./interiores.js")).criarInterior(nome, { ler, pintura, hora: H, alinhar, final, ...mais }) }); }
 // for the tests: some seconds of the world, with room for the paths' worker to answer
 window.__andar = async (s, passo = 1 / 30) => { for (let k = 0; k < s / passo; k++) { quadro(passo); if (k % 8 === 7) await new Promise((r) => setTimeout(r)) } }
 // the floor, drawn from the models by assar.mjs

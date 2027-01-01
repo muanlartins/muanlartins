@@ -38,6 +38,7 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 | Entrada com a Zosia e a Lumi, e três tarefas pra começar | pra ver; os textos são rascunho |
 | Cinema, fliperama e oficina por dentro | pra ver |
 | Casa da Festa, a primeira cena da live que virou lugar | pra ver |
+| Ginásio: a arena do Ringue, com treino o dia todo | pra ver; o combate de verdade é outra conversa |
 | Casa com 39 móveis, decorar, visitar vizinho | pra ver |
 | Visitar a casa de quem está online, com porta que tranca | pra ver; precisa do servidor |
 | Bichinhos: gato, cachorro, nuvelo e dragãozinho | pra ver ([bichinhos.md](bichinhos.md)) |
@@ -99,6 +100,9 @@ no WSL; no Windows e no celular ainda não medi.
 - **Casa da Festa:** é a mesma casa da live (`public/stream/festa/casa_assada.js`), inteira, com as paredes que abaixam. O portão fica na praça. `bancada/festa.js`
   acha o chão livre e os 56 assentos no próprio modelo, abre a vista entre a câmera e a pessoa, e acende as luzes à noite. Os GLBs saem da release
   `personagens-festa-casa` e passam pelo `gltf-transform meshopt` pra `modelos/festa/` (67 MB viram 17, 11 na rede). Mudou a casa? Atualize `DA_FESTA` em `servidor/lugares.js`.
+- **Ginásio:** a arena é a do Ringue (`public/stream/ringue/arena.js`), 35% maior pro tamanho do nosso povo. O treino sai do relógio do mundo
+  (`treino` em `bancada/ginasio.js`): 49 segundos, saudação, golpes, uma queda e uma reverência, igual pra todo mundo e sem mandar nada pelo
+  servidor. A arquibancada de longe são retratos dos moradores. `bancada/assado.js` é o que qualquer cenário assado da live usa pra entrar no mundo.
 - **Oficina:** o quadro lê `content/changelog.ts`.
 - **Decorar:** o que está montado não passa do total de Σ, e o rank abre o catálogo (`catalogo.js`). Trocar é de graça.
 
