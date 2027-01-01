@@ -18,6 +18,15 @@ export function resultado(j) {
     gente = [...porLugar(j.ranking, (l) => ({ desenhos: vez(l) })), ...[...new Set(j.desenharam ?? j.artistas)].filter((l) => !pontuou.has(l)).map((login) => ({ login, lugar: null, pontos: 0, desenhos: vez(login) }))]
     base.total = j.total
     if (!j.ranking.length) return null
+  } else if (j.nome === "stop") {
+    if (!j.ranking.length) return null
+    gente = porLugar(j.ranking, (l) => ({ unicas: j.unicas?.[l] ?? 0, paradas: j.paradas?.[l] ?? 0 }))
+    base.total = j.total
+  } else if (j.nome === "batatinha") {
+    // whoever crossed, in order; who stayed on the field has no place, only how far they got (of 100 metres)
+    const metros = (p) => Math.min(100, Math.floor((p.andou / j.pista) * 100))
+    const de = new Map(j.corrida.map((p) => [p.login, p]))
+    gente = [...j.podio.map((login, i) => ({ login, lugar: i + 1, metros: 100 })), ...j.resto.map((login) => ({ login, lugar: null, metros: de.has(login) ? metros(de.get(login)) : 0 }))]
   } else if (j.nome === "quiz") {
     gente = porLugar(j.ranking, (l) => ({ certas: j.certas?.[l] ?? 0 }))
     Object.assign(base, { titulo: j.titulo, total: j.total })
@@ -74,7 +83,7 @@ export function criarRegistro({ api, chave, aoMudar = () => {} }) {
       if (agora === visto) return
       visto = agora
       const mesmo = estado.atual?.id === r.id ? estado.atual : { foto: false, apagado: false }
-      por({ ...mesmo, id: r.id, jogo: r.jogo, campeao: r.empate ? null : r.gente[0].login, salvo: false, erro: false })
+      por({ ...mesmo, id: r.id, jogo: r.jogo, campeao: r.empate || r.gente[0].lugar !== 1 ? null : r.gente[0].login, ninguem: r.gente[0].lugar !== 1, salvo: false, erro: false })
       guardando = mandar("/jogo", { jogo: r }).then((ok) => (estado.atual?.id === r.id && por({ salvo: Boolean(ok), erro: !ok }), Boolean(ok)))
     },
     /** Waits for the record to be in, then puts the picture with it. */

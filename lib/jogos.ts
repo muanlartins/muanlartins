@@ -19,6 +19,11 @@ export interface Participante {
   desenhos?: number
   rodadas?: number
   votos?: number
+  /** STOP's: answers nobody else gave, and how many times they shouted it. */
+  unicas?: number
+  paradas?: number
+  /** The batatinha's: how far they got, of 100. */
+  metros?: number
   /** The bomb's: their longest word. */
   maior?: string
 }

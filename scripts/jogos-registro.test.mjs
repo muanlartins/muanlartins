@@ -53,3 +53,40 @@ test("quiz: everyone who answered; duels: the winner, or a tie", () => {
   const k = fim(M.mostrar(M.fechar(j, 1e6)))
   assert.deepEqual([k.empate, k.gente.map((p) => p.lugar)], [true, [1, 1]])
 })
+
+test("STOP: the points, the answers only theirs and who shouted", () => {
+  let j = M.comecar(M.abrir({ id: "jogo-6", jogo: "stop", inscritos: ["ana", "bia", "caio"] }, 0), 0)
+  while (j.fase !== "fim") {
+    if (j.fase === "letra") {
+      j = M.sinal(j, 0)
+      const l = j.letra.toLowerCase()
+      j = r(j, "ana", { respostas: [1, 2, 3, 4, 5].map((n) => `${l}a${n}`) })
+      j = r(j, "bia", { respostas: [1, 2, 3, 4, 5].map((n) => `${l}${n === 1 ? "a1" : `b${n}`}`), stop: true })
+      j = M.fechar(j, 200)
+    } else j = j.fase === "correcao" ? M.fechar(j, 300) : M.comecar(j, 400)
+  }
+  const k = fim(j)
+  assert.deepEqual(k.gente.map((p) => [p.login, p.lugar, p.pontos, p.unicas, p.paradas]), [["ana", 1, 180, 16, 0], ["bia", 1, 180, 16, 4]])
+  assert.equal(k.total, 4)
+})
+
+test("batatinha: who crossed has a place, who fell has how far they got; nobody across is no champion", () => {
+  const jogar = (anda) => {
+    let j = M.abrir({ id: "jogo-7", jogo: "batatinha", inscritos: ["ana", "bia"] }, 0)
+    let t = 0
+    while (j.fase !== "fim") {
+      j = M.comecar(j, t)
+      if (j.fase === "fim") break
+      const dura = j.canto.dura
+      for (const p of j.corrida.filter((p) => p.fora === null && p.chegou === null)) j = r(j, p.login, anda(p.login, j.rodada, dura), t + dura)
+      j = M.fechar(M.fechar(j, t + dura), t + dura + 3000)
+      t += 20000
+    }
+    return j
+  }
+  const k = fim(jogar((l, rodada, dura) => ({ andou: dura, ...(l === "bia" && rodada === 2 && { mexeu: true }) })))
+  assert.deepEqual(k.gente.map((p) => [p.login, p.lugar]), [["ana", 1], ["bia", null]])
+  assert.equal(k.gente[0].metros, 100)
+  assert.ok(k.gente[1].metros > 0 && k.gente[1].metros < 100)
+  assert.ok(fim(jogar(() => ({ andou: 500, mexeu: true }))).gente.every((p) => p.lugar === null))
+})

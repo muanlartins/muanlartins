@@ -1,0 +1,34 @@
+[
+ {
+  "id": "viseira",
+  "slot": "chapeu",
+  "nome": "Viseira de redação",
+  "arquivo": "viseira.glb",
+  "cores": [
+   "#1fa36b",
+   "#1b2340"
+  ],
+  "encaixe": {
+   "ponto": "topo",
+   "cabelo": "aperta",
+   "minimo": 1.06
+  },
+  "padrao": false
+ },
+ {
+  "id": "viseira-alto",
+  "slot": "orelhas",
+  "nome": "Viseira de redação (alto)",
+  "arquivo": "viseira-alto.glb",
+  "cores": [
+   "#1fa36b",
+   "#1b2340"
+  ],
+  "encaixe": {
+   "ponto": "topo",
+   "cabelo": "pousa",
+   "minimo": 1.06
+  },
+  "padrao": false
+ }
+]

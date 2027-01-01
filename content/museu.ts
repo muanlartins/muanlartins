@@ -113,6 +113,11 @@ export const MUSEU = {
     desenhos: (n: number) => `${n} ${n === 1 ? "desenho" : "desenhos"}`,
     rodadas: (n: number) => `${n} ${n === 1 ? "rodada" : "rodadas"}`,
     votos: (n: number) => `${n} ${n === 1 ? "voto" : "votos"}`,
+    unicas: (n: number) => `${n} ${n === 1 ? "resposta única" : "respostas únicas"}`,
+    paradas: (n: number) => `gritou STOP ${n === 1 ? "1 vez" : `${n} vezes`}`,
+    metros: (n: number) => `caiu com ${n}% do caminho`,
+    chegou: "atravessou",
+    nobody: "Ninguém sobreviveu",
   },
   // TODO(Luan): rascunho, revisar
   campeonatos: {
