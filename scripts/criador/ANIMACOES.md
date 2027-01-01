@@ -20,6 +20,7 @@ corner were redone this way in minutes and looked like people. Keying by hand is
 | Quaternius, **Universal Animation Library** (Standard) | 43 clips: idle, walk, jog, sprint, crouch, jump (start, loop, land), sit (enter, idle, talk, exit), talk, interact, push, roll, dance, swim, punches, sword, pistol, spell | CC0 1.0 | `~/.local/share/muanlartins/criador/fontes/quaternius/UAL1_Standard.glb` |
 | Quaternius, **Universal Animation Library 2** (Standard) | 43 clips: folded arms, no, yes, phone, lantern, climb 1 m, ninja jump, slide, carry walk, farming, chest open, throw, zombie, shield and sword | CC0 1.0 | `…/quaternius/UAL2_Standard.glb` |
 | CMU Graphics Lab Motion Capture Database | thousands of real takes (walks, dances, sports, greetings, daily life): the way to a move that must look like a person and not an animator's | free for any use, no redistributing the raw files | BVH in `~/.local/share/muanlartins/criador/fontes/cmu/<take>.bvh`, from the mirror in `movimentos.json`'s `fontes.cmu.url` |
+| Microsoft **Rocketbox** | 417 captures of people standing, each from a woman and a man: clapping, waving, cheering, talking, pointing | MIT, © 2020 Microsoft: keep the notice | `…/rocketbox/<take>.fbx`, from `Assets/Animations/all_animations_max_motextr_static/` in `movimentos.json`'s `fontes.rocketbox.url` |
 
 Both Quaternius packs are on itch.io for free ("name your price", 0): `quaternius.itch.io/universal-animation-library`
 and `…-library-2`. Their pages answer a script's download only through the page's own button, so fetch them with a
@@ -58,12 +59,18 @@ fontes/*.glb ──transferir.py (Blender)──▶ movimentos.glb ──kit─�
    - `laco`: seconds of a capture's end melted into what came before its start, so a real take loops without a jump;
    - `piso`: metres to lift (or lower) a take whose feet don't land on the floor.
    - `prumo`: false keeps a take's lean (a boxer's guard, somebody lying down); the rest are stood up plumb.
+   - `maos`: where the hands are, for our proportions. A chibi's head is wide and its arms short, so a wave copied
+     angle by angle passes before the face and a clap crosses the forearms. `{ "palmas": { "frente", "altura", "abre" } }`
+     brings both palms before the chest and together when the actor's meet; `{ "aceno": { "lado", "fora", "frente",
+     "altura", "ganho" } }` takes the waving hand's path out beside the head. The rhythm and the body stay the take's.
    A CMU take has no clip names: its source has a `pasta` and a `mapa` (`cmu`), `clipe` is the take's file (`05_01`),
    and `de`/`ate` cut it. The take is turned to face our front and brought to the origin by itself.
 3. **Build it:**
    `blender -b ~/.local/share/muanlartins/criador/base.blend --python scripts/criador/transferir.py -- <out>/movimentos.glb`
    (about 10 s for ten clips; names after the path make only those, to try one). It prints each clip's frames and
    the corrections it made.
+   To add a move or two, make only those (`<out>` with a copy of the kit's `base.glb` in it) and put them in the kit's file
+   with `juntar_clipes.py`, which leaves every other clip as it is.
 4. **Look at it** (below), fix the options, build again.
 5. **Ship it:** copy it into the kit (`~/.local/share/muanlartins/criador/kit/movimentos.glb`) and publish the kit
    (`README.md`, "Shipping the kit"; `movimentos.glb` is in its package). Add the name to `DE_PE` in
