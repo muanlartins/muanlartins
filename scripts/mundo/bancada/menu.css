@@ -23,6 +23,16 @@
 .atalhos button { --k: 12px; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px; background: rgb(0 20 71 / .84); color: var(--papel); font-weight: 500; transition: background .15s }
 .atalhos button:hover { background: var(--klein) }
 .atalhos kbd { font: 500 13px/20px "Space Grotesk"; min-width: 22px; text-align: center; padding: 0 5px; border: 1px solid var(--claro); color: var(--claro) }
+/* what can be done from here, and the thumb's stick */
+.fazer { --k: 12px; position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 22px 0 16px; background: rgb(0 20 71 / .84); color: var(--papel); font-size: 17px; font-weight: 500; animation: salta .3s var(--sai) }
+.fazer:hover { background: var(--klein) }
+.fazer kbd { font: 500 14px/24px "Space Grotesk"; min-width: 26px; text-align: center; background: var(--papel); color: var(--navy) }
+@media (max-width: 760px) { .fazer { bottom: max(96px, calc(env(safe-area-inset-bottom) + 96px)) } }
+.aberto .fazer { visibility: hidden }
+.alavanca { position: fixed; left: -56px; top: -56px; width: 112px; height: 112px; rotate: 0deg; pointer-events: none; z-index: 3 }
+.alavanca::before { content: ""; position: absolute; inset: 14px; rotate: 45deg; border: 2px solid rgb(244 245 247 / .75); background: rgb(0 20 71 / .28) }
+.alavanca i { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; background: var(--papel); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%) }
+.alavanca[hidden] { display: none }
 .aberto .atalhos { opacity: 0; translate: 0 16px } .aberto .atalhos button { pointer-events: none; visibility: hidden }
 .aberto :is(.lugar, .placa) { opacity: 0 }
 @media (hover: none) { .atalhos kbd { display: none } }

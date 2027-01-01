@@ -9,7 +9,8 @@
 // `corpo` keeps its bones and its mixer, so whatever moves it (vivo.js) goes on as before; its own meshes are hidden,
 // and `l.mostrar(false)` brings them back: up close, where the face must change expression and the layers of the eyes
 // blend, the whole character draws instead. `cena` changes the light: { uSombra, uRim, uCorLuz, uPontos } (uniforms the
-// characters share, so an evening is one change).
+// characters share, so an evening is one change). `rostos` ({ list: names, expressar(name) }) also keeps how the face
+// changes from now to each expression, for whoever writes the character to a file (scripts/mundo/assar/): `l.dados`.
 import * as THREE from "three"
 
 const ATLAS = 1024
@@ -37,7 +38,7 @@ void main(){
   vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`
-const FRAG = /* glsl */ `
+export const FRAG = /* glsl */ `
 uniform sampler2D uMapa; uniform vec3 uLuz; uniform vec3 uRimDir; uniform vec3 uSombra; uniform vec3 uRim; uniform vec3 uCorLuz; uniform float uPontos;
 varying vec3 vN; varying vec3 vW; varying vec2 vUv; varying vec3 vCor; varying float vLimiar; varying float vPano;
 void main(){
@@ -56,7 +57,7 @@ void main(){
   c = mix(c, uRim, smoothstep(0.58, 0.62, fres) * smoothstep(0.0, 0.25, dot(N, uRimDir)) * 0.75 * vPano);
   gl_FragColor = vec4(c, 1.0);
 }`
-const FRAG_CASCA = /* glsl */ `
+export const FRAG_CASCA = /* glsl */ `
 uniform sampler2D uMapa; varying vec2 vUv; varying vec3 vCor;
 void main(){
   vec4 tx = texture2D(uMapa, vUv);
@@ -64,7 +65,7 @@ void main(){
   gl_FragColor = vec4(mix(vec3(0.0, 0.078, 0.278), tx.rgb * vCor * 0.56, 0.35), 1.0);
 }`
 
-const comum = {
+export const comum = {
   uLuz: { value: new THREE.Vector3(-0.55, 0.65, 0.75).normalize() },
   uRimDir: { value: new THREE.Vector3(0.85, 0.35, -0.6).normalize() },
   uSombra: { value: cor("#8d9ef2") },
@@ -114,7 +115,7 @@ function pintarNoAtlas(g, u, x, y, lado) {
   g.putImageData(px, x, y)
 }
 
-export function tornarLeve(corpo, { niveis = [1], simplificar = null, casca = 0.012, cena = null } = {}) {
+export function tornarLeve(corpo, { niveis = [1], simplificar = null, casca = 0.012, cena = null, rostos = null } = {}) {
   corpo.updateMatrixWorld(true)
   const malhas = []
   corpo.traverse((o) => {
@@ -158,13 +159,18 @@ export function tornarLeve(corpo, { niveis = [1], simplificar = null, casca = 0.
     return celas.get(chave)
   }
 
+  const pesosDe = () => malhas.map((o) => o.morphTargetInfluences?.slice())
+  const neutro = pesosDe()
+  const caras = (rostos?.list ?? []).map((nome) => { rostos.expressar(nome); return pesosDe() })
+  if (rostos) malhas.forEach((o, i) => neutro[i]?.forEach((w, k) => (o.morphTargetInfluences[k] = w)))
+  const F = caras.map(() => [])
   const P = [], N = [], UV = [], C = [], L = [], SI = [], SW = [], I = []
-  const v = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3()
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(), rosto = new THREE.Vector3(), rosto2 = new THREE.Vector3(), giro3 = new THREE.Matrix3()
   const m4 = new THREE.Matrix4(), soma = new THREE.Matrix4(), aux = new THREE.Matrix4()
   const inversaDaRaiz = corpo.matrixWorld.clone().invert()
   // where each bone is now against its rest: what the skinning will do at this very pose
   const agora = () => ossos.map((b, i) => new THREE.Matrix4().multiplyMatrices(aux.multiplyMatrices(inversaDaRaiz, b.matrixWorld).clone(), inversas[i]))
-  for (const o of malhas) {
+  for (const [iMalha, o] of malhas.entries()) {
     const geo = o.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv
     const u = o.material.uniforms, tipo = u.uTipo.value
     const c = u.uFator.value.clone()
@@ -233,6 +239,19 @@ export function tornarLeve(corpo, { niveis = [1], simplificar = null, casca = 0.
       v.applyMatrix4(soma)
       n.transformDirection(soma)
       P.push(v.x, v.y, v.z)
+      caras.forEach((cara, f) => {
+        const w = cara[iMalha], base = neutro[iMalha]
+        t.set(0, 0, 0)
+        if (morfos && w) w.forEach((x, k) => {
+          if (x === base[k]) return
+          rosto.fromBufferAttribute(morfos[k], i)
+          if (!relativo) rosto.sub(rosto2.fromBufferAttribute(pos, i))
+          t.addScaledVector(rosto, x - base[k])
+        })
+        // a direction, so the two matrices turn and scale it without moving it
+        if (t.lengthSq()) t.applyMatrix3(giro3.setFromMatrix4(m4)).applyMatrix3(giro3.setFromMatrix4(soma))
+        F[f].push(t.x, t.y, t.z)
+      })
       N.push(n.x, n.y, n.z)
       let a = uv ? uv.getX(i) : 0, b = uv ? uv.getY(i) : 0
       if (caixa) {
@@ -318,7 +337,8 @@ export function tornarLeve(corpo, { niveis = [1], simplificar = null, casca = 0.
   const cascas = []
   corpo.traverse((o) => { if (o.isMesh && o !== malha && o !== linha && !originais.includes(o) && aVista(o, corpo)) cascas.push(o) })
   const api = {
-    malha, linha, atlas: tela,
+    malha, linha, atlas: tela, esqueleto,
+    dados: { P: posicoes, N: normais, UV: geo.attributes.uv.array, C: geo.attributes.aCor.array, SI, SW: geo.attributes.skinWeight.array, indices, F },
     triangulos: indices.map((x) => x.length / 3),
     pecas: malhas.length,
     mostrar(leve = true) {

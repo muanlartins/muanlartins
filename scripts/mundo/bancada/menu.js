@@ -6,12 +6,12 @@ import { icone } from "./icones.js"
 const ICONES = [["eu", "Eu"], ["mapa", "Mapa"], ["torcida", "Torcida"], ["falar", "Falar"], ["live", "Live"], ["ajustes", "Ajustes"]]
 // No free text in the first version: what can be said is written here, and only its number would travel.
 const FRASES = [
-  ["Cumprimentar", [["Oi, galera!", "aceno"], ["Cheguei!", "aceno"], ["Já volto!"], ["Tchau!", "aceno"]]],
-  ["Torcer", [["Bora!", "comemorar"], ["GOOOL!", "comemorar"], ["Que defesa!", "palmas"], ["GG!", "palmas"]]],
-  ["Chamar", [["Bora jogar?", "aceno"], ["Vem ver a live!", "aceno"], ["Vem cá!", "aceno"], ["Cadê todo mundo?"]]],
-  ["Responder", [["Boa!", "palmas"], ["Kkkkk"], ["Errei feio."], ["Valeu!", "aceno"]]],
+  ["Cumprimentar", [["Oi, galera!", "dar_tchau"], ["Cheguei!", "dar_tchau"], ["Já volto!"], ["Tchau!", "dar_tchau"]]],
+  ["Torcer", [["Bora!", "comemora"], ["GOOOL!", "comemora"], ["Que defesa!", "bater_palmas"], ["GG!", "bater_palmas"]]],
+  ["Chamar", [["Bora jogar?", "dar_tchau"], ["Vem ver a live!", "dar_tchau"], ["Vem cá!", "dar_tchau"], ["Cadê todo mundo?"]]],
+  ["Responder", [["Boa!", "bater_palmas"], ["Kkkkk", "rir"], ["Errei feio.", "triste"], ["Valeu!", "dar_tchau"]]],
 ]
-const GESTOS = [["aceno", "Acenar"], ["danca", "Dançar"], ["palmas", "Bater palma"], ["comemorar", "Comemorar"]]
+const GESTOS = [["dar_tchau", "Acenar", "aceno"], ["danca", "Dançar", "danca"], ["passinho", "Passinho", "danca"], ["bater_palmas", "Bater palma", "palmas"], ["comemora", "Comemorar", "comemorar"], ["rir", "Rir", "torcida"], ["reverencia", "Reverência", "personagem"]]
 const num = (n) => n.toLocaleString("pt-BR")
 const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild }
 const esc = (s) => String(s).replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[x])
@@ -28,6 +28,7 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
       <div class="icones" role="tablist" aria-orientation="vertical">${ICONES.map(([id, nome], i) => `<button role="tab" id="aba-${id}" data-id="${id}" aria-label="${nome}" aria-selected="false" aria-controls="painel" style="--i:${ICONES.length - 1 - i}">${icone(id, 28)}</button>`).join("")}</div>
       <div class="painel" id="painel" role="tabpanel"><span class="bico"></span><div class="folha cortado"></div></div>
     </div></div>
+    <button class="fazer cortado" hidden><kbd>E</kbd><span></span></button>
     <div class="atalhos"><button class="cortado" data-abrir="">${icone("menu")}Menu<kbd>M</kbd></button><button class="cortado" data-abrir="falar">${icone("falar")}Falar<kbd>T</kbd></button></div>
   </div>`)
   document.body.append(tela)
@@ -46,7 +47,7 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
     mapa: () => ["Mapa", mundo.lugares[mundo.aqui()].nome, `<div class="mapa"><div class="planta cortado" style="--asp:${mundo.planta.w}/${mundo.planta.h};background-image:url(${mundo.planta.url})">${Object.entries(mundo.lugares).map(([id, l]) => { const [x, y] = mundo.planta.em(l.pino ?? l.pos); return `<button class="pino${id === mundo.aqui() ? " aqui" : ""}" tabindex="-1" data-ir="${id}" aria-label="${esc(l.nome)}" style="left:${x}%;top:${y}%">${icone(l.icone, 15)}</button>` }).join("")}</div>
       <div class="linhas">${Object.entries(mundo.lugares).map(([id, l]) => linha(l.icone, l.nome, "", `data-ir="${id}"`)).join("")}</div></div>`],
     torcida: () => { const g = mundo.pessoas(); return ["Torcida", `${g.length + 1} no mundo agora`, `<div class="linhas">${g.sort((a, b) => b.sigma - a.sigma).map((p) => `<div class="linha cortado pessoa"><img src="${R(p.sigma).emblema}" alt=""><span><b>${esc(p.nome)}</b><small>${esc(p.onde)}</small></span><button class="acao cortado" data-acenar="${p.i}" aria-label="Acenar pra ${esc(p.nome)}">${icone("aceno", 16)}<span>Acenar</span></button><button class="acao cortado" data-ate="${p.i}" aria-label="Ir até ${esc(p.nome)}">${icone("ir", 16)}<span>Ir até</span></button></div>`).join("")}</div>`] },
-    falar: () => ["Falar", "", FRASES.map(([t, f]) => `<h3>${t}</h3><div class="frases">${f.map(([x, g]) => `<button class="cortado" data-frase="${esc(x)}" data-gesto="${g ?? ""}">${esc(x)}</button>`).join("")}</div>`).join("") + `<h3>Gestos</h3><div class="frases">${GESTOS.map(([g, t]) => `<button class="cortado" data-gesto="${g}">${icone(g, 18)}${t}</button>`).join("")}</div>`],
+    falar: () => ["Falar", "", FRASES.map(([t, f]) => `<h3>${t}</h3><div class="frases">${f.map(([x, g]) => `<button class="cortado" data-frase="${esc(x)}" data-gesto="${g ?? ""}">${esc(x)}</button>`).join("")}</div>`).join("") + `<h3>Gestos</h3><div class="frases">${GESTOS.map(([g, t, ic]) => `<button class="cortado" data-gesto="${g}">${icone(ic, 18)}${t}</button>`).join("")}</div>`],
     live: () => ["Live", "", `<div class="proxima cortado"><small>Próxima live (exemplo)</small><b>Hoje, 21h</b><span>Rocket League com a torcida</span></div><div class="linhas">${atalho("acervo", "Lives gravadas", "cinema")}${atalho("agenda", "Agenda da semana", "torre")}${atalho("jogar", "Minijogos", "fliperama")}${atalho("pix", "Mandar um Pix", "correio")}${atalho("frase", "Mural da torcida", "arvore")}${atalho("obra", "Próximos passos", "obra")}</div>`],
     ajustes: () => ["Ajustes", "", `<div class="ajuste">${icone("som")}<b>Som</b><input type="range" min="0" max="100" value="${Math.round(som.volume() * 100)}" aria-label="Volume"></div>
       <div class="ajuste">${icone("hora")}<b>Hora do dia</b>${opcoes("hora", [["real", "De verdade"], ["dia", "Dia"], ["tarde", "Tarde"], ["noite", "Noite"]], mundo.ajustes.hora)}</div>
@@ -79,7 +80,8 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
   tela.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return
     const d = b.dataset
-    if ("abrir" in d) abrir(d.abrir || atual)
+    if (b.matches(".fazer")) { b.blur(); api.aoFazer?.() }
+    else if ("abrir" in d) abrir(d.abrir || atual)
     else if (b.matches(".fechar")) fechar()
     else if (d.id) { escolher(d.id); b.focus() }
     else if (d.ir) viajar(() => mundo.viajar(d.ir))
@@ -135,11 +137,15 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
   // on a touch screen, a swipe down with the menu closed calls it, as in SAO
   let toque = null
   addEventListener("pointerdown", (e) => { som.acordar(); toque = !aberto && e.pointerType === "touch" && e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null })
-  addEventListener("pointerup", (e) => { if (toque && e.timeStamp - toque.t < 500 && e.clientY - toque.y > 90 && Math.abs(e.clientX - toque.x) < 70) abrir(); toque = null })
+  addEventListener("pointerup", (e) => { if (toque && e.timeStamp - toque.t < 500 && toque.y < innerHeight * 0.3 && e.clientY - toque.y > 90 && Math.abs(e.clientX - toque.x) < 70) abrir(); toque = null })
 
   // ---------------------------------------------------------------- what the world writes over itself
   const nomes = $(".nomes"), etiquetas = new Map(), baloes = new Map()
-  return {
+  let feito = null
+  const api = {
+    aoFazer: null,
+    /** What E does from here, or null. */
+    fazer(t) { if (t === feito) return; feito = t; const b = $(".fazer"); b.hidden = !t; if (t) b.querySelector("span").textContent = t },
     tela, abrir, fechar, escolher, get aberto() { return aberto },
     lugar(nome, hora) { $(".lugar b").textContent = nome; $(".lugar span").textContent = hora },
     chegada(nome, sub) { const c = $(".chegada"); c.classList.remove("vai"); void c.offsetWidth; c.querySelector("b").textContent = nome; c.querySelector("span").textContent = sub; c.classList.add("vai") },
@@ -153,4 +159,5 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
     falar(i, texto) { baloes.get(i)?.e.remove(); const e = el(`<div class="balao"><div>${esc(texto)}</div></div>`); nomes.append(e); baloes.set(i, { e, ate: performance.now() + 4200 }) },
     balao(i, em) { const b = baloes.get(i); if (!b) return; if (performance.now() > b.ate) { b.e.remove(); baloes.delete(i); return } b.e.hidden = !em; if (em) b.e.style.transform = `translate(${em[0].toFixed(1)}px, ${em[1].toFixed(1)}px)` },
   }
+  return api
 }

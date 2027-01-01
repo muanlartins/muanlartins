@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Bancada: o original ao lado do leve</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block}</style>
+<script src="/stream/sigma.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
+<script type="module">
+// ?pares=id=ref,id=ref · ?clipe=andar&t=0.4 : each one as the live draws it, then as the world does
+import * as THREE from "three"
+import { carregarMovimentos, criarPessoa } from "./gente.js"
+import { criarVivo } from "/stream/torcedor3d/vivo.js"
+import { PRONTOS } from "/stream/torcedor3d/elenco.js"
+const q = new URLSearchParams(location.search), pares = (q.get("pares") ?? "m1=KP:morador_7,luan=ktf126ffb1d4,baixo=30f93a09eb").split(",").map((x) => x.split("="))
+const clipe = q.get("clipe") ?? "andar", t = Number(q.get("t") ?? 0.4), rosto = q.get("rosto")
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace
+r.setSize(innerWidth, innerHeight); document.body.append(r.domElement)
+const cena = new THREE.Scene(); cena.background = new THREE.Color("#e9edf2")
+const L = pares.length * 2 * 1.1, camera = new THREE.OrthographicCamera(-L / 2, L / 2, (L / 2) * (innerHeight / innerWidth), (-L / 2) * (innerHeight / innerWidth), 0.1, 100)
+camera.position.set(0, 0.85, 20)
+const mov = await carregarMovimentos("/modelos/movimentos.mundo")
+for (const [i, [id, ref]] of pares.entries()) {
+  const v = criarVivo(PRONTOS[ref] ?? ref, { escala: 1, contorno: 0.0045 }); await v.pronto
+  v.emocao("sorriso"); v.acao(clipe, { transicao: 0 }); v.atualizar(t); v.raiz.scale.multiplyScalar(1.62)
+  v.raiz.position.set((i * 2 - pares.length + 0.5) * 1.1, 0.67, 0); v.raiz.rotation.y = Number(q.get("giro") ?? 0.3); cena.add(v.raiz)
+  const p = await criarPessoa(`/modelos/gente/${id}.mundo`, mov)
+  p.tocar(clipe, { mistura: 0, denovo: true }); p.rosto("", 0); p.atualizar(t); if (rosto) { p.rosto(rosto); for (let k = 0; k < 60; k++) p.atualizar(1e-4) }
+  p.raiz.position.set((i * 2 - pares.length + 1.5) * 1.1, 0, 0); p.raiz.rotation.y = Number(q.get("giro") ?? 0.3); cena.add(p.raiz)
+}
+r.render(cena, camera)
+window.__pronto = true
+</script>

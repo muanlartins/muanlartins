@@ -1,0 +1,121 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Assador</title>
+<script src="/stream/sigma.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/","meshopt/":"https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/"}}</script>
+<script type="module">
+// Writes what the world reads (assar.mjs drives it): the moves everybody shares, as a picture of bones a frame, and each
+// person as one small file. The kit, its 12 MB of moves and the minute of building stay here.
+import * as THREE from "three"
+import { MeshoptSimplifier } from "meshopt/meshopt_simplifier.module.js"
+import { MeshoptEncoder } from "meshopt/meshopt_encoder.module.js"
+import { criarVivo } from "/stream/torcedor3d/vivo.js"
+import { tornarLeve } from "/stream/torcedor3d/leve.js"
+import { PRONTOS } from "/stream/torcedor3d/elenco.js"
+import { OSSOS, ROSTOS, FPS, escrever } from "./comum.js"
+
+await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready])
+const cena = new THREE.Scene(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), V = new THREE.Vector3()
+const simplificar = (idx, pos, k) => MeshoptSimplifier.simplify(idx, pos, 3, Math.floor((idx.length * k) / 3) * 3, 0.05, [])[0]
+const achar = (raiz) => { let corpo = null; raiz.traverse((o) => { if (!corpo && o.isGroup && o !== raiz && o.parent !== raiz) corpo = o }); return corpo }
+const base64 = (b) => { let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s) }
+
+async function abrirVivo(ref, niveis) {
+  const v = criarVivo(PRONTOS[ref] ?? ref, { escala: 1, contorno: 0 })
+  if (!(await v.pronto)) throw Error("não montou: " + String(ref).slice(0, 40))
+  v.emocao("sorriso"); v.acao("parado", { transicao: 0 }); v.atualizar(0)
+  cena.add(v.raiz)
+  const corpo = achar(v.raiz)
+  const leve = tornarLeve(corpo, { niveis, simplificar, rostos: { list: Object.values(ROSTOS), expressar: (n) => { v.emocao(n); v.atualizar(0) } } })
+  return { v, corpo, leve }
+}
+/** Each of its bones' place among OSSOS: its own, or the one it hangs from. */
+const lugarDe = (b) => { for (; b; b = b.parent) { const i = OSSOS.indexOf(b.name); if (i >= 0) return i } return 0 }
+
+window.__movimentos = async (clipes) => {
+  const { v, corpo, leve } = await abrirVivo("KP:a", [1])
+  const { bones, boneInverses } = leve.esqueleto
+  const dono = OSSOS.map((n) => bones.findIndex((b) => b.name === n))
+  const W = OSSOS.length * 3, quadros = [], lista = {}
+  // the soles, to lay each move on the floor: the lowest vertices of the feet at rest
+  const { P, SI } = leve.dados, pes = ["L", "R"].map((s) => { const k = bones.findIndex((b) => b.name === `J_Bip_${s}_Foot`), d = bones.findIndex((b) => b.name === `J_Bip_${s}_ToeBase`); return Array.from({ length: P.length / 3 }, (_, i) => i).filter((i) => SI[i * 4] === k || SI[i * 4] === d).sort((a, b) => P[a * 3 + 1] - P[b * 3 + 1]).slice(0, 60) })
+  const faltam = clipes.filter((n) => !v.tem(n))
+  for (const nome of clipes) {
+    if (!v.tem(nome)) continue
+    const dur = v.duracao(nome), n = Math.max(2, Math.round(dur * FPS)), de = quadros.length
+    const pisos = [], solas = [], topo = []
+    let quadril = null
+    v.acao(nome, { transicao: 0 })
+    for (let q = 0; q <= n; q++) {
+      v.atualizar(Math.min(dur - 1e-4, (dur * q) / n)) // the last is the end, the first again in a loop
+      v.raiz.updateMatrixWorld(true)
+      I.copy(corpo.matrixWorld).invert()
+      const linha = new Float32Array(W * 4)
+      const ms = dono.map((b, i) => {
+        M.multiplyMatrices(I, bones[b].matrixWorld)
+        if (OSSOS[i] === "J_Bip_C_Hips" && !quadril) quadril = V.setFromMatrixPosition(M).toArray()
+        if (OSSOS[i] === "J_Bip_C_Head") topo.push(V.setFromMatrixPosition(M).y)
+        M.multiply(boneInverses[b])
+        const e = M.elements
+        for (let l = 0; l < 3; l++) for (let c = 0; c < 4; c++) linha[(i * 3 + l) * 4 + c] = e[c * 4 + l]
+        return M.clone()
+      })
+      const sola = pes.map((vs, s) => { const pe = ms[OSSOS.indexOf(`J_Bip_${"LR"[s]}_Foot`)]; let y = Infinity, z = 0; for (const i of vs) { V.fromArray(P, i * 3).applyMatrix4(pe); y = Math.min(y, V.y); z += V.z / vs.length } return [y, z] })
+      pisos.push(Math.min(...sola.map((x) => x[0]))); solas.push(sola)
+      quadros.push(linha)
+    }
+    // how fast the floor goes by under a planted foot: the speed at which this walk doesn't slide
+    let passada = 0, k = 0
+    for (let q = 1; q <= n; q++) for (const s of [0, 1]) { const [a, b] = [solas[q - 1][s], solas[q][s]]; if (b[0] === Math.min(...solas[q].map((x) => x[0]))) { passada += ((a[1] - b[1]) * n) / dur; k++ } }
+    lista[nome] = { de, n, dur: +dur.toFixed(4), piso: +Math.min(...pisos).toFixed(4), quadril: quadril.map((x) => +x.toFixed(4)), passada: +(passada / k).toFixed(3), cabeca: +(topo.reduce((a, b) => a + b, 0) / topo.length).toFixed(3) }
+  }
+  const meio = new Uint16Array(quadros.length * W * 4)
+  quadros.forEach((l, q) => l.forEach((x, i) => (meio[q * W * 4 + i] = THREE.DataUtils.toHalfFloat(x))))
+  const dados = MeshoptEncoder.encodeVertexBuffer(new Uint8Array(meio.buffer), quadros.length * W, 8)
+  const h = new THREE.Matrix4().copy(boneInverses[dono[OSSOS.indexOf("J_Bip_C_Head")]]).invert()
+  const arq = escrever({ v: 1, largura: W, linhas: quadros.length, cabeca: V.setFromMatrixPosition(h).toArray().map((x) => +x.toFixed(4)), clipes: lista }, { ossos: { dados } })
+  return { faltam, quadros: quadros.length, lista, b64: base64(arq) }
+}
+
+window.__assar = async (ref) => {
+  const t0 = performance.now()
+  const { v, corpo, leve } = await abrirVivo(ref, [1, 0.45, 0.16, 0.05])
+  const { bones } = leve.esqueleto, d = leve.dados, avisos = []
+  const mapa = bones.map(lugarDe)
+  const osso = (n) => bones.find((b) => b.name === "J_Bip_" + n)
+  const cab = osso("C_Head").scale.x; if (Math.abs(cab - 1.09) > 0.005) avisos.push("cabeça " + cab.toFixed(3))
+  // only the vertices some level draws, in the order the card likes
+  const todos = new Uint32Array(d.indices[0])
+  const [ordem, n] = MeshoptEncoder.reorderMesh(todos, true, true)
+  const novo = ordem // old vertex → new place (0xffffffff: unused)
+  const niveis = [todos, ...d.indices.slice(1).map((ix) => { const x = Uint32Array.from(ix, (i) => novo[i]); MeshoptEncoder.reorderMesh(x.slice(), true, true); return x })]
+  const usados = Array.from({ length: novo.length }, (_, i) => i).filter((i) => novo[i] !== 0xffffffff)
+  const caixa = new THREE.Box3()
+  for (const i of usados) caixa.expandByPoint(V.fromArray(d.P, i * 3))
+  const min = caixa.min.toArray(), tam = Math.max(...caixa.getSize(new THREE.Vector3()).toArray())
+  const pos = new Uint16Array(n * 4), nor = new Int8Array(n * 4), uv = new Uint16Array(n * 2), cor = new Uint8Array(n * 4), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4)
+  const maior = Math.max(1e-6, ...d.F.map((f) => f.reduce((a, x) => Math.max(a, Math.abs(x)), 0)))
+  const faces = d.F.map(() => new Int8Array(n * 4))
+  for (const i of usados) {
+    const j = novo[i]
+    for (let k = 0; k < 3; k++) { pos[j * 4 + k] = Math.round(((d.P[i * 3 + k] - min[k]) / tam) * 65535); faces.forEach((f, q) => (f[j * 4 + k] = Math.round((d.F[q][i * 3 + k] / maior) * 127))) }
+    for (let k = 0; k < 4; k++) { nor[j * 4 + k] = d.N[i * 4 + k]; cor[j * 4 + k] = d.C[i * 4 + k]; si[j * 4 + k] = mapa[d.SI[i * 4 + k]]; sw[j * 4 + k] = d.SW[i * 4 + k] }
+    for (let k = 0; k < 2; k++) uv[j * 2 + k] = d.UV[i * 2 + k]
+  }
+  const vert = (a, bytes) => ({ dados: MeshoptEncoder.encodeVertexBuffer(new Uint8Array(a.buffer), n, bytes), passo: bytes })
+  const pinta = new Uint8Array(await (await leve.atlas.convertToBlob({ type: "image/webp", quality: 0.9 })).arrayBuffer())
+  const blocos = { pos: vert(pos, 8), nor: vert(nor, 4), uv: vert(uv, 4), cor: vert(cor, 4), si: vert(si, 4), sw: vert(sw, 4) }
+  Object.keys(ROSTOS).forEach((nome, q) => (blocos["rosto_" + nome] = vert(faces[q], 4)))
+  niveis.forEach((ix, q) => (blocos["nivel" + q] = { dados: MeshoptEncoder.encodeIndexBuffer(new Uint8Array(ix.buffer, ix.byteOffset, ix.byteLength), ix.length, 4), n: ix.length }))
+  blocos.pintura = { dados: pinta }
+  corpo.updateMatrixWorld(true); v.raiz.updateMatrixWorld(true)
+  const escala = new THREE.Vector3().setFromMatrixScale(new THREE.Matrix4().multiplyMatrices(I.copy(v.raiz.matrixWorld).invert(), corpo.matrixWorld)).y
+  const pernas = (osso("L_UpperLeg").scale.y)
+  const arq = escrever({ v: 1, vertices: n, min, tam, rosto: maior, escala: +escala.toFixed(4), pernas: +pernas.toFixed(3), topo: +caixa.max.y.toFixed(3), baixo: +caixa.min.y.toFixed(3) }, blocos)
+  cena.remove(v.raiz)
+  const out = { avisos, vertices: n, triangulos: niveis.map((x) => x.length / 3), escala, pernas, ms: Math.round(performance.now() - t0), kb: +(arq.length / 1024).toFixed(0), partes: Object.fromEntries(Object.entries(blocos).map(([k, b]) => [k, +(b.dados.byteLength / 1024).toFixed(1)])), b64: base64(arq) }
+  leve.descartar(); v.descartar()
+  return out
+}
+window.__pronto = true
+</script>

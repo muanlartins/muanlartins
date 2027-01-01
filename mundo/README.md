@@ -6,7 +6,7 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 - [Estilo](estilo.md): como o mundo se parece, com as regras de cor, forma e luz.
 - [Segurança e custo](seguranca-e-custo.md): o que nunca pode acontecer e o que impede.
 - [Inventário](inventario.md): cada página e cena de hoje e o lugar dela no mundo.
-- [Ilhas por rank](ilhas.md): a proposta das ilhas de moradia e de como os ranks de Σ crescem.
+- [Ilhas por rank](ilhas.md): as ilhas de moradia e de como os ranks de Σ crescem.
 - [Menu](menu.md): o menu rápido, o que já faz e o que falta.
 
 ## O que está decidido
@@ -21,6 +21,7 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 - Na primeira versão, só mensagens prontas. Voz, texto livre, móveis e bichos ganham sessões próprias.
 - Cenário colorido e pintado. O azul Klein é só do que é mágico.
 - Canal, conteúdo, pessoal e profissional deixam de ser divisões. Tudo tem um lugar no mundo e um atalho no menu.
+- O Pix também abre ilha. Depois de Lenda, cada degrau é um andar de uma torre no céu, que ganha a própria sessão.
 - Por enquanto o Luan é um morador como os outros. RPG, guildas e segredos ficam pra depois.
 
 ## Etapa 0: direção e viabilidade
@@ -32,8 +33,8 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 | Segunda imagem: praça sem rostos, vizinhança, luz, textura e bloom | aprovada |
 | Segurança e custo | desenhado, nada contratado |
 | Inventário | primeira versão |
-| Prova do menu, com som e mapa | pronta, esperando o Luan |
-| Ilhas por rank | proposta, esperando o Luan |
+| Prova do menu, com som e mapa | aprovada, com os losangos |
+| Ilhas por rank | aprovadas, parte do plano |
 | Medir em celular e notebook fraco | falta |
 
 ## Desempenho

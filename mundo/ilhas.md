@@ -1,7 +1,7 @@
 # Ilhas por rank
 
 Pedido do Luan, 2026-12-31: várias ilhas de moradia, as mais privilegiadas conforme o rank de Σ, e os ranks adaptados
-conforme a torcida sobe. **O desenho abaixo é proposta, esperando o Luan.**
+conforme a torcida sobe. **Aprovado por ele no mesmo dia e parte do plano.**
 
 ## A torcida hoje
 
@@ -23,8 +23,7 @@ no mundo. A ilha do bairro tem 10 lotes, então já no primeiro dia seriam umas 
 - **A Vizinhança não pode parecer castigo.** É a que o Luan aprovou e segue com o mesmo capricho.
 - Ilha nova só abre quando a anterior enche. Ilha vazia é pior que ilha nenhuma.
 
-Atenção: o Pix conta igual (decisão do Luan), a 10 Σ por real. Diamante são 2.000 Σ, ou seja, R$ 200 compram a mudança pro
-Mirante sem assistir nada.
+- **O Pix também abre ilha** (Luan): Pix é Σ, e Σ abre ilha. Apoiar o canal é bem-vindo.
 
 ## Os ranks acabam antes do que o código diz
 
@@ -32,11 +31,12 @@ Mirante sem assistir nada.
 lives (uns 178 por dia) e chega em Lenda Supersônica, 20.000 Σ, **perto do fim de fevereiro de 2027**. O segundo chega em
 meados de março. Nesse ritmo, o primeiro teria uns 75 mil Σ no fim de 2027.
 
-**Proposta: a escala cresce pra cima e nenhum degrau que existe muda de lugar.** Ninguém acorda com um rank menor.
+**A escala cresce pra cima e nenhum degrau que existe muda de lugar.** Ninguém acorda com um rank menor.
 
 - Depois de Lenda vêm degraus novos no mesmo passo de hoje (28% a mais cada): 25.600, 32.800, 41.900, 53.700, 68.700,
   88.000… São uns cinco pro primeiro ano de quem está na frente.
-- Os degraus podem ser os andares de uma torre no céu, que conversa com a Aincrad guardada pra depois.
+- **Os degraus são os andares de uma torre no céu**, desbloqueados um a um conforme a pessoa passa de Lenda, com uma
+  pontuação por andar. O Luan quer muito que funcione bem: o desenho fica pra uma sessão só dela (`aincrad.md`).
 - Muda em `sigma.js`, no Discord (`RANKS`), no site e no `!sigma`. É útil mesmo sem o mundo e precisa sair antes do fim de
   fevereiro.
 
@@ -44,6 +44,5 @@ A alternativa, reescalar tudo, faria gente cair de rank sem ter feito nada, num 
 
 ## Falta decidir
 
-1. As três ilhas e os ranks de cada uma.
-2. O nome dos degraus depois de Lenda.
-3. Se o Pix também abre ilha ou só enfeite.
+O nome e o número dos andares depois de Lenda, na sessão da torre. Antes do fim de fevereiro, mesmo que a torre ainda não
+exista no mundo.

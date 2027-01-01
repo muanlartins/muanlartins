@@ -4,21 +4,17 @@
 <link rel="stylesheet" href="./menu.css" />
 <script src="/stream/sigma.js"></script>
 <style>html,body{margin:0;height:100%;background:#8fd0ff;overflow:hidden}canvas{display:block}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/","simplificador":"https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
 <script type="module">
 // The first islands, drawn as the world will be (visual.js). Drag to turn, wheel to come closer.
-// ?plano=<name> one of PLANOS · ?gente=24 people · ?hora=dia|tarde|noite · ?quem=<refs> · ?modelo= (empty) the uncompressed ones · ?grama=0…1 · ?pinta=0…1
+// ?plano=<name> one of PLANOS · ?gente=24 people · ?hora=dia|tarde|noite · ?s=<second of the residents' day> · ?modelo= (empty) the uncompressed ones · ?grama=0…1 · ?pinta=0…1
 // ?menu the quick menu and you in the world (mundo.js) · ?forma=circulo its icons round
 // window.__medir() → milliseconds a frame, draws, triangles
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
-import { MeshoptSimplifier } from "simplificador"
-import { criarVivo } from "/stream/torcedor3d/vivo.js"
-import { tornarLeve } from "/stream/torcedor3d/leve.js"
 import { HORAS, LUZ, c, carregarPintura, criarAr, criarCeu, criarFinal, criarMateriais, mapaDeLuz, plantar, tempo } from "./visual.js"
-import { PRONTOS } from "/stream/torcedor3d/elenco.js"
 
 const q = new URLSearchParams(location.search)
 const LIN = THREE.LinearSRGBColorSpace
@@ -108,62 +104,22 @@ const ar = criarAr({ H, fumacas, alvo })
 cena.add(ar)
 
 // ---------------------------------------------------------------- people
-await MeshoptSimplifier.ready
-const simplificar = (idx, pos, k) => MeshoptSimplifier.simplify(idx, pos, 3, Math.floor((idx.length * k) / 3) * 3, 0.05, [])[0]
-const ESPECIAIS = ["30f93a09eb", "ktac3b14c1a3", "ktf126ffb1d4", "kt70067a9a18", "kt23d88bf6a5"].map((k) => PRONTOS[k])
 const LAMPADA = new THREE.Color()
 /** The hour's light on someone, with the lamps near where they stand. */
 const luzDaGente = () => ({ uSombra: { value: new THREE.Color() }, uRim: { value: c(H.rim) }, uCorLuz: { value: new THREE.Color() }, uPontos: { value: 0 } })
 let noite = H.lampadas
 const S0 = c(H.sombra).lerp(c("#ffffff"), 0.08), L0 = c(H.luz)
 function acender(l, x, z) { LM.em(x, z, LAMPADA).multiplyScalar(noite * 0.55); l.uSombra.value.copy(S0).add(LAMPADA); l.uCorLuz.value.copy(L0).add(LAMPADA) }
-const refs = q.get("quem")?.split(",") ?? []
+const rua = (x, z) => { const v = bairro.localToWorld(new THREE.Vector3(x, 0, z)); return [v.x, v.z] }
 const nG = Number(q.get("gente") ?? 34)
-const gente = []
-const CHAO = 0.13
-const rnd = ((s) => () => ((s = (s * 16807) % 2147483647) / 2147483647))(99)
-const CAIXA = new THREE.Box3()
-const achar = (raiz) => { let corpo = null; raiz.traverse((o) => { if (!corpo && o.isGroup && o !== raiz && o.parent !== raiz) corpo = o }); return corpo }
-// [angle in degrees, radius, facing (null: the middle), clip]
-const POSTOS = [[14, 7.6, 194, "andar"], [-12, 5.6, 150, "conversar"], [-19, 6.3, 60, "conversar"], [30, 5.2, 20, "aceno"], [48, 7.2, 230, "andar"], [70, 5.0, 300, "em_pe"], [77, 5.8, 230, "conversar"], [104, 8.2, 40, "andar"], [128, 8.0, 138, "em_pe"], [135, 9.0, 150, "aceno"], [150, 6.2, 0, "danca"], [165, 7.0, 330, "danca"], [178, 5.2, 10, "palmas"], [196, 8.4, 200, "andar"], [214, 7.6, 220, "em_pe"], [222, 8.6, 200, "comemorar"], [240, 5.4, 60, "andar"], [262, 7.4, 90, "andar"], [275, 5.2, 130, "conversar"], [283, 5.9, 60, "conversar"], [300, 8.0, 100, "andar"], [318, 6.6, 0, "aceno"], [338, 8.6, 160, "andar"], [350, 9.2, 200, "andar"], [2, 9.8, 180, "andar"], [58, 9.0, 60, "em_pe"],
-  [0, 0, 20, "aceno", [-21.6, 0, 3.2]], [0, 0, 100, "andar", [-12, 0, -3.2]], [0, 0, 60, "conversar", [-7.6, 0, 3.1]], [0, 0, 250, "conversar", [-6.7, 0, 3.3]], [0, 0, 300, "andar", [2.5, 0, 0.4]], [0, 0, 250, "danca", [9.0, 0, 5.2]], [0, 0, 280, "em_pe", [8.2, 0, -5.4]], [0, 0, 100, "andar", [-26, 0, -0.9]]]
-// feet on the ground: how far the soles get under the hips along a clip
-function medirPe(p, clipe) {
-  p.v.acao(clipe, { transicao: 0 })
-  let pe = Infinity
-  for (let k = 0; k < 4; k++) { p.v.atualizar(k * 0.31); p.v.raiz.updateMatrixWorld(true); pe = Math.min(pe, CAIXA.setFromObject(p.leve.malha, true).min.y) }
-  p.pes[clipe] = pe - p.v.raiz.position.y
+let moradores = null, chao = null
+if (nG > 0) {
+  const [{ carregarChao }, { criarMoradores }] = await Promise.all([import("./chao.js"), import("./moradores.js")])
+  chao = await carregarChao("/modelos/chao.mundo")
+  // the same second for everybody; a fixed one for pictures
+  moradores = await criarMoradores({ cena, chao, rua, giroDaRua: GIRO, quantos: nG, novaLuz: luzDaGente, acender, desde: Number(q.get("s") ?? (navigator.webdriver ? 1000 : (Date.now() / 1000) % 864000)), eu: q.has("menu") })
 }
-function assentar(p, clipe, ja = false) { p.altoCerto = p.chao - (p.pes[clipe] ?? 0); if (ja) p.v.raiz.position.y = p.altoCerto }
-await Promise.all(Array.from({ length: nG }, async (_, i) => {
-  const ref = refs[i] ?? (q.has("menu") && i === 0 ? PRONTOS.ktf126ffb1d4 : i % 5 === 1 ? ESPECIAIS[q.has("menu") ? [0, 1, 3, 4][Math.floor(i / 5) % 4] : Math.floor(i / 5) % 5] : `KP:morador_${i * 7}`)
-  const v = criarVivo(ref, { escala: 1, contorno: 0 })
-  if (!(await v.pronto)) return
-  v.emocao(i % 3 === 2 ? "feliz" : "sorriso"); v.acao("em_pe", { transicao: 0 }); v.atualizar(0); v.emocao(i % 3 === 2 ? "feliz" : "sorriso")
-  cena.add(v.raiz)
-  const luz = luzDaGente()
-  const leve = tornarLeve(achar(v.raiz), { niveis: [1, 0.4, 0.14], simplificar, casca: 0.0045, cena: luz })
-  v.raiz.updateMatrixWorld(true)
-  leve.malha.computeBoundingBox()
-  CAIXA.setFromObject(leve.malha, true)
-  const altura = CAIXA.max.y - CAIXA.min.y
-  const [g, r, olhar, clipe, no_bairro] = POSTOS[i % POSTOS.length]
-  const escala = 1.62 // everyone on one scale: tall and short stay so
-  const a = THREE.MathUtils.degToRad(g), raio = r + (i >= POSTOS.length ? rnd() * 2 - 1 : 0)
-  v.raiz.scale.multiplyScalar(escala)
-  v.raiz.position.set(Math.sin(a) * raio, CHAO, Math.cos(a) * raio)
-  if (no_bairro) { v.raiz.position.copy(bairro.localToWorld(new THREE.Vector3(...no_bairro))); v.raiz.position.y = CHAO + 0.06 }
-  v.raiz.rotation.y = THREE.MathUtils.degToRad(olhar)
-  acender(luz, v.raiz.position.x, v.raiz.position.z)
-  v.acao(v.tem(clipe) ? clipe : "em_pe", { transicao: 0 })
-  leve.malha.castShadow = true
-  const p = { v, leve, luz, fase: rnd() * 9, altura, clipe: v.tem(clipe) ? clipe : "em_pe", chao: v.raiz.position.y, pes: {} }
-  medirPe(p, p.clipe)
-  // the quick menu's gestures, measured now so none is mid-wave
-  if (q.has("menu")) { for (const c of i ? ["aceno"] : ["em_pe", "aceno", "danca", "palmas", "comemorar"]) if (v.tem(c)) medirPe(p, c); if (!i) p.clipe = "em_pe"; v.acao(p.clipe, { transicao: 0 }) }
-  assentar(p, p.clipe, true)
-  gente[i] = p
-}))
+const gente = moradores?.gente ?? []
 
 // ---------------------------------------------------------------- the shots
 const PLANOS = {
@@ -174,7 +130,7 @@ const PLANOS = {
 function aplicarHora(h) {
   noite = h.lampadas; M.hora(h); ceu.hora(h); ar.hora(h); final.hora(h)
   S0.copy(h.sombra).lerp(c("#ffffff"), 0.08); L0.copy(h.luz)
-  for (const p of gente) { p.luz.uRim.value.copy(h.rim); acender(p.luz, p.v.raiz.position.x, p.v.raiz.position.z) }
+  for (const p of gente) { p.luz.uRim.value.copy(h.rim); acender(p.luz, p.x, p.z) }
 }
 /** The islands from straight above, drawn by the world itself: the menu's map. */
 function fotografar(w = 1360, h = 780) {
@@ -184,11 +140,11 @@ function fotografar(w = 1360, h = 780) {
   Object.assign(s, { left: -70, right: 70, top: 70, bottom: -70 }); s.updateProjectionMatrix()
   sol.target.position.set(k.position.x, 0, k.position.z); sol.position.copy(sol.target.position).addScaledVector(LUZ, 75)
   const nuvens = M.comuns.uNuvens.value; M.comuns.uNuvens.value = 0
-  for (const p of gente) p.v.raiz.visible = false
+  for (const p of gente) p.raiz.visible = false
   ar.visible = false; ceu.position.copy(k.position); render.setSize(w, h, false); final.tamanho(w, h)
   final.desenhar(cena, k)
   const url = render.domElement.toDataURL("image/webp", 0.9)
-  for (const p of gente) p.v.raiz.visible = true
+  for (const p of gente) p.raiz.visible = true
   ar.visible = true; M.comuns.uNuvens.value = nuvens; Object.assign(s, antes); s.updateProjectionMatrix(); ajustar()
   return { url, w, h, em: (p) => [((p.x - x0) / W) * 100, ((p.z - z0) / D) * 100] }
 }
@@ -199,6 +155,7 @@ const mirar = (nome) => {
   camera.position.set(...p); camera.fov = f; camera.updateProjectionMatrix(); camera.lookAt(...a); controle.target.set(...a)
 }
 const controle = new OrbitControls(camera, render.domElement)
+controle.enabled = !q.has("menu")
 controle.maxDistance = 120
 controle.minDistance = 2
 mirar(q.get("plano") ?? "chegada")
@@ -213,12 +170,7 @@ function quadro(dt = 1 / 30) {
   jogo?.passo(dt)
   camera.updateMatrixWorld()
   ceu.position.copy(camera.position)
-  for (const p of gente) {
-    p.v.atualizar(t + p.fase)
-    const d = p.v.raiz.getWorldPosition(P).distanceTo(camera.position) * (camera.fov / 40)
-    p.leve.nivel(d < 14 ? 0 : d < 26 ? 1 : 2)
-    p.leve.contorno(d < 30)
-  }
+  moradores?.viver(dt, { camera, olhos: jogo?.olhos })
   // the Σ floats and sways towards whoever looks, never its back
   if (SIGMA) { SIGMA.rotation.y = Math.sin(t * 0.45) * 0.3; SIGMA.position.y = Math.sin(t * 0.9) * 0.08 }
   alvo.copy(camera.position).add(camera.getWorldDirection(P).multiplyScalar(18))
@@ -234,9 +186,23 @@ window.__medir = (k = 20) => {
   const a = performance.now()
   for (let i = 0; i < k; i++) { quadro(); ler() }
   const ms = (performance.now() - a) / k
-  return { ms: +ms.toFixed(1), gente: gente.length, chamadas: final.info.chamadas, triangulos: final.info.triangulos, alturas: gente.slice(0, 3).map((p) => +p.altura.toFixed(2)) }
+  return { ms: +ms.toFixed(1), gente: gente.length, chamadas: final.info.chamadas, triangulos: final.info.triangulos }
 }
-if (q.has("menu")) { const { ligarMundo } = await import("./mundo.js"); jogo = window.__jogo = await ligarMundo({ cena, camera, gente, assentar, acender, bairro, aplicarHora, fotografar, qualidade, controle, q }); window.__andar = (s, passo = 1 / 30) => { for (let k = 0; k < s / passo; k++) quadro(passo) } }
+if (q.has("menu")) { const { ligarMundo } = await import("./mundo.js"); jogo = window.__jogo = await ligarMundo({ cena, camera, moradores, chao, acender, bairro, tela: render.domElement, aplicarHora, fotografar, qualidade, q }); }
+// for the tests: some seconds of the world, with room for the paths' worker to answer
+window.__andar = async (s, passo = 1 / 30) => { for (let k = 0; k < s / passo; k++) { quadro(passo); if (k % 8 === 7) await new Promise((r) => setTimeout(r)) } }
+// the floor, drawn from the models by assar.mjs
+window.__chao = async () => {
+  const { assarChao } = await import("/assar/chao.js"), malhas = []
+  ilha.traverse((o) => o.isMesh && ["solido", "pedra", "vento", "sigma"].includes(o.name.replace(/^m_/, "")) && malhas.push(o))
+  const b = bairro.localToWorld(new THREE.Vector3(-16, 0, 0.4))
+  const r = await assarChao(render, malhas, [[0.5, 9], [b.x, b.z]])
+  const t = new OffscreenCanvas(r.nx, r.nz), g = t.getContext("2d"), d = g.createImageData(r.nx, r.nz)
+  for (let k = 0; k < r.chao.length; k++) d.data.set(r.chao[k] ? [60, 120 + ((r.chao[k] * 7) % 130), 90, 255] : [r.teto[k] * 2, r.teto[k] * 2, r.teto[k] * 2 + 20, 255], k * 4)
+  g.putImageData(d, 0, 0)
+  const b64 = (u) => { let x = ""; for (let i = 0; i < u.length; i += 32768) x += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(x) }
+  return { livres: r.livres, b64: b64(r.bytes), ver: b64(new Uint8Array(await (await t.convertToBlob()).arrayBuffer())) }
+}
 quadro()
 window.__pronto = true
 if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }

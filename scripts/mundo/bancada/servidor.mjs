@@ -8,9 +8,11 @@ import { fileURLToPath } from "node:url"
 
 const AQUI = fileURLToPath(new URL(".", import.meta.url))
 const PUBLICO = join(AQUI, "../../../public")
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".glb": "model/gltf-binary", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".ttf": "font/ttf", ".svg": "image/svg+xml" }
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".glb": "model/gltf-binary", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".ttf": "font/ttf", ".mundo": "application/octet-stream", ".svg": "image/svg+xml" }
 // the world's models, made by scripts/mundo/blender/ and out of git
 const MODELOS = process.env.MUNDO_MODELOS ?? join(process.env.HOME, ".local/share/muanlartins/mundo/modelos")
+// the kit's files being tried, in place of the site's (the gestures of capture, until they're published)
+const KIT = process.env.MUNDO_KIT ?? join(process.env.HOME, ".local/share/muanlartins/mundo/kit")
 const guardados = new Map()
 
 createServer(async (req, res) => {
@@ -18,6 +20,8 @@ createServer(async (req, res) => {
   const responder = (code, tipo, corpo) => res.writeHead(code, { "content-type": tipo, "cache-control": "no-store" }).end(corpo)
   try {
     if (pathname.startsWith("/personagens/")) {
+      const nosso = await readFile(join(KIT, normalize(pathname).split("/").at(-1))).catch(() => null)
+      if (nosso) return responder(200, TIPOS[extname(pathname)], nosso)
       const chave = pathname + search
       if (!guardados.has(chave)) {
         const r = await fetch("https://muanlartins.com.br" + chave)
@@ -26,8 +30,8 @@ createServer(async (req, res) => {
       const g = guardados.get(chave)
       return responder(g.code, g.tipo, g.corpo)
     }
-    const raiz = pathname.startsWith("/bancada/") ? AQUI : pathname.startsWith("/modelos/") ? MODELOS : PUBLICO
-    const rel = normalize(decodeURIComponent(pathname.replace(/^\/(bancada|modelos)\//, "/")))
+    const raiz = pathname.startsWith("/bancada/") ? AQUI : pathname.startsWith("/assar/") ? join(AQUI, "../assar") : pathname.startsWith("/modelos/") ? MODELOS : PUBLICO
+    const rel = normalize(decodeURIComponent(pathname.replace(/^\/(bancada|assar|modelos)\//, "/")))
     if (rel.includes("..")) return responder(403, "text/plain", "")
     responder(200, TIPOS[extname(rel)] ?? "application/octet-stream", await readFile(join(raiz, rel)))
   } catch {
