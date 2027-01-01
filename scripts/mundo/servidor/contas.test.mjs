@@ -1,6 +1,6 @@
 // node --test scripts/mundo/servidor/contas.test.mjs: who may live in the world, and what it keeps of each one.
 import assert from "node:assert/strict"
-import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, it } from "node:test"
@@ -9,9 +9,11 @@ import { BICHOS, bichoVale } from "./bichos.js"
 import { criarCanal } from "./canal.mjs"
 import { Cliente } from "./cliente.mjs"
 import { Contas } from "./contas.mjs"
+import { Registro } from "./disco.mjs"
+import { Orcamento } from "./guardas.mjs"
 import { criarTwitch, fichaDeTeste } from "./identidade.mjs"
 import { LUGARES } from "./lugares.js"
-import { TETO } from "./mundo.mjs"
+import { Mundo, TETO } from "./mundo.mjs"
 import { criarServidor } from "./rede.mjs"
 
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms)), pasta = () => mkdtempSync(join(tmpdir(), "mundo-"))
@@ -194,6 +196,77 @@ prova("in a crowd each snapshot has a ceiling, the nearest come more often and n
   for (const fim = s.mundo.tique + 60; s.mundo.tique < fim; await dormir(40)) for (const p of gente) { p.z += 0.005; s.mundo.mudou(p) }
   const v = gente.map((p) => n.get(p.i) ?? 0), meia = (l) => l.reduce((a, b) => a + b) / l.length
   assert.equal(maior, TETO); assert.ok(Math.min(...v) >= 6, `alguém só ${Math.min(...v)} vezes em 6 s`); assert.ok(meia(v.slice(0, 10)) > meia(v.slice(-10)) * 1.5, v.join())
+})
+
+// ---------------------------------------------------------------- the security review of January 1st, one test for each finding
+
+const recusa = async (c, de) => (await c.esperar((m) => m.t === "recusado" && m.de === de)).motivo
+prova("nobody blocks the owner, here or just gone", { identificar: async (f) => ({ ...(await fichaDeTeste(f)), dono: f === "dev:luan" }) }, async ({ ligar }) => {
+  const { s, entrar } = await ligar(), dono = await entrar("dev:luan"), mau = await entrar("dev:mau")
+  mau.pedir({ t: "bloquear", i: dono.eu.i }); assert.equal(await recusa(mau, "bloquear"), "dono")
+  dono.sair(); await mau.esperar("saiu"); mau.mensagens.length = 0
+  mau.pedir({ t: "bloquear", i: dono.eu.i }); assert.equal(await recusa(mau, "bloquear"), "dono"); assert.equal(s.registro.bloqueios.size, 0)
+})
+prova("the owner expels even somebody he blocked", { identificar: async (f) => ({ ...(await fichaDeTeste(f)), dono: f === "dev:luan" }) }, async ({ ligar }) => {
+  const { s, entrar } = await ligar(), dono = await entrar("dev:luan"), mau = await entrar("dev:mau")
+  dono.pedir({ t: "bloquear", i: mau.eu.i }); await dono.esperar("bloqueado"); dono.pedir({ t: "expulsar", i: mau.eu.i }); await dono.esperar("expulso"); await dormir(60)
+  assert.equal(s.mundo.porConta.has("dev:mau"), false); assert.equal(s.registro.expulso("dev:mau"), true)
+})
+prova("a block doesn't keep anybody from reporting, but a stranger's number does nothing", {}, async ({ ligar }) => {
+  const { s, entrar } = await ligar(), vitima = await entrar("dev:bia"), mau = await entrar("dev:mau")
+  mau.pedir({ t: "bloquear", i: vitima.eu.i }); await vitima.esperar("saiu")
+  vitima.pedir({ t: "denunciar", i: mau.eu.i, motivo: 0 }); await vitima.esperar("denunciado"); assert.equal(s.registro.denuncias.length, 1)
+  const longe = await entrar("dev:cau"); longe.pedir({ t: "casa" }); await longe.esperar((m) => m.sala === "casa")
+  const nunca = await entrar("dev:dino"); longe.pedir({ t: "denunciar", i: nunca.eu.i, motivo: 0 }); assert.equal(await recusa(longe, "denunciar"), "pessoa")
+})
+prova("one report per person a day, and coming back doesn't refill them", {}, async ({ ligar }) => {
+  const { s, entrar } = await ligar(), alvos = []; for (const n of ["a1", "a2", "a3", "a4"]) alvos.push(await entrar(`dev:${n}`))
+  let c = await entrar("dev:chato"); const denunciar = (k) => c.pedir({ t: "denunciar", i: alvos[k].eu.i, motivo: 0 })
+  denunciar(0); await c.esperar("denunciado"); denunciar(0); assert.equal(await recusa(c, "denunciar"), "repetida")
+  c.sair(); await dormir(60); c = await entrar("dev:chato"); denunciar(1); await c.esperar("denunciado"); denunciar(2); assert.equal(await recusa(c, "denunciar"), "calma"); assert.equal(s.registro.denuncias.length, 2)
+})
+test("a full file of reports makes room, and a restart remembers them all", () => {
+  const p = pasta(); writeFileSync(join(p, "denuncias.jsonl"), (JSON.stringify({ quando: new Date().toISOString(), de: "x", alvo: "y", z: "z".repeat(5e6) }) + "\n").repeat(1) + JSON.stringify({ quando: new Date().toISOString(), de: "x2", alvo: "y" }) + "\n")
+  const r = new Registro(p); assert.equal(r.denunciar({ de: "novo", alvo: "y" }), true); assert.equal(r.denunciar({ de: "x", alvo: "y" }), false)
+  assert.equal(readdirSync(p).filter((f) => f.startsWith("denuncias")).length, 2); const r2 = new Registro(p); assert.equal(r2.contra.get("y"), 3); assert.equal(r2.denunciar({ de: "novo", alvo: "y" }), false)
+})
+prova("a piece that left the catalogue doesn't keep its owner out, and the others stay", {}, async ({ ligar }) => {
+  const { s, entrar } = await ligar(); s.contas.mudar("dev:ana", { primeira: 1, onde: { x: 0, z: 0, giro: 0, em: 1 }, casa: { planta: { parede: 1, piso: 1, pecas: [["sumiu", 0, 0, 0, 0], ["cama", -2.95, -1.75, 0, 1]] } } })
+  const a = await entrar("dev:ana"); assert.deepEqual(a.sala.casa.planta.pecas.map((x) => x[0]), ["cama"]); assert.equal(a.sala.a, 0)
+})
+test("one person who breaks goes out alone, and nobody stays half in", () => {
+  const erros = [], fechos = [], con = (n) => ({ texto() { if (n === "ruim" && con.quebra) throw new Error("quebrou") }, binario() {}, fechar: (c) => fechos.push([n, c]), congestionada: () => false })
+  const m = new Mundo({ registro: new Registro(null), aoErrar: (e) => erros.push(e) }), quem = (n) => ({ conta: `dev:${n}`, nome: n, visual: "", sigma: 0 })
+  const ruim = m.entrar(con("ruim"), quem("ruim")); const bom = m.entrar(con("bom"), quem("bom")); con.quebra = true; m.passo()
+  assert.deepEqual(fechos, [["ruim", 1011]]); assert.equal(erros.length, 1); assert.equal(m.porConta.has("dev:ruim"), false); assert.equal(m.porConta.get("dev:bom"), bom); assert.equal(bom.conhecidos.has(ruim.i), false)
+  m.abrirCasa = () => { throw new Error("casa") }; m.contas.mudar("dev:cau", { primeira: 1, onde: { x: 0, z: 0, giro: 0, em: 1 } })
+  assert.throws(() => m.entrar(con("cau"), quem("cau"))); assert.equal(m.membros.size, 1); m.passo(); m.salvar(); assert.equal(erros.length, 1)
+})
+prova("heavy messages and insisting both end the connection", {}, async ({ ligar }) => {
+  const { s, entrar } = await ligar(), a = await entrar("dev:ana"), planta = { parede: 0, piso: 0, pecas: Array.from({ length: 60 }, () => ["luzinha", -1.85, -2.75, 0, 0]) }
+  for (let k = 0; k < 30; k++) a.pedir({ t: "decorar", planta, enche: "x".repeat(900) }); await dormir(200); assert.equal(s.mundo.porConta.has("dev:ana"), false)
+  const b = await entrar("dev:bia"); for (let k = 0; k < 60; k++) b.pedir({ t: "porta", aberta: k % 2 === 0 }); await dormir(200); assert.equal(s.mundo.porConta.has("dev:bia"), false); assert.equal(s.numeros.fechos[4008], 2)
+})
+test("a write that failed is tried again", () => {
+  const p = pasta(), r = new Registro(join(p, "a")); r.expulsar("dev:mau", 1); writeFileSync(join(p, "a"), "no folder can be made here")
+  assert.throws(() => r.salvar()); assert.equal(r.sujo, true); rmSync(join(p, "a")); r.salvar(); assert.equal(new Registro(join(p, "a")).expulso("dev:mau"), true)
+})
+test("the month's mode changes even when the disk refuses", () => {
+  const p = pasta(), modos = [], o = new Orcamento({ limite: 100, arquivo: join(p, "x", "b.json"), aoMudar: (m) => modos.push(m) }); writeFileSync(join(p, "x"), "")
+  o.somar(80, 0); assert.throws(() => o.conferir()); assert.deepEqual(modos, ["calmo"]); o.conferir(); assert.deepEqual(modos, ["calmo"])
+})
+prova("a huge turn is only a turn", {}, async ({ ligar }) => {
+  const { entrar } = await ligar(), a = await entrar("dev:ana"), b = await entrar("dev:bia"); a.pedir({ t: "ir", x: LUGARES.praca.x, z: LUGARES.praca.z, giro: 1e308 }); assert.ok(Math.abs((await b.esperar("viajou")).giro) < 6.3)
+})
+test("Twitch is asked little for one account, two at once share it, and a known ban holds when it doesn't answer", async () => {
+  let t = 1e6, pedidos = 0, cai = false, banido = true; const sabe = new Set()
+  const canal = { canal: "1", banidos: async (l) => { pedidos++; if (cai) throw new Error("429"); return new Set(banido ? l : []) }, segue: async () => { if (cai) throw new Error("429"); return true } }
+  const buscar = async () => ({ ok: true, status: 200, json: async () => ({ client_id: "app", login: "mau", user_id: "7" }) })
+  const ver = criarTwitch({ clientId: "app", canal, buscar, agora: () => t, conhece: () => true, lembrados: { tem: (c) => sabe.has(c), por: (c, sim) => (sim ? sabe.add(c) : sabe.delete(c)) } }), f = "abcdefghij1"
+  assert.deepEqual(await Promise.all([ver(f), ver(f)]), [{ banido: true }, { banido: true }]); assert.equal(pedidos, 1)
+  for (let k = 0; k < 6; k++) await ver(f); assert.deepEqual(await ver(f), { calma: true }); assert.equal(pedidos, 1)
+  t += 120e3; cai = true; assert.deepEqual(await ver(f), { banido: true })
+  t += 120e3; cai = false; banido = false; assert.equal((await ver(f)).conta, "tw:7"); assert.equal(sabe.size, 0)
 })
 
 describe("as contas do mundo", { concurrency: 6 }, () => { for (const [nome, corpo] of lista) it(nome, { timeout: 15e3 }, corpo) })

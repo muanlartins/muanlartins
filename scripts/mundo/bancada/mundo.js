@@ -437,13 +437,15 @@ export async function ligarMundo({ carregado = () => 1, cena, camera, moradores,
     feixe.position.copy(onde()); feixe.visible = true
     voar(atras(pos, a, visto), viagem.s + 0.35, Math.min(16, longe * 0.22))
   }
-  const NAO = { calma: "Espera um pouquinho e tenta de novo", pessoa: "Essa pessoa já foi embora", cheio: "A lista está cheia" }
+  const NAO = { calma: "Espera um pouquinho e tenta de novo", dono: "Quem cuida do mundo não pode ser bloqueado", repetida: "Você já denunciou essa pessoa hoje", pessoa: "Essa pessoa já foi embora", cheio: "A lista está cheia" }
   /** What one does about oneself and about somebody, through the server. */
   const conta = {
     get entrou() { return naRede() }, get dono() { return Boolean(rede?.dono) }, get bloqueadas() { return rede?.bloqueadas ?? [] },
-    bloquear(i) { rede?.pedir({ t: "bloquear", i: gente[i]?.id }) }, desbloquear(b) { rede?.pedir({ t: "desbloquear", b }) },
-    denunciar(i, nome, motivo) { rede?.pedir({ t: "denunciar", i: gente[i]?.id, motivo }) },
-    expulsar(i, nome, horas) { rede?.pedir({ t: "expulsar", i: gente[i]?.id, horas }) },
+    /** Who was here a moment ago: still time to report or block. */
+    get sairam() { return naRede() ? rede.sairam.filter((p) => Date.now() - p.em < 4.5 * 60e3) : [] },
+    bloquear(i) { rede?.pedir({ t: "bloquear", i }) }, desbloquear(b) { rede?.pedir({ t: "desbloquear", b }) },
+    denunciar(i, nome, motivo) { rede?.pedir({ t: "denunciar", i, motivo }) },
+    expulsar(i, nome, horas) { rede?.pedir({ t: "expulsar", i, horas }) },
     apagar() { for (const k of ["mundo:casa", "mundo:mora", "mundo:bicho", "mundo:chegou"]) try { localStorage.removeItem(k) } catch { /* nothing was there */ } rede?.pedir({ t: "apagar", nome: eu.nome }) },
     sair() { rede?.sair(); if (comTwitch) Conta.esquecer(); location.reload() },
   }
@@ -457,7 +459,7 @@ export async function ligarMundo({ carregado = () => 1, cena, camera, moradores,
     },
     conta,
     lugares: LUGARES, get planta() { return planta }, ajustes, aqui: () => aqui,
-    pessoas: () => gente.flatMap((p, i) => (i && !p.foi && !p.escondida ? [{ i, nome: p.nome, sigma: p.sigma, daRede: Boolean(p.remoto && naRede()), onde: perto(p.raiz.position) }] : [])),
+    pessoas: () => gente.flatMap((p, i) => (i && !p.foi && !p.escondida ? [{ i, nome: p.nome, sigma: p.sigma, daRede: Boolean(p.remoto && naRede()), id: p.id, onde: perto(p.raiz.position) }] : [])),
     olharPraMim(sim) { abertoParaMim = sim; visita = null; if (!viagem) if (sim) voar(deFrente(onde(), eu.giro), ajustes.movimento === "nao" ? 0.01 : 0.75); else volver(ajustes.movimento === "nao" ? 0.01 : 0.6) },
     viajar(id) { const l = LUGARES[id]; if (dentro) return void passar(() => { sairJa(); posto(l.pos, l.olhar); rede?.ir(id === "casa" ? { x: l.pos.x, z: l.pos.z, giro: l.olhar } : { lugar: id }); aqui = id; menu.chegada(l.nome, l.sub); relogio() }); abertoParaMim = false; visita = null; partir(l.pos, l.olhar, l.nome, l.sub, id) },
     irAte(i) {

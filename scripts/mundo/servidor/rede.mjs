@@ -25,6 +25,7 @@ export const PADRAO = {
   ociosoMembro: 30 * 60e3, ociosoFantasma: 10 * 60e3, // someone seated may be watching something: four times this
   filaCheia: 16 * 1024, filaMorta: 256 * 1024, filaCheiaPor: 10e3,
   varredura: 1000,
+  dono: null, // the channel's account
   avisos: null, // { denuncia, aviso }: where Luan hears about it (avisos.mjs)
   banidos: null, // async (accounts) => Set of the ones banned from the channel
   banidosCada: 2 * 60e3, reverCada: 50 * 60e3, // Twitch asks for every token to be checked each hour
@@ -35,7 +36,7 @@ export function criarServidor(opcoes = {}) {
   const cfg = { ...PADRAO, ...opcoes }, { identificar } = cfg
   const agora = () => performance.now()
   const registro = new Registro(cfg.pasta), contas = new Contas(cfg.pasta)
-  const mundo = new Mundo({ registro, contas, aoDenunciar: (d) => cfg.avisos?.denuncia(d), moradores: cfg.moradores, maxMembros: cfg.maxMembros, maxFantasmas: cfg.maxFantasmas, agora })
+  const mundo = new Mundo({ registro, contas, aoDenunciar: (d) => cfg.avisos?.denuncia(d), aoErrar: (e) => (cfg.avisar ?? (() => {}))(`Erro com uma pessoa: ${e.stack}`), dono: cfg.dono, moradores: cfg.moradores, maxMembros: cfg.maxMembros, maxFantasmas: cfg.maxFantasmas, agora })
   const orcamento = new Orcamento({ limite: cfg.limiteMes, arquivo: cfg.pasta && join(cfg.pasta, "bytes.json"), tls: cfg.tls, aoMudar: mudarModo })
   const avisar = cfg.avisar ?? (() => {})
   const ips = new Map(), conexoes = new Set(), soquetes = new Map() // socket → bytes already counted
@@ -66,6 +67,7 @@ export function criarServidor(opcoes = {}) {
     texto(lista) { if (this.fase !== "fora") this.escrever(quadro(TEXTO, Buffer.from(JSON.stringify(lista)))) }
     binario(b) { if (this.fase !== "fora") this.escrever(quadro(BINARIO, b)) }
     receber(op, dados) {
+      this.gastar(dados.length / 256); if (this.fase === "fora") return // weight counts too, not only how many
       if (op === PONG) { if (this.ping?.equals(dados)) this.pingEm = 0; return }
       if (op === PING) return this.escrever(quadro(PONG, dados))
       if (op === FECHAR) return this.fechar(1000)
@@ -87,6 +89,7 @@ export function criarServidor(opcoes = {}) {
         try { quem = await identificar(msg.ficha) } catch { return this.fechar(4002) }
         if (this.fase === "fora") return
         if (!quem) return this.fechar(4001)
+        if (quem.calma) return this.fechar(4008)
         if (quem.banido) return this.fechar(4003)
         if (quem.visita) { porque = quem.visita; quem = null } // really them, but not somebody who lives here yet
       }
@@ -227,10 +230,10 @@ export function criarServidor(opcoes = {}) {
   let voltas = 0
   const vigia = setInterval(() => {
     const t = agora()
-    contarTudo(); orcamento.conferir()
+    try { contarTudo(); orcamento.conferir() } catch (e) { avisar(`A conta do mês falhou: ${e.message}`) }
     for (const c of [...conexoes]) c.vigiar(t)
     if (++voltas % 10) return
-    try { orcamento.salvar(); registro.salvar(); mundo.salvar() } catch (e) { avisar(`Não deu pra salvar: ${e.message}`) }
+    for (const o of [orcamento, registro, mundo]) try { o.salvar() } catch (e) { avisar(`Não deu pra salvar: ${e.message}`) }
     if (voltas % 600 === 10) contas.copiar().then((f) => f && avisar(`Cópia do dia: ${f}`), (e) => { avisar(`A cópia do dia falhou: ${e.message}`); cfg.avisos?.aviso("A cópia do dia das contas do mundo falhou.") })
     mundo.faxina()
     for (const [k, r] of ips) if (!r.total && !r.tcp && r.portas.cheio(t) && r.http.cheio(t)) ips.delete(k)
@@ -240,7 +243,7 @@ export function criarServidor(opcoes = {}) {
   const ronda = cfg.banidos && setInterval(async () => {
     if (vendo || !mundo.membros.size) return
     vendo = true
-    try { for (const conta of await cfg.banidos([...mundo.porConta.keys()])) { const p = mundo.porConta.get(conta); if (p) p.con.fechar(4003) } } catch (e) { avisar(`Não deu pra conferir os banidos: ${e.message}`) } finally { vendo = false }
+    try { for (const conta of await cfg.banidos([...mundo.porConta.keys()])) { registro.banir(conta, true); const p = mundo.porConta.get(conta); if (p) p.con.fechar(4003) } } catch (e) { avisar(`Não deu pra conferir os banidos: ${e.message}`) } finally { vendo = false }
   }, cfg.banidosCada)
 
   return {

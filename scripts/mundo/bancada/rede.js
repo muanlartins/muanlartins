@@ -13,7 +13,7 @@ const modeloDe = (nome) => { let h = 2166136261; for (const c of nome) h = Math.
 export async function criarRede({ porta = 8191, ficha = null, moradores, chao, eu, trem, lugar = null, aoFalar, aoEntrar, aoAviso, aoBicho, aoMudar, aoSerPosto, aoCasa, assentosDaCasa }) {
   const { gente } = moradores, pessoas = new Map()
   let ws = null, hz = P.HZ, epoca = 0, mandado = "", resto = 0, tentativas = 0, vivo = true, sentado = -1, espera = null, olhou = 0, sozinho = false
-  const r = { pessoas, estado: "ligando", texto: "", fantasmas: 0, fantasma: !ficha, P, L, bloqueadas: [], dono: false, emCasa: new Map() }
+  const r = { pessoas, estado: "ligando", texto: "", fantasmas: 0, fantasma: !ficha, P, L, bloqueadas: [], sairam: [], dono: false, emCasa: new Map() }
   const mudar = (estado, texto = "") => { r.estado = estado; r.texto = texto; aoMudar?.() }
   const pedir = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)) }
 
@@ -29,7 +29,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     if (d.a !== undefined) sentar(p, d.a)
     aoMudar?.()
   }
-  function saiu(i) { const p = pessoas.get(i); if (!p) return; pessoas.delete(i); p.foi = true; soltar(p); if (p.raiz) { p.raiz.visible = false; p.raiz.removeFromParent(); p.g.descartar?.() } aoMudar?.() }
+  function saiu(i) { const p = pessoas.get(i); if (!p) return; pessoas.delete(i); p.foi = true; r.sairam = [{ i, nome: p.nome, em: Date.now() }, ...r.sairam.filter((o) => o.i !== i)].slice(0, 6); soltar(p); if (p.raiz) { p.raiz.visible = false; p.raiz.removeFromParent(); p.g.descartar?.() } aoMudar?.() }
   /** A seat by its number: a bench's, or one of the train's. */
   function lugarDe(a) { if (r.sala === "casa") return { banco: assentosDaCasa()[a] }; const l = a - L.ASSENTOS.length; return l < 0 ? { banco: L.ASSENTOS[a] } : { trem: { t: l >> 3, c: (l >> 2) & 1, a: l & 3 } } }
   function sentar(p, a) { soltar(p); const q = lugarDe(a); if (q.trem) { p.lugar = q.trem; trem.ocupado.add(trem.nome(q.trem)) } else p.banco = q.banco; p.g?.tocar(p.banco?.deita ? "deitado" : "sentado_quieto", { mistura: 0.4, borda: p.banco?.borda }) }
@@ -64,7 +64,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     recusado(m) { if (["casa", "visitar", "decorar"].includes(m.de)) aoCasa?.("recusado", m.motivo); if (["bloquear", "denunciar", "expulsar"].includes(m.de)) aoAviso?.("recusado", m.motivo); if (m.de === "sentar" || m.de === "embarcar") aoSerPosto?.(null, m.motivo) },
   }
   function ligar() {
-    ws = new WebSocket(`ws://${location.hostname}:${porta}/mundo`); ws.binaryType = "arraybuffer"; mudar("ligando")
+    ws = new WebSocket(location.protocol === "https:" ? `wss://${location.host}/mundo` : `ws://${location.hostname}:${porta}/mundo`); ws.binaryType = "arraybuffer"; mudar("ligando")
     ws.onopen = () => pedir({ t: "entrar", v: P.VERSAO, ...(ficha && { ficha }), ...(lugar && { lugar }) })
     ws.onmessage = ({ data }) => {
       if (typeof data === "string") { for (const m of JSON.parse(data)) receber[m.t]?.(m); return }

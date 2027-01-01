@@ -42,9 +42,20 @@ export function cabe(planta, sigma, antes) {
 }
 export const assentos = (planta) => assentosDe((planta?.pecas ?? []).filter((p) => typeof p[1] === "number").map(([id, x, z, g]) => ({ id, x, z, g })))
 
+const inteiras = new WeakMap()
+/** A plan as kept, less what the catalogue no longer has: a piece that changed must never keep its owner out. */
+function inteira(planta) {
+  if (!planta) return PRONTAS[0]
+  if (!inteiras.has(planta)) {
+    const { parede, piso } = planta, pecas = (Array.isArray(planta.pecas) ? planta.pecas : []).filter((p) => limpar({ parede: 0, piso: 0, pecas: [p] }))
+    inteiras.set(planta, limpar({ parede, piso, pecas }) ?? { parede: 0, piso: 0, pecas })
+  }
+  return inteiras.get(planta)
+}
+
 /** Each account's house, kept with the rest of what's theirs (contas.mjs). Who never furnished it has the first ready-made one. */
 export class Casas {
   constructor(contas) { this.contas = contas }
-  de(conta) { return { aberta: true, planta: PRONTAS[0], ...this.contas.de(conta).casa } }
+  de(conta) { const c = this.contas.de(conta).casa; return { aberta: true, ...c, planta: inteira(c?.planta) } }
   mudar(conta, o) { this.contas.mudar(conta, { casa: { ...this.contas.de(conta).casa, ...o } }) }
 }

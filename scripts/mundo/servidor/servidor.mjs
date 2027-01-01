@@ -21,10 +21,10 @@ if (proxy && !canal) throw new Error("Com o mundo aberto, faltam MUNDO_TWITCH_CL
 if (clientId && !canal) avisar("Sem a chave do canal: entra qualquer conta da Twitch, seguindo ou não, e ninguém é dono.")
 let servidor = null
 // the made-up accounts never work with Twitch on, and Twitch is always on where the world is open to others
-const identificar = clientId ? criarTwitch({ clientId, canal, conhece: (conta) => Boolean(servidor.contas.de(conta).primeira), ...(E.MUNDO_SIGMA_API && { sigmaDe: criarSigma({ api: E.MUNDO_SIGMA_API }) }) }) : fichaDeTeste
+const identificar = clientId ? criarTwitch({ clientId, canal, conhece: (conta) => Boolean(servidor.contas.de(conta).primeira), lembrados: { tem: (c) => servidor.registro.banidos.has(c), por: (c, sim) => servidor.registro.banir(c, sim) }, ...(E.MUNDO_SIGMA_API && { sigmaDe: criarSigma({ api: E.MUNDO_SIGMA_API }) }) }) : fichaDeTeste
 
 servidor = criarServidor({
-  identificar, proxy, pasta, avisar,
+  identificar, proxy, pasta, avisar, dono: canal && `tw:${canal.canal}`,
   origens: E.MUNDO_ORIGENS?.split(",").map((o) => o.trim()) ?? PADRAO.origens,
   chaveAdmin: E.MUNDO_ADMIN_CHAVE || null,
   limiteMes: numero("MUNDO_LIMITE_GB", 1000) * 1e9,

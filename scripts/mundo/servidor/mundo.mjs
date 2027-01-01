@@ -22,12 +22,14 @@ const PRA_SEMPRE = 24 * 3650
 const inteiro = (n, ate) => Number.isInteger(n) && n >= 0 && n < ate
 
 export class Mundo {
-  constructor({ registro, contas = new Contas(null), moradores = [], data = Date.now, aoDenunciar = () => {}, maxMembros = 100, maxFantasmas = 40, agora = () => performance.now() }) {
+  constructor({ registro, contas = new Contas(null), moradores = [], data = Date.now, aoDenunciar = () => {}, aoErrar = () => {}, dono = null, maxMembros = 100, maxFantasmas = 40, agora = () => performance.now() }) {
     Object.assign(this, { registro, contas, casas: new Casas(contas), maxMembros, maxFantasmas, agora, data, aoDenunciar })
     this.salas = Object.fromEntries(Object.keys(SALAS).map((id) => [id, { id, regra: SALAS[id], membros: new Set(), fantasmas: new Set(), ditos: 0 }]))
     this.abertas = new Map() // account → the room of a house with somebody in it
     this.membros = new Map() // short id → person
     this.porConta = new Map()
+    this.contaDoDono = dono // the channel's: nobody can block whoever looks after the world
+    this.denuncias = new Map() // account → bucket of reports: by account, or coming back would refill it
     this.fantasmas = new Set()
     this.assentos = new Map() // seat → person; the train's come after the others'
     this.trens = new Trens()
@@ -63,16 +65,28 @@ export class Mundo {
       i: quem ? this.novoId() : 0, n: this.conta++, // n only spreads the work over the ticks
       x: 0, z: 0, giro: 0, estado: PARADO, epoca: 0, versao: 0, fio: new Uint8Array(BYTES_PESSOA), folego: FOLEGO, movido: agora,
       conhecidos: new Map(), // short id → { v: the version I was last sent, atraso: snapshots it was left out of }
+      viu: new Map(), // short id → when they went out of my sight: they can still be reported
       fila: [], sala: null, assento: -1, gestoAte: 0,
-      baldes: { mover: new Balde(20, 12, agora), fala: new Balde(3, 0.5, agora), gesto: new Balde(4, 1, agora), ir: new Balde(3, 1 / 3, agora), sentar: new Balde(4, 1, agora), decorar: new Balde(6, 0.5, agora), bloquear: new Balde(6, 0.2, agora), denunciar: new Balde(3, 1 / 60, agora), erros: new Balde(20, 0.2, agora) },
+      baldes: { mover: new Balde(20, 12, agora), fala: new Balde(3, 0.5, agora), gesto: new Balde(4, 1, agora), ir: new Balde(3, 1 / 3, agora), sentar: new Balde(4, 1, agora), decorar: new Balde(6, 0.5, agora), bloquear: new Balde(6, 0.2, agora), porta: new Balde(4, 0.1, agora), calma: new Balde(30, 0.5, agora), erros: new Balde(20, 0.2, agora) },
     }
+    if (p.dono) this.contaDoDono = p.conta
     if (quem) { this.membros.set(p.i, p); this.porConta.set(p.conta, p) } else this.fantasmas.add(p)
     p.fila.push({ t: "bemvindo", i: p.i, nome: p.nome, visual: p.visual, fantasma: p.fantasma, hz: RITMO / this.lento, bloqueados: quem ? this.registro.bloqueados(p.conta) : [], ...(porque && { porque }), ...(quem && { sigma: p.sigma, bicho: p.bicho, mora: conta.mora ?? "vizinhanca", novo, dono: p.dono }) })
-    if (onde?.casa) { p.rua = LUGARES.casa; this.chegarNaSala(p, this.abrirCasa(p.conta, p.nome), undefined, onde.cama ? null : onde, onde.cama); this.avisarCasa(p, true) }
-    else this.chegarNaSala(p, sala, lugar, onde)
+    try {
+      if (onde?.casa) { p.rua = LUGARES.casa; this.chegarNaSala(p, this.abrirCasa(p.conta, p.nome), undefined, onde.cama ? null : onde, onde.cama); this.avisarCasa(p, true) }
+      else this.chegarNaSala(p, sala, lugar, onde)
+    } catch (e) { this.arrancar(p); throw e } // nobody stays half in
     this.avisarMorador(p, true)
     return p
   }
+  /** Out of every list, whatever state they are in. */
+  arrancar(p) {
+    p.foi = true; this.membros.delete(p.i); this.fantasmas.delete(p); if (this.porConta.get(p.conta) === p) this.porConta.delete(p.conta)
+    for (const [a, o] of this.assentos) if (o === p) this.assentos.delete(a)
+    for (const s of [...Object.values(this.salas), ...this.abertas.values()]) if (s.membros.delete(p) || s.fantasmas.delete(p)) for (const o of [...s.membros, ...s.fantasmas]) this.esquecer(o, p)
+  }
+  /** Something for each of these people: one that fails goes out alone, and the others never notice. */
+  cada(gente, faz) { for (const p of [...gente]) if (!p.foi) try { faz(p) } catch (e) { this.aoErrar(e); this.arrancar(p); p.con.fechar(1011) } }
   sair(p) {
     if (p.foi) return
     p.foi = true
@@ -80,7 +94,7 @@ export class Mundo {
     this.deixarSala(p)
     if (p.fantasma) { this.fantasmas.delete(p); return }
     this.membros.delete(p.i); this.porConta.delete(p.conta)
-    this.recentes.set(p.i, { conta: p.conta, nome: p.nome, sala: p.salaDeAntes, em: this.agora() })
+    this.recentes.set(p.i, { conta: p.conta, nome: p.nome, dono: p.dono, sala: p.salaDeAntes, em: this.agora() })
     this.avisarMorador(p, false)
   }
   /** Where someone who was here before comes in: the same spot if they just left, their own bed if it's been a while. */
@@ -96,7 +110,7 @@ export class Mundo {
     this.contas.mudar(p.conta, { onde: { ...(minha && { casa: true }), x: r2(o.x), z: r2(o.z), giro: r2(o.giro), em: this.data() } })
   }
   /** Everything there is to keep, on disk. */
-  salvar() { for (const p of this.membros.values()) if (!p.apagada) this.guardarOnde(p); this.contas.salvar() }
+  salvar() { this.cada(this.membros.values(), (p) => this.guardarOnde(p)); this.contas.salvar() }
   /** Ids go round all 65,535 before one comes back, so an old one never points at somebody new. */
   novoId() {
     while (this.membros.has(this.proximo) || this.recentes.has(this.proximo)) this.proximo = (this.proximo % 65535) + 1
@@ -132,13 +146,13 @@ export class Mundo {
   deixarSala(p) {
     this.soltarAssento(p)
     const { sala } = p
-    sala.membros.delete(p); sala.fantasmas.delete(p); p.conhecidos.clear()
+    sala.membros.delete(p); sala.fantasmas.delete(p); for (const i of p.conhecidos.keys()) p.viu.set(i, this.agora()); p.conhecidos.clear()
     if (!p.fantasma) for (const o of this.aoRedor(p)) this.esquecer(o, p)
     p.salaDeAntes = sala
     if (sala.casa && !sala.membros.size) this.abertas.delete(sala.casa)
     if (sala.casa && sala.casa === p.conta) this.avisarCasa(p, false)
   }
-  esquecer(p, o) { if (p.conhecidos.delete(o.i)) p.fila.push({ t: "saiu", i: o.i }) }
+  esquecer(p, o) { if (p.conhecidos.delete(o.i)) { p.viu.set(o.i, this.agora()); p.fila.push({ t: "saiu", i: o.i }) } }
   avisarMorador(p, online) {
     const d = p.morador
     if (d) for (const o of [...this.salas[d.sala].membros, ...this.salas[d.sala].fantasmas]) if (o !== p && this.seVeem(p, o)) o.fila.push({ t: "morador", m: d.m, online })
@@ -210,7 +224,7 @@ export class Mundo {
   pedir(p, msg) {
     const faz = typeof msg?.t === "string" && Object.hasOwn(PEDIDOS, msg.t) ? PEDIDOS[msg.t] : null
     if (!faz) return false
-    const recusar = (motivo) => p.fila.push({ t: "recusado", de: msg.t, motivo })
+    const recusar = (motivo) => { if (!p.baldes.calma.tirar(this.agora())) p.con.fechar(4008); else p.fila.push({ t: "recusado", de: msg.t, motivo }) } // our page never insists like this
     if (p.fantasma && !faz.fantasma) recusar("fantasma")
     else if (!p.baldes[faz.balde].tirar(this.agora())) recusar("calma")
     else { const motivo = faz.fazer(this, p, msg); if (motivo) recusar(motivo) }
@@ -225,6 +239,11 @@ export class Mundo {
     if (!inteiro(i, 65536)) return null
     const r = this.recentes.get(i)
     return p.conhecidos.has(i) ? this.membros.get(i) : r && r.sala === p.sala && r.conta !== p.conta && !this.registro.separados(p.conta, r.conta) ? r : null
+  }
+  /** Whoever I can see or saw in the last minutes, blocks or not: blocking someone mustn't keep them from reporting it. */
+  acharQuemVi(p, { i, m }) {
+    const r = m === undefined && inteiro(i, 65536) && (this.membros.get(i) ?? this.recentes.get(i))
+    return r && r !== p && r.conta !== p.conta && this.agora() - (p.viu.get(i) ?? -Infinity) < RECENTE ? r : this.achar(p, { i, m })
   }
   /** After a block or its end: what each of the two sees of the other. */
   reverOsDois(a, contaB) {
@@ -244,6 +263,7 @@ export class Mundo {
     this.registro.expulsar(conta, horas)
     const p = this.porConta.get(conta)
     if (p) { this.sair(p); p.con.fechar(4003) }
+    try { this.registro.salvar() } catch (e) { this.aoErrar(e) } // they're out already, and the clock tries the disk again
     return Boolean(p)
   }
 
@@ -270,8 +290,8 @@ export class Mundo {
       if (fim) { p.estado = PARADO; this.mudou(p) }
     }
     if (t % 50 === 0) this.contarFantasmas()
-    for (const p of this.membros.values()) this.mandar(p, t, this.lento * CADA)
-    for (const p of this.fantasmas) this.mandar(p, t, this.lento * CADA * 2) // ghosts get half of what the members do
+    this.cada(this.membros.values(), (p) => this.mandar(p, t, this.lento * CADA))
+    this.cada(this.fantasmas, (p) => this.mandar(p, t, this.lento * CADA * 2)) // ghosts get half of what the members do
   }
   mandar(p, t, cada) {
     if (p.fila.length) { const f = p.fila; p.fila = []; p.con.texto(f) }
@@ -304,7 +324,8 @@ export class Mundo {
   faxina() {
     const agora = this.agora()
     for (const [i, r] of this.recentes) if (agora - r.em > RECENTE) this.recentes.delete(i)
-    for (const [c, b] of this.retorno) if (b.cheio(agora)) this.retorno.delete(c)
+    for (const m of [this.retorno, this.denuncias]) for (const [c, b] of m) if (b.cheio(agora)) m.delete(c)
+    for (const p of this.todos()) for (const [i, em] of p.viu) if (agora - em > RECENTE) p.viu.delete(i)
     this.contas.faxina((conta) => this.porConta.has(conta) || this.abertas.has(conta))
   }
   /** 1 is the full rate, 2 is half. */
@@ -322,6 +343,7 @@ const PEDIDOS = {
   ir: { balde: "ir", fantasma: true, fazer(w, p, { lugar, x, z, giro = 0 }) {
     const ponto = lugar === undefined // asked for from inside a house, it's the doorstep to leave by
     if (ponto ? ![x, z, giro].every(Number.isFinite) || !(p.sala.casa ? w.salas.centro : p.sala).regra.cabe(x, z) : typeof lugar !== "string" || !Object.hasOwn(LUGARES, lugar)) return "lugar"
+    giro %= Math.PI * 2
     const l = ponto ? { x, z, giro, sala: p.sala.casa ? "centro" : p.sala.id } : LUGARES[lugar], sala = w.salas[l.sala]
     if (sala === p.sala) {
       return w.levar(p, ponto ? l : w.perto(l, sala.regra.cabe), lugar)
@@ -333,7 +355,7 @@ const PEDIDOS = {
   /** The house of somebody who's at home, whom I can see, of a neighbour, or of who was here a moment ago. */
   visitar: { balde: "ir", fazer(w, p, msg) { const o = inteiro(msg.i, 65536) && w.membros.get(msg.i), d = o && o !== p && w.estaEmCasa(o) ? o : w.achar(p, msg); return d && !w.registro.separados(p.conta, d.conta) ? w.entrarEmCasa(p, d.conta, d.nome) : "pessoa" } },
   /** Locking it shows everybody else out. */
-  porta: { balde: "sentar", fazer(w, p, { aberta }) {
+  porta: { balde: "porta", fazer(w, p, { aberta }) {
     if (typeof aberta !== "boolean") return "porta"
     w.casas.mudar(p.conta, { aberta }); p.fila.push({ t: "porta", aberta })
     if (!aberta) w.esvaziar(p.conta)
@@ -401,6 +423,7 @@ const PEDIDOS = {
   bloquear: { balde: "bloquear", fazer(w, p, msg) {
     const alvo = w.achar(p, msg)
     if (!alvo) return "pessoa"
+    if (alvo.dono || alvo.conta === w.contaDoDono) return "dono"
     const item = w.registro.bloquear(p.conta, alvo.conta, alvo.nome)
     if (!item) return "cheio"
     p.fila.push({ t: "bloqueado", ...item })
@@ -412,19 +435,21 @@ const PEDIDOS = {
     p.fila.push({ t: "desbloqueado", b })
     w.reverOsDois(p, conta)
   } },
-  denunciar: { balde: "denunciar", fazer(w, p, msg) {
-    const alvo = w.achar(p, msg)
+  denunciar: { balde: "bloquear", fazer(w, p, msg) {
+    const alvo = w.acharQuemVi(p, msg)
     if (!alvo) return "pessoa"
     if (!inteiro(msg.motivo, MOTIVOS.length)) return "motivo"
     const d = { de: p.conta, deNome: p.nome, alvo: alvo.conta, alvoNome: alvo.nome, motivo: MOTIVOS[msg.motivo], sala: p.sala.id, onde: p.sala.casa ? `Casa de ${p.sala.dono}` : ILHAS[lugarEm(p.x, p.z)]?.nome ?? "Nas ilhas", x: r2(p.x), z: r2(p.z) }
-    if (!w.registro.denunciar(d)) return "cheio"
+    if (!w.denuncias.has(p.conta)) w.denuncias.set(p.conta, new Balde(3, 1 / 60, w.agora()))
+    if (!w.denuncias.get(p.conta).tirar(w.agora())) return "calma"
+    if (!w.registro.denunciar(d)) return "repetida"
     p.fila.push({ t: "denunciado" })
     w.aoDenunciar({ ...d, vezes: w.registro.contra.get(alvo.conta) })
   } },
   /** The channel's owner, and nobody else, sends someone out. Without `horas`, for good. */
   expulsar: { balde: "sentar", fazer(w, p, msg) {
     if (!p.dono) return "dono"
-    const alvo = w.achar(p, msg), horas = msg.horas === undefined ? PRA_SEMPRE : msg.horas
+    const alvo = w.acharQuemVi(p, msg), horas = msg.horas === undefined ? PRA_SEMPRE : msg.horas
     if (!alvo) return "pessoa"
     if (!(horas > 0 && horas <= PRA_SEMPRE)) return "horas"
     w.expulsar(alvo.conta, horas); p.fila.push({ t: "expulso", nome: alvo.nome })

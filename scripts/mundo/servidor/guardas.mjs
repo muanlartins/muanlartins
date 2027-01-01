@@ -59,7 +59,7 @@ export class Orcamento {
     const mes = this.mesDeHoje()
     if (mes !== this.mes) { this.antes = Object.fromEntries([...Object.entries(this.antes), [this.mes, Math.round(this.total)]].slice(-12)); Object.assign(this, { mes, entrada: 0, saida: 0, extra: 0, sujo: true }) }
     const modo = this.modoDeAgora()
-    if (modo !== this.modo) { this.modo = modo; this.salvar(); this.aoMudar(modo) }
+    if (modo !== this.modo) { this.modo = modo; this.aoMudar(modo); this.salvar() } // told first: a full disk mustn't keep the world from slowing down
   }
   salvar() {
     if (!this.sujo || !this.arquivo) return
