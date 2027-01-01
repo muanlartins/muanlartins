@@ -15,7 +15,7 @@ import { PASTA, acoesDe, listaDeAcoes, carregar, chapeuDeNatal, montar } from ".
 // the moves made on the mannequin (scripts/criador/movimentos.json, retargeted by transferir.py): their feet stand on
 // the idle's floor, so they're placed where the idle is (scripts/criador.test.mjs keeps this list equal to the file)
 // (the last ones: the podium's walks, cheers and handshake, and the referee's pitch, arbitro.html, 2026-12-25)
-const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "debrucado", "mirar_taco", "pronto", "raquetada", "pegar_mesa", "pulo_sobe", "pulo_ar",
+const DE_PE = new Set(["andar", "em_pe", "dar_tchau", "bater_palmas", "levantar", "sentar", "debrucado", "mirar_taco", "pronto", "raquetada", "pegar_mesa", "pulo_sobe", "pulo_ar",
   "pulo_pousa", "emburrado", "nao", "passinho", "erguer_taca", "champanhe",
   "rasengan", "chidori", "impacto_flor", "invocar_pakkun", "respiracao_agua", "chamas_rosadas",
   "trovao_dourado", "presas_duplas", "chamar_sabre", "mensagem_holografica", "levitar_destrocos", "salto_do_mestre",
