@@ -2,7 +2,7 @@
 #   blender -b --factory-startup --python scripts/mundo/blender/praca.py -- <out.glb> [--rapido]
 import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pecas import *
+from terra import *
 
 args = sys.argv[sys.argv.index("--") + 1:]
 SAIDA, RAPIDO = os.path.abspath(args[0]), "--rapido" in args
@@ -24,69 +24,7 @@ def relevo(x, z):
     q = r / borda(a)
     return h - max(0.0, q - 0.93) ** 2 * 130
 
-# ---------------------------------------------------------------- the ground and the rock under it
-def terreno():
-    aneis, fatias = 64, 180
-    vs, fs = [(0, 0, 0)], []
-    for j in range(1, aneis + 1):
-        for i in range(fatias):
-            a = TAU * i / fatias
-            r = borda(a) * (j / aneis) ** 0.85
-            x, z, _ = polar(r, a)
-            vs.append((x, z, relevo(x, z)))
-    for i in range(fatias): fs.append((0, 1 + i, 1 + (i + 1) % fatias))
-    for j in range(aneis - 1):
-        for i in range(fatias):
-            a, b = 1 + j * fatias + i, 1 + j * fatias + (i + 1) % fatias
-            fs.append((a, a + fatias, b + fatias, b))
-    # the grass rolls over the edge and tucks under, in soft drips
-    for q, desce in ((1.012, 0.25), (1.02, 0.55), (1.0, 0.8), (0.94, 0.7)):
-        for i in range(fatias):
-            a = TAU * i / fatias
-            x, z, _ = polar(borda(a) * q, a)
-            pingo = 1 + 0.3 * math.sin(a * 31 + 2 * math.sin(a * 7)) * (desce > 0.4)
-            vs.append((x, z, relevo(*polar(borda(a), a)[:2]) - desce * pingo))
-    for j in range(aneis - 1, aneis + 3):
-        for i in range(fatias):
-            a, b = 1 + j * fatias + i, 1 + j * fatias + (i + 1) % fatias
-            fs.append((a, a + fatias, b + fatias, b))
-    o = malha("terreno", vs, fs, M("grama"))
-    o["pintura"] = "grama"; o["aberto"] = 1
-    # the rock: strata that narrow to a point, chubby lumps
-    vs, fs = [], []
-    n, m = 120, 34
-    for j in range(m + 1):
-        t = j / m
-        for i in range(n):
-            a = TAU * i / n
-            r = borda(a) * (0.985 - 0.12 * t) * (1 - t ** 1.7) ** 0.62 if t < 1 else 0.0
-            p = Vector((math.sin(a) * 1.6, math.cos(a) * 1.6, t * 4.2))
-            r *= 1 + 0.17 * noise.noise(p) * min(1, t * 6) + 0.05 * math.sin(t * 34 + 2 * noise.noise(p * 0.7))
-            y = relevo(*polar(borda(a) * 0.985, a)[:2]) - 0.35 - 17 * t - 1.6 * noise.noise(p * 1.3) * t
-            x, z, _ = polar(max(r, 0.02), a)
-            vs.append((x, z, y))
-    for j in range(m):
-        for i in range(n):
-            a, b = j * n + i, j * n + (i + 1) % n
-            fs.append((a, a + n, b + n, b))
-    vs.append((0, 0, -1.2)) # closed under the grass, for whoever looks from below
-    fs += [(len(vs) - 1, (i + 1) % n, i) for i in range(n)]
-    o = malha("rocha", vs, fs, M("rocha"))
-    o["pintura"] = "rocha"; o["aberto"] = 1
-def _grama(v, cor, mw):
-    n = np.array([noise.noise(Vector(p) * 0.16) * 0.5 + noise.noise(Vector(p) * 0.5) * 0.25 for p in v])
-    k = np.clip(0.5 + n, 0, 1)[:, None]
-    return np.array([0.55, 0.85, 0.46]) * (1 - k) + np.array([0.72, 0.93, 0.5]) * k
-def _rocha(v, cor, mw):
-    n = np.array([noise.noise(Vector(p) * 0.12) for p in v])
-    faixa = (np.clip(np.sin(v[:, 2] * 1.9 + 3.2 * n) * 3, -1, 1) * 0.5 + 0.5)[:, None] # painted strata
-    k = np.clip((-v[:, 2] - 1) / 15, 0, 1)[:, None]
-    return (np.array([0.80, 0.66, 0.70]) * (1 - k) + np.array([0.60, 0.50, 0.72]) * k) * (0.91 + 0.13 * faixa)
-def _rocha2(v, cor, mw):
-    t = ((v[:, 2] - v[:, 2].min()) / np.ptp(v[:, 2]))[:, None]
-    return np.array([0.60, 0.50, 0.72]) * (1 - t) + np.array([0.82, 0.68, 0.72]) * t
-PINTURAS.update(grama=_grama, rocha=_rocha, rocha2=_rocha2)
-terreno()
+terreno(borda, relevo)
 recolher()
 
 # ---------------------------------------------------------------- the paving: rings of rounded slabs round the fountain
@@ -116,17 +54,6 @@ def calcada():
 calcada()
 recolher()
 
-def caminho(a, r0, r1, largura=1.5, semente=0, curva_=0.0):
-    """Stepping stones from the square out."""
-    Q = random.Random(semente)
-    r = r0
-    while r < r1:
-        x, z, _ = polar(r, a + curva_ * ((r - r0) / (r1 - r0)) ** 2)
-        for s in (-0.5, 0.5):
-            px, pz = x + math.cos(a) * s * largura * 0.62, z - math.sin(a) * s * largura * 0.62
-            cil(0.36 + Q.random() * 0.06, 0.13, (px + Q.uniform(-.06, .06), pz + Q.uniform(-.06, .06), relevo(px, pz) - 0.04), Q.choice(["creme", "creme2", "branco"]), bevel=0.05, verts=18)
-        r += 0.88
-
 # ---------------------------------------------------------------- the fountain: the Σ floats over it
 def fonte():
     torno(curva([(2.75, 0), (2.8, 0.22), (2.62, 0.52), (2.38, 0.56), (2.3, 0.42), (2.28, 0.2)]), (0, 0, 0.08), "branco", 64)
@@ -142,124 +69,183 @@ def fonte():
         a = TAU * i / 10
         pts = [polar(1.22 + 0.62 * t, a, 1.55 + 0.25 * t - 1.38 * t * t) for t in [k / 8 for k in range(9)]]
         fio(pts, 0.045, "agua", 8)
-    grupo(lambda: sigma_forma(1.75, 0.3), (0, 0, 3.35), 0.0)
-    for k, (r, y, inc) in enumerate(((1.5, 3.35, 0.32), (1.75, 3.35, -0.26))): # two rings of light round it
+    grupo(lambda: sigma_forma(1.55), (0, 0, 3.55), 0.0)
+    for k, (r, y, inc) in enumerate(((1.62, 3.55, 0.2), (1.9, 3.55, -0.15))): # two rings of light round it
         n = 60
         pts = [(math.sin(TAU * i / n) * r, math.cos(TAU * i / n) * r, y + math.sin(TAU * i / n + k) * r * inc) for i in range(n + 1)]
         fio(pts, 0.026, "magia2", 6)
         for i in (8, 31, 47): bola(0.085, pts[i], "magia2", segs=12)
 fonte()
-marca("luz", (0, 0, 3.35), tipo="luz", cor="#5a8bff", raio=4.6)
+marca("luz", (0, 0, 3.2), tipo="magia", cor="#5a8bff", raio=8)
 
 # ---------------------------------------------------------------- buildings. Each faces +z from the origin.
-def telhado_cogumelo(w, y, cor, alto=1.5, ponta=True, quadrado=0.5, pintas=None):
-    torno(curva([(w * 0.62, 0.02), (w * 0.72, 0.1), (w * 0.7, 0.32), (w * 0.5, alto * 0.72), (w * 0.2, alto), (0.0, alto * 1.06)]), (0, 0, y), cor, 48, rot=math.pi / 4 * 0, quadrado=quadrado)
-    torno(curva([(w * 0.66, -0.06), (w * 0.71, 0.03), (w * 0.66, 0.1)]), (0, 0, y), "branco", 48, quadrado=quadrado)
-    if pintas:
-        for i in range(9):
-            a = TAU * i / 9 + 0.2
-            q, h = (0.62, 0.4) if i % 2 else (0.42, 0.8)
-            x, z, _ = polar(w * q, a)
-            bola(0.17, (x, z, y + alto * h), pintas, (1.1, 0.7, 1.1), 12)
-    if ponta:
-        fio([(0, 0, y + alto), (0, 0, y + alto + 0.5)], 0.035, "navy")
-        bola(0.12, (0, 0, y + alto + 0.55), "dourado", segs=14)
-
-def casa(parede="creme", telha="coral", porta_="menta2", pintas=None, w=3.0, h=2.2):
-    def f():
-        cx(w + 0.25, w * 0.86 + 0.25, 0.3, (0, 0, -0.1), "creme2", 0.1)
-        cx(w, w * 0.86, h, (0, 0, 0.1), parede, 0.42, segs=7)
-        telhado_cogumelo(w, h + 0.02, telha, 1.7, pintas=pintas)
-        porta(0, w * 0.43 - 0.02, cor=porta_)
-        for s in (-1, 1): janela(s * w * 0.33, w * 0.43, 1.35, 0.27, florida=True)
-        o = cil(0.2, 1.0, (w * 0.3, -0.3, h + 0.75), "creme2", bevel=0.05)
-        cil(0.27, 0.16, (w * 0.3, -0.3, h + 1.7), telha, bevel=0.05)
-        janela(0, w * 0.52, h + 0.62, 0.22)
-        cx(0.62, 0.5, 0.56, (0, w * 0.42, h + 0.36), parede, 0.2, segs=5)
-    return f
+def estrela(k, cor="lampada", esp=0.06):
+    pts = [(math.sin(TAU * i / 10) * k * (1 if i % 2 == 0 else 0.5), math.cos(TAU * i / 10) * k * (1 if i % 2 == 0 else 0.5)) for i in range(10)]
+    o = contorno_plano("estrela", list(reversed(pts)), esp, (0, 0, 0), M(cor)); o.rotation_euler = Euler((math.pi / 2, 0, 0))
+def lampadas(a, b, n, r=0.07):
+    """A row of bulbs from a to b."""
+    for i in range(n): bola(r, tuple(a[c] + (b[c] - a[c]) * i / (n - 1) for c in range(3)), "lampada", segs=10)
+def quadro_(x, z, y, w, h, cor):
+    """A poster in its lit case."""
+    cx(w + 0.22, 0.14, h + 0.22, (x, z, y - 0.11), "dourado", 0.05, segs=2)
+    cx(w, 0.14, h, (x, z + 0.03, y), cor, 0.03, segs=2)
 
 def cinema():
-    """A bear of a cinema: the two reels are its ears, the marquee its mouth."""
-    cx(7.0, 4.6, 0.35, (0, 0, -0.1), "creme2", 0.12)
-    cx(6.6, 4.2, 4.3, (0, 0, 0.1), "coral", 0.95, segs=9)
-    cx(5.5, 0.5, 3.5, (0, 1.95, 0.35), "creme", 0.45, segs=7)
-    for s in (-1, 1): # reels
-        def rolo():
-            o = cil(1.05, 0.55, (0, 0, 0), "navy", bevel=0.14, base=False, verts=40); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-            o = cil(0.82, 0.66, (0, 0, 0), "dourado", bevel=0.05, base=False, verts=36); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-            for i in range(5):
-                a = TAU * i / 5
-                o = cil(0.2, 0.72, (math.sin(a) * 0.48, 0, math.cos(a) * 0.48), "navy", bevel=0.03, base=False, verts=16); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-            o = cil(0.13, 0.76, (0, 0, 0), "coral2", bevel=0.03, base=False, verts=16); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-        grupo(rolo, (s * 2.45, 0.6, 4.95))
-    carinha(0, 2.24, 3.15, 1.35)
-    # the marquee, with its bulbs
-    cx(5.0, 1.15, 0.62, (0, 2.55, 1.75), "branco", 0.24, segs=6)
-    cx(4.5, 0.12, 0.34, (0, 3.1, 1.89), "tela", 0.06)
-    for i in range(15): bola(0.075, (-2.25 + 4.5 * i / 14, 3.06, 2.36), "lampada", segs=10)
-    for i in range(15): bola(0.075, (-2.25 + 4.5 * i / 14, 3.06, 1.76), "lampada", segs=10)
-    for i, x in enumerate((-1.1, -0.55, 0, 0.55, 1.1)):
-        grupo(lambda: estrela(0.13), (x, 3.18, 2.06))
-    porta(-0.62, 2.18, 1.05, 1.5, "navy"); porta(0.62, 2.18, 1.05, 1.5, "navy")
-    for s in (-1, 1): # posters
-        cx(0.95, 0.12, 1.25, (s * 2.05, 2.22, 0.5), "dourado", 0.06)
-        cx(0.75, 0.12, 1.05, (s * 2.05, 2.27, 0.6), ("ceu", "lilas")[s > 0], 0.05)
-        bola(0.2, (s * 2.05, 2.34, 1.15), "branco", (1, 1, 0.3), 14)
+    """A picture palace: steps up to a lit pylon with its name, a round marquee over the doors."""
+    cx(7.6, 5.0, 0.35, (0, 0, -0.1), "creme2", 0.1)
+    cx(7.0, 4.3, 3.7, (0, 0, 0.1), "coral", 0.35, segs=5)
+    for w, y, h in ((4.9, 3.6, 0.75), (3.5, 4.25, 0.75)): cx(w, 4.0, h, (0, 0.05, y), "coral", 0.22, segs=4)
+    for w, y in ((7.1, 3.68), (5.0, 4.24), (3.6, 4.9)): cx(w, 4.2, 0.16, (0, 0.06, y), "creme", 0.06, segs=3)
+    # fluted cream front, the ribs lit from below
+    cx(4.4, 0.4, 3.9, (0, 2.0, 0.2), "creme", 0.18, segs=4)
+    for i in range(9):
+        x = -1.92 + 0.48 * i
+        if abs(x) < 0.7: continue
+        cx(0.2, 0.2, 1.75, (x, 2.2, 2.45), "branco", 0.08, segs=3)
+    # the pylon with the name
+    cx(1.25, 0.95, 5.2, (0, 2.0, 1.9), "navy", 0.2, segs=4)
+    cx(1.42, 0.8, 5.05, (0, 1.95, 1.9), "dourado", 0.2, segs=4)
+    for i, l in enumerate("CINEMA"): letreiro(l, 0.72, (0, 2.5, 6.38 - i * 0.62), "lampada", 0.08, 0.03)
+    for s in (-1, 1): lampadas((s * 0.53, 2.49, 2.75), (s * 0.53, 2.49, 6.85), 16, 0.05)
+    grupo(lambda: estrela(0.5, "lampada", 0.16), (0, 2.06, 7.5))
+    # the marquee, half round
+    def meia(r, h, y, cor, z=2.1, e=1.32):
+        pts = [(math.cos(math.pi * i / 24) * r * e, -math.sin(math.pi * i / 24) * r) for i in range(25)]
+        o = contorno_plano("marquise", list(reversed(pts)), h, (0, z, y), M(cor)); suave(o, False)
+        b = o.modifiers.new("b", "BEVEL"); b.width = 0.06; b.segments = 3; b.limit_method = "ANGLE"; b.angle_limit = 0.9; aplicar(o)
+    meia(1.95, 0.14, 1.98, "branco"); meia(1.86, 0.42, 2.1, "tela"); meia(2.0, 0.14, 2.5, "coral2")
+    for y in (2.05, 2.57):
+        for i in range(25):
+            a = math.pi * i / 24
+            bola(0.06, (math.cos(a) * 1.98 * 1.32, 2.1 + math.sin(a) * 1.98, y), "lampada", segs=10)
+    for k in range(-4, 5): # what's on: a strip of film round it
+        a = math.pi / 2 - k * 0.26
+        grupo(lambda: cx(0.36, 0.05, 0.25, (0, 0, 0), ("magia2" if k % 3 == 0 else "luz1" if k % 3 == 1 else "luz2") if k else "lampada", 0.03, segs=2), (math.cos(a) * 1.87 * 1.32, 2.1 + math.sin(a) * 1.87, 2.18), math.atan2(math.cos(a), math.sin(a) * 1.32))
+    porta(-0.62, 2.18, 1.0, 1.55, "coral2", "dourado"); porta(0.62, 2.18, 1.0, 1.55, "coral2", "dourado")
+    for s in (-1, 1): # posters between slim columns
+        quadro_(s * 2.75, 2.16, 0.75, 0.9, 1.35, ("ceu|nada", "lilas|nada")[s > 0])
+        grupo(lambda: estrela(0.24, "flor", 0.05) if s < 0 else bola(0.24, (0, 0, 0), "luz1", (1, 1, 0.3), 14), (s * 2.75, 2.3, 1.5))
+        cx(0.24, 0.24, 3.3, (s * 3.36, 2.08, 0.2), "creme", 0.09, segs=3)
+        for i in range(3): vidraca(s * 2.72, 2.12, 2.65, 0.8, 0.62, "creme", luz=False) if i == 0 else None
+        marca("luz", (s * 2.2, 3.4, 2.0), tipo="luz", cor="#ffd28c", raio=4.2)
+    marca("luz", (0, 4.3, 2.2), tipo="luz", cor="#ffd28c", raio=5.2)
+    for x in (-1.75, 1.75): # the rope posts
+        cil(0.13, 0.05, (x, 4.0, 0.12), "dourado", bevel=0.02, verts=16); fio([(x, 4.0, 0.12), (x, 4.0, 0.95)], 0.035, "dourado"); bola(0.07, (x, 4.0, 0.98), "dourado", segs=12)
+        fio([(x, 4.0 - 1.1 * t, 0.86 - 0.32 * (1 - (2 * t - 1) ** 2)) for t in [i / 8 for i in range(9)]], 0.035, "coral2|nada", 8)
 
-def estrela(k, cor="lampada"):
-    pts = [(math.sin(TAU * i / 10) * k * (1 if i % 2 == 0 else 0.5), math.cos(TAU * i / 10) * k * (1 if i % 2 == 0 else 0.5)) for i in range(10)]
-    o = contorno_plano("estrela", list(reversed(pts)), 0.06, (0, 0, 0), M(cor)); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-
+def bloco(x, y, z, cor, k=0.2):
+    cx(k * 0.9, 0.08, k * 0.9, (x, z, y), cor, 0.025, segs=1)
 def fliperama():
-    """The arcade is an arcade machine: its screen a face, its stick on the roof."""
-    cx(5.0, 4.0, 0.35, (0, 0, -0.1), "creme2", 0.12)
-    cx(4.6, 3.6, 3.6, (0, 0, 0.1), "lilas", 0.6, segs=8)
-    cx(4.7, 3.3, 1.7, (0, -0.2, 3.3), "lilas", 0.55, segs=8)
-    for s in (-1, 1): cx(0.42, 4.1, 5.1, (s * 2.35, 0, 0.1), "lilas2", 0.2, segs=6)
-    cx(3.9, 0.4, 1.9, (0, 1.62, 2.15), "tela", 0.3, segs=6)
-    for s in (-1, 1): # the face on the screen, lit
-        cx(0.34, 0.14, 0.52, (s * 0.72, 1.86, 2.95), "magia2", 0.12)
-    fio([(-0.42 + 0.84 * i / 10, 1.88, 2.72 - math.sin(math.pi * i / 10) * 0.24) for i in range(11)], 0.06, "magia2")
-    cx(4.2, 0.6, 0.72, (0, 1.75, 4.2), "coral", 0.26, segs=6)
-    for i in range(9): bola(0.08, (-1.7 + 3.4 * i / 8, 2.08, 4.56), "lampada", segs=10)
-    cx(4.2, 1.0, 0.28, (0, 2.0, 1.72), "navy", 0.12, rx=0.25)
-    for i, c in enumerate(("coral", "dourado", "menta", "ceu")): cil(0.17, 0.16, (0.25 + i * 0.44, 2.05, 1.95), c, bevel=0.06, rx=0.25)
-    fio([(-1.1, 2.05, 1.95), (-1.1, 2.12, 2.4)], 0.05, "branco"); bola(0.17, (-1.1, 2.13, 2.46), "coral", segs=16)
-    porta(0, 1.8, 1.15, 1.5, "coral")
-    fio([(0, -0.2, 4.9), (0.12, -0.1, 6.1)], 0.13, "branco", 12); bola(0.55, (0.14, -0.08, 6.4), "coral", segs=28)
-    bola(0.13, (-0.05, 0.3, 6.62), "branco", (1, 1, 0.5), 12)
-    torno(curva([(0.7, 0), (0.55, 0.2), (0.2, 0.28)]), (0, -0.2, 4.95), "navy", 28)
+    """The arcade: a cabinet you walk into, a game running on its big screen."""
+    cx(5.6, 4.4, 0.35, (0, 0, -0.1), "creme2", 0.1)
+    cx(4.7, 3.7, 3.7, (0, 0, 0.1), "lilas", 0.3, segs=5)
+    cx(4.7, 3.3, 1.9, (0, -0.2, 3.5), "lilas", 0.35, segs=5)
+    for s in (-1, 1): # the cabinet's sides, cut in its profile, with a stripe of light on the edge
+        perfil = [(-1.95, 0), (2.25, 0), (2.25, 1.75), (2.75, 2.05), (2.0, 2.35), (1.75, 4.15), (2.35, 4.5), (2.2, 5.6), (-1.6, 5.6), (-1.95, 5.2)]
+        o = contorno_plano("lado", perfil, 0.36, (0, 0, 0), M("lilas2")); suave(o, False)
+        b = o.modifiers.new("b", "BEVEL"); b.width = 0.07; b.segments = 3; b.limit_method = "ANGLE"; b.angle_limit = 0.5; aplicar(o)
+        o.matrix_basis = Matrix.Translation(P(s * 2.42 - 0.18, 0, 0.1)) @ Matrix(((0, 0, 1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+        fio([(s * 2.42, z + 0.03, y + 0.1) for z, y in perfil[2:8]], 0.045, "luz1" if s < 0 else "luz2", 8)
+    # the screen: a game of falling blocks
+    cx(4.1, 0.4, 2.0, (0, 2.0, 2.2), "tela", 0.16, segs=4)
+    cx(4.25, 0.3, 2.14, (0, 1.95, 2.13), "navy", 0.16, segs=3)
+    k = 0.2
+    pilha = ["1.22..33.4", "1122.3344.", "1.2255.44.", "..55......", "....6.....", "....66....", ".....6...."]
+    cor_ = dict(zip("123456", ("luz1", "luz2", "magia2", "lampada", "luz1", "luz2")))
+    for l, fila in enumerate(pilha):
+        for i, ch in enumerate(fila):
+            if ch != ".": bloco(-1.5 + i * k, 2.36 + l * k + (0.14 if l > 3 else 0), 2.22, cor_[ch], k)
+    fio([(-1.68, 2.23, 3.98), (-1.68, 2.23, 2.33), (0.48, 2.23, 2.33), (0.48, 2.23, 3.98)], 0.02, "magia2", 6)
+    letreiro("1UP", 0.3, (1.22, 2.23, 3.7), "luz1", 0.03); letreiro("12800", 0.3, (1.22, 2.23, 3.36), "lampada", 0.03)
+    for i in range(4): bloco(1.02 + (i % 3) * k, 2.72 + (i // 3) * k, 2.22, "magia2", k)
+    # its name in lights
+    cx(4.5, 0.75, 0.86, (0, 1.98, 4.42), "coral", 0.16, segs=4)
+    letreiro("FLIPERAMA", 0.6, (0, 2.39, 4.86), "lampada", 0.08, 0.03)
+    for y in (4.5, 5.2): lampadas((-2.0, 2.37, y), (2.0, 2.37, y), 21, 0.045)
+    # the panel over the door
+    cx(4.3, 1.15, 0.24, (0, 2.05, 1.78), "navy", 0.08, rx=0.22, segs=3)
+    for i, c in enumerate(("coral|nada", "dourado", "menta|nada", "ceu|nada", "coral|nada", "dourado")): cil(0.14, 0.14, (0.35 + (i % 3) * 0.46, 2.0 + (i // 3) * 0.38, 2.02 - (i // 3) * 0.08), c, bevel=0.05, rx=0.22, verts=20)
+    fio([(-1.2, 2.15, 1.95), (-1.2, 2.22, 2.42)], 0.055, "branco"); bola(0.17, (-1.2, 2.23, 2.48), "coral|nada", segs=18)
+    porta(-0.55, 1.83, 1.0, 1.5, "navy", "dourado"); porta(0.55, 1.83, 1.0, 1.5, "navy", "dourado")
+    for s in (-1, 1): quadro_(s * 1.72, 1.8, 0.55, 0.62, 0.85, ("menta|nada", "rosa|nada")[s > 0])
+    marca("luz", (0, 3.2, 2.0), tipo="luz", cor="#c9a2ff", raio=5.0)
+    marca("luz", (0, 3.4, 3.4), tipo="luz", cor="#ff9f8a", raio=4.0)
 
 def torre():
-    """The clock tower: a sleepy face, a hat that bends."""
-    torno(curva([(1.75, -0.1), (1.6, 0.4), (1.25, 1.6), (1.15, 4.2), (1.3, 5.2)]), (0, 0, 0), "creme", 48)
-    for y, r in ((1.55, 1.32), (4.1, 1.22)): torno(curva([(r - .08, -0.1), (r + 0.06, 0), (r - .08, 0.1)], 4), (0, 0, y), "coral", 48)
-    cx(3.0, 2.8, 2.7, (0, 0, 4.9), "creme", 0.85, segs=9)
-    o = cil(1.12, 0.2, (0, 1.4, 6.25), "dourado", bevel=0.08, base=False, verts=48); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-    o = cil(0.96, 0.26, (0, 1.4, 6.25), "branco", bevel=0.05, base=False, verts=48); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-    for i in range(12):
-        a = TAU * i / 12
-        bola(0.07 if i % 3 == 0 else 0.04, (math.sin(a) * 0.8, 1.55, 6.25 + math.cos(a) * 0.8), "coral2", segs=10)
-    carinha(0, 1.54, 6.0, 0.66)
-    fio([(0, 1.6, 6.42), (0, 1.6, 7.0)], 0.035, "navy"); fio([(0, 1.6, 6.42), (0.34, 1.6, 6.62)], 0.045, "navy"); bola(0.07, (0, 1.6, 6.42), "navy", segs=12)
-    # the hat, leaning
-    vs, fs, n, m = [], [], 40, 22
-    perfil = curva([(2.05, 0.0), (2.15, 0.14), (1.75, 0.75), (1.0, 1.9), (0.45, 2.9), (0.14, 3.6), (0.0, 3.75)], 4)
-    for r, h in perfil:
-        d = (h / 3.75) ** 2.4 * 1.15
-        for i in range(n):
-            a = TAU * i / n
-            q = 1 + ((abs(math.cos(a)) ** 5 + abs(math.sin(a)) ** 5) ** (-1 / 5) - 1) * 0.35 * (1 - h / 3.75)
-            vs.append((math.sin(a) * r * q + d, math.cos(a) * r * q, 7.45 + h - d * 0.35))
-    for j in range(len(perfil) - 1):
-        for i in range(n):
-            a, b = j * n + i, j * n + (i + 1) % n
-            fs.append((a, b, b + n, a + n))
-    fs.append(tuple(reversed(range(n))))
-    malha("chapeu", vs, fs, M("coral"))
-    grupo(lambda: estrela(0.42, "dourado"), (1.2, 0, 10.7))
-    porta(0, 1.5, 1.0, 1.5, "menta2")
-    janela(0, 1.17, 3.0, 0.3)
+    """The clock tower: stone below, a lantern room over the clock, a tall shingled roof."""
+    torno(curva([(1.9, -0.1), (1.8, 0.35), (1.45, 0.75), (1.36, 0.8)], 4), (0, 0, 0), "creme2|tijolo", 48)
+    torno([(1.36, 0.78), (1.2, 4.6)], (0, 0, 0), "creme", 48)
+    for i in range(8): # stone quoins up the shaft
+        for j in range(9):
+            if (i + j) % 2: continue
+            y = 0.9 + j * 0.42; r = 1.36 - 0.16 * (y - 0.78) / 3.82
+            x, z, _ = polar(r - 0.03, TAU * (i + 0.5) / 8)
+            cx(0.34, 0.14, 0.26, (x, z, y), "creme2", 0.035, rot=TAU * (i + 0.5) / 8, segs=2)
+    torno(curva([(1.2, -0.12), (1.5, 0.1), (1.62, 0.3), (1.5, 0.36)], 4), (0, 0, 4.55), "branco", 48)
+    cx(2.75, 2.6, 2.5, (0, 0, 4.85), "creme", 0.14, segs=3)
+    for sx in (-1, 1):
+        for sz in (-1, 1): cx(0.4, 0.4, 2.6, (sx * 1.27, sz * 1.2, 4.85), "creme2", 0.07, segs=2)
+    def relogio():
+        o = cil(1.08, 0.16, (0, 0, 0), "dourado", bevel=0.05, base=False, verts=48); o.rotation_euler = Euler((math.pi / 2, 0, 0))
+        o = cil(0.95, 0.2, (0, 0.02, 0), "mostrador", bevel=0.02, base=False, verts=48); o.rotation_euler = Euler((math.pi / 2, 0, 0))
+        for i in range(12):
+            a = TAU * i / 12
+            o = cx(0.075 if i % 3 == 0 else 0.045, 0.05, 0.2 if i % 3 == 0 else 0.12, (0, 0, 0), "navy", 0.01, segs=1)
+            o.matrix_basis = Matrix.Translation(P(math.sin(a) * 0.8, 0.13, math.cos(a) * 0.8)) @ Matrix.Rotation(a, 4, "Y") @ Matrix.Translation((0, 0, -0.1))
+        for a, L, r in ((math.radians(305), 0.45, 0.05), (math.radians(60), 0.68, 0.035)): # ten past ten
+            fio([(-math.sin(a) * 0.12, 0.16, -math.cos(a) * 0.12), (math.sin(a) * L, 0.16, math.cos(a) * L)], r, "navy")
+        bola(0.08, (0, 0.17, 0), "dourado", segs=14)
+    for g in range(4): grupo(relogio, (math.sin(g * math.pi / 2) * 1.34, math.cos(g * math.pi / 2) * 1.27, 6.15), g * math.pi / 2)
+    cx(3.15, 3.0, 0.2, (0, 0, 7.35), "branco", 0.07, segs=3)
+    # the lantern room
+    torno([(0.62, 7.5), (0.62, 8.5)], (0, 0, 0), "lampada", 24)
+    for i in range(8):
+        x, z, _ = polar(1.0, TAU * i / 8 + TAU / 16)
+        torno(curva([(0.13, 0), (0.08, 0.1), (0.08, 0.85), (0.14, 1.0)], 3), (x, z, 7.52), "branco", 12)
+    fio([(math.sin(TAU * i / 32) * 1.0, math.cos(TAU * i / 32) * 1.0, 7.9) for i in range(33)], 0.045, "dourado")
+    marca("luz", (0, 0, 8.0), tipo="brilho", cor="#ffd98a", raio=5)
+    telhado_redondo(curva([(1.62, 0), (1.25, 0.32), (0.75, 1.3), (0.3, 2.6), (0.05, 3.6)]), 8.5, "telha1", semente=3)
+    fio([(0, 0, 12.0), (0, 0, 12.75)], 0.035, "dourado"); grupo(lambda: estrela(0.36, "lampada", 0.12), (0, -0.06, 12.95))
+    porta(0, 1.36, 1.05, 1.6, "telha2", "branco")
+    for y in (2.55, 3.65): janela(0, 1.27 - (y - 2.5) * 0.045, y, 0.24)
+    for s in (-1, 1): # lanterns by the door
+        cx(0.2, 0.2, 0.32, (s * 0.92, 1.42, 1.35), "lampada", 0.05, segs=2); cx(0.28, 0.28, 0.08, (s * 0.92, 1.42, 1.68), "navy", 0.03, segs=2)
+    marca("luz", (0, 2.6, 1.7), tipo="luz", cor="#ffcf86", raio=4.2)
+
+def oficina():
+    """The workshop: brick, a saw-tooth roof of glass, its big door half open on the light inside."""
+    cx(6.2, 4.4, 0.35, (0, 0, -0.1), "creme2", 0.1)
+    cx(5.8, 3.9, 2.9, (0, 0, 0.1), "tijolo", 0.06, segs=2)
+    for s in (-1, 1): cx(0.42, 0.42, 3.1, (s * 2.78, 1.86, 0.1), "creme2", 0.06, segs=2)
+    cx(6.05, 4.15, 0.2, (0, 0, 2.95), "creme", 0.06, segs=2)
+    for i in range(3): # each tooth: a slope of shingles, a wall of glass
+        x0 = -2.85 + i * 1.9
+        o = contorno_plano("dente", [(x0, 3.12), (x0 + 1.9, 3.12), (x0 + 1.9, 4.38)], 3.9, (0, 0, 0), M("tijolo")); suave(o, False)
+        o.rotation_euler = Euler((math.pi / 2, 0, 0)); o.location = P(0, 1.95, 0)
+        g = lambda u, t, x0=x0: Vector((x0 - 0.06 + 1.96 * t, 2.05 - 4.1 * u, 3.14 + 1.28 * t))
+        escamas(g, 7, lambda t: 12, "telha2", i, volta=False, solta=0.02)
+        for k in range(4): cx(0.1, 0.82, 0.86, (x0 + 1.9, -1.4 + k * 0.94, 3.35), "janela", 0.03, segs=1)
+        for z in (-2.0, 2.0): fio([(x0 - 0.06, z, 3.14), (x0 + 1.93, z, 4.44), (x0 + 1.93, z, 3.14)], 0.06, "branco", 8)
+    # the door
+    cx(3.0, 0.2, 2.3, (0.75, 1.92, 0.1), "branco", 0.06, segs=2)
+    cx(2.7, 0.22, 2.1, (0.75, 1.93, 0.12), "janela", 0.03, segs=2)
+    for i in range(3): cx(2.72, 0.12, 0.27, (0.75, 2.02, 1.92 - i * 0.3), "telha3|nada", 0.05, segs=2)
+    cx(2.0, 0.5, 0.72, (0.5, 2.1, 0.12), "madeira", 0.05, segs=2) # a bench in the doorway
+    for x, c in ((0.0, "coral|nada"), (0.45, "dourado"), (0.95, "menta2")): cx(0.3, 0.3, 0.26, (x, 2.12, 0.84), c, 0.06, segs=2)
+    letreiro("OFICINA", 0.5, (0.75, 2.08, 2.72), "lampada", 0.07, 0.03)
+    vidraca(-1.85, 1.95, 1.1, 1.1, 1.1, "creme")
+    def roda(r, dentes, cor):
+        pts = []
+        for i in range(dentes * 4):
+            a = TAU * i / (dentes * 4); q = r if i % 4 in (0, 1) else r * 0.8
+            pts.append((math.cos(a) * q, math.sin(a) * q))
+        o = contorno_plano("roda", pts, 0.16, (0, 0, 0), M(cor)); suave(o, False); o.rotation_euler = Euler((math.pi / 2, 0, 0)); o.location = P(0, 0.16, 0)
+        o = cil(r * 0.3, 0.26, (0, 0.08, 0), "navy", bevel=0.03, base=False, verts=20); o.rotation_euler = Euler((math.pi / 2, 0, 0))
+    grupo(lambda: roda(0.5, 9, "dourado"), (-1.95, 2.0, 2.72)); grupo(lambda: roda(0.32, 7, "telha3|nada"), (-1.28, 2.0, 2.45))
+    for s, x in ((1, 2.45),):
+        cil(0.3, 0.75, (x, 2.4, 0.1), "telha2|nada", bevel=0.06, verts=20); cil(0.3, 0.75, (x - 0.3, 2.85, 0.1), "coral|nada", bevel=0.06, verts=20)
+    chamine(-2.2, -1.2, 3.3, 1.9)
+    marca("luz", (0.75, 3.3, 1.2), tipo="luz", cor="#ffc676", raio=5.2)
 
 def mural():
     """The wishes' tree: messages hang from it."""
@@ -291,7 +277,7 @@ def estacao():
         bola(0.285, pts[0], ("coral", "branco")[i % 2], segs=14); bola(0.285, pts[-1], ("coral", "branco")[i % 2], segs=14)
     grupo(banco, (-1.8, 0.55, 0.48)); grupo(lambda: banco("menta2"), (1.8, 0.55, 0.48))
     def placa():
-        cx(1.7, 0.16, 0.62, (0, 0, 0), "navy", 0.14); carinha(0, 0.1, 0.33, 0.45, cor="branco")
+        cx(2.1, 0.16, 0.62, (0, 0, 0), "navy", 0.12); letreiro("PRAÇA", 0.42, (0, 0.1, 0.31), "lampada", 0.04)
     grupo(placa, (0, 1.75, 2.35))
 
 def vagao(cor="creme", frente=False):
@@ -309,8 +295,12 @@ def vagao(cor="creme", frente=False):
                 o = cil(0.34, 0.2, (x, s * 0.82, 0.3), "dourado", bevel=0.06, base=False, verts=24); o.rotation_euler = Euler((math.pi / 2, 0, 0))
         for x in (-1.2, 1.2): torno(curva([(0.05, 0), (0.14, 0.05), (0.15, 0.2), (0.05, 0.3)], 3), (x, 0, 2.68), "lampada", 14)
         if frente: # it looks where it's going (+x)
-            grupo(lambda: carinha(0, 0, 0, 1.0), (1.73, 0, 1.42), math.pi / 2)
-            bola(0.2, (1.72, 0, 2.3), "lampada", (0.6, 1, 1), 16)
+            def cabine(): # a wide windscreen, a brass lamp, a stripe
+                cx(1.5, 0.1, 0.86, (0, 0.0, 1.12), "branco", 0.16, segs=4); cx(1.34, 0.12, 0.7, (0, 0.03, 1.2), "janela", 0.12, segs=4); cx(0.06, 0.06, 0.7, (0, 0.1, 1.2), "branco", 0.015, segs=1)
+                o = cil(0.24, 0.16, (0, 0.06, 0.66), "dourado", bevel=0.05, base=False, verts=24); o.rotation_euler = Euler((math.pi / 2, 0, 0))
+                o = cil(0.17, 0.2, (0, 0.08, 0.66), "lampada", bevel=0.04, base=False, verts=24); o.rotation_euler = Euler((math.pi / 2, 0, 0))
+                for s in (-1, 1): bola(0.085, (s * 0.66, 0.06, 0.66), "luz1", (1, 1, 0.6), 12)
+            grupo(cabine, (1.69, 0, 0.0), math.pi / 2)
             torno(curva([(0.22, 0), (0.17, 0.3), (0.3, 0.6), (0.24, 0.66)]), (0.9, 0, 2.65), "navy", 18)
             cx(0.4, 1.7, 0.3, (1.75, 0, 0.2), "coral2", 0.12)
     return f
@@ -325,14 +315,40 @@ def por(f, r, graus, y=None, escala=1.0, giro=None):
 por(torre, 14.0, 180, escala=1.12)
 por(cinema, 14.6, 138)
 por(fliperama, 14.4, 219)
-por(casa("creme", "menta2", "coral", "branco"), 15.2, 96)
-por(casa("rosa", "lilas2", "navy"), 17.2, 74, escala=0.95)
-por(casa("ceu", "coral", "dourado", "branco"), 18.5, 116, escala=0.92)
-por(casa("areia", "rosa2", "menta2", "branco"), 19.6, 166, escala=0.95)
-por(casa("menta", "coral2", "navy"), 19.8, 197, escala=0.98)
-por(placa_obra, 17.6, 50, escala=0.92)
-por(mural, 12.8, 62)
-for g, c in ((180, 0), (138, 0), (219, 0), (96, 0), (62, 0), (270, 0), (0, 0.0)): caminho(math.radians(g), 10.75, 12.2 if g not in (0,) else 22.5, semente=g, curva_=0.12 if g == 0 else 0)
+por(oficina, 15.6, 97, escala=0.95)
+por(placa_obra, 17.6, 245, escala=0.9)
+por(mural, 13.2, 44)
+for g, c in ((180, 0), (138, 0), (219, 0), (97, 0), (44, 0), (270, 0), (0, 0.0)): caminho(relevo, math.radians(g), 10.75, 12.2 if g not in (0,) else 22.5, semente=g, curva_=0.12 if g == 0 else 0)
+
+# the bridge to the neighbourhood (bairro.py), leaving between the workshop and the works
+PONTE = math.radians(72)
+def ponte():
+    """Stone over the gap, from the edge here to the neighbourhood's: along +z from the origin, 13 long."""
+    L, h = 13.0, 0.95
+    alt = lambda t: h * math.sin(math.pi * t) + PONTE_Y[0] * (1 - t) + PONTE_Y[1] * t
+    n = 26
+    for i in range(n):
+        t = (i + 0.5) / n
+        inc = math.atan2(alt(t + .01) - alt(t - .01), 0.02 * L)
+        cx(2.7, L / n - 0.03, 0.2, (0, t * L, alt(t) - 0.2), ("creme", "creme2", "branco")[i * 7 % 3], 0.04, rx=-inc, segs=2)
+    for s in (-1, 1):
+        # the arch's side
+        pts = [(t * L, alt(t) - 0.12) for t in [i / 20 for i in range(21)]] + [(t * L, alt(t) - 0.42 - 2.0 * (2 * t - 1) ** 4) for t in [1 - i / 20 for i in range(21)]]
+        o = contorno_plano("arco", pts, 0.3, (0, 0, 0), M("creme2|tijolo")); suave(o, False)
+        o.matrix_basis = Matrix.Translation(P(s * 1.32 - 0.15, 0, 0)) @ Matrix(((0, 0, 1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+        for i in range(1, 20):
+            t = i / 20
+            torno(curva([(0.1, 0), (0.06, 0.08), (0.1, 0.26), (0.05, 0.44), (0.09, 0.52)], 3), (s * 1.32, t * L, alt(t) - 0.02), "branco", 10)
+        fio([(s * 1.32, t * L, alt(t) + 0.54) for t in [i / 20 for i in range(21)]], 0.095, "branco", 8)
+        for t in (0.0, 1.0): # it rests on the rock at each end
+            cx(0.62, 2.0, 2.6, (s * 1.3, t * L + (1.0 if t else -1.0) * 0.72, alt(t) - 2.72), "creme2|tijolo", 0.05, segs=2)
+            cx(0.46, 0.46, 1.15, (s * 1.32, t * L, alt(t) - 0.3), "creme", 0.06, segs=2); cx(0.58, 0.58, 0.12, (s * 1.32, t * L, alt(t) + 0.82), "branco", 0.04, segs=2)
+            cx(0.24, 0.24, 0.34, (s * 1.32, t * L, alt(t) + 0.93), "lampada", 0.06, segs=2); cx(0.34, 0.34, 0.08, (s * 1.32, t * L, alt(t) + 1.26), "navy", 0.03, segs=2)
+    for t in (0.0, 1.0): marca("luz", (0, t * L, alt(t) + 1.0), tipo="luz", cor="#ffcb7a", raio=5.0)
+PONTE_R = borda(PONTE) - 1.6
+PONTE_Y = (relevo(*polar(PONTE_R, PONTE)[:2]) + 0.12, 0.12)
+grupo(ponte, polar(PONTE_R, PONTE), PONTE)
+caminho(relevo, PONTE, 10.75, PONTE_R - 0.4, largura=1.7, semente=77)
 
 # the station on the west edge, the train beside it and the track of light that leaves
 EST = (-19.6, 1.5)
@@ -342,7 +358,7 @@ Y_TREM = 0.62
 for i, (z, c) in enumerate(((-2.6, "creme"), (1.15, "creme"), (4.9, "creme"))):
     grupo(vagao(c, frente=(i != 1)), (TRILHO_X, z, Y_TREM), math.pi / 2 if i == 0 else -math.pi / 2)
 def trilho():
-    pts = [(TRILHO_X, 9.5, 0.55), (TRILHO_X, 4, 0.55), (TRILHO_X, -4, 0.55), (TRILHO_X - 0.3, -11, 0.8), (TRILHO_X - 3, -22, 2.4), (TRILHO_X - 6, -36, 5.4), (TRILHO_X - 2, -54, 8.6), (TRILHO_X + 10, -72, 10.5)]
+    pts = [(TRILHO_X + 16, 70, 7.0), (TRILHO_X + 5, 52, 5.0), (TRILHO_X - 3, 34, 2.6), (TRILHO_X - 1.2, 20, 1.0), (TRILHO_X, 11, 0.55), (TRILHO_X, 4, 0.55), (TRILHO_X, -4, 0.55), (TRILHO_X - 0.3, -11, 0.8), (TRILHO_X - 3, -22, 2.4), (TRILHO_X - 6, -36, 5.4), (TRILHO_X - 2, -54, 8.6), (TRILHO_X + 10, -72, 10.5)]
     cc = curva(pts, 14)
     for lado in (-0.62, 0.62):
         ps = []
@@ -363,7 +379,7 @@ PO = [math.radians(g) for g in (30, 66, 102, 160, 200, 245, 292, 330)]
 for a in PO:
     x, z, _ = polar(10.9, a)
     poste(x, z, 0.0, 2.7)
-    marca("luz", (x, z, 2.9), tipo="luz", cor="#ffd98a", raio=2.6)
+    marca("luz", (x, z, 2.9), tipo="luz", cor="#ffcb7a", raio=6.0)
 for i in (0, 1, 2, 3, 4, 5, 6, 7):
     if i == 7: continue
     a, b = polar(10.9, PO[i], 2.75), polar(10.9, PO[(i + 1) % 8], 2.75)
@@ -378,8 +394,11 @@ grupo(lambda: gata("escuro", deitada=True), (*polar(9.15, math.radians(82))[:2],
 
 # ---------------------------------------------------------------- trees, bushes and flowers, off what's built
 OCUPADO = [(polar(r, math.radians(g))[0], polar(r, math.radians(g))[1], q) for r, g, q in
-           ((14, 180, 3.2), (14.6, 138, 5), (14.4, 219, 4.2), (15.2, 96, 3), (17.2, 74, 2.8), (18.5, 116, 2.8), (19.6, 166, 2.8), (19.8, 197, 2.9), (17.6, 50, 3.4), (12.8, 62, 2.6))] + [(EST[0], z, 4.2) for z in (-4, -1, 2, 5, 7)]
+           ((14, 180, 2.3), (14.6, 138, 4.6), (14.4, 219, 3.8), (15.6, 97, 4.2), (17.6, 245, 3.2), (13.2, 44, 1.2))] + [(EST[0], z, 4.2) for z in (-4, -1, 2, 5, 7)]
 def livre(x, z, folga):
+    # the way to the bridge
+    d = abs(x * math.sin(PONTE) + z * math.cos(PONTE)); de_lado = abs(x * math.cos(PONTE) - z * math.sin(PONTE))
+    if x > 10 and de_lado < 1.9 + max(folga, 0): return False
     if math.hypot(x, z) < 11.3 + folga or math.hypot(x, z) > borda(math.atan2(x, z)) * 0.93: return False
     if abs(x - 0.06 * z) < 1.6 + folga and z > 0: return False
     # the square stays open to whoever arrives: trees only on the flanks
@@ -387,7 +406,7 @@ def livre(x, z, folga):
     return all(math.hypot(x - a, z - b) > q + folga for a, b, q in OCUPADO)
 n = 0
 for t in range(900):
-    if n >= 24: break
+    if n >= 30: break
     a, r = R.random() * TAU, R.uniform(12, 23.5)
     x, z, _ = polar(r, a)
     if not livre(x, z, 1.15): continue
@@ -404,17 +423,7 @@ for t in range(260):
     x, z, _ = polar(R.uniform(11.2, 23.2), R.random() * TAU)
     if livre(x, z, 0.0): florzinha(x, z, relevo(x, z), R.choice(["flor", "flor2", "flor3", "branco"]), R.uniform(0.9, 1.5))
 
-vs, fs = [], []
-for t in range(1500): # grass, thicker by the trees and the edge
-    x, z, _ = polar(math.sqrt(R.uniform(11.2 ** 2, 23.6 ** 2)), R.random() * TAU)
-    if not livre(x, z, 0.0) and not (z > 11 and abs(x) > 1.5): continue
-    a, b = tufo(x, z, relevo(x, z) - 0.02, R.uniform(0.8, 1.5), t)
-    fs += [tuple(i + len(vs) for i in f) for f in b]; vs += a
-me = bpy.data.meshes.new("tufos"); me.from_pydata(vs, [], fs); o = objeto("tufos", me); suave(o); me.materials.append(M("grama2")); o["aberto"] = 1; o["pintura"] = "tufos"
-def _tufos(v, cor, mw):
-    ponta = (np.arange(len(v)) % 5 >= 2)[:, None] * 0.5 + (np.arange(len(v)) % 5 == 4)[:, None] * 0.5
-    return np.array([0.60, 0.88, 0.47]) * (1 - ponta) + np.array([0.80, 0.97, 0.58]) * ponta
-PINTURAS["tufos"] = _tufos
+gramado(SAIDA.replace(".glb", ".grama"), ((-26, -26), (26, 26)), lambda x, z: (livre(x, z, -0.35) or (z > 11 and abs(x - 0.06 * z) > 1.7 and math.hypot(x, z) < borda(math.atan2(x, z)) * 0.985 and all(math.hypot(x - a, z - b) > q - 0.35 for a, b, q in OCUPADO))), relevo)
 
 # ---------------------------------------------------------------- the other islands, far and simple, and the clouds
 def ilhota(k, topo):
@@ -449,56 +458,10 @@ def moinho():
         cx(0.45, 0.08, 2.0, (math.sin(a) * 1.1, 1.0, 2.7 + math.cos(a) * 1.1 - 1.0), "branco", 0.04) if False else fio([(0, 1.05, 2.7), (math.sin(a) * 2.0, 1.05, 2.7 + math.cos(a) * 2.0)], 0.16, "branco", 8)
 for (x, z, y, k), t in (((-34, -84, 9, 2.5), estadio), ((31, -72, 13, 1.9), castelo), ((60, -58, 4, 1.7), moinho), ((-70, -52, 16, 1.6), castelo), ((8, -118, 24, 2.2), moinho)):
     grupo(ilhota(x, t), (x, z, y), 0.0, k)
-def nuvem(x, z, y, k, semente):
-    Q = random.Random(semente)
-    n = Q.randint(6, 9)
-    bs = []
-    for i in range(n):
-        t = i / (n - 1) * 2 - 1
-        bs.append((t * 3.4 * k, Q.uniform(-0.6, 0.6) * k, (Q.uniform(0.1, 0.5) + (1 - t * t) * 0.8) * k, (0.75 + (1 - t * t) * 0.85 + Q.random() * 0.25) * k))
-    grupo(lambda: fofo(bs, "nuvem", 0.22 * k, 4), (x, z, y), Q.uniform(-0.3, 0.3))
 for i in range(30): # the sea of clouds the islands float over
     a = R.random() * TAU; r = R.uniform(34, 120)
     x, z, _ = polar(r, a)
     nuvem(x, z, R.uniform(-22, -11), R.uniform(2.2, 4.6), i)
 for i, (x, z, y, k) in enumerate(((-44, -66, 25, 2.6), (22, -88, 34, 3.4), (56, -76, 24, 3.0), (-14, -104, 17, 3.0), (-82, -80, 30, 4), (88, -60, 36, 4), (40, -50, 6, 1.8), (-32, -30, -2, 1.5), (30, -14, -3, 1.6))): nuvem(x, z, y, k, 100 + i)
 
-# ---------------------------------------------------------------- one object per group, the occlusion in its colours
-recolher()
-print("built", round(time.time() - T0), "s", flush=True)
-J = montar()
-
-def assar_oclusao():
-    """How much sky each vertex sees, into the colour's alpha."""
-    sc = bpy.context.scene
-    sc.render.engine = "CYCLES"
-    pr = bpy.context.preferences.addons["cycles"].preferences
-    pr.compute_device_type = "CUDA"; pr.get_devices()
-    for d in pr.devices: d.use = True
-    sc.cycles.device = "GPU"
-    sc.cycles.samples = 16 if RAPIDO else 96
-    sc.world = bpy.data.worlds.new("w"); sc.world.light_settings.distance = 3.2; sc.render.bake.margin = 0
-    sc.render.bake.target = "VERTEX_COLORS"
-    for g in ("solido",):
-        o = J.get(g)
-        if not o: continue
-        ao = o.data.color_attributes.new("AO", "FLOAT_COLOR", "POINT")
-        o.data.color_attributes.active_color = ao
-        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
-        bpy.ops.object.bake(type="AO")
-        n = len(o.data.vertices)
-        a, c = [0.0] * (n * 4), [0.0] * (n * 4)
-        o.data.color_attributes["AO"].data.foreach_get("color", a)
-        o.data.color_attributes["Col"].data.foreach_get("color", c)
-        c[3::4] = a[0::4]
-        o.data.color_attributes["Col"].data.foreach_set("color", c)
-        o.data.color_attributes.remove(o.data.color_attributes["AO"])
-assar_oclusao()
-for o in J.values():
-    o.data.color_attributes.active_color = o.data.color_attributes["Col"]
-    o.data.color_attributes.render_color_index = 0
-bpy.ops.object.select_all(action="SELECT")
-os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=SAIDA, export_format="GLB", use_selection=True, export_yup=True, export_texcoords=False, export_extras=True, export_normals=True,
-                          export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_materials="EXPORT")
-print("done", round(time.time() - T0), "s", os.path.getsize(SAIDA) // 1024, "KB", flush=True)
+terminar(SAIDA, RAPIDO)

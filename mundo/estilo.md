@@ -36,20 +36,30 @@ Moram na praça. Lumi (nariz rosa) sentada na fonte, curiosa; Zosia (nariz preto
 Um mundo fantástico, verde e cheio de esperança lá fora (Luan). Do SAO, o que mais interessa é Aincrad: um grande objetivo
 em comum, os 100 andares. Isso é pra depois.
 
-## O que o Luan pediu na primeira imagem
+## Como a imagem é feita
 
-- Gostou das casinhas, das árvores e da grama, e da estética em geral. Isso fica.
-- O Σ do centro ficou deformado: refazer.
-- Tirar o rosto do cinema, do fliperama e da torre. Trem, correio e placa da estação também têm; ele não falou deles.
-- As casas ficam juntas numa área residencial, como uma vizinhança americana. Personalizar vem depois.
-- Trabalhar tudo que faz um jogo ser bonito: poste que ilumina, textura, bloom.
-- As ilhas do fundo são cosméticas, e tudo bem.
+Tudo em `scripts/mundo/bancada/visual.js`, e cada coisa tem um motivo:
 
-## O que falta na primeira imagem
+- **Textura pintada** (`scripts/mundo/texturas/pintar.py`): reboco, tábua, tijolo, pedra, telha, grama. Só clareia e escurece
+  a cor da peça, com relevo leve. Forte demais vira sujeira: o reboco fica em um terço.
+- **Telha é peça**, uma por uma, não desenho.
+- **Poste ilumina** chão, parede e gente. A luz de todos vira um mapa visto de cima, calculado uma vez; mais poste não custa mais.
+- **Bloom só no que dá luz.** Parede branca não brilha. A luz estoura guardando a cor: lâmpada é quente, nunca branca.
+- **Grama em pé**, com rajada de vento; no pé tem a cor do chão.
+- **Vivo:** sombra de nuvem passando, pétala de dia, vaga-lume à noite, fumaça na chaminé, estrelas e lua.
 
-- À noite, os postes brilham mas não iluminam o chão.
-- As casas são o mesmo cogumelo em cores diferentes; precisam de duas ou três silhuetas.
-- As ilhas ao fundo são provisórias, e uma se repete.
-- O trilho termina seco no fim da plataforma.
-- As ondas da rocha estão lisas demais de perto.
-- Os personagens receberam uma luz mais suave que a da live, sem os pontinhos na sombra.
+## O que o Luan pediu na primeira imagem (2026-12-31)
+
+- Casinhas, árvores, grama e estética geral ficam.
+- Σ refeito: traço reto, canto vivo, lapidado como pedra.
+- Nenhum rosto em prédio. Trem, correio e placa também perderam o deles (decisão minha; ele ainda não viu).
+- Casas numa rua, como vizinhança americana: gramado, cerca branca, caixa de correio, varanda, garagem. Personalizar vem depois.
+- Luz, textura e bloom: acima.
+
+## O que ainda falta na imagem
+
+- Luz de poste atravessa parede: não faz sombra.
+- As casas são quatro modelos com cores trocadas; faltam mais silhuetas e o quintal de trás.
+- As ilhas do fundo são provisórias, e uma se repete.
+- Os personagens ainda têm luz e traço da live; de perto destoam um pouco do cenário pintado.
+- As nuvens de perto mostram a pincelada.

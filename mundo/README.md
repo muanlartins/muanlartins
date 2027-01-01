@@ -25,7 +25,8 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 | Parte | Estado |
 |---|---|
 | Desempenho dos personagens | provado (abaixo) |
-| Primeira imagem da praça | vista e aprovada na direção; os ajustes estão em `estilo.md` |
+| Primeira imagem da praça | vista e aprovada na direção |
+| Segunda imagem: praça sem rostos, vizinhança, luz, textura e bloom | pronta, esperando o Luan |
 | Segurança e custo | desenhado, nada contratado |
 | Inventário | primeira versão |
 | Prova do menu, som, mapa das ilhas | falta |
@@ -41,6 +42,12 @@ o projeto pode falhar.
 | 20 | | | 7,5 ms · 41 desenhos |
 | 60 | 56,5 ms · 1.725 desenhos | 20,3 ms · 121 | 16,3 ms · 89 |
 | 100 | | | 25,3 ms · 129 |
+
+**Segunda imagem** (praça e bairro, 1920×1080, 43 mil tufos de grama, bloom): 11 ms com 34 personagens, 16,8 ms com 60;
+48 desenhos, 1,7 milhão de triângulos. Pra baixar: 7,7 MB as duas ilhas, a grama e a textura, comprimidas. Os triângulos
+subiram pela grama (`?grama=0.3` desenha menos), o primeiro corte num aparelho fraco.
+
+A primeira imagem:
 
 A praça inteira com 26 personagens, em 1600×900: 8 a 14 ms, 52 desenhos, 1,15 milhão de triângulos. O arquivo dela tem
 33 MB e cai pra 5,3 MB comprimido (2,7 MB com gzip).
@@ -58,7 +65,12 @@ no WSL; no Windows e no celular ainda não medi.
 ## Rodar
 
 ```sh
-blender -b --factory-startup --python scripts/mundo/blender/praca.py -- ~/.local/share/muanlartins/mundo/modelos/praca.glb
+M=~/.local/share/muanlartins/mundo/modelos
+uv run --no-project --with numpy --with pillow python3 -I scripts/mundo/texturas/pintar.py $M/pintura.png
+for i in praca bairro; do
+  blender -b --factory-startup --python scripts/mundo/blender/$i.py -- $M/$i.glb
+  npx -y @gltf-transform/cli@4 meshopt $M/$i.glb $M/$i-leve.glb --level high
+done
 node scripts/mundo/bancada/servidor.mjs   # http://localhost:8190/bancada/ilha.html (?hora=tarde, ?hora=noite)
 ```
 

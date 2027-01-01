@@ -4,8 +4,8 @@
 <style>html,body{margin:0;height:100%;background:#8fd0ff;overflow:hidden}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/","simplificador":"https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js"}}</script>
 <script type="module">
-// The first island, drawn as the world will be. Drag to turn, wheel to come closer.
-// ?plano=<name> one of PLANOS · ?gente=24 people · ?hora=dia|tarde|noite · ?quem=<refs> · ?modelo=<file>
+// The first islands, drawn as the world will be (visual.js). Drag to turn, wheel to come closer.
+// ?plano=<name> one of PLANOS · ?gente=24 people · ?hora=dia|tarde|noite · ?quem=<refs> · ?modelo= (empty) the uncompressed ones · ?grama=0…1 · ?pinta=0…1
 // window.__medir() → milliseconds a frame, draws, triangles
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
@@ -14,116 +14,51 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { MeshoptSimplifier } from "simplificador"
 import { criarVivo } from "/stream/torcedor3d/vivo.js"
 import { tornarLeve } from "/stream/torcedor3d/leve.js"
+import { HORAS, LUZ, c, carregarPintura, criarAr, criarCeu, criarFinal, criarMateriais, mapaDeLuz, plantar, tempo } from "./visual.js"
 import { PRONTOS } from "/stream/torcedor3d/elenco.js"
 
 const q = new URLSearchParams(location.search)
 const LIN = THREE.LinearSRGBColorSpace
-const c = (h) => new THREE.Color().setStyle(h, LIN)
-// The hours (mundo/estilo.md): the light's colour, the shadow's, and the sky from top to bottom
-const HORAS = {
-  dia: { luz: "#fffaf0", sombra: "#b7aef2", ceu: ["#3a97f7", "#8bd2ff", "#ffeccf", "#b9e2ff"], bruma: "#c6e8ff", brilho: 1, rim: "#fff6d8" },
-  tarde: { luz: "#ffe0b8", sombra: "#a07fd0", ceu: ["#6f7fe8", "#ffb3a8", "#ffe6b0", "#c9a3e6"], bruma: "#ffd2c0", brilho: 1.1, rim: "#ffd9a0" },
-  noite: { luz: "#8f9cf0", sombra: "#4a4a9e", ceu: ["#141a4e", "#3a3f94", "#9d86d6", "#2b2f7a"], bruma: "#5a5cae", brilho: 1.25, rim: "#a9c0ff" },
-}
-const H = HORAS[q.get("hora")] ?? HORAS.dia
-const render = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+const hora = q.get("hora") in HORAS ? q.get("hora") : "dia", H = HORAS[hora]
+const render = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: "high-performance" })
 render.outputColorSpace = LIN
-render.setPixelRatio(Number(q.get("dpr") ?? 1))
-render.setSize(innerWidth, innerHeight)
+render.setPixelRatio(1)
 render.shadowMap.enabled = true
 render.shadowMap.type = THREE.PCFShadowMap
 document.body.append(render.domElement)
 const cena = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.2, 900)
-const LUZ = new THREE.Vector3(-0.55, 0.65, 0.75).normalize()
-const sol = new THREE.DirectionalLight(0xffffff, 1)
-sol.position.copy(LUZ).multiplyScalar(70)
+const final = criarFinal(render, H)
+const DPR = Number(q.get("dpr") ?? Math.min(devicePixelRatio, 1.5))
+const ajustar = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); render.setSize(Math.round(innerWidth * DPR), Math.round(innerHeight * DPR), false); Object.assign(render.domElement.style, { width: "100%", height: "100%" }); final.tamanho(Math.round(innerWidth * DPR), Math.round(innerHeight * DPR)) }
+ajustar()
+// the sun follows what's being looked at, a step of its map at a time so the shadows' edges don't crawl
+const sol = new THREE.DirectionalLight(0xffffff, 1), ALCANCE = 34
 sol.castShadow = true
 sol.shadow.mapSize.set(4096, 4096)
-Object.assign(sol.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 10, far: 140 })
+Object.assign(sol.shadow.camera, { left: -ALCANCE, right: ALCANCE, top: ALCANCE, bottom: -ALCANCE, near: 10, far: 150 })
 sol.shadow.bias = -0.0006
 sol.shadow.normalBias = 0.05
-cena.add(sol)
-
-const tempo = { value: 0 }
-const VERT = /* glsl */ `
-#include <common>
-#include <shadowmap_pars_vertex>
-attribute vec4 color; uniform float uVento; uniform float uTempo;
-varying vec4 vCor; varying vec3 vN; varying vec3 vW;
-void main(){
-  vCor = color;
-  vec3 transformed = position; vec3 objectNormal = normal;
-  vec4 worldPosition = modelMatrix * vec4(transformed, 1.0);
-  worldPosition.xyz += uVento * vec3(sin(uTempo * 1.3 + worldPosition.x * 0.7 + worldPosition.y * 1.4), 0.35 * sin(uTempo * 1.7 + worldPosition.z), sin(uTempo * 1.1 + worldPosition.z * 0.8 + worldPosition.y)) * 0.045;
-  vW = worldPosition.xyz; vN = normalize(mat3(modelMatrix) * normal);
-  vec3 transformedNormal = normalMatrix * normal;
-  #include <shadowmap_vertex>
-  gl_Position = projectionMatrix * viewMatrix * worldPosition;
-}`
-const FRAG = /* glsl */ `
-#include <common>
-#include <packing>
-#include <lights_pars_begin>
-#include <shadowmap_pars_fragment>
-#include <shadowmask_pars_fragment>
-uniform vec3 uLuz; uniform vec3 uCorLuz; uniform vec3 uSombra; uniform vec3 uBruma; uniform vec3 uRim; uniform float uMacio; uniform float uTempo; uniform float uAgua;
-varying vec4 vCor; varying vec3 vN; varying vec3 vW;
-void main(){
-  vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
-  float ndl = dot(N, uLuz);
-  float sm = getShadowMask();
-  // one step of light, softened on what's fluffy
-  float l = min(smoothstep(0.02 - uMacio, 0.06 + uMacio, ndl), smoothstep(0.35, 0.65, sm));
-  float ao = smoothstep(0.1, 0.95, vCor.a);
-  vec3 base = vCor.rgb;
-  // the shadow keeps the colour alive: tinted, never grey; the sky fills what looks up, the ground what looks down
-  vec3 s = base * mix(uSombra, vec3(1.0), 0.18);
-  s = mix(s, s * 1.12 + 0.02, max(N.y, 0.0));
-  s += base * vec3(0.10, 0.07, 0.03) * max(-N.y, 0.0);
-  vec3 cor = mix(s, base * uCorLuz, l);
-  cor *= mix(mix(uSombra, vec3(1.0), 0.35), vec3(1.0), ao);
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  cor = mix(cor, uRim, fres * 0.34 * smoothstep(-0.1, 0.5, N.y + 0.25) * mix(0.4, 1.0, l));
-  if (uAgua > 0.5) {
-    float r = length(vW.xz);
-    float o = sin(r * 9.0 - uTempo * 3.0 + sin(atan(vW.z, vW.x) * 5.0) * 0.8);
-    cor = mix(vec3(0.42, 0.80, 1.0), vec3(0.93, 0.99, 1.0), smoothstep(0.86, 0.95, o));
-  }
-  float d = distance(cameraPosition, vW);
-  cor = mix(cor, uBruma, 0.72 * smoothstep(55.0, 190.0, d));
-  gl_FragColor = vec4(cor, 1.0);
-}`
-const uniforms = (x) => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), uLuz: { value: LUZ }, uCorLuz: { value: c(H.luz) }, uSombra: { value: c(H.sombra) }, uBruma: { value: c(H.bruma) }, uRim: { value: c(H.rim) }, uMacio: { value: 0 }, uVento: { value: 0 }, uAgua: { value: 0 }, uTempo: tempo, ...x })
-const pintado = (x) => {
-  const m = new THREE.ShaderMaterial({ uniforms: uniforms(x), vertexShader: VERT, fragmentShader: FRAG, lights: true })
-  m.uniforms.uTempo = tempo
-  return m
+cena.add(sol, sol.target)
+const foco = new THREE.Vector3(), olhando = new THREE.Vector3()
+const LX = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), LUZ).normalize(), LY = new THREE.Vector3().crossVectors(LUZ, LX)
+function seguirSol() {
+  camera.getWorldDirection(olhando).setY(0).normalize()
+  foco.copy(camera.position).addScaledVector(olhando, 24); foco.y = 0
+  const passo = (2 * ALCANCE) / 4096
+  const x = Math.round(foco.dot(LX) / passo) * passo, y = Math.round(foco.dot(LY) / passo) * passo
+  foco.addScaledVector(LX, x - foco.dot(LX)).addScaledVector(LY, y - foco.dot(LY))
+  sol.target.position.copy(foco); sol.position.copy(foco).addScaledVector(LUZ, 75)
 }
-// what gives light: its own colour, brighter in the middle
-const luminoso = (magia) => new THREE.ShaderMaterial({
-  uniforms: { uTempo: tempo, uForca: { value: H.brilho }, uMagia: { value: magia ? 1 : 0 } },
-  vertexShader: `attribute vec4 color; varying vec4 vCor; varying vec3 vN; varying vec3 vW; void main(){ vCor = color; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `uniform float uTempo; uniform float uForca; uniform float uMagia; varying vec4 vCor; varying vec3 vN; varying vec3 vW;
-  void main(){ float f = max(dot(normalize(vN), normalize(cameraPosition - vW)), 0.0);
-    vec3 c = vCor.rgb * uForca;
-    c = mix(c, vec3(1.0), uMagia > 0.5 ? 0.55 * pow(1.0 - f, 2.0) : 0.35 * pow(f, 2.0));
-    c *= 1.0 + uMagia * 0.06 * sin(uTempo * 2.0 + vW.y);
-    gl_FragColor = vec4(c, 1.0); }`,
-})
-const MATERIAIS = {
-  solido: pintado(), vento: pintado({ uMacio: { value: 0.16 }, uVento: { value: 1 } }), pedra: pintado({ uMacio: { value: 0.22 } }), nuvem: pintado({ uMacio: { value: 0.35 } }), agua: pintado({ uAgua: { value: 1 } }),
-  brilho: luminoso(false), magia: luminoso(true),
-}
-const ceu = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 24), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false,
-  uniforms: { a: { value: c(H.ceu[0]) }, b: { value: c(H.ceu[1]) }, d: { value: c(H.ceu[2]) }, e: { value: c(H.ceu[3]) } },
-  vertexShader: "varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-  fragmentShader: "uniform vec3 a; uniform vec3 b; uniform vec3 d; uniform vec3 e; varying vec3 p; void main(){ float h = normalize(p).y; vec3 c = mix(d, b, smoothstep(0.0, 0.17, h)); c = mix(e, c, smoothstep(-0.22, -0.01, h)); c = mix(c, a, smoothstep(0.1, 0.62, h)); gl_FragColor = vec4(c, 1.0); }",
-}))
-cena.add(ceu)
 
-const { scene: ilha } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/modelos/${q.get("modelo") ?? "praca"}.glb`)
+// ---------------------------------------------------------------- the islands
+const leitor = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), sufixo = q.get("modelo") ?? "-leve"
+const ler = (n) => leitor.loadAsync(`/modelos/${n}${sufixo}.glb`).then((g) => g.scene)
+const [pintura, praca, bairro] = await Promise.all([carregarPintura("/modelos/pintura.png"), ler("praca"), ler("bairro")])
+const ilha = new THREE.Group()
+const GIRO = THREE.MathUtils.degToRad(-18) // the street goes on where the bridge points
+bairro.position.set(65.3, 0, 21.2); bairro.rotation.y = GIRO
+ilha.add(praca, bairro); ilha.updateMatrixWorld(true)
 // The compressed file keeps positions and normals as three short numbers each, a shape Direct3D has no format for: the
 // driver converted the whole island at every draw (100 ms a frame instead of 12). Opened up once, here.
 function alinhar(geo) {
@@ -136,59 +71,76 @@ function alinhar(geo) {
     else geo.setAttribute(nome, new THREE.BufferAttribute(v, k))
   }
 }
+const luzes = [], fumacas = []
+const FORCA = { luz: 1.25, janela: 0.75, magia: 0.9, brilho: 0 }
 ilha.traverse((o) => {
-  if (!o.isMesh) return
-  alinhar(o.geometry)
-  o.material = MATERIAIS[o.name.replace(/^m_/, "")] ?? MATERIAIS.solido
-  o.receiveShadow = o.name === "solido"
-  o.castShadow = ["solido", "vento"].includes(o.name)
+  const u = o.userData
+  if (u.tipo === "fumaca") fumacas.push(o.getWorldPosition(new THREE.Vector3()))
+  else if (u.tipo in FORCA) luzes.push({ p: o.getWorldPosition(new THREE.Vector3()), cor: c(u.cor).lerp(c("#ff9a3c"), u.tipo === "luz" || u.tipo === "janela" ? 0.3 : 0), raio: u.raio, forca: FORCA[u.tipo] })
 })
-cena.add(ilha)
-
-// a soft halo round what gives light
-{
-  const lado = 128, tela = new OffscreenCanvas(lado, lado), g = tela.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-  gr.addColorStop(0, "rgba(255,255,255,.75)"); gr.addColorStop(0.25, "rgba(255,255,255,.28)"); gr.addColorStop(1, "rgba(255,255,255,0)")
-  g.fillStyle = gr; g.fillRect(0, 0, lado, lado)
-  const mapa = new THREE.CanvasTexture(tela)
-  ilha.traverse((o) => {
-    if (o.userData.tipo !== "luz") return
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mapa, color: c(o.userData.cor), blending: THREE.AdditiveBlending, depthWrite: false, opacity: q.get("hora") === "noite" ? 0.85 : 0.3 }))
-    s.position.copy(o.position); s.scale.setScalar(o.userData.raio); cena.add(s)
+const LM = mapaDeLuz(luzes.filter((l) => l.forca))
+const M = criarMateriais({ H, pintura, luzes: LM, pinta: Number(q.get("pinta") ?? 1) })
+let SIGMA = null
+for (const [raiz, giro] of [[praca, 0], [bairro, GIRO]]) {
+  const mats = M.de(giro)
+  raiz.traverse((o) => {
+    if (!o.isMesh) return
+    const nome = o.name.replace(/^m_/, "")
+    alinhar(o.geometry)
+    o.material = mats[nome] ?? mats.solido
+    o.receiveShadow = ["solido", "pedra", "agua"].includes(nome)
+    o.castShadow = ["solido", "vento", "sigma"].includes(nome)
+    if (nome === "sigma") SIGMA = o
   })
 }
+// it turns about its own stand: the compressed file keeps a scale and a place in the mesh itself
+if (SIGMA) { const eixo = new THREE.Group(); praca.add(eixo); eixo.add(SIGMA); SIGMA = eixo }
+cena.add(ilha)
+const ceu = criarCeu({ H, pintura })
+cena.add(ceu)
+if (q.get("grama") !== "0") for (const [n, o] of [["praca", praca], ["bairro", bairro]]) cena.add(await plantar(`/modelos/${n}.grama`, { comuns: M.comuns, matriz: o.matrixWorld, parte: Number(q.get("grama") ?? 1) }))
+const alvo = new THREE.Vector3()
+cena.add(criarAr({ hora, H, fumacas, alvo }))
 
 // ---------------------------------------------------------------- people
 await MeshoptSimplifier.ready
 const simplificar = (idx, pos, k) => MeshoptSimplifier.simplify(idx, pos, 3, Math.floor((idx.length * k) / 3) * 3, 0.05, [])[0]
 const ESPECIAIS = ["30f93a09eb", "ktac3b14c1a3", "ktf126ffb1d4", "kt70067a9a18", "kt23d88bf6a5"].map((k) => PRONTOS[k])
-const LUZ_DA_GENTE = { uSombra: { value: c(H.sombra).lerp(c("#ffffff"), 0.08) }, uRim: { value: c(H.rim) }, uCorLuz: { value: c(H.luz) }, uPontos: { value: 0 } }
+const LAMPADA = new THREE.Color()
+/** The hour's light on someone, with the lamps near where they stand. */
+const luzDaGente = () => ({ uSombra: { value: new THREE.Color() }, uRim: { value: c(H.rim) }, uCorLuz: { value: new THREE.Color() }, uPontos: { value: 0 } })
+const S0 = c(H.sombra).lerp(c("#ffffff"), 0.08), L0 = c(H.luz)
+function acender(l, x, z) { LM.em(x, z, LAMPADA).multiplyScalar(H.lampadas * 0.55); l.uSombra.value.copy(S0).add(LAMPADA); l.uCorLuz.value.copy(L0).add(LAMPADA) }
 const refs = q.get("quem")?.split(",") ?? []
-const nG = Number(q.get("gente") ?? 26)
+const nG = Number(q.get("gente") ?? 34)
 const gente = []
 const CHAO = 0.13
 const rnd = ((s) => () => ((s = (s * 16807) % 2147483647) / 2147483647))(99)
 const CAIXA = new THREE.Box3()
 const achar = (raiz) => { let corpo = null; raiz.traverse((o) => { if (!corpo && o.isGroup && o !== raiz && o.parent !== raiz) corpo = o }); return corpo }
 // [angle in degrees, radius, facing (null: the middle), clip]
-const POSTOS = [[14, 7.6, 194, "andar"], [-12, 5.6, 150, "conversar"], [-19, 6.3, 60, "conversar"], [30, 5.2, 20, "aceno"], [48, 7.2, 230, "andar"], [70, 5.0, 300, "em_pe"], [77, 5.8, 230, "conversar"], [104, 8.2, 40, "andar"], [128, 8.0, 138, "em_pe"], [135, 9.0, 150, "aceno"], [150, 6.2, 0, "danca"], [165, 7.0, 330, "danca"], [178, 5.2, 10, "palmas"], [196, 8.4, 200, "andar"], [214, 7.6, 220, "em_pe"], [222, 8.6, 200, "comemorar"], [240, 5.4, 60, "andar"], [262, 7.4, 90, "andar"], [275, 5.2, 130, "conversar"], [283, 5.9, 60, "conversar"], [300, 8.0, 100, "andar"], [318, 6.6, 0, "aceno"], [338, 8.6, 160, "andar"], [350, 9.2, 200, "andar"], [2, 9.8, 180, "andar"], [58, 9.0, 60, "em_pe"]]
+const POSTOS = [[14, 7.6, 194, "andar"], [-12, 5.6, 150, "conversar"], [-19, 6.3, 60, "conversar"], [30, 5.2, 20, "aceno"], [48, 7.2, 230, "andar"], [70, 5.0, 300, "em_pe"], [77, 5.8, 230, "conversar"], [104, 8.2, 40, "andar"], [128, 8.0, 138, "em_pe"], [135, 9.0, 150, "aceno"], [150, 6.2, 0, "danca"], [165, 7.0, 330, "danca"], [178, 5.2, 10, "palmas"], [196, 8.4, 200, "andar"], [214, 7.6, 220, "em_pe"], [222, 8.6, 200, "comemorar"], [240, 5.4, 60, "andar"], [262, 7.4, 90, "andar"], [275, 5.2, 130, "conversar"], [283, 5.9, 60, "conversar"], [300, 8.0, 100, "andar"], [318, 6.6, 0, "aceno"], [338, 8.6, 160, "andar"], [350, 9.2, 200, "andar"], [2, 9.8, 180, "andar"], [58, 9.0, 60, "em_pe"],
+  [0, 0, 20, "aceno", [-21.6, 0, 3.2]], [0, 0, 100, "andar", [-12, 0, -3.2]], [0, 0, 60, "conversar", [-7.6, 0, 3.1]], [0, 0, 250, "conversar", [-6.7, 0, 3.3]], [0, 0, 300, "andar", [2.5, 0, 0.4]], [0, 0, 250, "danca", [9.0, 0, 5.2]], [0, 0, 280, "em_pe", [8.2, 0, -5.4]], [0, 0, 100, "andar", [-26, 0, -0.9]]]
 await Promise.all(Array.from({ length: nG }, async (_, i) => {
   const ref = refs[i] ?? (i % 5 === 1 ? ESPECIAIS[Math.floor(i / 5) % 5] : `KP:morador_${i * 7}`)
   const v = criarVivo(ref, { escala: 1, contorno: 0 })
   if (!(await v.pronto)) return
   v.emocao(i % 3 === 2 ? "feliz" : "sorriso"); v.acao("em_pe", { transicao: 0 }); v.atualizar(0); v.emocao(i % 3 === 2 ? "feliz" : "sorriso")
   cena.add(v.raiz)
-  const leve = tornarLeve(achar(v.raiz), { niveis: [1, 0.4, 0.14], simplificar, casca: 0.0045, cena: LUZ_DA_GENTE })
+  const luz = luzDaGente()
+  const leve = tornarLeve(achar(v.raiz), { niveis: [1, 0.4, 0.14], simplificar, casca: 0.0045, cena: luz })
   v.raiz.updateMatrixWorld(true)
   leve.malha.computeBoundingBox()
   CAIXA.setFromObject(leve.malha, true)
   const altura = CAIXA.max.y - CAIXA.min.y
-  const [g, r, olhar, clipe] = POSTOS[i % POSTOS.length]
+  const [g, r, olhar, clipe, no_bairro] = POSTOS[i % POSTOS.length]
   const escala = 1.62 // everyone on one scale: tall and short stay so
   const a = THREE.MathUtils.degToRad(g), raio = r + (i >= POSTOS.length ? rnd() * 2 - 1 : 0)
   v.raiz.scale.multiplyScalar(escala)
   v.raiz.position.set(Math.sin(a) * raio, CHAO, Math.cos(a) * raio)
+  if (no_bairro) { v.raiz.position.copy(bairro.localToWorld(new THREE.Vector3(...no_bairro))); v.raiz.position.y = CHAO + 0.06 }
   v.raiz.rotation.y = THREE.MathUtils.degToRad(olhar)
+  acender(luz, v.raiz.position.x, v.raiz.position.z)
   v.acao(v.tem(clipe) ? clipe : "em_pe", { transicao: 0 })
   // feet on the ground: the lowest its soles get along the clip it plays
   let pe = Infinity
@@ -204,6 +156,7 @@ await Promise.all(Array.from({ length: nG }, async (_, i) => {
 
 // ---------------------------------------------------------------- the shots
 const PLANOS = {
+  bairro: [[29.5, 4.6, 10.2], [52, 1.6, 17.2], 46], rua: [[46, 2.3, 15.0], [70, 2.3, 23.2], 50], roda: [[58, 7.5, 20.5], [80, 2.4, 26], 46], casa: [[49.5, 2.3, 17.4], [49.6, 2.6, 5], 48], casa2: [[59, 2.3, 17.5], [55.5, 2.5, 27.5], 48], ilhas: [[20, 34, 78], [32, -4, 8], 42], ponte: [[20, 3.4, 16], [34, 0.8, 9.5], 46], oficina: [[3.2, 2.4, 4.6], [15.2, 2.6, -2.2], 46], torre: [[2.5, 2.0, 2.5], [0, 6.4, -14], 56], sigma: [[1.2, 2.4, 7.6], [0, 3.3, 0], 38],
   chegada: [[4.5, 6.2, 29], [-0.6, 3.9, 0], 46], cartao: [[30, 13, 52], [-1, -1.5, -2], 38], rosto: [[3.7, 1.15, 8.4], [2.55, 0.8, 4.6], 24], arvore: [[6, 2.2, 20], [16, 2.5, 12], 44], caminho: [[0.5, 1.7, 22], [0, 1.2, 0], 50], fonte: [[3.6, 2.2, 10.5], [-0.3, 2.0, 0], 38], cinema: [[1.5, 2.4, 0.5], [9.6, 3.2, -10.5], 46],
   estacao: [[-9, 4.4, 13], [-20.5, 2.2, 0], 44], cima: [[0, 62, 26], [0, 0, 0], 36], baixo: [[38, -9, 42], [0, -2, 0], 40], borda: [[-24, 1.5, 34], [-16, -1, 14], 44], trem: [[-29, 3.2, 15], [-20.5, 1.8, 3], 44], fim: [[4.5, 6.2, 29], [-0.6, 3.9, 0], 46], fliperama: [[-1.5, 2.6, 0], [-9, 3.2, -11], 48], casas: [[3, 3.0, 5], [15, 2.4, -1], 44], tras: [[-26, 15, -34], [0, 1, 0], 40],
 }
@@ -212,11 +165,11 @@ const mirar = (nome) => {
   camera.position.set(...p); camera.fov = f; camera.updateProjectionMatrix(); camera.lookAt(...a); controle.target.set(...a)
 }
 const controle = new OrbitControls(camera, render.domElement)
-controle.maxDistance = 90
+controle.maxDistance = 120
 controle.minDistance = 2
 mirar(q.get("plano") ?? "chegada")
 window.__plano = (nome) => { mirar(nome); quadro(0) }
-addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); render.setSize(innerWidth, innerHeight) })
+addEventListener("resize", ajustar)
 const P = new THREE.Vector3()
 let t = 0
 function quadro(dt = 1 / 30) {
@@ -229,7 +182,11 @@ function quadro(dt = 1 / 30) {
     p.leve.nivel(d < 14 ? 0 : d < 26 ? 1 : 2)
     p.leve.contorno(d < 30)
   }
-  render.render(cena, camera)
+  // the Σ floats and sways towards whoever looks, never its back
+  if (SIGMA) { SIGMA.rotation.y = Math.sin(t * 0.45) * 0.3; SIGMA.position.y = Math.sin(t * 0.9) * 0.08 }
+  alvo.copy(camera.position).add(camera.getWorldDirection(P).multiplyScalar(18))
+  seguirSol()
+  final.desenhar(cena, camera)
 }
 const gl = render.getContext(), px = new Uint8Array(4)
 window.__medir = (k = 20) => {
@@ -239,7 +196,7 @@ window.__medir = (k = 20) => {
   const a = performance.now()
   for (let i = 0; i < k; i++) { quadro(); ler() }
   const ms = (performance.now() - a) / k
-  return { ms: +ms.toFixed(1), gente: gente.length, chamadas: render.info.render.calls, triangulos: render.info.render.triangles, alturas: gente.slice(0, 3).map((p) => +p.altura.toFixed(2)) }
+  return { ms: +ms.toFixed(1), gente: gente.length, chamadas: final.info.chamadas, triangulos: final.info.triangulos, alturas: gente.slice(0, 3).map((p) => +p.altura.toFixed(2)) }
 }
 quadro()
 window.__pronto = true
