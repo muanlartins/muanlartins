@@ -125,10 +125,11 @@ def portao():
     for s in (-1, 1):
         for y in (0.9, 2.5, 4.1): cx(1.9, 0.1, 0.17, (s * 1.12, 1.0, y), "dourado", 0.05, segs=2)
         for y in (1.6, 3.2): bola(0.10, (s * 0.42, 1.06, y), "dourado", segs=12)
-    # the lock: a diamond of light with the mark in it
+    # the lock: a diamond with a gem in it
     for k_, cor, e, zz in ((1.15, "dourado", 0.2, 1.0), (0.98, "navy|nada", 0.2, 1.05)):
         o = contorno_plano("losango", [(0, -k_), (k_, 0), (0, k_), (-k_, 0)], e, (0, 0, 0), M(cor)); o.rotation_euler = Euler((math.pi / 2, 0, 0)); o.location = P(0, zz + e, 3.15); suave(o, False)
-    o = sigma_forma(0.95, 0.2, "magia2"); o.location = P(0, 1.50, 3.15)
+    for k_, e, cor in ((0.62, 0.2, "magia"), (0.34, 0.3, "magia2")): # a gem: blue around a light heart
+        o = contorno_plano("gema", [(0, -k_), (k_, 0), (0, k_), (-k_, 0)], e, (0, 0, 0), M(cor)); o.rotation_euler = Euler((math.pi / 2, 0, 0)); o.location = P(0, 1.25 + e, 3.15); suave(o, False)
     for i in range(4): cx(7.6 - i * 0.55, 0.9, 0.3, (0, 3.5 - i * 0.75, -0.14 + i * 0.16), ("creme2", "creme")[i % 2] + "|pedra", 0.08)
     for s in (-1, 1):
         cil(0.30, 1.1, (s * 3.9, 2.6, 0.1), "creme|pedra", r2=0.24, bevel=0.06); torno(curva([(0.1, 0), (0.52, 0.16), (0.58, 0.36), (0.44, 0.42)], 4), (s * 3.9, 2.6, 1.2), "dourado", 24); torno(curva([(0.30, 0), (0.36, 0.25), (0.16, 0.75), (0.0, 1.15)], 5), (s * 3.9, 2.6, 1.55), "lampada", 18)

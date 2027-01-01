@@ -25,6 +25,14 @@ ILHAS = dict(
     fliperama=dict(x=-33.0, z=-41.0, rx=13.5, rz=13.5, sala=(0.0, -2.0), porta=(0.0, 5.8)),
     oficina=dict(x=73.0, z=-37.0, rx=13.5, rz=13.5, sala=(0.0, -2.0), porta=(0.0, 5.8)),
     ginasio=dict(x=-76.0, z=-38.0, rx=22.5, rz=22.5, sala=(0.0, 0.0), porta=(13.6, -13.6)),
+    # to the west, between the gym and the party, and past the party to the south-east (each a room behind its door but the stadium)
+    estadio=dict(x=-81.0, z=7.0, rx=18.5, rz=16.5, sala=(0.0, 0.0), porta=(0.0, 9.6)),
+    tribunal=dict(x=-46.0, z=23.0, rx=14.5, rz=14.5, sala=(0.0, -2.5), porta=(0.0, 6.6)),
+    escola=dict(x=-82.0, z=47.5, rx=14.5, rz=14.5, sala=(0.0, -2.5), porta=(0.0, 6.0)),
+    teatro=dict(x=-51.5, z=63.5, rx=15.5, rz=15.5, sala=(0.0, -3.0), porta=(0.0, 7.0)),
+    estudio=dict(x=54.5, z=76.0, rx=13.5, rz=13.5, sala=(0.0, -2.0), porta=(0.0, 5.8)),
+    analise=dict(x=88.5, z=83.0, rx=14.0, rz=14.0, sala=(0.0, -2.2), porta=(0.0, 6.0)),
+    consultorio=dict(x=59.5, z=108.5, rx=12.5, rz=12.5, sala=(0.0, -1.8), porta=(0.0, 5.4)),
     festa=dict(x=0.5, z=67.0, rx=32.0, rz=31.0, sala=(-15.5, -19.0), porta=(-0.5, -22.0)),
 )
 def borda_de(id):
@@ -42,3 +50,17 @@ PONTES = dict(
     oficina=((48.9, -36.2), (61.3, -35.6)),
     ginasio=((-45.0, -44.4), (-58.6, -48.9)),
 )
+def _entre(a, b, ga, gb, fa=0.93, fb=0.93):
+    """From one island's edge to another's: degrees round each (0: south)."""
+    r = []
+    for id, g, f in ((a, ga, fa), (b, gb, fb)): k = math.radians(g); i = ILHAS[id]; d = borda_de(id)(k) * f; r.append((round(i["x"] + math.sin(k) * d, 2), round(i["z"] + math.cos(k) * d, 2)))
+    return tuple(r)
+# an island's first bridge is the one it's reached by; the others it builds have a name of their own, `<island>_<where>`
+PONTES.update(
+    estadio=_entre("ginasio", "estadio", -8, 178), escola=_entre("estadio", "escola", -8, 176), tribunal=_entre("estadio", "tribunal", 62, -98),
+    teatro=_entre("tribunal", "teatro", 14, 176), teatro_escola=_entre("escola", "teatro", 66, -106), teatro_festa=_entre("festa", "teatro", -93, 86),
+    estudio=_entre("festa", "estudio", 82, -88), analise=_entre("estudio", "analise", 78, -100), consultorio=_entre("estudio", "consultorio", 8, 180),
+)
+# the bridges that leave each island for somebody else's
+def saem_de(id): return [p[0] for k, p in PONTES.items() if DE_ONDE.get(k) == id]
+DE_ONDE = dict(oficina="cinema", ginasio="fliperama", estadio="ginasio", escola="estadio", tribunal="estadio", teatro="tribunal", teatro_escola="escola", teatro_festa="festa", estudio="festa", analise="estudio", consultorio="estudio")

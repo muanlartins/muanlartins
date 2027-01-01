@@ -40,11 +40,15 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
   const linha = (ic, titulo, sub, attr) => `<button class="linha cortado" ${attr}>${icone(ic)}<span><b>${esc(titulo)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="ir" style="flex:none">${icone("ir", 16)}</span></button>`
   const atalho = (ic, titulo, id) => linha(ic, titulo, mundo.lugares[id].nome, `data-ir="${id}"`)
   const opcoes = (nome, valores, agora) => `<div class="opcoes" role="group">${valores.map(([v, t]) => `<button class="cortado" data-ajuste="${nome}" data-valor="${v}" aria-pressed="${v === agora}">${t}</button>`).join("")}</div>`
+  const doBicho = () => { const { tipo, pelo, tipos, pelos } = mundo.bichos; return tipo ? [tipos.find(([t]) => t === tipo)?.[1], pelos.find(([p]) => p === pelo)?.[1]].filter(Boolean).join(", ") : "Nenhum por enquanto" }
+  // a page inside another: which icon it lights, and where "Voltar" goes
+  const DENTRO = { bicho: "eu" }, aba = (id) => DENTRO[id] ?? id
   const PAINEIS = {
+    bicho: () => ["Meu bichinho", "", `<h3>Qual</h3><div class="bichos">${mundo.bichos.tipos.map(([t, n]) => `<button class="cortado" data-bicho="${t}" aria-pressed="${t === mundo.bichos.tipo}"><b>${n}</b></button>`).join("")}</div>
+      ${mundo.bichos.pelos.length ? `<h3>Cor</h3><div class="cores-bicho">${mundo.bichos.pelos.map(([p, n, k]) => `<button class="cortado" data-pelo="${p}" aria-pressed="${p === mundo.bichos.pelo}"><i style="--c:${k}"></i>${n}</button>`).join("")}</div><p class="dica">Chegue perto dele e aperte E pra fazer carinho.</p>` : ""}`],
     eu: () => [eu.nome, "", `<div class="eu-topo"><img src="${meu.emblema}" alt=""><div><strong>${meu.nome}</strong><div class="barra" style="--p:${parte}"><i></i></div><small><span>${num(eu.sigma)} Σ</span>${meu.ate ? `<span>faltam ${num(meu.ate - eu.sigma)} Σ pra ${meu.proximo}</span>` : ""}</small></div></div>
       <div class="tres">${[[eu.horas, "horas assistidas"], [eu.lives, "lives"], [eu.seguidas, "lives seguidas"]].map(([n, t]) => `<div class="cortado"><b>${num(n)}</b><small>${t}</small></div>`).join("")}</div>
-      ${mundo.bichos ? `<h3>Seu bichinho</h3><div class="frases">${mundo.bichos.tipos.map(([t, n]) => `<button class="cortado" data-bicho="${t}" aria-pressed="${t === mundo.bichos.tipo}">${n}</button>`).join("")}</div>${mundo.bichos.pelos.length ? `<div class="frases pelos">${mundo.bichos.pelos.map(([p, n, k]) => `<button class="cortado" data-pelo="${p}" aria-pressed="${p === mundo.bichos.pelo}"><i style="--c:${k}"></i>${n}</button>`).join("")}</div>` : ""}` : ""}
-      <h3>Atalhos</h3><div class="linhas">${linha("casa", "Minha casa", mundo.lugares[mundo.lugares.casa.ilha ?? "vizinhanca"].nome, 'data-ir="casa"')}${linha("personagem", "Mudar o personagem", "No espelho da sua casa", 'data-ir="casa"')}${atalho("praca", "Como ganhar Σ", "praca")}</div>`],
+      <h3>Seu</h3><div class="linhas">${mundo.bichos ? linha("bicho", "Meu bichinho", doBicho(), 'data-painel="bicho"') : ""}${linha("casa", "Minha casa", mundo.lugares[mundo.lugares.casa.ilha ?? "vizinhanca"].nome, 'data-ir="casa"')}${linha("personagem", "Mudar o personagem", "No espelho da sua casa", 'data-ir="casa"')}${atalho("praca", "Como ganhar Σ", "praca")}</div>`],
     mapa: () => ["Mapa", mundo.lugares[mundo.aqui()].nome, `<div class="mapa"><div class="planta cortado" style="--asp:${mundo.planta.w}/${mundo.planta.h};background-image:url(${mundo.planta.url})">${Object.entries(mundo.lugares).map(([id, l]) => { const [x, y] = mundo.planta.em(l.pino ?? l.pos); return `<button class="pino${id === mundo.aqui() ? " aqui" : ""}" tabindex="-1" data-ir="${id}" aria-label="${esc(l.nome)}" style="left:${x}%;top:${y}%">${icone(l.icone, 15)}</button>` }).join("")}</div>
       <div class="linhas">${Object.entries(mundo.lugares).map(([id, l]) => linha(l.icone, l.nome, "", `data-ir="${id}"`)).join("")}</div></div>`],
     torcida: () => { const g = mundo.pessoas(), emCasa = mundo.emCasa(); return ["Torcida", `${g.length + 1} no mundo agora`, `<div class="linhas">${g.sort((a, b) => b.sigma - a.sigma).map((p) => `<div class="linha cortado pessoa"><img src="${R(p.sigma).emblema}" alt=""><span><b>${esc(p.nome)}</b><small>${esc(p.onde)}</small></span><button class="acao cortado" data-acenar="${p.i}" aria-label="Acenar pra ${esc(p.nome)}">${icone("aceno", 16)}<span>Acenar</span></button><button class="acao cortado" data-ate="${p.i}" aria-label="Ir até ${esc(p.nome)}">${icone("ir", 16)}<span>Ir até</span></button></div>`).join("")}</div>${emCasa.length ? `<h3>Em casa, com a porta aberta</h3><div class="linhas">${emCasa.map((p) => `<div class="linha cortado pessoa">${icone("casa")}<span><b>${esc(p.nome)}</b><small>Recebendo visita</small></span><button class="acao cortado" data-visitar="${p.i}" aria-label="Visitar ${esc(p.nome)}">${icone("ir", 16)}<span>Visitar</span></button></div>`).join("")}</div>` : ""}`] },
@@ -58,13 +62,13 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
       <h3>Sair</h3><div class="linhas">${linha("estacao", "Sair do mundo", "Esse menu tem o botão", 'data-ir="estacao"')}</div>`],
   }
   // where the panel's beak points: the icon picked
-  const apontar = () => { const b = $(`#aba-${atual}`), y = b.offsetTop + b.offsetHeight / 2; painel.style.setProperty("--y", y + "px"); painel.style.setProperty("--yf", y - folha.offsetTop + "px"); painel.style.setProperty("--x", b.offsetLeft + b.offsetWidth / 2 + "px") }
+  const apontar = () => { const b = $(`#aba-${aba(atual)}`), y = b.offsetTop + b.offsetHeight / 2; painel.style.setProperty("--y", y + "px"); painel.style.setProperty("--yf", y - folha.offsetTop + "px"); painel.style.setProperty("--x", b.offsetLeft + b.offsetWidth / 2 + "px") }
   function mostrar(id, primeira = false) {
     atual = id
-    for (const b of $$(".icones button")) { const s = b.dataset.id === id; b.setAttribute("aria-selected", s); b.tabIndex = s ? 0 : -1 }
+    for (const b of $$(".icones button")) { const s = b.dataset.id === aba(id); b.setAttribute("aria-selected", s); b.tabIndex = s ? 0 : -1 }
     const [titulo, sub, corpo] = PAINEIS[id]()
-    folha.innerHTML = `<header><h2>${esc(titulo)}</h2><span>${esc(sub)}</span><button class="fechar" aria-label="Fechar o menu">${icone("fechar")}</button></header><div class="corpo">${corpo}</div>`
-    painel.setAttribute("aria-labelledby", "aba-" + id)
+    folha.innerHTML = `<header>${DENTRO[id] ? `<button class="volta" data-painel="${DENTRO[id]}" aria-label="Voltar">${icone("ir", 18)}</button>` : ""}<h2>${esc(titulo)}</h2><span>${esc(sub)}</span><button class="fechar" aria-label="Fechar o menu">${icone("fechar")}</button></header><div class="corpo">${corpo}</div>`
+    painel.setAttribute("aria-labelledby", "aba-" + aba(id))
     apontar()
     painel.classList.remove("abre", "primeira"); void painel.offsetWidth; painel.classList.add("abre"); painel.classList.toggle("primeira", primeira)
   }
@@ -72,7 +76,7 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
     som.acordar()
     if (aberto) return id !== atual && escolher(id)
     aberto = true; tela.classList.add("aberto"); mostrar(id, true); som.tocar("abrir"); mundo.olharPraMim(true)
-    $(`#aba-${id}`).focus({ preventScroll: true, focusVisible: false })
+    $(`#aba-${aba(id)}`).focus({ preventScroll: true, focusVisible: false })
   }
   function fechar(calado = false) { if (!aberto) return; aberto = false; tela.classList.remove("aberto"); if (!calado) som.tocar("fechar"); document.activeElement?.blur(); mundo.olharPraMim(false) }
   function escolher(id) { if (id === atual) return; som.tocar("icone", ICONES.findIndex(([x]) => x === id)); mostrar(id) }
@@ -87,7 +91,8 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
     else if (d.id) { escolher(d.id); b.focus() }
     else if (d.ir) viajar(() => mundo.viajar(d.ir))
     else if (d.ate) viajar(() => mundo.irAte(Number(d.ate)))
-    else if ("bicho" in d || d.pelo) { som.tocar("escolher"); const q = d.pelo ? `[data-pelo="${d.pelo}"]` : `[data-bicho="${d.bicho}"]`; mundo.bichos.escolher(d.bicho ?? mundo.bichos.tipo, d.pelo); mostrar("eu"); $(q)?.focus() }
+    else if ("bicho" in d || d.pelo) { som.tocar("escolher"); const q = d.pelo ? `[data-pelo="${d.pelo}"]` : `[data-bicho="${d.bicho}"]`; mundo.bichos.escolher(d.bicho ?? mundo.bichos.tipo, d.pelo); mostrar("bicho"); $(q)?.focus() }
+    else if (d.painel) { som.tocar("escolher"); mostrar(d.painel); $(DENTRO[d.painel] ? ".volta" : "[data-painel]")?.focus({ focusVisible: false }) }
     else if (d.visitar) viajar(() => mundo.visitar(Number(d.visitar)))
     else if (d.acenar) { som.tocar("escolher"); mundo.acenar(Number(d.acenar)) }
     else if (d.frase || d.gesto) { som.tocar("frase"); mundo.dizer(d.frase ?? "", d.gesto) }

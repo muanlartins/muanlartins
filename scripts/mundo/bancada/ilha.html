@@ -223,7 +223,7 @@ async function aquecer(grupo) {
 }
 // a place's room, built when somebody comes near it
 const INTERIORES = (await import("./interiores.js"))
-const criarLugar = async (nome, mundo) => nome === "festa" ? (await import("./festa.js")).criarFesta(INTERIORES.INTERIORES.festa, { pintura, hora: H, alinhar, mundo }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio(INTERIORES.INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores?.mov ?? (await (await import("./gente.js")).carregarMovimentos("/modelos/movimentos.mundo")), novaLuz: luzDaGente, mundo }) : INTERIORES.criarInterior(nome, { ler, pintura, hora: H, alinhar, final, mundo, abrirTela: (...a) => jogo?.abrirTela(...a), verRoadmap: () => jogo?.verRoadmap() })
+const criarLugar = async (nome, mundo) => nome === "festa" ? (await import("./festa.js")).criarFesta(INTERIORES.INTERIORES.festa, { pintura, hora: H, alinhar, mundo }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio(INTERIORES.INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores?.mov ?? (await (await import("./gente.js")).carregarMovimentos("/modelos/movimentos.mundo")), novaLuz: luzDaGente, mundo }) : INTERIORES.criarInterior(nome, { ler, pintura, hora: H, alinhar, final, mundo, abrirTela: (...a) => jogo?.abrirTela(...a), verRoadmap: () => jogo?.verRoadmap(), som: () => jogo?.som })
 cenas = criarCenas({ cena, trazer: (n, raiz) => trazer(n, raiz, 0), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
 window.__cenas = cenas
 window.__plano = (nome) => { mirar(nome); quadro(0) }
@@ -239,6 +239,7 @@ function quadro(dt = 1 / 30) {
   segundo += dt; relogio.segundo = segundo; trem.passo(segundo)
   jogo?.passo(dt)
   if (!jogo?.dentro) cenas.passo(dt, jogo && !jogo.semCorpo ? jogo.eu : null, camera)
+  ar.visible = !cenas.aqui || cenas.aqui.id === "festa" // no petals under a roof
   camera.updateMatrixWorld()
   moradores?.viver(dt, { segundo, camera, olhos: jogo?.olhos, so: jogo?.dentro ? jogo.eu : null, falta: faltam.size ? falta : null })
   // the Σ floats and sways towards whoever looks, never its back
@@ -267,7 +268,7 @@ window.__andar = async (s, passo = 1 / 30) => { for (let k = 0; k < s / passo; k
 window.__chao = async () => {
   const { assarChao } = await import("/assar/chao.js"), malhas = [], agua = []
   mirante.position.y = 0; ilha.updateMatrixWorld(true) // everything on one level for the picture
-  await Promise.all(cenas.todas.map(cenas.buscar))
+  await Promise.all(cenas.todas.filter((c) => !c.aberto).map(cenas.buscar))
   for (const c of cenas.todas) { c.casca?.removeFromParent(); ilha.add(c.raiz) }
   ilha.updateMatrixWorld(true)
   ilha.traverse((o) => o.isMesh && ["solido", "pedra", "vento", "sigma"].includes(o.name.replace(/^m_/, "")) && malhas.push(o))
@@ -275,11 +276,12 @@ window.__chao = async () => {
   const b = bairro.localToWorld(new THREE.Vector3(-16, 0, 0.4))
   const r = await assarChao(render, malhas, [[0.5, 9], [b.x, b.z], [16 - 8, -88]], agua, (x, z) => {
     for (const c of cenas.todas) {
+      if (c.aberto) continue
       const [X, Y, Z] = c.origem, a = x - X, b = z - Z, [x0, z0, x1, z1] = c.sala, f = c.id === "festa" ? 0 : 0.65
       if (a < x0 - f || a > x1 + f || b < z0 - f || b > z1 + f || (c.id === "ginasio" && Math.abs(a) + Math.abs(b) > 22.9)) continue
       // the doorway joins the room's own floor to the porch
       const porta = c.id === "ginasio" ? Math.abs(a + b) < 1.3 && a > 6 : c.id !== "festa" && Math.abs(a) < 0.95 && b > z1 - 1.2
-      return { livre: porta || c.interior.sala.piso.livre(a, b), y: Y, teto: porta || c.id === "festa" ? 0 : c.altura * 0.6 }
+      return { livre: porta || c.interior.sala.piso.livre(a, b), y: Y + (c.interior.sala.piso.livre(a, b) ? c.interior.sala.piso.altura(a, b) ?? 0 : 0), teto: porta || c.id === "festa" ? 0 : c.altura * 0.6 }
     }
     return null
   })

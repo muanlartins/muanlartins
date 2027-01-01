@@ -65,7 +65,7 @@ export function criarSala({ pintura, hora, w, d, meiaLuz = 0, mundo = null }) {
   const mancha = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.82).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main(){ u = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; void main(){ float a = 1.0 - smoothstep(0.1, 1.0, length(u)); gl_FragColor = vec4(0.2, 0.09, 0.2, a * a * 0.55); }" }))
   mancha.renderOrder = 1; if (!mundo) cena.add(mancha)
   const s = {
-    cena, M, tela, w, d, paredes, pontos: [], assentos: [], piso: criarChao(ijk, nz, chao, teto),
+    cena, M, tela, w, d, onde: [OX, OY, OZ], paredes, pontos: [], assentos: [], piso: criarChao(ijk, nz, chao, teto),
     /** Dresses a model for this room. `lisa`: gives light or is glass, no shadow. */
     vestir(o, giro = 0) {
       const m = mats(giro)
@@ -91,13 +91,15 @@ export function criarSala({ pintura, hora, w, d, meiaLuz = 0, mundo = null }) {
     },
     luzes(l) { LM.uLmCor.value.dispose(); LM.uLmDir.value.dispose(); LM = mapaDeLuz(mundo ? l.map((k) => ({ ...k, p: new THREE.Vector3(k.p.x + OX, k.p.y + OY, k.p.z + OZ) })) : l, area); M.comuns.uMapa.value = LM.uMapa.value; M.comuns.uLmCor.value = LM.uLmCor.value; M.comuns.uLmDir.value = LM.uLmDir.value },
     acender(l, x, z, y = null) { if (y !== null) { mancha.position.set(x, 0.035, z); mancha.visible = y < 0.3 } LM.em(x, z, LAMP).multiplyScalar(H.lampadas * 0.5); l.uSombra.value.copy(S0).add(LAMP); l.uCorLuz.value.copy(L0).add(LAMP); l.uRim.value.copy(H.rim) },
-    obstaculos(lista) {
+    /** What can't be walked through, and `pisos`: stages one climbs on, [{ x, z, w, d, alto }]. */
+    obstaculos(lista, pisos = []) {
       const i0 = Math.floor((-w / 2 - AREA.x0) / CEL) - 1, i1 = Math.ceil((w / 2 - AREA.x0) / CEL) + 1, j0 = Math.floor((-d / 2 - AREA.z0) / CEL) - 1, j1 = Math.ceil((d / 2 - AREA.z0) / CEL) + 1
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const x = AREA.x0 + (i + 0.5) * CEL, z = AREA.z0 + (j + 0.5) * CEL, f = 0.2
         let ok = Math.abs(x) < w / 2 - f && Math.abs(z) < d / 2 - f
         for (const o of lista) { if (!ok) break; const a = Math.cos(o.giro), b = Math.sin(o.giro), dx = x - o.x, dz = z - o.z; if (Math.abs(dx * a - dz * b) < o.w / 2 + f && Math.abs(dx * b + dz * a) < o.d / 2 + f) ok = false }
-        chao[j * ijk + i] = ok ? Math.round((0 - BASE_Y) / PASSO_Y) + 1 : 0
+        const alto = Math.max(0, ...pisos.filter((o) => Math.abs(x - o.x) < o.w / 2 && Math.abs(z - o.z) < o.d / 2).map((o) => o.alto))
+        chao[j * ijk + i] = ok ? Math.round((alto - BASE_Y) / PASSO_Y) + 1 : 0
       }
     },
     /** The floor of a place with a shape of its own: `livre(x, z)` for each cell of the rectangle. */

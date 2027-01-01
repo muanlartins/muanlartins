@@ -14,6 +14,7 @@ import { ALTO } from "./chao.js"
 import { PARADAS } from "../servidor/trens.js"
 import { PRONTAS } from "./catalogo.js"
 import { criarCamera } from "./camera.js"
+import { criarEstadio } from "./estadio.js"
 import { TIPOS as BICHOS, carregarBichos, criarBicho } from "./bichos.js"
 
 const NOMES = ["bia_no_gol", "tavinho", "nanda.exe", "pedrosa", "lulu_77", "capivara", "joaozim", "marimar", "gui_drible", "sol_nascente", "zeca_tatu", "aninha", "rafa_boost", "duda_", "caju", "tinoco", "melzinha", "beto_trem", "ivy", "nico_mar", "pipoca", "jubileu", "lena_luz", "dom_pixel", "kiko", "vovo_gamer", "pitanga", "samba_br", "yuri_z", "flor_de_liz", "gabs", "tati_tap", "bento", "cacau", "ludo", "mirtilo"]
@@ -36,6 +37,13 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     arvore: { nome: "Árvore dos recados", sub: "O mural da torcida", icone: "frase", ...daPraca(44, 8.6) },
     festa: { nome: "Casa da Festa", sub: "A casa das comemorações", icone: "festa", ...naIlha("festa") },
     ginasio: { nome: "Ginásio", sub: "O ringue do canal", icone: "ginasio", ...naIlha("ginasio") },
+    estadio: { nome: "Estádio", sub: "Bate-bola a céu aberto", icone: "estadio", ...naIlha("estadio") },
+    tribunal: { nome: "Tribunal", sub: "Ordem no recinto!", icone: "tribunal", ...naIlha("tribunal") },
+    escola: { nome: "Escola", sub: "A lição está na lousa", icone: "escola", ...naIlha("escola") },
+    teatro: { nome: "Teatro", sub: "O palco da fofoca", icone: "teatro", ...naIlha("teatro") },
+    estudio: { nome: "Estúdio", sub: "O podcast da torcida", icone: "estudio", ...naIlha("estudio") },
+    analise: { nome: "Sala de Análise", sub: "Cada jogada, de todo lado", icone: "analise", ...naIlha("analise") },
+    consultorio: { nome: "Consultório", sub: "Um canto pra respirar", icone: "consultorio", ...naIlha("consultorio") },
     obra: { nome: "Terreno em obra", sub: "O que vem por aí", icone: "obra", ...daPraca(245, 11) },
     estacao: { nome: "Estação", sub: "O trem do céu", icone: "estacao", ...daPraca(270, 17.2) },
     estacaoVizinhanca: { nome: "Estação da Vizinhança", sub: "O trem do céu", icone: "estacao", ...naRua(-9.5, 17.5, 0) },
@@ -145,6 +153,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
       for (const b of sala.pontos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.2) && d < m + 0.3) { m = d; melhor = b } }
       if (dentro || melhor) return melhor ?? afago()
     }
+    if (!dentro && estadio.perto(eu)) return { texto: "Chutar", fazer: () => estadio.chutar(eu, eu.v > 3.4 ? 1.25 : 1) }
     for (const b of bancos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < m && !gente.some((p) => p !== eu && Math.hypot(p.x - b.x, p.z - b.z) < 0.35)) { m = d; melhor = { texto: "Sentar", fazer: () => sentar(b) } } }
     for (const b of pontos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.5) && d < m + 0.6) { m = d; melhor = b } }
     if (!melhor) { const d = trem.daqui(eu.x, eu.z); if (d) return d.lugar ? { texto: d.para === undefined ? "Pegar o trem" : `Embarcar ${["pra Praça", "pro Mirante", "pra Vizinhança"][d.para]}`, fazer: () => embarcar(d.lugar) } : d.t === undefined ? { texto: "Outro trem já vem" } : { texto: "Trem cheio, outro já vem" } }
@@ -316,7 +325,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     posto(new THREE.Vector3(x, 0, z), Math.PI - 0.35); controle.longe = 6.6; controle.queda = 0.5
     Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(dentro.nome, dentro.sub); relogio()
   })
-  const PLATEIA = { cinema: 9, fliperama: 4, oficina: 2, festa: 22, ginasio: 30 }
+  const estadio = criarEstadio({ cena, som: { bola: (k) => som.bola(k) }, aoGol: () => { som.tocar("abrir"); if (Math.hypot(eu.x - ILHAS.estadio.x, eu.z - ILHAS.estadio.z) < 16 && !eu.sentado && !eu.lugar) { agir(eu, "comemora") } } })
+  const PLATEIA = { cinema: 9, fliperama: 4, oficina: 2, festa: 22, ginasio: 30, tribunal: 8, escola: 7, teatro: 11, estudio: 3, analise: 5, consultorio: 2 }
   /** A place's room is up: with no server, some of the residents are in there. */
   async function chegouLugar(c, I) {
     if (q.has("servidor")) return
@@ -561,6 +571,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     mostrarTrem(dt); sopro.value = agora; soprar()
     rede?.passo(dt, { calado: Boolean(viagem || eu.lugar || eu.salto || (eu.sentado && (!dentro?.casa || dentro.rede)) || passando), fora: dentro?.casa && !dentro.rede ? dentro.volta.pos : null })
     if (dt) bichinhos(dt)
+    if (dt && !dentro) { estadio.hora(H); estadio.passo(dt, eu, gente, camera) }
     if (dt) gatas?.passo(dt, camera)
     if (eu.caindo) { // the beam one comes down in
       const c = eu.caindo; c.t += dt; feixe.visible = true; eu.raiz.visible = c.t > c.s; feixe.material.uniforms.k.value = Math.max(0, 1 - Math.abs(c.t - c.s) / 0.8); if (c.t > c.s + 0.9) { eu.caindo = null; feixe.visible = false; bicho?.juntar() }
@@ -600,7 +611,9 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     const acao = !livre() ? null : dentro ? (casa.minha && !casa.editando ? "Decorar" : null) : zona()?.acao
     botao.hidden = !acao; if (acao && acao !== botao.dataset.acao) { botao.dataset.acao = acao; botao.innerHTML = `${acao}<kbd>C</kbd>` }
     const a = aoAlcance(); menu.fazer(a?.texto ?? null, Boolean(a?.fazer))
-    const ali = livre() && !dentro ? Object.entries(LUGARES).find(([id, l]) => id !== "casa" && Math.hypot(l.pos.x - eu.x, l.pos.z - eu.z) < 5) : null
+    // by the nearest arrival, else by the island under the feet
+    const perto = ([id, l]) => id !== "casa" && Math.hypot(l.pos.x - eu.x, l.pos.z - eu.z) < 5, naDela = ([id]) => ILHAS[id] && Math.hypot((eu.x - ILHAS[id].x) / ILHAS[id].rx, (eu.z - ILHAS[id].z) / ILHAS[id].rz) < 1
+    const ali = livre() && !dentro ? Object.entries(LUGARES).find(perto) ?? Object.entries(LUGARES).find(naDela) : null
     if (ali && ali[0] !== aqui) { aqui = ali[0]; relogio(); menu.chegada(ali[1].nome, ali[1].sub) }
     const livres = ajustes.nomes === "sim" && !menu.aberto && !viagem && !zona()?.filme
     gente.forEach((p, i) => {

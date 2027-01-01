@@ -182,6 +182,19 @@ def ginasio():
         for k, kc in enumerate(("branco", "dourado", "branco")): fio([(X, Z, 0.5 + k * 0.28), (s * 2.1, Z, 0.47 + k * 0.28), (s * 1.45, Z, 0.5 + k * 0.28)], 0.032, kc, 8); fio([(X, Z, 0.5 + k * 0.28), (X, D / 2 + 0.05, 0.5 + k * 0.28)], 0.032, kc, 8)
     marca("luz", (0, D / 2 + 1.5, 1.9), tipo="luz", cor="#ffc98a", raio=5.0)
 
+# ---------------------------------------------------------------- the later islands' fronts, at their real size: z is the wall
+def coluna(x, z, y, h, r=0.3, cor="creme"):
+    torno(curva([(r * 1.35, 0), (r * 1.35, 0.14), (r, 0.28), (r * 0.86, h - 0.35), (r * 1.25, h - 0.14), (r * 1.3, h)], 5), (x, z, y), cor, 26)
+def janelas_(xs, z, y, w=1.0, h=1.3, moldura="creme"):
+    for x in xs: cx(w + 0.24, 0.16, h + 0.24, (x, z, y - 0.12), moldura, 0.06, segs=3); cx(w, 0.22, h, (x, z, y), "janela", 0.04, segs=2); cx(0.07, 0.26, h, (x, z, y), moldura, 0.02, segs=1); cx(w, 0.26, 0.07, (x, z, y + h * 0.55), moldura, 0.02, segs=1); cx(w + 0.4, 0.34, 0.12, (x, z + 0.05, y - 0.2), moldura, 0.03, segs=2)
+def portas_(z, cor, h=2.5):
+    cx(2.7, 0.2, h + 0.26, (0, z, 0), "creme", 0.07, segs=3)
+    for s in (-1, 1): porta(s * 0.6, z + 0.06, 1.12, h - 0.12, cor, "creme")
+def placa_(txt, z, y, w, tam, fundo="navy"): cx(w, 0.24, tam * 1.75, (0, z, y - tam * 0.88), fundo, 0.12, segs=4); letreiro(txt, tam, (0, z + 0.14, y), "lampada", 0.06, 0.03)
+def frontao(w, h, z, y, d, cor, moldura):
+    o = contorno_plano("frontao", [(-w / 2, 0), (w / 2, 0), (0, h)], d, (0, 0, 0), M(cor)); suave(o, False); o.rotation_euler = Euler((math.pi / 2, 0, 0)); o.location = P(0, z - d, y)
+    fio([(-w / 2 - 0.15, z + 0.06, y), (0, z + 0.06, y + h + 0.1), (w / 2 + 0.15, z + 0.06, y)], 0.17, moldura, 8); fio([(-w / 2 - 0.15, z + 0.06, y), (w / 2 + 0.15, z + 0.06, y)], 0.17, moldura, 8)
+
 def anel_de_vento():
     """The stone ring that throws whoever steps on it to the high island (the page draws the wind)."""
     cil(1.75, 0.2, (0, 0, -0.16), "creme2", bevel=0.05, verts=56); cil(1.5, 0.1, (0, 0, 0.0), "branco", bevel=0.03, verts=56)

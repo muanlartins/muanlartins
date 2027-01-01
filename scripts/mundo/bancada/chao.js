@@ -4,7 +4,7 @@
 import { abrir } from "../assar/comum.js"
 
 export const CEL = 0.2, CORPO = 0.26, DEGRAU = 0.25, PASSO_Y = 0.02, BASE_Y = -2
-export const AREA = { x0: -100, z0: -116, w: 210, d: 216 }
+export const AREA = { x0: -100, z0: -116, w: 210, d: 240 }
 /** The high island: past this line to the north everything stands this much higher than the file says. */
 export const ALTO = { z: -58, y: 9 }
 const sobe = (z) => (z < ALTO.z ? ALTO.y : 0)

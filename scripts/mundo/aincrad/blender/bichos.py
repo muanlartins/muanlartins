@@ -140,8 +140,6 @@ def sin_torso():
     cx(2.1, 0.14, 0.16, (0, 0.10, 2.86), "madeira2", 0.05) # the beam the bell hangs from
 def sin_sino():
     sino((0, 0.12, 2.80), 1.02, badalo=False)
-    # a Σ cut on it
-    o = sigma_forma(0.36, 0.2, "magia2"); o.location = P(0, 0.12 + 0.335, 2.42)
 def sin_badalo():
     fio([(0, 0.12, 2.5), (0, 0.12, 1.98)], 0.045, "navy", 8); bola(0.155, (0, 0.12, 1.93), "navy", segs=18)
 def sin_cabeca():

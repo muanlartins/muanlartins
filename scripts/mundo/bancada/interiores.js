@@ -3,6 +3,7 @@
 // somebody goes through its door.
 import * as THREE from "three"
 import { criarSala } from "./sala.js"
+import { criarCenario } from "./cenarios.js"
 import { c } from "./visual.js"
 
 export const INTERIORES = {
@@ -11,6 +12,12 @@ export const INTERIORES = {
   oficina: { nome: "Oficina", sub: "O que está sendo feito e o que vem aí", w: 11, d: 9, luz: 0.7, longe: 6.8, queda: 0.44, lugar: "oficina-dentro", acao: "Ver o que vem aí", volta: "oficina" },
   festa: { nome: "Casa da Festa", sub: "Chega aí, a porta tá aberta", longe: 6.4, queda: 0.52, lugar: "festa-dentro", volta: "festa" }, // festa.js
   ginasio: { nome: "Ginásio", sub: "Treino aberto o dia todo", longe: 5.6, queda: 0.36, lugar: "ginasio-dentro", volta: "ginasio" }, // ginasio.js
+  tribunal: { nome: "Tribunal", sub: "Ordem no recinto!", w: 12, d: 10.4, luz: 0.8, longe: 7.2, queda: 0.44 },
+  escola: { nome: "Escola", sub: "A lição está na lousa", w: 11.4, d: 9.4, luz: 0.86, longe: 6.8, queda: 0.44 },
+  teatro: { nome: "Teatro", sub: "O palco é de quem subir", w: 13, d: 12.4, luz: 0.52, longe: 7.8, queda: 0.4 },
+  estudio: { nome: "Estúdio", sub: "Puxe uma cadeira e sente", w: 11, d: 9, luz: 0.64, longe: 6.8, queda: 0.44 },
+  analise: { nome: "Sala de Análise", sub: "Cada jogada, de todo lado", w: 11.4, d: 9.6, luz: 0.66, longe: 7, queda: 0.44 },
+  consultorio: { nome: "Consultório", sub: "Respira, sem pressa", w: 9.6, d: 8.2, luz: 0.82, longe: 6.4, queda: 0.46 },
 }
 /** What each machine opens: pages the channel already has. */
 export const MAQUINAS = {
@@ -81,19 +88,20 @@ function telao() {
   return { escrever, furo: (s) => (u.furo.value = s ? 1 : 0), mat: new THREE.ShaderMaterial({ uniforms: u, blending: THREE.NoBlending, vertexShader: VS, fragmentShader: "uniform sampler2D t; uniform float furo; varying vec2 u; void main(){ gl_FragColor = furo > 0.5 ? vec4(0.0) : vec4(texture2D(t, u).rgb * 1.1, 1.0); }" }) }
 }
 
-export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, abrirTela, verRoadmap, mundo }) {
+export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, abrirTela, verRoadmap, mundo, som = () => null }) {
   const k = INTERIORES[nome], modelo = await ler("sala-" + nome)
   modelo.traverse((o) => o.isMesh && alinhar(o.geometry))
   const sala = criarSala({ pintura, hora, w: k.w, d: k.d, meiaLuz: k.luz, mundo }); sala.cena.add(modelo); modelo.updateMatrixWorld(true)
-  sala.vestir(modelo) // before the screens go in, which keep a material of their own
+  sala.vestir(modelo); if (nome === "consultorio") sala.pintar(modelo, "#e08f78") // before the screens go in, which keep a material of their own
   const marcas = []; modelo.traverse((o) => o.userData.tipo && marcas.push(o))
-  const telas = [], onde = new THREE.Vector3(), virado = new THREE.Vector3(), luzes = [], solidos = []; let n = 0, grande = null, mesa = null, porta = { x: 0, z: k.d / 2 - 0.9 }
+  const telas = [], onde = new THREE.Vector3(), virado = new THREE.Vector3(), luzes = [], solidos = [], pisos = []; let n = 0, grande = null, mesa = null, porta = { x: 0, z: k.d / 2 - 0.9 }
   for (const o of marcas) {
     const u = o.userData; o.getWorldPosition(onde); o.getWorldDirection(virado); const giro = Math.atan2(virado.x, virado.z)
     if (u.tipo === "luz") luzes.push({ p: onde.clone(), cor: c(u.cor), raio: u.raio * 1.3, forca: 1.1 })
     if (u.tipo === "solido") solidos.push({ x: onde.x, z: onde.z, w: u.larg, d: u.fundo, giro })
+    if (u.tipo === "piso") pisos.push({ x: onde.x, z: onde.z, w: u.larg, d: u.fundo, alto: u.alto })
     if (u.tipo === "sair") porta = { x: onde.x, z: onde.z }
-    if (u.tipo === "assento") sala.assentos.push({ x: onde.x, z: onde.z, giro: giro + u.giro, alto: u.alto + 0.04, texto: "Sentar", r: 1.3, plateia: nome === "cinema" })
+    if (u.tipo === "assento") sala.assentos.push({ x: onde.x, z: onde.z, giro: giro + u.giro, alto: u.alto + 0.04, texto: "Sentar", r: 1.3, plateia: nome === "cinema" || nome === "teatro" })
     if (u.tipo === "quadro") { o.add(new THREE.Mesh(new THREE.PlaneGeometry(u.larg, u.alto), mural(u.larg, u.alto))); sala.pontos.push({ x: onde.x, z: onde.z + 1.1, r: 1.7, texto: k.acao, fazer: () => verRoadmap() }) }
     if (u.tipo === "maquina") {
       const obra = u.jogo.startsWith("obra"), t = telinha(u.jogo, n++), p = new THREE.Mesh(new THREE.PlaneGeometry(u.larg, u.alto), t.mat); if (!obra) p.rotation.x = -0.21; o.add(p); telas.push(t)
@@ -106,7 +114,8 @@ export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, 
   const AX = { n: [0, -1, k.d / 2], s: [0, 1, k.d / 2], o: [-1, 0, k.w / 2], l: [1, 0, k.w / 2] }
   for (const o of modelo.children) { const a = AX[o.name]; if (!a) continue; sala.paredes.push({ o, nx: a[0], nz: a[1], longe: a[2] }); o.traverse((m) => { if (m.isMesh) m.castShadow = false }) }
   if (!mundo) { const base = new THREE.Mesh(new THREE.BoxGeometry(k.w + 0.4, 0.4, k.d + 0.4).translate(0, -0.215, 0), new THREE.MeshBasicMaterial({ color: c("#3a2a66") })); sala.cena.add(base) }
-  luzes.push({ p: new THREE.Vector3(0, 2.6, 0.5), cor: c("#ffdcc0"), raio: 7, forca: 0.35 }); sala.luzes(luzes); sala.obstaculos(solidos)
+  luzes.push({ p: new THREE.Vector3(0, 2.6, 0.5), cor: c("#ffdcc0"), raio: 7, forca: 0.35 }); sala.luzes(luzes); sala.obstaculos(solidos, pisos)
+  const cenario = marcas.some((o) => ["visor", "ponto"].includes(o.userData.tipo)) ? criarCenario(nome, { sala, modelo, marcas, som }) : null
 
   // ---------------------------------------------------------------- the live on the screen: YouTube's own player, behind the picture
   let filme = null, visto = -1
@@ -131,6 +140,6 @@ export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, 
     },
     /** Going out: what's on stops. */
     sair() { if (filme) this.passar(null) },
-    passo(camera, seg) { sala.passo(camera, seg); const q = Math.floor(seg * 12); if (q !== visto) { visto = q; for (const t of telas) t.desenhar(seg) } if (filme) encaixar(camera) },
+    passo(camera, seg, eu) { sala.passo(camera, seg); cenario?.passo(seg, eu); const q = Math.floor(seg * 12); if (q !== visto) { visto = q; for (const t of telas) t.desenhar(seg) } if (filme) encaixar(camera) },
   }
 }

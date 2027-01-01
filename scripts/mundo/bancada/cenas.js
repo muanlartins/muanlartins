@@ -16,9 +16,9 @@ export function criarCenas({ cena, trazer, aquecer, novo, criar, M, ler, alinhar
     return { id, ...i, raiz, chao, casca: null, interior: null, pedido: null, abre: { value: new THREE.Vector2(0, i.altura) }, malhas: [] }
   })
   const por = Object.fromEntries(todas.map((c) => [c.id, c]))
-  const beira = (c, x, z) => { const [a, b, d, e] = c.sala, X = x - c.origem[0], Z = z - c.origem[2]; return Math.hypot(Math.max(a - X, 0, X - d), Math.max(b - Z, 0, Z - e)) }
+  const beira = (c, x, z) => { if (c.aberto) return 1e9; const [a, b, d, e] = c.sala, X = x - c.origem[0], Z = z - c.origem[2]; return Math.hypot(Math.max(a - X, 0, X - d), Math.max(b - Z, 0, Z - e)) }
   async function vestirCasca(c) {
-    if (c.id === "festa") return // the party's house has its own walls and roof, which already step aside
+    if (c.id === "festa" || c.aberto) return // the party's house has its own walls and roof, which already step aside
     const o = await ler("casca-" + c.id), mats = queAbrem(M.de(0), c.abre)
     o.traverse((m) => { if (!m.isMesh) return; const n = m.name.replace(/^m_/, ""); alinhar(m.geometry); m.material = mats[n] ?? mats.solido; m.castShadow = ["solido", "vento"].includes(n); m.receiveShadow = n === "solido"; c.malhas.push(m) })
     o.position.set(c.origem[0] - c.x, 0, c.origem[2] - c.z); c.raiz.add(o); c.casca = o

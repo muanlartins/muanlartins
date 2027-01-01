@@ -305,7 +305,7 @@ if __name__ == "__main__" and "--" in sys.argv:
     so = [a for a in args[2:] if not a.startswith("--")]
     limpar(); em("moveis")
     guardados = []
-    tudo, alvos = (PECAS if oque == "moveis" else quarto() if oque == "quarto" else __import__("salas").SALAS[oque]()), []
+    tudo, alvos = (PECAS if oque == "moveis" else quarto() if oque == "quarto" else __import__("salas2").SALAS[oque]()), []
     for nome, f in tudo.items():
         if so and nome not in so[0].split(","): continue
         pecas.GUARDADO.clear(); luzes = set(o for o in bpy.data.objects if o.type == "EMPTY")

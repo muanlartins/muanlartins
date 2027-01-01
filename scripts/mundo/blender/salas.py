@@ -60,7 +60,6 @@ def i_bola():
     bola(0.27, (0, 0, 0.1), "branco|nada", (1, 1, 0.16), 24)
     for i in range(5): a = TAU * i / 5; bola(0.07, (math.sin(a) * 0.17, 0.03, 0.1 + math.cos(a) * 0.17), "telha2|nada", (1, 1, 0.3), 12)
     for i in range(3): cx(0.5 - i * 0.12, 0.02, 0.03, (0, 0, -0.38 - i * 0.07), "magia2", 0.005, segs=1)
-def i_sigma(): sigma_forma(0.62, 0.05, "magia")
 def i_coracao():
     for s in (-1, 1): bola(0.16, (s * 0.12, 0, 0.1), "rosa2|nada", (1, 1, 0.16), 18)
     o = cx(0.3, 0.05, 0.3, (0, 0, -0.16), "rosa2|nada", 0.03); o.rotation_euler = Euler((0, math.pi / 4, 0)); o.location = P(0, 0, 0.02)
@@ -96,7 +95,7 @@ def cinema():
     lado = [-3.6, 0.2, 4.0]
     return dict(piso=piso_cinema, n=lambda: grupo(parede_cinema(CW, palco_cinema), (0, -CD / 2, 0)),
         s=lambda: grupo(parede_cinema(CW, lambda: (porta_dupla(0, "coral"), cartaz(-3.3, "ceu", i_bola), cartaz(3.3, "navy", i_taca)), [-2.0, 2.0]), (0, CD / 2, 0), math.pi),
-        o=lambda: grupo(parede_cinema(CD, lambda: (cartaz(-1.7, "navy", i_sigma), cartaz(2.1, "menta", i_bola)), lado), (-CW / 2, 0, 0), math.pi / 2),
+        o=lambda: grupo(parede_cinema(CD, lambda: (cartaz(-1.7, "navy", i_coracao), cartaz(2.1, "menta", i_bola)), lado), (-CW / 2, 0, 0), math.pi / 2),
         l=lambda: grupo(parede_cinema(CD, lambda: (cartaz(1.7, "rosa", i_coracao), cartaz(-2.1, "lilas", i_taca)), [-x for x in lado]), (CW / 2, 0, 0), -math.pi / 2))
 
 # ---------------------------------------------------------------- the arcade
@@ -156,7 +155,7 @@ def piso_flip():
     for x, z, c in ((-3.9, 3.3, "coral"), (-3.0, 3.7, "dourado"), (3.3, 3.5, "menta2")): grupo(lambda: torno(curva([(0.3, 0), (0.42, 0.06), (0.45, 0.2), (0.4, 0.36), (0.2, 0.43), (0.0, 0.42)]), (0, 0, 0), c + "|nada", 28), (x, z, 0)); marca("assento", (x, z, 0), tipo="assento", giro=math.pi if x > 0 else math.pi * 0.7, alto=0.06); solido(x, z, 0.5, 0.5)
 def neon_norte():
     grupo(lambda: letreiro("APERTE START", 0.42, (0, 0, 0), "luz1", 0.05), (0, 0.06, 2.62)); luz(0, 0.5, 2.6, "#ff9a7a", 4.5)
-    for s in (-1, 1): grupo(lambda: sigma_forma(0.5, 0.06, "magia"), (s * 4.5, 0.07, 1.9)); luz(s * 4.5, 0.5, 1.9, "#6f97ff", 2.8)
+    for s in (-1, 1): grupo(lambda: i_bola(), (s * 4.5, 0.07, 1.9)); luz(s * 4.5, 0.5, 1.9, "#6f97ff", 2.8)
 def fliperama():
     return dict(piso=piso_flip, n=lambda: grupo(parede_flip(FW, neon_norte), (0, -FD / 2, 0)),
         s=lambda: grupo(parede_flip(FW, lambda: (porta_dupla(0, "coral"), luz(0, 0.8, 2.0, "#ffb36b", 3.0))), (0, FD / 2, 0), math.pi),
@@ -205,7 +204,7 @@ def bancada_de(n, monitor=True):
 def impressora():
     cx(0.7, 0.62, 0.1, (0, 0, 0), "navy|nada", 0.03, segs=2); cx(0.52, 0.46, 0.03, (0, 0, 0.13), "cinza", 0.01, segs=1)
     for x in (-0.31, 0.31): cx(0.06, 0.06, 0.72, (x, -0.1, 0.1), "navy|nada", 0.015, segs=1)
-    cx(0.68, 0.08, 0.07, (0, -0.1, 0.8), "navy|nada", 0.02, segs=1); cx(0.62, 0.05, 0.05, (0, -0.1, 0.56), "cinza", 0.01, segs=1); cx(0.13, 0.12, 0.13, (0.05, -0.05, 0.5), "coral|nada", 0.02, segs=2); grupo(lambda: sigma_forma(0.3, 0.07, "magia"), (0.02, -0.04, 0.3)); luz(0, 0.3, 0.5, "#6f97ff", 1.6)
+    cx(0.68, 0.08, 0.07, (0, -0.1, 0.8), "navy|nada", 0.02, segs=1); cx(0.62, 0.05, 0.05, (0, -0.1, 0.56), "cinza", 0.01, segs=1); cx(0.13, 0.12, 0.13, (0.05, -0.05, 0.5), "coral|nada", 0.02, segs=2); grupo(i_bola, (0.02, -0.04, 0.3)); luz(0, 0.3, 0.5, "#6f97ff", 1.6)
 def maquete():
     """The table in the middle: the tower to come, standing in its own light over a tiny island."""
     cil(0.95, 0.1, (0, 0, 0.72), "madeira", bevel=0.03, verts=40); torno(curva([(0.5, 0), (0.42, 0.08), (0.2, 0.2), (0.18, 0.6), (0.4, 0.73)], 4), (0, 0, 0), "madeira2", 28); solido(0, 0, 1.9, 1.9)
