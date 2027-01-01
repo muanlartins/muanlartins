@@ -25,7 +25,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     if (p.foi) return feito.g.descartar?.()
     Object.assign(p, feito, { id: d.i, k: -2, nome: d.nome, sigma: 0, remoto: true, x: d.x, z: d.z, giro: d.giro, quer: d.giro, estado: d.estado, v: 0 }); p.y = chao().altura(p.x, p.z) ?? 0.13
     p.de = p.ate = { x: d.x, z: d.z }; p.t = 1; p.dura = 1
-    p.g.tocar("em_pe"); moradores.assentar(p); gente.push(p)
+    p.g.tocar("em_pe"); moradores.assentar(p); const vago = gente.findIndex((o) => o.remoto && o.foi); if (vago > 0) gente[vago] = p; else gente.push(p) // the place of whoever left, so the list doesn't grow
     if (d.a !== undefined) sentar(p, d.a)
     aoMudar?.()
   }

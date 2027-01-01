@@ -398,8 +398,9 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
       bicho.raiz.visible = eu.raiz.visible && !chegada?.ativa; bicho.nivel(0)
     }
     if (dentro) return
+    for (let i = acompanhantes.length; i--;) if (acompanhantes[i].p.foi) acompanhantes.splice(i, 1)[0].b.descartar()
     for (const a of acompanhantes) {
-      const { p, b } = a; if (p.foi) { b.raiz.visible = false; continue }
+      const { p, b } = a
       const v = Math.hypot(p.x - a.x, p.z - a.z) / dt; a.v += ((v > 9 ? 0 : v) - a.v) * Math.min(1, dt * 8); a.x = p.x; a.z = p.z
       const d = Math.hypot(camera.position.x - b.raiz.position.x, camera.position.z - b.raiz.position.z)
       b.seguir({ x: p.x, z: p.z, y: p.y, giro: p.giro, v: a.v, gesto: p.gesto }, fora, dt); b.raiz.visible = p.raiz.visible && d < 48; b.nivel(d < 9 ? 0 : 1); b.contorno(d < 20)
@@ -440,7 +441,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     if (eu.caindo) { // the beam one comes down in
       const c = eu.caindo; c.t += dt; feixe.visible = true; eu.raiz.visible = c.t > c.s; feixe.material.uniforms.k.value = Math.max(0, 1 - Math.abs(c.t - c.s) / 0.8); if (c.t > c.s + 0.9) { eu.caindo = null; feixe.visible = false; bicho?.juntar() }
     } else if (chegada?.ativa && !eu.raiz.visible && !eu.caindo && camera.position.length() > 30) eu.raiz.visible = false
-    if (dentro) { if (dentro.interior) for (const p of gente) if (p.remoto && p.dentro) p.raiz.visible = true
+    if (dentro) { if (dentro.interior) for (const p of gente) if (p.remoto && p.dentro && !p.foi && !p.escondida) p.raiz.visible = true
       eu.raiz.position.set(eu.x, eu.y, eu.z); eu.raiz.rotation.y = eu.giro; dentro.sala.acender(eu.luz, eu.x, eu.z, casa.editando ? 9 : eu.y) } else moradores.assentar(eu)
     if (viagem) {
       const v = viagem; v.t += dt

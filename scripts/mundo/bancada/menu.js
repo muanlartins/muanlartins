@@ -156,7 +156,8 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
     nome(i, p, em) {
       let e = etiquetas.get(i)
       if (!em) { if (e) e.hidden = true; return }
-      if (!e) { e = el(`<div class="nome${p.eu ? " eu" : ""}"><img src="${R(p.sigma).emblema}" alt="">${esc(p.nome)}</div>`); etiquetas.set(i, e); nomes.append(e) }
+      if (e && e.quem !== p) { e.remove(); e = null } // somebody else has this place now
+      if (!e) { e = el(`<div class="nome${p.eu ? " eu" : ""}"><img src="${R(p.sigma).emblema}" alt="">${esc(p.nome)}</div>`); e.quem = p; etiquetas.set(i, e); nomes.append(e) }
       e.hidden = false; e.style.transform = `translate(${em[0].toFixed(1)}px, ${em[1].toFixed(1)}px)`
     },
     falar(i, texto) { baloes.get(i)?.e.remove(); const e = el(`<div class="balao"><div>${esc(texto)}</div></div>`); nomes.append(e); baloes.set(i, { e, ate: performance.now() + 4200 }) },
