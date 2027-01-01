@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ChevronDown, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Star } from "lucide-react";
 import { useId, useState } from "react";
 import { FanFigure, Name } from "@/components/site/minigames/shared";
 import {
@@ -16,6 +16,7 @@ import {
   Skeleton,
 } from "@/components/site/ui";
 import { MUSEU } from "@/content/museu";
+import { ancora } from "@/lib/campeonatos";
 import { livePath } from "@/lib/channel";
 import {
   final,
@@ -268,6 +269,13 @@ function Series({
         </div>
       )}
       <div className="space-y-8 px-5 py-5">
+        <a
+          href={`#${ancora(d)}`}
+          className="inline-flex items-center gap-1.5 text-[15px] font-medium text-klein hover:underline"
+        >
+          {MUSEU.campeonatos.full}
+          <ArrowRight aria-hidden className="h-4 w-4" />
+        </a>
         {partidas.map((p) => (
           <Match
             key={p.id}
@@ -282,7 +290,7 @@ function Series({
   );
 }
 
-function Match({
+export function Match({
   d,
   p,
   decisive,
@@ -395,14 +403,14 @@ function Game({
             />
           </summary>
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[26rem] text-[13px] tabular-nums">
+            <table className="w-full text-[13px] sm:min-w-[26rem] tabular-nums">
               <thead className="text-muted">
                 <tr className="border-b border-line">
                   <th className="py-1.5 text-left font-medium">{C.player}</th>
                   {(
                     ["goals", "assists", "saves", "shots", "points"] as const
                   ).map((k) => (
-                    <th key={k} className="w-12 py-1.5 text-right font-medium">
+                    <th key={k} className="w-9 py-1.5 text-right sm:w-12 font-medium">
                       <abbr title={T.columnTitles[k]} className="no-underline">
                         {C[k]}
                       </abbr>

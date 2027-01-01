@@ -7,10 +7,12 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type R
 import { GameIcon } from "@/components/site/game/game-icon"
 import { ClassArt, duelKit, type DuelKit } from "@/components/site/minigames/class-art"
 import type { Quem } from "@/components/site/fan/estudio"
+import { JogosShowcase } from "@/components/site/jogos/jogos-showcase"
 import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/marble"
 import { MedalGrid } from "@/components/site/profile/badges"
 import { SigmaOrigins } from "@/components/site/profile/sigma-origins"
 import { loadShowcase, LoadoutTiles, type Showcase as Loadout } from "@/components/site/viewer/loadout-showcase"
+import { TorcidaNumbers } from "@/components/site/viewer/torcida-numbers"
 import { rowClass, Showcase, ShowcaseList, ShowcasesSkeleton } from "@/components/site/viewer/showcase"
 import { longDate, shortDate } from "@/components/site/ranked/format"
 import { duration as chartDuration, slotWords, WatchedChart } from "@/components/site/viewer/watched-chart"
@@ -21,10 +23,12 @@ import { channel } from "@/content/channel"
 import { ABERTA, retrospectiva } from "@/content/retrospectiva"
 import { OBRAS } from "@/content/museu"
 import { campanha, loadDisputas, type Campanha, type Disputa } from "@/lib/disputas"
+import { ancora } from "@/lib/campeonatos"
 import { channelPath, livePath } from "@/lib/channel"
 import { loadRacer, loadRaces, RACE_ASPECT, raceUrl, type Race, type Racer } from "@/lib/corrida"
 import { loadDuelist, PLAYER_ASPECT, replayUrl, type Duelist, type Fight } from "@/lib/duelo"
-import { gamePath, isArchived } from "@/lib/game"
+import { isArchived } from "@/lib/game"
+import { loadJogos, type JogoGuardado } from "@/lib/jogos"
 import { loadMural, type Mural, type MuralPix } from "@/lib/pix"
 import { retroPath } from "@/lib/retrospectiva"
 import { keptMe, keptMeRaw, keptToken, loadMine, onMeChange, type Fan, type Sigma } from "@/lib/profile"
@@ -66,6 +70,7 @@ const SHOWCASES = [
   { id: "corridas", wide: false },
   { id: "pix", wide: false },
   { id: "ideias", wide: false },
+  { id: "jogos", wide: true },
   { id: "partidas", wide: true },
   { id: "loadout", wide: true },
 ] as const
@@ -143,6 +148,7 @@ export function ViewerPage({ login: given }: { login: string }) {
   const [duels, setDuels] = useState<Slot<Duelist>>(loading)
   const [races, setRaces] = useState<Slot<Racer>>(loading)
   const [mural, setMural] = useState<Slot<Mural>>(loading)
+  const [jogos, setJogos] = useState<Slot<JogoGuardado[]>>(loading)
   const [loadout, setLoadout] = useState<Slot<Loadout | null>>(loading)
   const [disputas, setDisputas] = useState<Disputa[] | null>(null)
   const [data, setData] = useState<ViewerData | null>(null)
@@ -182,6 +188,7 @@ export function ViewerPage({ login: given }: { login: string }) {
   const fetchDuels = useCallback(() => loadDuelist(login).then((d) => setDuels(ok(d)), () => setDuels(failed)), [login])
   const fetchRaces = useCallback(() => loadRacer(login).then((r) => setRaces(ok(r)), () => setRaces(failed)), [login])
   const fetchMural = useCallback(() => loadMural().then((m) => setMural(ok(m)), () => setMural(failed)), [])
+  const fetchJogos = useCallback(() => loadJogos().then((js) => setJogos(ok(js.filter((j) => j.gente.some((p) => p.login === login)))), () => setJogos(failed)), [login])
   const fetchLoadout = useCallback(
     () => (LOADOUT ? loadShowcase(login) : Promise.resolve(null)).then((l) => setLoadout(ok(l)), () => setLoadout(failed)),
     [login],
@@ -191,6 +198,7 @@ export function ViewerPage({ login: given }: { login: string }) {
     duels: () => (setDuels(loading), fetchDuels()),
     races: () => (setRaces(loading), fetchRaces()),
     mural: () => (setMural(loading), fetchMural()),
+    jogos: () => (setJogos(loading), fetchJogos()),
     loadout: () => (setLoadout(loading), fetchLoadout()),
   }
 
@@ -201,6 +209,7 @@ export function ViewerPage({ login: given }: { login: string }) {
     fetchDuels()
     fetchRaces()
     fetchMural()
+    fetchJogos()
     fetchLoadout()
     loadViewerData().then(setData)
     // The viewers' matches (lib/disputas.ts): without them the showcase keeps the ranked matches.
@@ -217,7 +226,7 @@ export function ViewerPage({ login: given }: { login: string }) {
         })
         .catch(() => {})
     }
-  }, [login, fetchPerson, fetchDuels, fetchRaces, fetchMural, fetchLoadout])
+  }, [login, fetchPerson, fetchDuels, fetchRaces, fetchMural, fetchJogos, fetchLoadout])
 
   const theirs = useMemo(() => (mural.state === "ok" ? pixOf(mural.value, login) : { pix: [], subs: [] }), [mural, login])
 
@@ -269,7 +278,7 @@ export function ViewerPage({ login: given }: { login: string }) {
   const obras = OBRAS.filter((o) => o.autores?.includes(login))
   // Their ball and marble wear their fan's colours and shirt, as the live draws them (the 2D fan's fields).
   const fan = look === undefined ? null : normalizar2D(look?.aparencia ?? null, login)
-  const settled = [person, duels, races, mural, loadout].every((s) => s.state !== "loading") && data !== null && look !== undefined && disputas !== null
+  const settled = [person, duels, races, mural, jogos, loadout].every((s) => s.state !== "loading") && data !== null && look !== undefined && disputas !== null
 
   // What each showcase has: "error" and content show to everyone; "empty" only on your own page.
   const what: Record<ShowcaseId, "error" | "empty" | "full"> = {
@@ -280,6 +289,7 @@ export function ViewerPage({ login: given }: { login: string }) {
     corridas: races.state === "error" ? "error" : races.state === "ok" && races.value.corridas > 0 ? "full" : "empty",
     pix: mural.state === "error" ? "error" : theirs.pix.length ? "full" : "empty",
     ideias: ideas.length ? "full" : "empty",
+    jogos: jogos.state === "error" ? "error" : jogos.state === "ok" && jogos.value.length ? "full" : "empty",
     partidas: matches.length || torcida?.participacoes || obras.length ? "full" : "empty",
     loadout: loadout.state === "error" ? "error" : loadout.state === "ok" && loadout.value ? "full" : "empty",
   }
@@ -471,8 +481,10 @@ export function ViewerPage({ login: given }: { login: string }) {
             )}
           </Showcase>
         )
+      case "jogos":
+        return <JogosShowcase key={id} wide={wide} login={login} jogos={jogos.state === "ok" ? jogos.value : []} error={state === "error" ? errorLine(retry.jogos) : null} />
       case "partidas":
-        return <MatchesShowcase key={id} wide={wide} matches={matches} torcida={torcida} obras={obras} />
+        return <MatchesShowcase key={id} wide={wide} login={login} disputas={disputas ?? []} matches={matches} torcida={torcida} obras={obras} />
       case "loadout": {
         const value = loadout.state === "ok" ? loadout.value : null
         return (
@@ -870,27 +882,28 @@ function PixShowcase({ wide, pix, error, send }: { wide: boolean; pix: (MuralPix
   )
 }
 
-const museu = gamePath({ id: "rocket-league" }, "museu")
+const museu = channelPath("museu")
 
 /**
  * Their matches (since 2026-12-05 one showcase for all of them, Luan: no page of its own): the titles they won in the
- * viewers' matches, their record there (series, games, goals, saves, MVPs, draws taken part in), whom they played
- * against and with, their works in the Museu, then the matches they played with me in ranked, each linked to its
+ * viewers' matches, their record there, their numbers against the crowd's and each tournament's (torcida-numbers.tsx,
+ * lib/campeonatos.ts), whom they played against and with, their works in the Museu, then the matches they played with me in ranked, each linked to its
  * moment in the live when it was on one.
  */
-function MatchesShowcase({ wide, matches, torcida, obras }: { wide: boolean; matches: ViewerData["partidas"][string]; torcida: Campanha | null; obras: typeof OBRAS }) {
+function MatchesShowcase({ wide, login, disputas, matches, torcida, obras }: { wide: boolean; login: string; disputas: Disputa[]; matches: ViewerData["partidas"][string]; torcida: Campanha | null; obras: typeof OBRAS }) {
   const wins = matches.filter((m) => m.result === "win").length
   const { shown, toggle } = useMore(matches.length)
+  const titles = useMore(torcida?.titulos.length ?? 0)
   const M = text.matches
   const played = !!torcida && (torcida.jogos > 0 || torcida.series > 0)
   const tiles = torcida
     ? [
+        { label: M.titlesCount, value: number(torcida.titulos.length) },
+        { label: M.draws, value: number(torcida.participacoes), hint: M.drawsOf.replace("{n}", number(disputas.length)) },
+        { label: M.seriesWon, value: number(torcida.seriesVencidas), hint: M.drawsOf.replace("{n}", number(torcida.series)) },
         { label: M.games, value: number(torcida.jogos) },
-        { label: M.wins, value: number(torcida.vitorias) },
-        { label: M.goals, value: number(torcida.gols) },
-        { label: M.saves, value: number(torcida.defesas) },
+        { label: M.wins, value: number(torcida.vitorias), hint: torcida.jogos ? M.rate.replace("{p}", String(Math.round((100 * torcida.vitorias) / torcida.jogos))) : undefined },
         { label: M.mvps, value: number(torcida.mvps) },
-        { label: M.draws, value: number(torcida.participacoes) },
       ]
     : []
   const people = (title: string, list: Campanha["rivais"]) =>
@@ -916,10 +929,11 @@ function MatchesShowcase({ wide, matches, torcida, obras }: { wide: boolean; mat
       meta={torcida?.titulos.length ? `${torcida.titulos.length} ${torcida.titulos.length === 1 ? "título" : "títulos"}` : matches.length ? one(M.summary.replace("{n}", number(matches.length)).replace("{w}", number(wins))) : undefined}
     >
       {torcida?.titulos.length ? (
+        <div className="space-y-2">
         <ul className="flex flex-wrap gap-2">
-          {torcida.titulos.map((t) => (
+          {torcida.titulos.slice(0, titles.shown).map((t) => (
             <li key={t.disputa.id}>
-              <Link href={`${museu}#titulos`} className="cut-sm inline-flex items-center gap-2 bg-navy px-3 py-2 text-[14px] text-paper hover:bg-navy/90">
+              <Link href={`${museu}#${ancora(t.disputa)}/${login}`} className="cut-sm inline-flex items-center gap-2 bg-navy px-3 py-2 text-[14px] text-paper hover:bg-navy/90">
                 <Trophy aria-hidden className="h-4 w-4 text-ouro" />
                 <span className="font-medium">{M.champion}</span>
                 <span className="text-paper/80">
@@ -930,6 +944,8 @@ function MatchesShowcase({ wide, matches, torcida, obras }: { wide: boolean; mat
             </li>
           ))}
         </ul>
+        {titles.toggle}
+        </div>
       ) : null}
       {torcida && torcida.participacoes > 0 && (
         <div className="space-y-4">
@@ -940,12 +956,14 @@ function MatchesShowcase({ wide, matches, torcida, obras }: { wide: boolean; mat
                 <div key={x.label} className="bg-paper px-3 py-2.5">
                   <dt className="text-[12px] text-muted">{x.label}</dt>
                   <dd className="text-[20px] font-medium tracking-[-0.02em] text-klein tabular-nums">{x.value}</dd>
+                  {x.hint && <dd className="text-[12px] text-muted tabular-nums">{x.hint}</dd>}
                 </div>
               ))}
             </dl>
           ) : (
             <p className="text-[15px] text-muted">{one(`${number(torcida.participacoes)} sorteios`)}</p>
           )}
+          {played && <TorcidaNumbers disputas={disputas} login={login} />}
           {(torcida.rivais.length > 0 || torcida.parceiros.length > 0) && (
             <div className="grid gap-5 sm:grid-cols-2">
               {people(M.rivals, torcida.rivais)}

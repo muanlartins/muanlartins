@@ -1,5 +1,5 @@
 /**
- * O Museu (/conteudo/rocket-league/museu): the channel's historic moments, each one hung on the wall as a painting
+ * O Museu (/canal/museu): the channel's historic moments, each one hung on the wall as a painting
  * (Exponja's idea, on the live of 2026-11-27, after Mukkal13's goal: "um mural de gols históricos do canal").
  * Goals first, but any moment fits (Luan, 2026-11-28: "além de gols queiramos registrar outros momentos épicos").
  *
@@ -11,6 +11,8 @@
  * Since 2026-12-05 the Museu is the home of the chat's history in Rocket League (Luan: the viewers' matches and the
  * Museu "deveriam ser uma só", without bloating the site): three rooms, Obras (these works, picked by Luan), Títulos
  * (every series a team of the chat won, from the Σ API: lib/disputas.ts) and Ranking (the viewers' matches' records).
+ * Since 2027-01-01 it lives in the channel (/canal/museu) and opens on a fourth room, Campeonatos: every draw with its
+ * own address and everyone's numbers in it (lib/campeonatos.ts).
  * A work can be a title's decisive play (`disputa`), and names its authors' logins (`autores`), so it shows on their
  * page.
  */
@@ -79,7 +81,87 @@ export const OBRAS: Obra[] = [
 
 /** The Museu's words (drafts for Luan, brand/voz.md). */
 export const MUSEU = {
-  rooms: { obras: "Obras", titulos: "Títulos", ranking: "Ranking" },
+  rooms: { campeonatos: "Campeonatos", obras: "Obras", titulos: "Títulos", jogos: "Jogos", ranking: "Ranking" },
+  // The phone's games (/jogar), and each viewer's page's showcase of them.
+  // TODO(Luan): rascunho, revisar
+  jogos: {
+    none: "Nenhum jogo registrado ainda. Entra em /jogar durante a live: cada jogo que termina vem pra cá, com a foto do pódio.",
+    error: "Não deu pra carregar os jogos.",
+    filter: "Filtrar os jogos",
+    all: "Todos",
+    more: (n: number) => `Ver todos (${n})`,
+    less: "Ver menos",
+    draw: "Empate",
+    noPhoto: "Sem foto",
+    noAccount: "jogou só com o nome",
+    watch: "Ver na live",
+    ranking: "Quem mais ganhou",
+    profile: "Jogos da live",
+    see: "Ver todos no Museu",
+    noneMine: "Os jogos que você jogar em /jogar durante a live aparecem aqui, com a foto do pódio.",
+    took: "Participou",
+    tiles: { wins: "Vitórias", podiums: "Pódios", games: "Jogos" },
+    alt: (jogo: string, quem: string) => `O fim do jogo ${jogo}: ${quem}`,
+    place: (n: number) => `${n}º lugar`,
+    people: (n: number) => `${n} pessoas`,
+    wins: (n: number) => `${n} ${n === 1 ? "vitória" : "vitórias"}`,
+    games: (n: number) => `${n} ${n === 1 ? "jogo" : "jogos"}`,
+    pontos: (t: string, n: number) => `${t} ${n === 1 ? "ponto" : "pontos"}`,
+    certas: (n: number, total: number) => `${n} de ${total} certas`,
+    palavras: (n: number) => `${n} ${n === 1 ? "palavra" : "palavras"}`,
+    maior: (p: string) => `a maior: ${p}`,
+    desenhos: (n: number) => `${n} ${n === 1 ? "desenho" : "desenhos"}`,
+    rodadas: (n: number) => `${n} ${n === 1 ? "rodada" : "rodadas"}`,
+    votos: (n: number) => `${n} ${n === 1 ? "voto" : "votos"}`,
+  },
+  // TODO(Luan): rascunho, revisar
+  campeonatos: {
+    none: "Nenhum campeonato ainda. Manda !jogar na live: quando o sorteio sai e os times jogam, os números aparecem aqui.",
+    error: "Não deu pra carregar os campeonatos.",
+    missing: "Não achei esse campeonato.",
+    filter: "Filtrar os campeonatos",
+    filters: { todos: "Todos", torneios: "Torneios", series: "Séries", meus: "Os meus" },
+    totals: { disputas: "Campeonatos", jogos: "Jogos", gols: "Gols", pessoas: "Torcedores em campo" },
+    all: "Ver todos",
+    less: "Ver menos",
+    back: "Todos os campeonatos",
+    teams: (n: number) => `${n} times`,
+    players: (n: number) => `${n} jogadores`,
+    jogos: (n: number) => `${n} ${n === 1 ? "jogo" : "jogos"}`,
+    gols: (n: number) => `${n} ${n === 1 ? "gol" : "gols"}`,
+    champion: "Campeão",
+    unfinished: "Sem campeão",
+    highlights: "Destaques",
+    mvp: "MVP",
+    scorer: "Mais gols",
+    assists: "Mais assistências",
+    saves: "Mais defesas",
+    widest: "Maior goleada",
+    average: "Gols por jogo",
+    numbers: "Números de cada um",
+    numbersNote: "Escolhe um nome pra ver jogo a jogo. O título de cada coluna muda a ordem.",
+    bracket: "Chave",
+    table: "Classificação",
+    group: "Grupo {g}",
+    tableColumns: { time: "Time", j: "J", v: "V", d: "D", gp: "GP", gc: "GC" },
+    tableTitles: { j: "Partidas", v: "Vitórias", d: "Derrotas", gp: "Gols a favor", gc: "Gols contra" },
+    matches: "Partidas",
+    watch: "Ver na live",
+    columns: { nome: "Jogador", jogos: "J", vitorias: "V", gols: "G", assistencias: "A", defesas: "D", chutes: "Ch", acerto: "%", pontos: "Pts" },
+    columnTitles: { nome: "Jogador", jogos: "Jogos", vitorias: "Vitórias", gols: "Gols", assistencias: "Assistências", defesas: "Defesas", chutes: "Chutes", acerto: "Chutes que viraram gol", pontos: "Pontuação" },
+    game: "Jogo {n}",
+    against: "contra {time}",
+    place: (n: number) => (n === 1 ? "Campeão" : n === 2 ? "Vice" : `${n}º lugar`),
+    /** A tournament with single games before its series. */
+    finalSeries: (n: number) => `final MD${n}`,
+    profile: "Ver a página de {nome}",
+    full: "Ver os números do campeonato",
+  },
+  recordes: {
+    title: "Recordes de um jogo só",
+    label: { gols: "Gols", assistencias: "Assistências", defesas: "Defesas", chutes: "Chutes", pontos: "Pontuação" },
+    more: (n: number) => `e mais ${n}`,
+  },
   titulos: {
     label: "Sala de troféus",
     champion: "Campeão",
@@ -97,10 +179,14 @@ export const MUSEU = {
   },
   ranking: {
     label: "Ranking das partidas da torcida",
-    tabs: { titulos: "Títulos", vitorias: "Vitórias", gols: "Gols", participacoes: "Participações" },
+    tabs: { titulos: "Títulos", vitorias: "Vitórias", gols: "Gols", assistencias: "Assistências", defesas: "Defesas", mvps: "MVP", participacoes: "Participações" },
     titulos: (n: number) => `${n} ${n === 1 ? "título" : "títulos"}`,
     vitorias: (n: number) => `${n} ${n === 1 ? "vitória" : "vitórias"}`,
     gols: (n: number) => `${n} ${n === 1 ? "gol" : "gols"}`,
+    assistencias: (n: number) => `${n} ${n === 1 ? "assistência" : "assistências"}`,
+    defesas: (n: number) => `${n} ${n === 1 ? "defesa" : "defesas"}`,
+    mvps: (n: number) => `${n}× MVP`,
+    porJogo: (n: string) => `${n} por jogo`,
     participacoes: (n: number) => `${n} ${n === 1 ? "sorteio" : "sorteios"}`,
     jogos: (n: number) => `${n} ${n === 1 ? "jogo" : "jogos"}`,
     series: (n: number) => `${n} ${n === 1 ? "série" : "séries"}`,

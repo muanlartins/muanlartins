@@ -323,6 +323,14 @@ export const channel = {
   /** /canal/minijogos: the games between the matches, played by whoever is in the chat: the ball duel (lib/duelo.ts)
    * and the marble race (lib/corrida.ts); your ball, the rankings, the fights with their replays and the numbers by
    * class. Copy is a draft for Luan. */
+  /** /canal/museu (content/museu.ts has the rooms' words). */
+  museu: {
+    title: { pt: "Museu", en: "Museum" },
+    description: {
+      pt: "Os campeonatos da torcida com os números de cada um, os jogos da live com a foto do pódio, os títulos, o ranking e os lances que entraram pra história do canal.",
+      en: "The crowd's tournaments with everyone's numbers, the titles, the ranking and the plays that made the channel's history.",
+    },
+  },
   minijogos: {
     title: { pt: "Minijogos", en: "Minigames" },
     description: {
@@ -709,6 +717,29 @@ export const channel = {
       saves: { pt: "Defesas", en: "Saves" },
       mvps: { pt: "MVP", en: "MVP" },
       draws: { pt: "Sorteios", en: "Draws" },
+      // TODO(Luan): rascunho dos números e dos campeonatos, revisar
+      drawsOf: { pt: "de {n}", en: "of {n}" },
+      rate: { pt: "{p}% dos jogos", en: "{p}% of games" },
+      titlesCount: { pt: "Títulos", en: "Titles" },
+      seriesWon: { pt: "Séries vencidas", en: "Series won" },
+      numbers: { pt: "Números", en: "Numbers" },
+      sizes: { pt: "Formato", en: "Format" },
+      everySize: { pt: "Todos", en: "All" },
+      total: { pt: "Total", en: "Total" },
+      perGame: { pt: "Por jogo", en: "Per game" },
+      crowd: { pt: "Torcida", en: "Crowd" },
+      crowdTitle: { pt: "Média por jogo do resto da torcida, nos mesmos formatos", en: "The rest of the crowd's average per game, in the same formats" },
+      record: { pt: "Recorde", en: "Best" },
+      recordTitle: { pt: "O máximo num jogo só", en: "The most in a single game" },
+      measures: {
+        gols: { pt: "Gols", en: "Goals" },
+        assistencias: { pt: "Assistências", en: "Assists" },
+        defesas: { pt: "Defesas", en: "Saves" },
+        chutes: { pt: "Chutes", en: "Shots" },
+        pontos: { pt: "Pontuação", en: "Score" },
+      },
+      accuracy: { pt: "{p}% dos chutes viraram gol", en: "{p}% of the shots went in" },
+      tournaments: { pt: "Campeonatos", en: "Tournaments" },
       rivals: { pt: "Rivais", en: "Rivals" },
       partners: { pt: "Parceiros", en: "Partners" },
       against: { pt: "{w} vitórias em {n} jogos", en: "{w} wins in {n} games" },

@@ -1,26 +1,31 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { JogosRoom, PREFIXO_DO_JOGO } from "@/components/site/jogos/jogos-room"
 import { FanFigure, Name } from "@/components/site/minigames/shared"
+import { CampeonatosRoom, Recordes, ULTIMO } from "@/components/site/museu/campeonatos-room"
 import { MuseuWall, type Hung } from "@/components/site/museu/museu-wall"
 import { TrophyRoom, type LiveClock } from "@/components/site/museu/trophy-room"
 import { EmptyState, ErrorLine, Ranking, Skeleton, TabPanel, Tabs } from "@/components/site/ui"
 import { MUSEU } from "@/content/museu"
+import { PREFIXO, tabular, type Tabuladas } from "@/lib/campeonatos"
 import { loadDisputas, titulos as titulosDe, todos, type Disputa } from "@/lib/disputas"
 import { keptMe, keptMeRaw, loadFans, onMeChange, type SavedFan } from "@/lib/profile"
 
-type Room = "obras" | "titulos" | "ranking"
-const ROOMS: Room[] = ["obras", "titulos", "ranking"]
-type Board = "titulos" | "vitorias" | "gols" | "participacoes"
+type Room = "campeonatos" | "obras" | "titulos" | "jogos" | "ranking"
+const ROOMS: Room[] = ["campeonatos", "obras", "titulos", "jogos", "ranking"]
+type Board = "titulos" | "vitorias" | "gols" | "assistencias" | "defesas" | "mvps" | "participacoes"
 const R = MUSEU.ranking
 
 /**
- * The Museu's three rooms, a tab each (the mural's way; #titulos and #ranking open theirs, a work's anchor the
- * works'): the works Luan picked, the titles the chat's teams won and the viewers' matches' ranking, the last two from
- * the Σ API (lib/disputas.ts), read in the browser so they follow the lives without a release.
+ * The Museu's rooms, a tab each (the mural's way; #obras, #titulos and #ranking open theirs, a work's anchor the
+ * works', #jogos the phone's games, "#jogo-<id>" one of them, "#campeonato-<day>-<time>" a draw, "#ultimo" the latest): the draws with everyone's numbers, the works Luan
+ * picked, the titles the chat's teams won and the viewers' matches' ranking, all but the works from the Σ API (lib/disputas.ts), read in the browser so they follow the lives without a release.
  */
 export function MuseuRooms({ obras, clock }: { obras: Hung[]; clock: LiveClock }) {
-  const [room, setRoom] = useState<Room>("obras")
+  const [room, setRoom] = useState<Room>("campeonatos")
+  const [aberto, setAberto] = useState<string | null>(null)
+  const [jogo, setJogo] = useState<string | null>(null)
   const [disputas, setDisputas] = useState<Disputa[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [fans, setFans] = useState<Record<string, SavedFan> | null>(null)
@@ -28,12 +33,17 @@ export function MuseuRooms({ obras, clock }: { obras: Hung[]; clock: LiveClock }
   useEffect(() => {
     const fromHash = () => {
       const hash = location.hash.slice(1)
-      setRoom(ROOMS.includes(hash as Room) ? (hash as Room) : "obras")
+      const campeonato = hash === ULTIMO || hash.startsWith(PREFIXO)
+      setAberto(campeonato ? hash : null)
+      const jogo = hash.startsWith(PREFIXO_DO_JOGO)
+      setJogo(jogo ? hash : null)
+      if (jogo) return setRoom("jogos")
+      setRoom(ROOMS.includes(hash as Room) ? (hash as Room) : obras.some((o) => o.id === hash) ? "obras" : "campeonatos")
     }
     fromHash()
     addEventListener("hashchange", fromHash)
     return () => removeEventListener("hashchange", fromHash)
-  }, [])
+  }, [obras])
 
   const load = useCallback(() => {
     loadDisputas().then(
@@ -53,9 +63,12 @@ export function MuseuRooms({ obras, clock }: { obras: Hung[]; clock: LiveClock }
   }
 
   const titulos = useMemo(() => (disputas ? titulosDe(disputas) : null), [disputas])
+  const tabuladas = useMemo(() => (disputas ? tabular(disputas) : null), [disputas])
   function choose(next: Room) {
     setRoom(next)
-    history.replaceState(null, "", next === "obras" ? location.pathname + location.search : `#${next}`)
+    setAberto(null)
+    setJogo(null)
+    history.replaceState(null, "", next === "campeonatos" ? location.pathname + location.search : `#${next}`)
   }
 
   return (
@@ -68,20 +81,24 @@ export function MuseuRooms({ obras, clock }: { obras: Hung[]; clock: LiveClock }
         items={ROOMS.map((id) => ({ id, label: MUSEU.rooms[id], ...(id === "titulos" && titulos?.length ? { count: titulos.length } : {}) }))}
       />
       <TabPanel idPrefix="museu" id={room}>
-        {room === "obras" ? (
+        {room === "campeonatos" ? (
+          <CampeonatosRoom tabuladas={tabuladas} fans={fans} clock={clock} aberto={aberto} failed={failed} onRetry={retry} />
+        ) : room === "obras" ? (
           <MuseuWall obras={obras} />
         ) : room === "titulos" ? (
           <TrophyRoom titulos={titulos} fans={fans} obras={obras} clock={clock} failed={failed} onRetry={retry} />
+        ) : room === "jogos" ? (
+          <JogosRoom clock={clock} aberto={jogo} />
         ) : (
-          <RankingRoom disputas={disputas} fans={fans} failed={failed} onRetry={retry} />
+          <RankingRoom disputas={disputas} tabuladas={tabuladas} fans={fans} failed={failed} onRetry={retry} />
         )}
       </TabPanel>
     </div>
   )
 }
 
-/** The viewers' matches' records: titles, games won, goals and draws taken part in, a tab each, the site's one ranking. */
-function RankingRoom({ disputas, fans, failed, onRetry }: { disputas: Disputa[] | null; fans: Record<string, SavedFan> | null; failed: boolean; onRetry: () => void }) {
+/** The viewers' matches' records, a tab each (the site's one ranking), and the best single games under them. */
+function RankingRoom({ disputas, tabuladas, fans, failed, onRetry }: { disputas: Disputa[] | null; tabuladas: Tabuladas | null; fans: Record<string, SavedFan> | null; failed: boolean; onRetry: () => void }) {
   const [board, setBoard] = useState<Board>("titulos")
   // Who this browser says is signed in (null on the server and before hydration), to mark their line.
   const raw = useSyncExternalStore(onMeChange, keptMeRaw, () => null)
@@ -102,17 +119,25 @@ function RankingRoom({ disputas, fans, failed, onRetry }: { disputas: Disputa[] 
     titulos: played.filter((p) => p.titulos.length).sort((x, y) => y.titulos.length - x.titulos.length || y.seriesVencidas - x.seriesVencidas || y.vitorias - x.vitorias),
     vitorias: played.filter((p) => p.vitorias).sort((x, y) => y.vitorias - x.vitorias || x.jogos - y.jogos),
     gols: played.filter((p) => p.gols).sort((x, y) => y.gols - x.gols || x.jogos - y.jogos),
+    assistencias: played.filter((p) => p.assistencias).sort((x, y) => y.assistencias - x.assistencias || x.jogos - y.jogos),
+    defesas: played.filter((p) => p.defesas).sort((x, y) => y.defesas - x.defesas || x.jogos - y.jogos),
+    mvps: played.filter((p) => p.mvps).sort((x, y) => y.mvps - x.mvps || x.jogos - y.jogos),
     participacoes: [...people].sort((x, y) => y.participacoes - x.participacoes || y.sorteado - x.sorteado),
   }
+  const porJogo = (n: number, jogos: number) => R.porJogo((jogos ? n / jogos : 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 }))
   const value = (p: (typeof people)[number]) =>
-    board === "titulos" ? R.titulos(p.titulos.length) : board === "vitorias" ? R.vitorias(p.vitorias) : board === "gols" ? R.gols(p.gols) : R.participacoes(p.participacoes)
+    board === "titulos" ? R.titulos(p.titulos.length) : board === "vitorias" ? R.vitorias(p.vitorias) : board === "gols" || board === "assistencias" || board === "defesas" || board === "mvps" ? R[board](p[board]) : R.participacoes(p.participacoes)
   const detail = (p: (typeof people)[number]) =>
     board === "titulos"
       ? `${R.series(p.series)} · ${R.vitorias(p.vitorias)}`
       : board === "vitorias"
         ? `${R.jogos(p.jogos)} · ${p.jogos ? Math.round((p.vitorias / p.jogos) * 100) : 0}%`
         : board === "gols"
-          ? `${R.jogos(p.jogos)} · ${p.assistencias} assist.`
+          ? `${R.jogos(p.jogos)} · ${porJogo(p.gols, p.jogos)}`
+          : board === "assistencias" || board === "defesas"
+            ? `${R.jogos(p.jogos)} · ${porJogo(p[board], p.jogos)}`
+            : board === "mvps"
+              ? R.jogos(p.jogos)
           : R.sorteado(p.sorteado)
   const list = by[board]
   return (
@@ -142,6 +167,7 @@ function RankingRoom({ disputas, fans, failed, onRetry }: { disputas: Disputa[] 
         )}
       </TabPanel>
       <p className="text-[13px] text-muted">{R.note}</p>
+      {tabuladas && <Recordes tabuladas={tabuladas} />}
     </div>
   )
 }

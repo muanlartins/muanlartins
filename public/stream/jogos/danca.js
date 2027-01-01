@@ -38,7 +38,7 @@ const el = (tag, classe, texto) => {
   return e
 }
 
-export async function montar({ c, som, hud, sala, atraso }) {
+export async function montar({ c, som, hud, sala, atraso, foto }) {
   const { THREE } = c
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   const [set, passos] = await Promise.all([
@@ -823,6 +823,8 @@ export async function montar({ c, som, hud, sala, atraso }) {
     fim(j) {
       if (!final.children.length) FASES.refazer(j)
       vencer(j, true)
+      const conta = j.resultado.vencedor
+      c.espera(2.6).then(() => foto?.({ gente: j.lutadores.map((login, k) => ({ a: dupla[k], login, lugar: conta === null || conta === k ? 1 : 2 })) }))
       // the party over, the phones go back to waiting for the next call
       clearTimeout(fecho)
       fecho = setTimeout(() => sala.acao("encerrar"), 14000)

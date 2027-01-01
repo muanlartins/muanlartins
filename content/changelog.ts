@@ -160,10 +160,12 @@ export const SHIPPED: Shipped[] = [
     text: "Quiz, desenho, bomba das palavras, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
     news: [
+      { date: "2027-01-01", text: "Cada jogo que termina fica no Museu e no perfil de quem jogou, com a foto do pódio, e a bomba das palavras ganhou o pódio dela." },
       { date: "2026-12-31", text: "Dois jogos novos pra sala inteira: um desenha e o resto adivinha, no ateliê, e a bomba das palavras, no São João." },
       { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
     ],
     media: [
+      media("jogos-celular-podio", "A foto do pódio da bomba das palavras: os três primeiros nos degraus de palha, no São João, e o resto da roda em volta"),
       media("jogos-celular-desenho", "O desenho no ateliê: o artista de boina pinta a tela gigante e a galera de avental dá os palpites"),
       media("jogos-celular-bomba", "A bomba das palavras no São João: a roda de chapéu de palha em volta da fogueira e a sílaba da vez"),
       media("jogos-celular-danca", "A batalha de dança: o personagem dançando na pista, as notas dos dois nas laterais e o combo de 52"),
@@ -501,7 +503,8 @@ export const SHIPPED: Shipped[] = [
     front: "rocket-league",
     title: "Museu",
     text: "Os lances históricos do canal emoldurados, e a sala de troféus das partidas da torcida, com os títulos e o ranking.",
-    href: "/conteudo/rocket-league/museu",
+    news: [{ date: "2027-01-01", text: "Cada campeonato com a sua página, e os números de cada um nele e no perfil" }],
+    href: "/canal/museu#obras",
     media: [
       media("museu", "A parede do Museu: o double tap do Mukkal13 e o meu gol aéreo saindo da parede, em molduras douradas com as plaquinhas embaixo", { video: true }),
     ],
@@ -521,7 +524,7 @@ export const SHIPPED: Shipped[] = [
       { date: "2026-12-15", text: "Tambor, palmas e hinos da torcida no estádio" },
       { date: "2026-12-11", text: "Palpites do chat e a call na cabine de narração" },
     ],
-    href: "/conteudo/rocket-league/museu#titulos",
+    href: "/canal/museu",
     media: [media("podio-cerimonia", "A cerimônia do pódio: o campeão ergue a taça ao lado do parceiro, com o segundo lugar de medalha no degrau e a torcida cheia atrás", { video: true })],
   },
   {
@@ -923,6 +926,7 @@ export const SHIPPED: Shipped[] = [
     front: "pix",
     title: "Mural do Pix",
     text: "Cada meta com todo Pix que chegou, com o nome, a mensagem e o seu torcedor.",
+    news: [{ date: "2027-01-01", text: "A torcida também por ordem de chegada" }],
     href: "/mural",
     media: [media("mural-pix-valores", "A meta atual no mural, com cada Pix, seu valor e sua mensagem")],
   },

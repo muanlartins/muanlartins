@@ -3,7 +3,8 @@
 // hats (bomba/roupa.js), whoever signed up in a ring by the bonfire with a lit firework going from hand to hand. Whoever
 // has it types a word with the syllable, letter by letter on the screen; it goes off with whoever is late. Each
 // one's turn has its own time, and it's seen: the wick burns down, the card has a bar and the seconds, and the last three
-// go red (Luan: "explícito… na live inclusive").
+// go red (Luan: "explícito… na live inclusive"). At the end a podium of straw comes up where the ring was
+// (scripts/jogos/blender/arraial_podio.py), the last three out are called up to it and everybody poses for the picture.
 import { limitar, sorte, um } from "./cena3d.js"
 import { criarEtiquetas, criarPlateia } from "./plateia.js"
 import { criarConvite, criarGrito, el, mostrar } from "./tela.js"
@@ -21,6 +22,7 @@ const Z0 = 0.9
 const VIDAS_MAX = 3
 const CHEGANDO = 450 // a word sent on the last instant is still on its way
 const LARGA = [[0, 2.75, 10.2], [0, 1.35, -0.6], 34]
+const PODIO_Z = -0.45
 const CONVITE = [[-0.9, 2.3, 9.4], [-0.9, 1.9, -1.4], 36]
 // TODO(Luan): rascunho
 const PORQUE = { silaba: "não tem a sílaba", usada: "essa já foi", palavra: "não está no dicionário" }
@@ -41,14 +43,24 @@ function vidas(n, de = VIDAS_MAX) {
   return e
 }
 
-export async function montar({ c, som, hud, sala, atraso, auto }) {
+export async function montar({ c, som, hud, sala, atraso, auto, foto }) {
   const { THREE } = c
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   c.vestir(vestirCaipira)
   // the jump of a fright is the western's
-  const [set] = await Promise.all([c.cenario("arraial"), juntarMovimentos(new URL("./faroeste/movimentos.glb", import.meta.url).href).then(() => emPe(["susto"]))])
+  const [set, palanque] = await Promise.all([c.cenario("arraial"), c.cenario("arraial_podio"), juntarMovimentos(new URL("./faroeste/movimentos.glb", import.meta.url).href).then(() => emPe(["susto"]))])
   const festa = som ? sonsDoArraial(som) : null
   c.sombras({ w: 13, d: 7, z: 0.4, y: 0.02, forca: 0.45, luz: [-3.2, 7, 5.5], alcance: 7.5 })
+
+  // the podium, under the square until someone wins
+  const podio = palanque.grupo
+  podio.position.set(0, 0, PODIO_Z)
+  podio.visible = false
+  const degraus = palanque.de("degrau").sort((a, b) => a.lugar - b.lugar).map((m) => V(m.x, m.y, m.z + PODIO_Z))
+  for (const m of palanque.de("degrau")) podio.add(c.sombras({ w: 1.3, d: 1.2, x: m.x, y: m.y, z: m.z - 0.1, forca: 0.35 }))
+  for (const m of palanque.mats.values()) if (m.map) c.render.initTexture(m.map) // (or its first frame would stall)
+  // the corn's leaves are strips of one side: from behind, pieces of them hung in the air
+  for (const m of [...set.mats.values(), ...palanque.mats.values()]) m.side = THREE.DoubleSide
 
   // ---------- the night: sky, moon and stars; the fire; sparks ----------
   c.cena.fog = new THREE.Fog("#16245c", 16, 70)
@@ -510,10 +522,85 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     }
   }
 
+  // ---------- the podium ----------
+  const OURO = ["l1", "l2", "l3"]
+  /** Where the others stand, in two blocks at its sides, turned to it: `i` of `n`. */
+  function aoLado(i) {
+    const s = i % 2 ? 1 : -1
+    const k = i >> 1
+    const fila = Math.floor(k / 3) // (the one behind shows in the gaps: the perspective does most of it)
+    return { x: s * (2.5 + (k % 3) * 0.86 - (fila % 2) * 0.08), z: 1.3 - fila * 0.95 - (k % 3) * 0.1, giro: -s * 0.3 }
+  }
+  /** The shot that holds the podium and `n` more beside it, no wider than it takes: the faces are what it's for. */
+  function quadroDoPodio(n) {
+    const colunas = Math.min(3, Math.ceil(n / 2))
+    const largo = colunas ? 2.95 + 0.86 * (colunas - 1) : 2.7
+    const fov = (Math.atan(largo / (1.777 * 8.1)) * 360) / Math.PI
+    return [[0, 3.3, 9.4], [0, 1.78 - (fov - 22) * 0.022, -0.4], fov]
+  }
+  function recolherPodio() {
+    chama.uniforms.f.value = 1
+    if (!podio.visible) return
+    podio.visible = false
+    for (const l of roda.keys()) naRoda(l) && entrarNaRoda(naRoda(l))
+  }
+  async function montarPodio(j) {
+    const outros = j.podio.slice(3).map(naRoda).filter(Boolean)
+    // everyone off the spot first, whoever will be called too
+    const esperam = [...outros, ...j.podio.slice(0, 3).map(naRoda).filter(Boolean)]
+    esperam.forEach((a, i) => {
+      const m = aoLado(i)
+      a.onde = "podio"
+      etiquetas.por(a, a.login, { classe: "miuda" })
+      plateia.pular(a, V(m.x, 0, m.z), { giro: m.giro, alto: 0.9, atraso: (i % 5) * 0.06, dur: 0.6 }).then((ok) => ok && a.tocar("aplaudir", { exp: "sorriso", de: sorte(0, 1) }))
+    })
+    // nor does anyone watch from behind it
+    for (const a of plateia.atores()) if (a.onde === "casa" && Math.abs(a.pos.x) < 2.7) plateia.mudar(a, (l) => Math.abs(l.x) > 2.7)
+    c.desliza(...quadroDoPodio(outros.length), 1.3)
+    await c.espera(0.75)
+    chama.uniforms.f.value = 0.34 // (the fire's in front of it)
+    podio.visible = true
+    som?.rufo(1)
+    c.treme(1.1)
+    await c.anima(1.05, (k) => {
+      podio.position.y = -3.5 * (1 - k)
+      if (k < 0.9 && Math.random() < 0.7) fumacaDeTerra(V(sorte(-2.1, 2.1), 0, PODIO_Z + 0.5))
+    }, { suave: "sai", fica: true })
+    podio.position.y = 0
+    festa?.palha()
+    c.treme(0.8)
+    for (let i = 0; i < 4; i++) fumacaDeTerra(V(-1.8 + i * 1.2, 0, PODIO_Z + 0.5))
+  }
+  /** Third, second, first: a roll, a name, and up they go. */
+  async function subirAoPodio(j) {
+    for (const i of [2, 1, 0]) {
+      const login = j.podio[i]
+      if (!login) continue
+      som?.rufo(i ? 0.9 : 1.9)
+      await c.espera(i ? 0.9 : 1.9)
+      const a = naRoda(login)
+      if (i) gritar(`${i + 1}º ${login}`, "ganhou", 1500)
+      if (a) {
+        etiquetas.por(a, null)
+        await plateia.pular(a, degraus[i], { giro: [0, 0.12, -0.12][i], alto: 1.5, dur: 0.75 })
+        a.onde = "podio"
+        a.olha(V(0, 1.6, 9))
+        for (let k = 0; k < 8; k++) grao(V(a.pos.x + sorte(-0.5, 0.5), a.pos.y + 0.03, a.pos.z + 0.4), { v: [sorte(-0.5, 0.5), sorte(0.2, 0.7), 0.3], vida: 0.8, k: [0.06, 0.2], o: 0.6, cor: "#e5b95c" })
+        festa?.palha()
+        etiquetas.por(a, `${i + 1}º ${login}`, { classe: `lugar ${OURO[i]}` })
+        a.cara(i ? "feliz" : "grito").tocar(["pular_de_alegria", "acenar_alto", "vibrar"][i], { transicao: 0.2 })
+      }
+      som?.aplauso(i ? 2.5 : 6, 0.8)
+      if (i) c.confete({ x: degraus[i].x, y: 4.2, z: PODIO_Z, w: 1.8, d: 1, n: 50 })
+      await c.espera(i ? 0.7 : 0.1)
+    }
+  }
+
   const FASES = {
     chamada(j) {
       limpar()
       sumir()
+      recolherPodio()
       festa?.forro()
       plateia.humor("espera")
       for (const a of plateia.atores()) voltarACor(a)
@@ -522,6 +609,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     },
     async vez(j) {
       limpar()
+      recolherPodio()
       festa?.roda()
       const eu = j.roda[j.vez]
       const u = j.ultima
@@ -611,41 +699,53 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       sumir()
       limpar()
       festa?.forro()
-      const v = naRoda(j.podio[0])
       plateia.humor("festa", 0.3)
-      som?.fanfarra()
-      som?.delirio(8)
       for (const l of roda.keys()) {
         const a = naRoda(l)
-        if (!a) continue
-        voltarACor(a)
-        etiquetas.por(a, null)
-        a.cara("feliz").tocar(um(["aplaudir", "passinho", "alegria", "acenar_alto"]), { transicao: 0.3, de: sorte(0, 1) })
+        if (a) voltarACor(a), (a.antes = null), a.boneco.alcancar({ peso: { L: 0, R: 0 } })
       }
-      const p = j.roda.find((x) => x.login === j.podio[0])
-      if (v) {
-        etiquetas.por(v, v.login, { classe: "lugar l1" })
-        v.cara("grito").tocar("pular_de_alegria", { transicao: 0.15 })
-        perto(v, 4.8, false, 0)
+      // reloaded in the middle of it, whoever plays may still be on their way
+      for (let t = 0; t < 40 && !j.podio.slice(0, 3).every(naRoda); t++) await c.espera(0.1)
+      const sozinho = j.podio.length < 2
+      await montarPodio(j)
+      await subirAoPodio(j)
+      const campeao = j.podio[0]
+      const v = naRoda(campeao)
+      som?.fanfarra()
+      som?.delirio(8)
+      gritar(sozinho ? `${campeao} foi longe!` : `${campeao} venceu!`, "ganhou", 5200)
+      const soltarFogos = () => (festa?.foguete(), c.espera(0.55).then(() => fogos(V(sorte(-4, 4), sorte(4.2, 5.4), -5), 2)))
+      for (let k = 0; k < 3; k++) {
+        c.confete({ y: 4.6, z: 0.6, w: 7, d: 2.5, n: 110 })
+        soltarFogos()
+        await c.espera(1.1)
       }
-      gritar(j.podio.length > 1 ? `${j.podio[0]} venceu!` : `${j.podio[0]} foi longe!`, "ganhou", 5200)
-      if (p?.maior) {
+      const p = j.roda.find((x) => x.login === campeao)
+      if (v && p?.maior) {
+        // the winner up close, and what they did
+        c.desliza([0.7, 2.5, 4.3], [0, 1.85, PODIO_Z], 32, 1.3)
         const b = el("b")
         b.append(p.maior)
         exemplo.replaceChildren(el("p", "", `${p.palavras} ${p.palavras === 1 ? "palavra" : "palavras"}. A maior:`), b)
         mostrar(exemplo, true)
+        await c.espera(4)
+        mostrar(exemplo, false)
       }
-      await c.espera(3)
-      for (let k = 0; ; k++) {
-        if (k === 0) abrir(2.4)
-        if (k < 9) {
-          festa?.foguete()
-          await c.espera(0.55)
-          fogos(V(sorte(-4, 4), sorte(4, 5.4), -5), 2)
-        }
-        await c.espera(sorte(0.5, 1.1))
-        if (k === 4) v?.cara("riso").tocar("passinho")
-        if (k > 12) return
+      // everybody in it
+      c.desliza(...quadroDoPodio(j.podio.length - 3), 1.2)
+      gritar("Olha a foto!", "ganhou", 1900)
+      const todos = j.podio.map((login, i) => ({ a: naRoda(login), login, lugar: i < 3 ? i + 1 : null, embaixo: i >= 3 && i < 9 })).filter((x) => x.a)
+      for (const { a, lugar } of todos) {
+        a.olha(V(0, 2.4, 9))
+        a.cara(lugar === 1 ? "grito" : "riso").tocar(lugar === 1 ? "erguer_taca" : lugar ? ["aplaudir", "vibrar"][lugar - 2] : um(["aplaudir", "vibrar", "acenar"]), { transicao: 0.25, de: sorte(0, 0.5) })
+      }
+      soltarFogos()
+      await c.espera(1.95)
+      await foto?.({ gente: todos, pose: false })
+      for (const { a, lugar } of todos) c.espera(sorte(0.2, 1.2)).then(() => a.cara("riso").tocar(um(["passinho", "aplaudir", "alegria", "vibrar"]), { transicao: 0.3, de: sorte(0, 1), vel: lugar === 1 ? 1.1 : sorte(0.9, 1.1) }))
+      for (let k = 0; k < 8; k++) {
+        await c.espera(sorte(0.8, 1.6))
+        soltarFogos()
       }
     },
   }
@@ -688,6 +788,8 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       clearTimeout(fecho)
       limpar()
       sumir()
+      podio.visible = false
+      chama.uniforms.f.value = 1
       for (const l of roda.keys()) {
         const a = plateia.ator(l)
         if (a) etiquetas.por(a, null), voltarACor(a), plateia.casa(a)
