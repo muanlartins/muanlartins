@@ -169,6 +169,8 @@ export const SHIPPED: Shipped[] = [
       { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
     ],
     media: [
+      media("jogos-celular-batatinha", "Batatinha frita 1, 2, 3: a boneca gigante se vira com os olhos acesos e a galera de agasalho numerado congela no pátio"),
+      media("jogos-celular-stop", "O STOP na redação do jornal: quem completou as cinco grita na frente da máquina de escrever"),
       media("jogos-celular-podio", "A foto do pódio da bomba das palavras: os três primeiros nos degraus de palha, no São João, e o resto da roda em volta"),
       media("jogos-celular-desenho", "O desenho no ateliê: o artista de boina pinta a tela gigante e a galera de avental dá os palpites"),
       media("jogos-celular-bomba", "A bomba das palavras no São João: a roda de chapéu de palha em volta da fogueira e a sílaba da vez"),

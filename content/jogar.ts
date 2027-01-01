@@ -31,7 +31,7 @@ export const jogar = {
     wants: "quer jogar",
     you: "você",
   },
-  names: { jokenpo: "Pedra, papel e tesoura", faroeste: "Duelo de faroeste", danca: "Batalha de dança", quiz: "Quiz", bomba: "Bomba", desenho: "Desenho", stop: "Stop", batatinha: "Batatinha frita 1, 2, 3" },
+  names: { jokenpo: "Pedra, papel e tesoura", faroeste: "Duelo de faroeste", danca: "Batalha de dança", quiz: "Quiz", bomba: "Bomba", desenho: "Desenho", stop: "STOP", batatinha: "Batatinha frita 1, 2, 3" },
   options: { pedra: "Pedra", papel: "Papel", tesoura: "Tesoura" },
   called: "É a sua vez!",
   calledTab: "É A SUA VEZ!",
