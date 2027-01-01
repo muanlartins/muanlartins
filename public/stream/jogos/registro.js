@@ -22,11 +22,10 @@ export function resultado(j) {
     if (!j.ranking.length) return null
     gente = porLugar(j.ranking, (l) => ({ unicas: j.unicas?.[l] ?? 0, paradas: j.paradas?.[l] ?? 0 }))
     base.total = j.total
-  } else if (j.nome === "batatinha") {
-    // whoever crossed, in order; who stayed on the field has no place, only how far they got (of 100 metres)
-    const metros = (p) => Math.min(100, Math.floor((p.andou / j.pista) * 100))
+  } else if (j.nome === "ultimodepe") {
+    // whoever is standing, in order; the others have no place, only how many trials they got through
     const de = new Map(j.corrida.map((p) => [p.login, p]))
-    gente = [...j.podio.map((login, i) => ({ login, lugar: i + 1, metros: 100 })), ...j.resto.map((login) => ({ login, lugar: null, metros: de.has(login) ? metros(de.get(login)) : 0 }))]
+    gente = [...j.podio.map((login, i) => ({ login, lugar: i + 1, provas: j.provas.length })), ...j.resto.map((login) => ({ login, lugar: null, provas: Math.max(0, j.provas.indexOf(de.get(login)?.fora?.prova)) }))]
   } else if (j.nome === "quiz") {
     gente = porLugar(j.ranking, (l) => ({ certas: j.certas?.[l] ?? 0 }))
     Object.assign(base, { titulo: j.titulo, total: j.total })

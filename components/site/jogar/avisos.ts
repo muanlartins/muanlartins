@@ -26,6 +26,7 @@ const SONS = {
   passou: [[523, 0, 0.12, 0.3, "triangle"], [659, 0.1, 0.12, 0.3, "triangle"], [784, 0.2, 0.12, 0.3, "triangle"], [1047, 0.3, 0.5, 0.4, "triangle"]],
   virou: [[196, 0, 0.35, 0.5, "sawtooth"], [185, 0, 0.35, 0.4, "square"]],
   caiu: [[330, 0, 0.18, 0.5, "sawtooth"], [247, 0.16, 0.18, 0.5, "sawtooth"], [131, 0.32, 0.6, 0.7, "sawtooth"]],
+  trinca: [[2400, 0, 0.03, 0.5, "square"], [1500, 0.02, 0.05, 0.5, "sawtooth"], [240, 0.03, 0.16, 0.6, "triangle"]],
   stop: [[988, 0, 0.1, 0.5, "square"], [988, 0.14, 0.1, 0.5, "square"], [1319, 0.28, 0.45, 0.5, "square"]],
   sinal: [[1568, 0, 0.7, 0.5, "square"], [2093, 0, 0.7, 0.35, "square"], [784, 0, 0.5, 0.5, "sawtooth"]],
 } satisfies Record<string, Nota[]>
@@ -47,7 +48,7 @@ export function tocar(nome: keyof typeof SONS) {
   }
 }
 
-/** The doll's song, a note a syllable: this game's own tune. */
+/** The cat's song, a note a syllable: this game's own tune. */
 const CANTO = [587, 587, 698, 698, 587, 523, 587, 698, 880]
 export function cantar(i: number) {
   if (audio?.state !== "running") return

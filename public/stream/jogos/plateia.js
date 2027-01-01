@@ -114,6 +114,23 @@ export function criarPlateia({ c, som, lugares, max = 24, olhar, aoChegar = () =
       a.onde = "indo"
       if (await pular(a, V(livre.x, livre.y, livre.z), { giro: livre.giro, ...opts })) if (a.onde === "indo") sossegar(a)
     },
+    /** Other places for everybody (another set): whoever is at home is at the new one at once. */
+    mudarLugares(novos) {
+      lugares = novos
+      let i = 0
+      for (const l of ocupado.keys()) {
+        ocupado.set(l, novos[i % novos.length])
+        const a = c.gente.get(l)?.ator
+        if (a) a.lugar = novos[i % novos.length]
+        if (a?.onde === "casa") sossegar(a)
+        i++
+      }
+    },
+    /** At their own place at once, without the jump: the camera isn't looking. */
+    emCasa(a) {
+      a.salto = (a.salto ?? 0) + 1
+      sossegar(a)
+    },
     /** Back to their own place. */
     async casa(a, opts = {}) {
       if (a.onde === "casa") return

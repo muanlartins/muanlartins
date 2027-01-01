@@ -20,7 +20,8 @@
 // While a game's on, straight from one to everyone, never in the game's own state: { t: "digita", jogo, rodada, texto }
 // what whoever holds the bomb has typed so far · { t: "traco", jogo, rodada, lote: { i, … } } a batch of the artist's strokes
 // (public/stream/jogos/desenho/tracos.js has its shape), kept in the table for who arrives or comes back · { t: "passo", jogo,
-// rodada, anda } a finger down or up in the batatinha, only to the screen, which walks their character.
+// rodada, anda } a finger down or up in Último de Pé, only to the screen, which walks their character (on the biscuit, with
+// `onde` along the shape the needle is and how much is cut, `corte`). { t: "assisto", sim } only watching, or here to play.
 // The screen's in STOP: { t: "julgar", jogo, cat, chave, sim | esconder } (stop.mjs).
 // Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente, querem, anonimos: [{ nome, login }] } to the screen · { t: "sala", gente, querem } to the phones (`querem`: who asked to play, the first to ask first) · { t: "tirados", lista } who is out for the day, to the screen · { t: "vinculo", de, para, erro? } to the screen ·
 // { t: "passo", login, anda } ·
@@ -51,6 +52,8 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     }
     throw new Motor.Recusa("cheia")
   }
+  /** On the page is enough to play, unless they said they'd only watch. */
+  const joga = (c) => c.papel === "jogador" && !c.assiste
   const mandar = async (c, m) => {
     if (!(await enviar(c.id, m))) await loja.desconectar(c.id)
   }
@@ -66,12 +69,15 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
 
   async function entrar(id, c) {
     await loja.conectar({ id, ...c })
-    const [cs, { jogo }] = await Promise.all([loja.conexoes(), loja.ler()])
+    const [cs, { jogo: era }] = await Promise.all([loja.conexoes(), loja.ler()])
     // the table's list may not have it yet
     const todos = cs.some((x) => x.id === id) ? cs : [...cs, { id, ...c }]
     if (c.papel === "jogador") await mandar({ id }, { t: "voce", login: c.login })
+    // a game being called takes whoever arrives
+    const entra = c.papel === "jogador" && joga(c) && Motor.chegar(era, c.login, c.celular) !== era
+    const jogo = entra ? (await mudar((j) => Motor.chegar(j, c.login, c.celular))).jogo : era
     // the screen's arrival opens the room for everyone
-    await contar(todos, jogo, c.papel === "palco" ? todos : todos.filter((x) => x.id === id))
+    await contar(todos, jogo, c.papel === "palco" || entra ? todos : todos.filter((x) => x.id === id))
     await presentes(todos)
     if (jogo?.tipo === "desenho" && jogo.fase !== "chamada" && jogo.fase !== "palavra") await mandar({ id }, { t: "tracos", jogo: jogo.id, rodada: jogo.rodada, lotes: jogo.resultado?.anulada ? [] : await loja.tracos(jogo.id, jogo.rodada) })
     if (c.papel === "palco") await Promise.all([mandar({ id }, { t: "temas", lista: Object.keys(TEMAS) }), nomesDosConjuntos([{ id }]), tirados([{ id }])])
@@ -106,7 +112,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       quem = { aparelho, nome, login: Motor.anonimo(nome, n), proprio: Motor.anonimo(nome, n) }
     }
     await loja.salvarAnonimo(quem)
-    return entrar(id, { papel: "jogador", login: quem.login, aparelho, nome, celular: m.celular === true })
+    return entrar(id, { papel: "jogador", login: quem.login, aparelho, nome, celular: m.celular === true, assiste: m.assiste === true })
   }
 
   async function vincular(m, cs) {
@@ -184,8 +190,9 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       return true
     }
     if (m.t === "passo") {
-      if (j.tipo !== "batatinha" || !j.corrida.some((p) => p.login === eu.login && p.fora === null)) return true
-      await todos(cs.filter((c) => c.papel === "palco"), { t: "passo", login: eu.login, anda: m.anda === true })
+      if (j.fase !== "anda" && j.fase !== "parada" && j.fase !== "recorta") return true
+      if (!j.corrida?.some((p) => p.login === eu.login && p.fora === null)) return true
+      await todos(cs.filter((c) => c.papel === "palco"), { t: "passo", login: eu.login, anda: m.anda === true, ...(j.fase === "recorta" && Object.fromEntries(["onde", "corte"].map((k) => [k, Math.min(1, Math.max(0, Number(m[k]) || 0))]))) })
       return true
     }
     if (m.t === "traco") {
@@ -211,7 +218,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       const quem = await usuario(String(m.token ?? ""))
       if (!quem) return enviar(id, { t: "erro", codigo: "token" })
       if ((await loja.anonimos()).some((a) => a.tirado && a.aparelho === DO_LOGIN(quem.login))) throw new Motor.Recusa("tirado")
-      return entrar(id, { papel: "jogador", login: quem.login, celular: m.celular === true })
+      return entrar(id, { papel: "jogador", login: quem.login, celular: m.celular === true, assiste: m.assiste === true })
     }
     if (m?.t === "palco") return chave(String(m.chave ?? "")) ? entrar(id, { papel: "palco" }) : enviar(id, { t: "erro", codigo: "chave" })
 
@@ -227,13 +234,21 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
         throw e
       })
       // what someone writes or walks is theirs and the screen's, until it changes the game for everyone
-      const soDele = (jogo.tipo === "stop" && Array.isArray(m.respostas)) || (jogo.tipo === "batatinha" && jogo.fase !== "chamada")
-      if (soDele && antes.fase === jogo.fase) return contar(cs, jogo, cs.filter((c) => c.papel === "palco" || c.login === eu.login))
+      const soDele = jogo.tipo === "stop" && Array.isArray(m.respostas) ? (l) => l === eu.login : Motor.soEntre(jogo, eu.login)
+      if (soDele && antes.fase === jogo.fase) return contar(cs, jogo, cs.filter((c) => c.papel === "palco" || soDele(c.login)))
       if (Motor.temInscricao(jogo.tipo)) return contar(cs, jogo)
       // the dance's notes, a batch every half second: the phone that sent them has them already
       if (jogo.fase === "tocando" && jogo.lutadores.includes(eu.login)) return contar(cs, jogo, cs.filter((c) => c.papel === "palco"))
       // an answer is only its owner's and a tick on the screen; one that closes the round is everyone's news
       return contar(cs, jogo, antes.fase !== jogo.fase ? cs : cs.filter((c) => c.papel === "palco" || c.login === eu.login))
+    }
+    // only watching, or here to play: in the middle of a call, out of the game or into it at once
+    if (m?.t === "assisto" && eu.papel === "jogador") {
+      await Promise.all(cs.filter((c) => c.login === eu.login && c.papel === "jogador").map((c) => loja.conectar({ ...c, assiste: m.sim === true })))
+      const { jogo: j } = await loja.ler()
+      const entra = (x) => (m.sim === true ? (x?.fase === "chamada" && Motor.estaNoJogo(x, eu.login) && Motor.temInscricao(x.nome) ? Motor.responder(x, eu.login, { jogo: x.id, rodada: x.rodada, pronto: false }, agora(), sorte) : x) : Motor.chegar(x, eu.login, eu.celular))
+      if (entra(j) === j) return
+      return contar(cs, (await mudar(entra)).jogo)
     }
     if (m?.t === "quero" && eu.papel === "jogador") {
       const ha = Number.isFinite(m.ha) ? Math.min(FILA_MAX, Math.max(0, m.ha)) : 0
@@ -268,8 +283,8 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
         if (!conjunto) throw new Motor.Recusa("conjunto")
         m = { ...m, conjunto }
       }
-      // who had already asked to play is in from the start
-      if (m.acao === "abrir") m = { ...m, inscritos: Motor.temInscricao(m.jogo) ? [...new Set(cs.filter((c) => c.quer).sort((a, b) => a.quer - b.quer).map((c) => c.login))] : [], celulares: cs.filter((c) => c.celular).map((c) => c.login) }
+      // the whole room is in from the start, those who had asked to play first
+      if (m.acao === "abrir") m = { ...m, inscritos: Motor.temInscricao(m.jogo) ? [...new Set(cs.filter((c) => c.quer || joga(c)).sort((a, b) => (a.quer ?? Infinity) - (b.quer ?? Infinity) || 0).map((c) => c.login))] : [], celulares: cs.filter((c) => c.celular).map((c) => c.login) }
       const { jogo } = await mudar((j) => {
         // a step asked for a round that's already gone (two screens open, a late timer) changes nothing
         if (m.acao !== "abrir" && m.acao !== "encerrar" && (j?.id !== m.jogo || j?.rodada !== m.rodada)) throw new Motor.Recusa("rodada")

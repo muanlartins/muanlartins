@@ -69,7 +69,7 @@ const loja = {
   conjuntos: async () => (await todos("quiz#")).map((i) => i.conjunto),
   salvarConjunto: (conjunto) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `quiz#${conjunto.id}`, conjunto } })),
   apagarConjunto: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `quiz#${id}` } })),
-  conectar: ({ id, papel, login, aparelho, nome, celular, quer }) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `con#${id}`, papel, login, aparelho, nome, celular, quer, expira: segundos() + EXPIRA } })),
+  conectar: ({ id, papel, login, aparelho, nome, celular, quer, assiste }) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `con#${id}`, papel, login, aparelho, nome, celular, quer, assiste, expira: segundos() + EXPIRA } })),
   desconectar: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `con#${id}` } })),
 }
 

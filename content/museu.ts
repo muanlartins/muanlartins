@@ -165,9 +165,10 @@ export const MUSEU = {
     votos: (n: number) => `${n} ${n === 1 ? "voto" : "votos"}`,
     unicas: (n: number) => `${n} ${n === 1 ? "resposta única" : "respostas únicas"}`,
     paradas: (n: number) => `gritou STOP ${n === 1 ? "1 vez" : `${n} vezes`}`,
-    metros: (n: number) => `caiu com ${n}% do caminho`,
-    chegou: "atravessou",
-    nobody: "Ninguém sobreviveu",
+    /** Último de Pé, by how many trials they got through. */
+    caiu: ["caiu na batatinha frita", "caiu no biscoito", "caiu na ponte de vidro"],
+    dePe: "ficou de pé",
+    nobody: "Ninguém ficou de pé",
   },
   titulos: {
     label: "Sala de troféus",

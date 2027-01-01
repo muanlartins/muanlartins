@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="jogos/jokenpo.css" />
     <link rel="stylesheet" href="jogos/bomba.css" />
     <link rel="stylesheet" href="jogos/desenho.css" />
-    <link rel="stylesheet" href="jogos/batatinha.css" />
+    <link rel="stylesheet" href="jogos/ultimodepe.css" />
     <link rel="stylesheet" href="jogos/stop.css" />
     <link rel="stylesheet" href="jogos/lobby.css" />
     <style>
@@ -82,8 +82,8 @@
 
       // ---------- the 3D scenes ----------
       const aoVivo = Boolean(window.obsstudio)
-      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js"), bomba: () => import("./jogos/bomba.js"), desenho: () => import("./jogos/desenho.js"), stop: () => import("./jogos/stop.js"), batatinha: () => import("./jogos/batatinha.js") }
-      const DA_SALA = ["quiz", "bomba", "desenho", "stop", "batatinha"] // the whole room plays: nobody is picked to be called
+      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js"), bomba: () => import("./jogos/bomba.js"), desenho: () => import("./jogos/desenho.js"), stop: () => import("./jogos/stop.js"), ultimodepe: () => import("./jogos/ultimodepe.js") }
+      const DA_SALA = ["quiz", "bomba", "desenho", "stop", "ultimodepe"] // the whole room plays: nobody is picked to be called
       let auto = true
       // before noArDa: in OBS, with the scene already on, it calls back at once
       let sala = null
@@ -170,7 +170,7 @@
         if (palco3d?.nome !== nome) return void abrir3d(nome)
         palco3d.cena.gente?.(gente)
         const inscricoes = j?.fase === "chamada" && inscritosDe(j)
-        lobby.por({ gente, querem: inscricoes || querem })
+        lobby.por({ gente, querem, jogam: inscricoes || null })
         const esperando = !j || (DA_SALA.includes(j.nome) && j.fase === "chamada")
         if (!esperando) lobby.desligar()
         if (j) palco3d.cena.mudou(j)
@@ -200,7 +200,7 @@
       function contar() {
         if (!sala || (local && !aoVivo)) return
         const e = sala.estado
-        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, tracos: null, registro: registro.estado.atual, jogo: e.jogo && { roda: e.jogo.roda?.map(({ login, vidas }) => ({ login, vidas })), artistas: e.jogo.artistas, artista: e.jogo.artista, nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores, inscritos: inscritosDe(e.jogo), mesa: e.jogo.mesa, corrida: e.jogo.corrida?.map(({ login, numero, fora, chegou }) => ({ login, numero, fora, chegou })), categorias: e.jogo.categorias, cat: e.jogo.cat, todas: e.jogo.todas, letra: e.jogo.letra, vez: e.jogo.artista ?? e.jogo.roda?.[e.jogo.vez]?.login }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
+        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, tracos: null, registro: registro.estado.atual, jogo: e.jogo && { roda: e.jogo.roda?.map(({ login, vidas }) => ({ login, vidas })), artistas: e.jogo.artistas, artista: e.jogo.artista, nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores, inscritos: inscritosDe(e.jogo), mesa: e.jogo.mesa, corrida: e.jogo.corrida?.map(({ login, numero, fora, chegou }) => ({ login, numero, fora, chegou })), categorias: e.jogo.categorias, cat: e.jogo.cat, todas: e.jogo.todas, letra: e.jogo.letra, vez: e.jogo.artista ?? e.jogo.roda?.[e.jogo.vez]?.login ?? (typeof e.jogo.vez === "string" ? e.jogo.vez : undefined) }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
       }
       setInterval(contar, 1500)
       addEventListener("storage", (ev) => {

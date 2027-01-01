@@ -1,4 +1,4 @@
-# The batatinha's doll (public/stream/jogos/batatinha/voz.mp3, voz.json): her nine syllables read apart by edge-tts, each
+# The batatinha's doll (public/stream/jogos/ultimodepe/voz.mp3, voz.json): her nine syllables read apart by edge-tts, each
 # trimmed and moved to its note, the phone's tune (components/site/jogar/avisos.ts, CANTO). Run it in an empty folder:
 #   ~/.local/share/muanlartins/voz-expressiva/leve/bin/python <repo>/scripts/jogos/voz/batatinha.py pt-BR-ThalitaMultilingualNeural
 #   ffmpeg -i voz.wav -c:a libmp3lame -q:a 3 voz.mp3

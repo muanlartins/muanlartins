@@ -122,7 +122,7 @@ class Ator {
 }
 
 export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, h = 1080 }) {
-  const render = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" })
+  const render = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: "high-performance" })
   render.setPixelRatio(1)
   render.setSize(w, h, false)
   render.shadowMap.enabled = true

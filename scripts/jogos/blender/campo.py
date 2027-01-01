@@ -1,16 +1,16 @@
-# The batatinha's field ("como no Round 6?", Luan, 2027-01-01): a walled playground of pale sand under a painted sky, lanes
+# The batatinha's field: a walled playground of pale sand under a painted sky, lanes
 # from a start line at the back to a red finish near the camera, the crowd on a bleacher along the left wall, a great bare
-# tree by the finish and, in front of it, the doll, as tall as a house. She's ours: two long braids with gold ties, a klein
-# pinafore with the Σ on it. Her body and her head stay apart ("soltos"): the page turns them.
+# tree by the finish and, in front of it, the cat, as tall as a house: a wind-up tin toy after the channel's own cats, grey
+# tabby, black nose, a klein collar and her key at her back. Body and head stay apart ("soltos"): the page turns them.
 import math, os, random
 from base import caixa, cilindro, esfera, malha, mat, em, marca, contorno_plano, P
 import bpy
-from pecas import Monte, letra, luz, painel, spot, juntos, origem, cano as tubo, sigma
+from pecas import Monte, letra, luz, painel, spot, juntos, origem, cano as tubo
 
 GRUPOS = {"chao": 4096, "muros": 4096, "banco": 2048, "arvore": 2048, "frente": 2048, "corpo": 2048, "cabeca": 2048, "podio": 1024}
 SOLTOS = ("corpo", "cabeca", "podio")
 DX, DZ = 5.0, 1.7  # where she stands; modelled apart, at z = 30
-CAMERAS = [("podio", (1.2, 44.5, 1.9), (0, 40, 0.5), 32), ("atras", (-1.5, -11.2, 2.6), (2, 2, 2.2), 24), ("geral", (-0.9, 12.6, 3.7), (0.35, -1, 1.35), 32), ("reverso", (-1.5, -11.2, 2.2), (1.6, 2, 2.2), 30), ("banco", (0, 2, 2), (-7, -3, 1.4), 28), ("boneca", (0, 38, 3), (0, 30, 2.5), 30), ("costas", (3, 23, 3), (0, 30, 2.5), 30), ("cima", (0, 9, 16), (0, -3, 0), 26)]
+CAMERAS = [("podio", (1.2, 44.5, 1.9), (0, 40, 0.5), 32), ("atras", (-1.5, -11.2, 2.6), (2, 2, 2.2), 24), ("geral", (-0.9, 12.6, 3.7), (0.35, -1, 1.35), 32), ("reverso", (-1.5, -11.2, 2.2), (1.6, 2, 2.2), 30), ("banco", (0, 2, 2), (-7, -3, 1.4), 28), ("gata", (0, 38, 3), (0, 30, 2.5), 30), ("costas", (3, 23, 3), (0, 30, 2.5), 30), ("cima", (0, 9, 16), (0, -3, 0), 26)]
 MUNDO = ((0.62, 0.78, 1.0), 0.75)
 AR = (0.10, 0.10, 0.17)
 EXPOR = {"chao": 1.15, "muros": 1.2, "banco": 1.3, "arvore": 1.35, "frente": 1.3, "corpo": 1.35, "cabeca": 1.35, "podio": 1.3}
@@ -27,6 +27,7 @@ def ms():
         morro=mat("morro", "#7fbf6a", "cal"), morro2=mat("morro2", "#5da35a", "cal"), trigo=mat("trigo", "#f0c24a", "cal"), trigo2=mat("trigo2", "#dba636", "cal"),
         topo=mat("topo", "#f4f0e2", "cal"), rosa=mat("rosa", "#ff6fae", "liso"), klein=mat("klein", "#1f49d8", "tecido"), klein2=mat("klein2", "#14308f", "tecido"),
         branco=mat("branco", "#fbf9f4", "tecido"), ouro=mat("ouro", "#ffc42e", "liso"), pele=mat("pele", "#ffd9bd", "liso"), cabelo=mat("cabelo", "#3a2450", "couro", escala=14, cor2="#4d3268"),
+        pelo=mat("pelo", "#8f8a98", "couro", escala=7, cor2="#a19ba8"), listra=mat("listra", "#4a4458", "liso"),
         preto=mat("preto", "#1c1630", "liso"), verm=mat("verm", "#e2383f", "liso"), boca=mat("boca", "#b5473c", "liso"), corado=mat("corado", "#ff9f93", "liso"),
         casca=mat("casca", "#8b6a52", "couro", escala=9, cor2="#6d5040"), madeira=mat("madeira", "#c58f58", "couro", escala=6), ferro=mat("ferro", "#2f8f7a", "metal"), cinza=mat("cinza", "#c9c6bd", "cal"))
 
@@ -107,86 +108,94 @@ def galho(a, b, r, n, m):
         galho(pts[rnd.choice((4, 5, 6))], tuple(pts[6][i] + q[i] * f for i in range(3)), r * 0.52, n - 1, m)
 
 
-def boneca():
-    """At z = 30, facing +z, 4.7 tall, her feet at 0: what stays (corpo) and what turns first (cabeca)."""
+def gata():
+    """At z = 30, facing +z, 4.9 tall, sitting: what stays (corpo) and what turns to look (cabeca). A wind-up tin cat."""
     Z = 30
     m = MS
     em("corpo")
     antes = set(bpy.data.objects)
-    for s in (-1, 1):
-        cilindro("sapato", 0.25, 0.16, (s * 0.3, Z + 0.06, 0), m["verm"], 24, bevel=0.06)
-        esfera("sapato", 0.25, (s * 0.3, Z + 0.17, 0.15), m["verm"], escala=(0.95, 0.72, 1.15), segs=20)
-        cilindro("meia", 0.155, 0.62, (s * 0.3, Z, 0.16), m["branco"], 24, r2=0.165)
-        cilindro("meia", 0.185, 0.09, (s * 0.3, Z, 0.72), m["branco"], 24, bevel=0.03)
-        cilindro("perna", 0.15, 0.6, (s * 0.3, Z, 0.78), m["pele"], 24, r2=0.17)
-    # the pinafore: a pleated skirt and its bib over a white shirt
-    n, y0, y1 = 40, 1.05, 2.05
+    # the body: a pear of tin, a white bib on it, stripes round the flanks
+    perfil = [(0.02, 0.0), (1.02, 0.02), (1.2, 0.22), (1.24, 0.6), (1.13, 1.15), (0.93, 1.75), (0.72, 2.35), (0.55, 2.85), (0.4, 3.1)]
+    def raio(y):
+        for (r0, y0), (r1, y1) in zip(perfil[1:], perfil[2:]):
+            if y0 <= y <= y1:
+                return r0 + (r1 - r0) * (y - y0) / (y1 - y0)
+        return perfil[-1][0]
+    n = 56
+    vs = [(r * math.sin(2 * math.pi * i / n), Z + r * 0.92 * math.cos(2 * math.pi * i / n), y) for r, y in perfil for i in range(n)]
+    malha("pelo", vs, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(perfil) - 1) for i in range(n)], m["pelo"])
+    def faixa(nome, mat_, y0, y1, a0, a1, folga=0.014, ponta=True):
+        """A painted patch lying on the body, between two heights and two angles, its ends tapering."""
+        q, v = 18, []
+        for i in range(q + 1):
+            t = i / q
+            a = a0 + (a1 - a0) * t
+            g = (math.sin(math.pi * t) ** 0.6 if ponta == 2 else (1 - t) ** 0.6) if ponta else 1
+            c, h = (y0 + y1) / 2, (y1 - y0) / 2 * g
+            for y in (c - h, c, c + h):
+                r = raio(y) + folga
+                v.append((r * math.sin(a), Z + r * 0.92 * math.cos(a), y))
+        f = [(3 * i + k, 3 * i + 3 + k, 3 * i + 4 + k, 3 * i + 1 + k) for i in range(q) for k in (0, 1)]
+        malha(nome, v, f if a1 > a0 else [x[::-1] for x in f], m[mat_])
     vs = []
-    for j in range(6):
-        t = j / 5
-        for i in range(n * 2):
-            a = math.pi * i / n
-            r = 0.47 + (0.96 - 0.47) * (1 - t) ** 0.85 + (0.045 * (1 - t) * (1 if i % 2 else -1))
-            vs.append((r * math.sin(a), Z + r * 0.86 * math.cos(a), y0 + (y1 - y0) * t))
-    N = n * 2
-    malha("saia", vs, [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(5) for i in range(N)], m["klein"], liso=False)
-    malha("saia_dentro", [(0.9 * math.sin(a), Z + 0.77 * math.cos(a), 1.07) for a in [2 * math.pi * i / 24 for i in range(24)]], [tuple(range(23, -1, -1))], m["klein2"], liso=False)
-    esfera("camisa", 0.5, (0, Z, 2.45), m["branco"], escala=(1, 1.12, 0.82), segs=28)
-    cilindro("cinto", 0.475, 0.14, (0, Z, 1.98), m["klein2"], 32, bevel=0.03)
-    contorno_plano("bib", [(-0.27, 0), (0.27, 0), (0.24, 0.62), (-0.24, 0.62)], 0.07, (0, Z + 0.46, 2.06), m["klein"], rx=math.pi / 2)
+    for j in range(15):
+        y = 0.62 + 2.3 * j / 14
+        larg = 0.62 * math.sin(math.pi * (0.12 + 0.8 * j / 14)) ** 0.7
+        for i in range(13):
+            a = larg * (i / 6 - 1)
+            r = raio(y) + 0.018
+            vs.append((r * math.sin(a), Z + r * 0.92 * math.cos(a), y))
+    malha("bib", vs, [(j * 13 + i, j * 13 + i + 1, (j + 1) * 13 + i + 1, (j + 1) * 13 + i) for j in range(14) for i in range(12)], m["branco"])
     for s in (-1, 1):
-        tubo("alca", [(s * 0.2, Z + 0.49, 2.6), (s * 0.23, Z + 0.4, 2.8), (s * 0.25, Z + 0.24, 2.94), (s * 0.25, Z, 3.0), (s * 0.22, Z - 0.28, 2.9), (s * 0.15, Z - 0.46, 2.5), (s * 0.08, Z - 0.45, 2.05)], 0.055, m["klein"], 10)
-        esfera("botao", 0.05, (s * 0.19, Z + 0.55, 2.58), m["ouro"], segs=12)
-        # arms straight down, short puffed sleeves
-        esfera("manga", 0.24, (s * 0.53, Z, 2.68), m["branco"], escala=(0.95, 1.05, 0.95), segs=20)
-        tubo("braco", [(s * 0.6, Z, 2.6), (s * 0.7, Z + 0.02, 2.1), (s * 0.74, Z + 0.06, 1.62)], 0.1, m["pele"], 16)
-        esfera("mao", 0.13, (s * 0.75, Z + 0.07, 1.52), m["pele"], escala=(0.8, 1.15, 1), segs=16)
-        contorno_plano("gola", [(0, 0), (s * 0.3, 0.02), (s * 0.34, -0.17), (s * 0.06, -0.2)][::s], 0.035, (0, Z + 0.33, 2.98), m["branco"], rx=math.pi / 2 - 0.5)
-    sigma("letra", 0.34, 0.05, (0, Z + 0.54, 2.18), m["ouro"])
-    cilindro("pescoco", 0.14, 0.24, (0, Z, 2.86), m["pele"], 20)
-    origem(juntos("boneca_corpo", antes), (0, Z, 0))
+        for y in (0.95, 1.42, 1.9, 2.36):
+            faixa("listra", "listra", y - 0.11, y + 0.11, s * math.pi * 0.98, s * 0.95)
+        # hind feet and the two front legs, straight down in front of her, socks on
+        esfera("pata", 0.4, (s * 0.86, Z + 0.72, 0.24), m["branco"], escala=(0.82, 0.62, 1.3), segs=24)
+        tubo("perna", [(s * 0.34, Z + 0.62, 1.9), (s * 0.36, Z + 0.95, 1.2), (s * 0.36, Z + 1.06, 0.3)], 0.21, m["pelo"], 20)
+        cilindro("meia", 0.235, 0.42, (s * 0.36, Z + 1.06, 0.1), m["branco"], 24, bevel=0.05)
+        esfera("pata", 0.3, (s * 0.36, Z + 1.16, 0.17), m["branco"], escala=(0.95, 0.62, 1.2), segs=24)
+        for k in (-1, 1):
+            tubo("dedo", [(s * 0.36 + k * 0.1, Z + 1.49, 0.24), (s * 0.36 + k * 0.1, Z + 1.515, 0.1)], 0.016, m["listra"], 6)
+        for y in (0.78, 1.1):
+            tubo("listra", [(s * 0.36 + 0.222 * math.sin(a), Z + 1.06 - (y - 0.3) * 0.12 + 0.222 * math.cos(a), y) for a in [-1.3 + 2.6 * k / 10 for k in range(11)]], 0.03, m["listra"], 6)
+    # the tail round her side, its tip white
+    cauda = [(-0.5 - 0.95 * math.sin(a), Z - 0.15 - 0.95 * math.cos(a), 0.2 + 0.02 * k) for k, a in enumerate([-0.5 + 2.9 * i / 18 for i in range(19)])]
+    tubo("rabo", cauda[:16], 0.19, m["pelo"], 18)
+    tubo("rabo_ponta", cauda[15:], 0.19, m["branco"], 18)
+    esfera("rabo_ponta", 0.19, cauda[-1], m["branco"], segs=18)
+    # collar and bell; the key at her back
+    cilindro("coleira", 0.6, 0.2, (0, Z, 2.72), m["klein"], 40, bevel=0.05)
+    esfera("guizo", 0.2, (0, Z + 0.66, 2.62), m["ouro"], segs=24)
+    tubo("guizo", [(-0.13, Z + 0.83, 2.58), (0.13, Z + 0.83, 2.58)], 0.02, m["preto"], 6)
+    tubo("corda", [(0, Z - 0.75, 1.75), (0, Z - 1.35, 1.75)], 0.09, m["ouro"], 16)
+    for s in (-1, 1):
+        tubo("corda", [(s * (0.34 + 0.27 * math.cos(a)), Z - 1.42, 1.75 + 0.27 * math.sin(a)) for a in [2 * math.pi * k / 20 for k in range(21)]], 0.075, m["ouro"], 12)
+    origem(juntos("gata_corpo", antes), (0, Z, 0))
 
     em("cabeca")
     antes = set(bpy.data.objects)
     y = 3.88
-    esfera("rosto", 0.88, (0, Z, y), m["pele"], escala=(1, 0.93, 0.9), segs=48)
-    # the hair: a cap open at the face, a straight fringe of locks
-    vs, fs = [], []
-    nu, nv = 48, 22
-    for j in range(nv + 1):
-        th = math.pi * 0.80 * j / nv
-        for i in range(nu + 1):
-            a = -math.pi + 2 * math.pi * i / nu
-            frente = max(0.0, math.cos(a)) ** 0.7
-            t = min(th, math.pi * (0.80 - 0.47 * frente))
-            r = 0.97 + 0.012 * math.cos(a * 24)
-            vs.append((r * math.sin(t) * math.sin(a), Z - 0.03 + r * 0.93 * math.sin(t) * math.cos(a), y + 0.03 + r * 0.97 * math.cos(t)))
-    W = nu + 1
-    fs = [(j * W + i, (j + 1) * W + i, (j + 1) * W + i + 1, j * W + i + 1) for j in range(nv) for i in range(nu)]
-    malha("cabelo", vs, fs, m["cabelo"], espessura=0.05)
-    for i in range(9):
-        a = -0.78 + 1.56 * i / 8
-        px, pz = 0.87 * math.sin(a), 0.82 * math.cos(a)
-        esfera("cabelo", 0.135, (px, Z + pz - 0.02, y + 0.54 - 0.07 * abs(a)), m["cabelo"], escala=(1.05, 1.7, 0.5), segs=14)
-    tubo("risca", [(0, Z - 0.03 + 0.985 * 0.93 * math.cos(a), y + 0.03 + 0.985 * 0.97 * math.sin(a)) for a in [0.75 + 2.3 * k / 16 for k in range(17)]], 0.013, m["pele"], 6)
+    esfera("rosto", 0.94, (0, Z, y), m["pelo"], escala=(1.1, 0.88, 0.88), segs=56)
     for s in (-1, 1):
-        esfera("no", 0.17, (s * 0.93, Z - 0.1, y - 0.3), m["ouro"], segs=16)
-        for k in range(8):  # the braid, lump over lump
-            q = k / 7
-            esfera("cabelo", 0.2 * (1 - 0.35 * q), (s * (1.02 + 0.1 * math.sin(q * 2.6) + 0.035 * (-1) ** k), Z - 0.1 + 0.05 * q, y - 0.5 - q * 1.35), m["cabelo"], escala=(1, 0.82, 0.9), segs=14)
-        esfera("no", 0.12, (s * 1.06, Z - 0.05, y - 2.0), m["ouro"], segs=14)
-        esfera("cabelo", 0.13, (s * 1.07, Z - 0.05, y - 2.2), m["cabelo"], escala=(0.9, 1.5, 0.9), segs=12)
-        # the eye: white and lashes; the iris is the page's, which lights it
-        esfera("olho", 0.215, (s * 0.335, Z + 0.70, y + 0.0), m["branco"], escala=(1, 1.12, 0.42), segs=28)
-        tubo("cilio", [(s * (0.335 + 0.225 * math.cos(a)), Z + 0.77 - 0.06 * abs(math.cos(a)), y + 0.02 + 0.235 * math.sin(a)) for a in [0.25 + 2.5 * k / 10 for k in range(11)]], 0.026, m["preto"], 8)
-        for k in range(3):
-            a = 0.35 + k * 0.28
-            tubo("cilio", [(s * (0.335 + 0.22 * math.cos(a)), Z + 0.75, y + 0.02 + 0.23 * math.sin(a)), (s * (0.335 + 0.31 * math.cos(a)), Z + 0.75, y + 0.02 + 0.31 * math.sin(a))], 0.018, m["preto"], 6)
-        esfera("corado", 0.13, (s * 0.56, Z + 0.585, y - 0.3), m["corado"], escala=(1, 0.62, 0.3), segs=16)
-        marca("olho", (s * 0.335, 0.79, y + 0.0), 0.0)
-    esfera("nariz", 0.045, (0, Z + 0.795, y - 0.17), m["corado"], segs=12)
-    tubo("boca", [(0.17 * math.cos(a), Z + 0.735 + 0.012 * math.sin(a), y - 0.36 - 0.065 * math.sin(a)) for a in [math.pi * k / 10 for k in range(11)]], 0.022, m["boca"], 8)
-    origem(juntos("boneca_cabeca", antes), (0, Z, 3.05))
+        # ears: a cone each, leaning out, pink inside
+        contorno = lambda k, z, nome, cor, esp: contorno_plano(nome, [(-0.4 * k, 0), (0.4 * k, 0), (0.33 * k, 0.3 * k), (0.07 * k, 0.8 * k), (-0.07 * k, 0.8 * k), (-0.33 * k, 0.3 * k)], esp, (s * (0.62 + 0.02 * k), Z + z, y + 0.48), m[cor], rx=math.pi / 2)
+        contorno(1.0, 0.1, "orelha", "pelo", 0.2)
+        contorno(0.62, 0.13, "orelha_dentro", "rosa", 0.2)
+        # the eye: white; the iris is the page's, which lights it
+        esfera("olho", 0.235, (s * 0.335, Z + 0.69, y), m["branco"], escala=(1, 1.08, 0.42), segs=28)
+        tubo("palpebra", [(s * (0.335 + 0.25 * math.cos(a)), Z + 0.76 - 0.06 * abs(math.cos(a)), y + 0.02 + 0.25 * math.sin(a)) for a in [0.05 + 2.7 * k / 12 for k in range(13)]], 0.03, m["preto"], 8)
+        esfera("bochecha", 0.27, (s * 0.19, Z + 0.72, y - 0.38), m["branco"], escala=(1.05, 0.8, 0.62), segs=24)
+        for k in (-1, 0, 1):
+            tubo("bigode", [(s * 0.36, Z + 0.84, y - 0.36 + 0.05 * k), (s * 0.8, Z + 0.86, y - 0.33 + 0.12 * k), (s * 1.22, Z + 0.72, y - 0.36 + 0.2 * k)], 0.014, m["branco"], 6)
+        for k in range(2):  # stripes on the cheek
+            a0 = 1.05 + 0.02 * k
+            tubo("listra", [(s * 1.045 * math.sin(a) * math.cos(h), Z + 0.84 * math.cos(a) * math.cos(h), y + 0.84 * math.sin(h)) for a, h in [(a0 + 0.7 * q / 8, -0.1 - 0.3 * k + 0.1 * q / 8) for q in range(9)]], 0.045, m["listra"], 8)
+    for x, L in ((-0.24, 0.5), (0, 0.72), (0.24, 0.5)):  # and on the brow
+        tubo("listra", [(x * (1 + 0.25 * q / 8), Z + 0.84 * math.sqrt(max(0, 1 - (x / 1.03) ** 2)) * math.cos(h), y + 0.84 * math.sin(h)) for q, h in [(q, 0.62 + L * q / 8) for q in range(9)]], 0.05, m["listra"], 8)
+    esfera("nariz", 0.1, (0, Z + 0.9, y - 0.23), m["preto"], escala=(1.25, 0.8, 0.7), segs=18)
+    for s in (-1, 1):
+        tubo("boca", [(s * (0.13 - 0.13 * math.cos(a)), Z + 0.9 - 0.02 * math.sin(a), y - 0.34 - 0.1 * math.sin(a)) for a in [math.pi * k / 10 for k in range(11)]], 0.02, m["preto"], 8)
+    origem(juntos("gata_cabeca", antes), (0, Z, 3.05))
 
 
 def podio():
@@ -223,7 +232,7 @@ def construir():
     f.objeto("pedrinha", m["terra"])
     marca("largada", (0, -9.0, 0))
     marca("chegada", (0, 2.3, 0))
-    marca("boneca", (DX, DZ, 0))
+    marca("gata", (DX, DZ, 0))
 
     em("muros")
     muro(-8.9, 9, -8.9, -11.6)
@@ -235,7 +244,7 @@ def construir():
         nuvem(-8.83, y, z, k, rot=math.pi / 2)
         nuvem(7.83, y - 0.1, z + 0.7, k * 0.9, rot=-math.pi / 2)
     # the gate they came in by, and the sign over it
-    caixa("porta", 2.6, 0.1, 2.5, (0, -11.5, 0), m["rosa"], bevel=0.03)
+    caixa("porta", 2.6, 0.1, 2.5, (0, -11.5, 0), m["klein"], bevel=0.03)
     for s in (-1, 1):
         caixa("porta", 0.16, 0.2, 2.7, (s * 1.38, -11.46, 0), m["topo"], bevel=0.03)
         esfera("porta", 0.07, (s * 0.16, -11.42, 1.2), m["ouro"], segs=12)
@@ -263,7 +272,7 @@ def construir():
     cilindro("canteiro", 1.35, 0.16, (tx, tz, 0), m["cinza"], 40, bevel=0.04)
     cilindro("canteiro_terra", 1.18, 0.03, (tx, tz, 0.15), m["terra"], 40)
 
-    boneca()
+    gata()
     podio()
 
 

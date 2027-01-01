@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { abrirAudio, tocar, useTituloPiscando } from "@/components/site/jogar/avisos"
+import { tocar, useTituloPiscando } from "@/components/site/jogar/avisos"
+import { SoAssistir, useChamada } from "@/components/site/jogar/chamada"
 import { Aviso, Tela, Tempo, useEspaco, vibrar } from "@/components/site/jogar/tela"
 import { jogar } from "@/content/jogar"
 import type { Room, StopGame, StopItem } from "@/lib/sala"
@@ -55,24 +56,14 @@ export function StopScreen({ jogo, room, login }: { jogo: StopGame; room: Room; 
 }
 
 function Entrada({ jogo, room }: { jogo: StopGame; room: Room }) {
-  const cheia = !jogo.jogo && jogo.mesa.length >= MESAS
+  useChamada(jogar.names.stop, jogo.jogo)
+  const cheia = jogo.mesa.length >= MESAS
   return (
     <div className="flex w-full flex-col gap-5 text-center">
-      <p className="text-5xl font-medium tracking-[-0.03em] text-balance">{jogo.jogo ? T.in : T.call}</p>
-      <p className="mx-auto max-w-[24rem] text-[17px]">{jogo.jogo ? T.inHint : cheia ? T.full : T.how}</p>
-      <button
-        type="button"
-        aria-pressed={jogo.jogo}
-        disabled={cheia}
-        onClick={() => {
-          abrirAudio()
-          room.answer({ pronto: !jogo.jogo })
-          vibrar(40)
-        }}
-        className={cn("cut px-6 py-6 text-2xl font-medium disabled:opacity-40", jogo.jogo ? "bg-navy text-paper" : "bg-ouro text-navy")}
-      >
-        {jogo.jogo ? T.leave : T.join}
-      </button>
+      <p className="text-5xl font-medium tracking-[-0.03em] text-balance">{T.call}</p>
+      <p className="text-2xl font-medium">{jogo.jogo ? jogar.room.in : jogar.room.watching}</p>
+      <p className="mx-auto max-w-[24rem] text-[17px]">{!jogo.jogo && cheia ? T.full : T.how}</p>
+      <SoAssistir dentro={jogo.jogo} cheia={cheia} room={room} />
       <p className="text-[15px]">{com(T.tables, { n: jogo.mesa.length })}</p>
       <p className="text-[15px] break-words text-paper/85">{jogo.mesa.join(", ")}</p>
     </div>

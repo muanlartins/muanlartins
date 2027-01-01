@@ -70,23 +70,16 @@ test("STOP: the points, the answers only theirs and who shouted", () => {
   assert.equal(k.total, 4)
 })
 
-test("batatinha: who crossed has a place, who fell has how far they got; nobody across is no champion", () => {
-  const jogar = (anda) => {
-    let j = M.abrir({ id: "jogo-7", jogo: "batatinha", inscritos: ["ana", "bia"] }, 0)
-    let t = 0
-    while (j.fase !== "fim") {
-      j = M.comecar(j, t)
-      if (j.fase === "fim") break
-      const dura = j.canto.dura
-      for (const p of j.corrida.filter((p) => p.fora === null && p.chegou === null)) j = r(j, p.login, anda(p.login, j.rodada, dura), t + dura)
-      j = M.fechar(M.fechar(j, t + dura), t + dura + 3000)
-      t += 20000
-    }
-    return j
+test("ultimodepe: who is standing has a place, who fell has how many trials they got through", () => {
+  const PASSO = { chamada: "comecar", prova: "comecar", tiros: "comecar", quebras: "comecar", balanco: "comecar", pulo: "comecar", anda: "fechar", parada: "fechar", recorta: "fechar", vez: "fechar" }
+  let j = M.abrir({ id: "jogo-7", jogo: "ultimodepe", inscritos: ["ana", "bia", "caio", "duda"] }, 0)
+  const de = (l) => j.corrida.find((p) => p.login === l)
+  for (let t = 0; j.fase !== "fim"; t += 70_000) {
+    // duda moves under the doll's eyes, caio breaks the biscuit, bia jumps onto the false pane
+    if (j.fase === "anda") for (const p of j.corrida.filter((p) => !p.fora && p.chegou === null)) j = r(j, p.login, { andou: j.canto.dura, ...(p.login === "duda" && { mexeu: true }) }, j.fecha)
+    if (j.fase === "recorta") for (const l of ["caio", "ana", "bia"]) if (!de(l).fora) j = r(j, l, l === "caio" ? { corte: 0.2, trincas: 3 } : { corte: 1, trincas: 0 }, j.fecha - (l === "ana" ? 9000 : 0))
+    if (j.fase === "vez") j = r(j, M.paraOPalco(j, t).vez, { lado: 1 - j.ponte.certo[j.ponte.feitas.length] }, t)
+    j = M[PASSO[j.fase]](j, t)
   }
-  const k = fim(jogar((l, rodada, dura) => ({ andou: dura, ...(l === "bia" && rodada === 2 && { mexeu: true }) })))
-  assert.deepEqual(k.gente.map((p) => [p.login, p.lugar]), [["ana", 1], ["bia", null]])
-  assert.equal(k.gente[0].metros, 100)
-  assert.ok(k.gente[1].metros > 0 && k.gente[1].metros < 100)
-  assert.ok(fim(jogar(() => ({ andou: 500, mexeu: true }))).gente.every((p) => p.lugar === null))
+  assert.deepEqual(fim(j).gente.map((p) => [p.login, p.lugar, p.provas]), [["ana", 1, 3], ["bia", null, 2], ["caio", null, 1], ["duda", null, 0]])
 })

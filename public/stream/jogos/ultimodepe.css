@@ -1,0 +1,35 @@
+/* Último de Pé's page pieces (ultimodepe.js). What it shares with the others is in quiz.css and danca.css. */
+.t-canto { position: absolute; left: 50%; bottom: 46px; display: flex; align-items: baseline; gap: 4px; padding: 10px 44px 20px; background: var(--navy); color: var(--paper); font-size: 74px; line-height: 1; font-weight: 700; white-space: nowrap; opacity: 0; transform: translate(-50%, 60px); transition: opacity 0.2s, transform 0.35s var(--ease); }
+.t-canto.vai { opacity: 1; transform: translate(-50%, 0); }
+.t-canto span { opacity: 0.38; transition: opacity 0.1s; }
+.t-canto span.meio { margin-left: 22px; }
+.t-canto span.foi { opacity: 1; }
+.t-canto span.agora { color: var(--ouro); animation: t-pula 0.28s var(--ease); }
+.t-canto.virou { background: var(--loss); }
+@keyframes t-pula { 40% { transform: translateY(-16px) scale(1.14); } }
+.t-estado { position: absolute; left: 44px; top: 40px; display: grid; gap: 6px; min-width: 330px; color: var(--paper); font-size: 30px; font-weight: 600; opacity: 0; transform: translateX(-60px); transition: opacity 0.3s, transform 0.45s var(--ease); }
+.t-estado.vai { opacity: 1; transform: none; }
+.t-estado p { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; margin: 0; padding: 8px 22px 11px; background: var(--navy); }
+.t-estado b { font-size: 42px; line-height: 1; font-variant-numeric: tabular-nums; }
+.t-estado p.passou b { color: var(--ouro); } .t-estado p.fora b { color: #85a7ff; }
+.t-olhos { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.18s; background: radial-gradient(ellipse at center, transparent 46%, rgb(8 14 60 / 0.78)); }
+.t-olhos.vai { opacity: 1; }
+.etiqueta.caiu { background: var(--loss); color: var(--paper); }
+.etiqueta.atravessou { background: var(--ouro); color: var(--navy); }
+.d-grande.virou { top: 300px; font-size: 150px; color: #ff6b5e; }
+/* between the trials */
+.u-cortina { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--klein); color: var(--paper); clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%); transition: clip-path 0.45s var(--ease); }
+.u-cortina.vai { clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%); }
+.u-cortina .n { margin: 0; color: var(--ouro); font-size: 84px; line-height: 1; font-weight: 700; }
+.u-cortina h2 { margin: 0; font-size: 168px; line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; text-align: center; }
+.u-regra { position: absolute; left: 50%; bottom: 56px; max-width: 1500px; padding: 16px 48px 22px; background: var(--navy); color: var(--paper); font-size: 50px; line-height: 1.15; font-weight: 600; text-align: center; opacity: 0; transform: translate(-50%, 60px); transition: opacity 0.25s, transform 0.4s var(--ease); width: max-content; }
+.u-regra.vai { opacity: 1; transform: translate(-50%, 0); }
+.u-placar { position: absolute; right: 70px; top: 50px; display: flex; align-items: baseline; gap: 22px; color: var(--paper); text-shadow: 0 6px 0 var(--navy), 0 0 30px rgb(2 10 48 / 0.6); opacity: 0; transition: opacity 0.25s; }
+.u-placar.vai { opacity: 1; }
+.u-placar b { font-size: 250px; line-height: 0.9; font-weight: 700; color: var(--ouro); font-variant-numeric: tabular-nums; }
+.u-placar span { font-size: 92px; font-weight: 700; }
+.u-relogio { position: absolute; right: 44px; top: 40px; min-width: 150px; padding: 6px 26px 16px; background: var(--navy); color: var(--paper); font-size: 104px; line-height: 1; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.25s; }
+.u-relogio.vai { opacity: 1; } .u-relogio.acaba { background: var(--loss); }
+.u-lado { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; gap: 16px; padding: 8px 24px 13px; background: var(--navy); color: var(--paper); font-size: 40px; line-height: 1; font-weight: 700; opacity: 0; transition: opacity 0.2s, background 0.2s; transform-origin: 50% 0; }
+.u-lado.vai { opacity: 1; } .u-lado b { font-size: 56px; color: var(--ouro); font-variant-numeric: tabular-nums; }
+.u-lado.ganha { background: var(--klein); } .u-lado.foi { background: var(--ouro); color: var(--navy); } .u-lado.foi b { color: var(--navy); }

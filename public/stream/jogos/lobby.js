@@ -11,7 +11,7 @@ const MAX = 2 * CABEM
 const LIVRE = 0.23 // tan of half the angle left between the invitation and the list, at FOV
 const FOV = 30
 
-/** { ligar(c, larga), desligar(), por({ gente, querem }) } */
+/** { ligar(c, larga), desligar(), por({ gente, querem, jogam }) }: `jogam`, who is in the game being called; the others only watch. */
 export function criarLobby(palco) {
   const caixa = el("div", "l-lista")
   const titulo = el("h2", "cortado")
@@ -25,14 +25,15 @@ export function criarLobby(palco) {
   let novos = []
   const linhas = new Map()
 
-  function por({ gente = [], querem = [] }) {
-    agora = { gente, querem }
+  function por({ gente = [], querem = [], jogam = null }) {
+    agora = { gente, querem, jogam }
     if (!c) return
     if (conhecidos) novos.push(...gente.filter((g) => !conhecidos.has(g)))
     conhecidos = new Set(gente)
-    const ordem = [...querem, ...gente.filter((g) => !querem.includes(g))]
+    const antes = jogam ?? querem
+    const ordem = [...antes, ...gente.filter((g) => !antes.includes(g))]
     const cabem = ordem.length > MAX ? ordem.slice(0, MAX - 1) : ordem
-    titulo.textContent = `Na sala: ${gente.length}`
+    titulo.textContent = jogam ? `No jogo: ${jogam.length}` : `Na sala: ${gente.length}`
     caixa.classList.toggle("duas", cabem.length > CABEM)
     mostrar(caixa, gente.length > 0)
     for (const [l, e] of linhas) if (!cabem.includes(l)) e.remove(), linhas.delete(l)
@@ -43,10 +44,10 @@ export function criarLobby(palco) {
         e.append(el("b"), el("span", "n", l), el("span", "q"))
         linhas.set(l, e)
       }
-      const vez = i < querem.length
+      const vez = !jogam && i < querem.length
       e.classList.toggle("quer", vez)
       e.children[0].textContent = vez ? `${i + 1}º` : ""
-      e.children[2].textContent = vez ? "quer jogar" : ""
+      e.children[2].textContent = vez ? "quer jogar" : jogam && i >= jogam.length ? "assistindo" : ""
       if (lista.children[i] !== e) lista.insertBefore(e, lista.children[i] ?? null)
     })
     lista.querySelector(".mais")?.remove()

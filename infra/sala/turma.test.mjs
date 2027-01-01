@@ -1,8 +1,8 @@
-// node --test infra/sala/turma.test.mjs: STOP's and the batatinha's rules, and what of each the room tells whom.
+// node --test infra/sala/turma.test.mjs: STOP's and Último de Pé's rules, and what of each the room tells whom.
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { CANTOS_MAX, CORREDORES_MAX, GRACA, PISTA, SILABAS, sortearCanto } from "./batatinha.mjs"
+import { CANTOS_MAX, CORREDORES_MAX, GRACA, PISTA, SILABAS, sortearCanto } from "./ultimodepe.mjs"
 import * as M from "./motor.mjs"
 import { criarSala, lojaNaMemoria } from "./sala.mjs"
 import { CATEGORIAS, DEPOIS_DO_STOP, FOLGA_CELULAR, RODADAS, TEMPO } from "./stop.mjs"
@@ -12,19 +12,39 @@ const semente = (s = 1) => () => ((s = (s * 16807) % 2147483647), s / 2147483647
 const r = (j, login, dado, em = 100) => M.responder(j, login, { jogo: "g", rodada: j.rodada, ...dado }, em, semente(3))
 const abrir = (jogo, nomes) => nomes.reduce((j, n) => r(j, n, { pronto: true }), M.abrir({ id: "g", jogo }, 0))
 
-// ---------- batatinha ----------
-const campo = (nomes) => M.comecar(abrir("batatinha", nomes), 0, semente(7))
+// ---------- Último de Pé ----------
+/** Called, told about the first trial, and the first song on. */
+const campo = (nomes) => M.comecar(M.comecar(abrir("ultimodepe", nomes), 0), 0, semente(7))
 const de = (j, l) => j.corrida.find((p) => p.login === l)
-/** A whole song: what each says at its end, then the doll's look and who goes down. */
+const vivos = (j) => j.corrida.filter((p) => p.fora === null).map((p) => p.login)
+/** A whole song: what each says at its end, then the cat's look and who goes down. */
 function cantar(j, falas = {}) {
-  let t = j.fecha
+  const t = j.fecha
   for (const [l, d] of Object.entries(falas)) j = r(j, l, d, t)
   j = M.fechar(j, t, semente(2))
   assert.equal(j.fase, "parada")
   return M.fechar(j, j.fecha, semente(2))
 }
+/** Past the batatinha with these through, up to the biscuits. */
+function biscoitos(nomes, passam = nomes) {
+  let j = campo(nomes)
+  j = { ...j, corrida: j.corrida.map((p) => ({ ...p, andou: passam.includes(p.login) ? PISTA - 100 : 0 })) }
+  j = cantar(j, Object.fromEntries(nomes.map((l) => [l, passam.includes(l) ? { andou: 500 } : { mexeu: true }])))
+  j = M.comecar(j, 0)
+  assert.equal(j.fase, "balanco")
+  return M.comecar(M.comecar(j, 0), 0, semente(4))
+}
+/** On to the bridge: the first of `nomes` is the slowest with the biscuit, so the first to jump. */
+function ponte(nomes) {
+  let j = biscoitos(nomes)
+  nomes.forEach((l, i) => (j = r(j, l, { corte: 1, trincas: 0 }, 50_000 - i * 1000)))
+  assert.equal(j.fase, "quebras")
+  return M.comecar(M.comecar(M.comecar(j, 0), 0), 0, semente(9))
+}
+const certo = (j) => j.ponte.certo[j.ponte.feitas.length]
+const saltar = (j, acerta) => M.comecar(r(j, M.paraOPalco(j, 0).vez, { lado: acerta ? certo(j) : 1 - certo(j) }), 0)
 
-test("batatinha: the songs are never one pace, always nine syllables, and she turns on the last", () => {
+test("ultimodepe: the songs are never one pace, always nine syllables, and she turns on the last", () => {
   const sorte = semente(11)
   const jeitos = new Set()
   for (let i = 1; i <= 60; i++) {
@@ -38,22 +58,22 @@ test("batatinha: the songs are never one pace, always nine syllables, and she tu
   assert.equal(jeitos.size, 4)
 })
 
-test("batatinha: in and out in the call, each with a number of their own, up to the field's size", () => {
-  let j = abrir("batatinha", ["ana", "bia"])
+test("ultimodepe: in and out in the call, each with a number of their own, up to the field's size", () => {
+  let j = abrir("ultimodepe", ["ana", "bia"])
   assert.equal(new Set(j.corrida.map((p) => p.numero)).size, 2)
   j = r(j, "ana", { pronto: false })
   assert.deepEqual(j.corrida.map((p) => p.login), ["bia"])
-  const cheia = abrir("batatinha", Array.from({ length: CORREDORES_MAX }, (_, i) => `p${i}`))
+  const cheia = abrir("ultimodepe", Array.from({ length: CORREDORES_MAX }, (_, i) => `p${i}`))
   assert.equal(new Set(cheia.corrida.map((p) => p.numero)).size, CORREDORES_MAX)
   assert.throws(() => r(cheia, "ana", { pronto: true }), recusa("lotada"))
-  assert.throws(() => M.comecar(M.abrir({ id: "g", jogo: "batatinha" }, 0), 0), recusa("vazia"))
+  assert.throws(() => M.comecar(M.abrir({ id: "g", jogo: "ultimodepe" }, 0), 0), recusa("vazia"))
 })
 
 test("batatinha: who walks advances, who moves under her eyes is out and stays out", () => {
   let j = cantar(campo(["ana", "bia", "caio"]), { ana: { andou: 1500 }, bia: { andou: 2000, mexeu: true } })
   assert.equal(j.fase, "tiros")
   assert.deepEqual(j.resultado, { fora: ["bia"], chegaram: [], tarde: [] })
-  assert.deepEqual([de(j, "ana").andou, de(j, "bia").fora, de(j, "caio").andou], [1500, 1, 0])
+  assert.deepEqual([de(j, "ana").andou, de(j, "bia").fora.prova, de(j, "caio").andou], [1500, "batatinha", 0])
   j = M.comecar(j, 1e5, semente(5))
   assert.throws(() => r(j, "bia", { andou: 100 }, 1e5 + 500), recusa("torcida"))
   j = cantar(j, { ana: { andou: 1200 } })
@@ -69,28 +89,91 @@ test("batatinha: a phone can't have walked more than the song, nor before it hap
   assert.throws(() => r(j, "ana", { valor: 1 }), recusa("valor"))
 })
 
-test("batatinha: across the line you're through, whatever comes after, and the first one wins", () => {
+test("batatinha: across the line you're through, whatever comes after", () => {
   let j = campo(["ana", "bia", "caio"])
   j = { ...j, corrida: j.corrida.map((p) => ({ ...p, andou: p.login === "caio" ? 0 : PISTA - 1000 })) }
   j = cantar(j, { ana: { andou: 1400, quando: 1700 }, bia: { andou: 1100, quando: 1300, mexeu: true }, caio: { andou: 300, mexeu: true } })
   assert.deepEqual(j.resultado, { fora: ["caio"], chegaram: ["bia", "ana"], tarde: [] })
-  assert.ok(M.paraOPalco(j, 0).acabou)
-  j = M.mostrar(j)
-  assert.equal(j.fase, "fim")
-  assert.deepEqual([j.podio, j.resto], [["bia", "ana"], ["caio"]])
+  j = M.comecar(j, 0)
+  assert.deepEqual([j.fase, vivos(j), j.voltaram], ["balanco", ["ana", "bia"], []])
+  j = M.comecar(j, 0)
+  assert.deepEqual([j.fase, j.prova, de(j, "ana").chegou], ["prova", "biscoito", null])
 })
 
-test("batatinha: with the songs over, whoever is still on the field is out; nobody may win", () => {
-  let j = campo(["ana", "bia"])
-  for (let i = 1; i < CANTOS_MAX; i++) j = M.comecar(cantar(j, { ana: { andou: 100 } }), 0, semente(i))
-  assert.equal(j.rodada, CANTOS_MAX)
+test("batatinha: with the songs over whoever is on the field falls, and the two who got furthest come back", () => {
+  let j = campo(["ana", "bia", "caio"])
+  for (let i = 1; i < CANTOS_MAX; i++) j = M.comecar(cantar(j, { ana: { andou: 100 }, caio: { andou: 200 } }), 0, semente(i))
+  assert.equal(j.musica, CANTOS_MAX)
   j = cantar(j)
-  assert.deepEqual(j.resultado.tarde, ["ana", "bia"])
+  assert.deepEqual(j.resultado.tarde, ["ana", "bia", "caio"])
   j = M.comecar(j, 0, semente(1))
-  assert.deepEqual([j.fase, j.podio, j.resto], ["fim", [], ["ana", "bia"]])
+  assert.deepEqual([j.fase, j.voltaram, vivos(j)], ["balanco", ["caio", "ana"], ["ana", "caio"]])
 })
 
-test("batatinha: the stream puts in, takes out and brings back; a login changes everywhere", () => {
+test("biscoito: a shape each, cut whole you're through, the third crack breaks it, and it closes with the last one", () => {
+  let j = biscoitos(["ana", "bia", "caio", "duda"])
+  assert.equal(j.fase, "recorta")
+  assert.equal(new Set(Object.values(j.formas)).size, 4)
+  assert.equal(M.paraOJogador(j, "ana", 0).forma, j.formas.ana)
+  // nobody is done in a second
+  assert.ok(de(r(j, "ana", { corte: 1, trincas: 0 }, 1000), "ana").corte < 0.5)
+  j = r(j, "ana", { corte: 0.4, trincas: 1 }, 20_000)
+  j = r(j, "ana", { corte: 0.3, trincas: 0 }, 21_000)
+  assert.deepEqual([de(j, "ana").corte, de(j, "ana").trincas], [0.4, 1])
+  j = r(j, "bia", { corte: 1, trincas: 2 }, 22_000)
+  assert.throws(() => r(j, "bia", { corte: 1, trincas: 3 }, 23_000), recusa("fechou"))
+  j = r(j, "ana", { corte: 0.5, trincas: 3 }, 24_000)
+  j = r(j, "duda", { corte: 1, trincas: 0 }, 25_000)
+  assert.equal(j.fase, "recorta")
+  j = M.fechar(j, j.fecha)
+  assert.deepEqual(j.resultado, { fora: ["ana"], chegaram: ["bia", "duda"], tarde: ["caio"] })
+  assert.deepEqual(vivos(j), ["bia", "duda"])
+})
+
+test("vidro: the slowest with the biscuit goes ahead, who picks wrong falls, and the rest know that row", () => {
+  let j = ponte(["ana", "bia", "caio", "duda"])
+  let v = M.paraOPalco(j, 0)
+  assert.deepEqual([j.fase, v.vez, v.ponte.filas], ["vez", "ana", 6])
+  assert.doesNotMatch(JSON.stringify([v, M.paraOJogador(j, "ana", 0)]), /certo/)
+  j = saltar(j, true)
+  assert.equal(M.paraOPalco(j, 0).vez, "ana")
+  j = r(j, "ana", { lado: 1 - certo(j) })
+  // the phones don't hear how it went before the screen has shown it
+  for (const l of ["ana", "bia"]) assert.ok(!("caiu" in M.paraOJogador(j, l, 0).resultado))
+  assert.equal(M.paraOPalco(j, 0).resultado.caiu, true)
+  assert.equal(de(j, "ana").fora, null)
+  j = M.comecar(j, 0)
+  v = M.paraOPalco(j, 0)
+  assert.deepEqual([v.vez, v.ponte.feitas.length, de(j, "ana").fora.prova], ["bia", 2, "vidro"])
+})
+
+test("vidro: the last one standing wins without crossing; the podium and the others come in order", () => {
+  let j = ponte(["ana", "bia", "caio"])
+  j = saltar(saltar(j, false), false)
+  assert.deepEqual([j.fase, j.podio, j.resto], ["fim", ["caio"], ["bia", "ana"]])
+  let k = ponte(["ana", "bia", "caio"])
+  k = saltar(k, false)
+  while (k.fase !== "fim") k = saltar(k, true)
+  assert.deepEqual([k.podio, k.resto], [["bia", "caio"], ["ana"]])
+})
+
+test("vidro: everybody else votes, and the vote pushes whoever lets the time go by", () => {
+  let j = ponte(["ana", "bia", "caio"])
+  for (const [l, lado] of [["bia", 1], ["caio", 1], ["zeca", 0], ["zeca", 1]]) j = r(j, l, { lado })
+  assert.deepEqual([M.paraOJogador(j, "ana", 0).votos, M.paraOJogador(j, "bia", 0).votos, M.paraOJogador(j, "bia", 0).voto], [[0, 3], null, 1])
+  j = M.fechar(j, j.fecha, semente(1))
+  assert.deepEqual([j.resultado.lado, j.resultado.empurrao], [1, "torcida"])
+  assert.equal(M.fechar(ponte(["ana", "bia"]), 0, semente(1)).resultado.empurrao, "sorte")
+})
+
+test("ultimodepe: alone it can be played to the end, and the bridge has to be crossed", () => {
+  let j = ponte(["ana"])
+  assert.equal(j.ponte.filas, 3)
+  j = saltar(saltar(j, true), true)
+  assert.deepEqual([saltar(j, true).podio, saltar(j, false).podio], [["ana"], []])
+})
+
+test("ultimodepe: the stream puts in, takes out and brings back; a login changes everywhere", () => {
   let j = cantar(campo(["ana", "bia"]), { ana: { andou: 1000 }, bia: { mexeu: true } })
   j = M.mexer(j, { faz: "vida", login: "bia" }, 0)
   assert.equal(de(j, "bia").fora, null)
@@ -103,7 +186,16 @@ test("batatinha: the stream puts in, takes out and brings back; a login changes 
   // everybody gone in the middle of it: it still ends
   j = M.comecar(j, 0, semente(1))
   for (const l of ["ana", "caio"]) j = M.mexer(j, { faz: "tirar", login: l }, 0)
-  assert.equal(M.comecar(cantar(j), 0).fase, "fim")
+  assert.equal(M.comecar(M.comecar(cantar(j), 0), 0).fase, "fim")
+  // whoever was about to jump leaves: it's the next one's turn, with all the time
+  let k = M.mexer(ponte(["ana", "bia", "caio"]), { faz: "tirar", login: "ana" }, 9000)
+  assert.deepEqual([k.fase, M.paraOPalco(k, 0).vez, k.fecha > 15_000], ["vez", "bia", true])
+  k = M.trocarLogin(saltar(k, true), "bia", "rosa")
+  assert.deepEqual([M.paraOPalco(k, 0).vez, k.ponte.feitas[0].login], ["rosa", "rosa"])
+  assert.equal(M.mexer(k, { faz: "tirar", login: "rosa" }, 0).fase, "fim")
+  // back on their feet on the bridge: behind everyone
+  k = M.mexer(saltar(ponte(["ana", "bia", "caio"]), false), { faz: "vida", login: "ana" }, 0)
+  assert.deepEqual(k.ponte.ordem, ["bia", "caio", "ana"])
 })
 
 // ---------- STOP ----------
@@ -230,8 +322,8 @@ function montar(nomes) {
 test("the room: a step goes only to the screen, and who moved is nobody else's news yet", async () => {
   const { sala, recebeu, ultima, acao, entrar } = montar(["ana", "bia"])
   await entrar()
-  await acao("abrir", { id: "g", jogo: "batatinha" })
-  for (const n of ["ana", "bia"]) await sala.receber(n, { t: "resposta", jogo: "g", rodada: 0, pronto: true })
+  await acao("abrir", { id: "g", jogo: "ultimodepe" })
+  await acao("comecar")
   await acao("comecar")
   await sala.receber("ana", { t: "passo", jogo: "g", rodada: 1, anda: true })
   assert.deepEqual([ultima("tv", "passo").login, ultima("tv", "passo").anda, ultima("bia", "passo")], ["ana", true, undefined])
@@ -268,4 +360,37 @@ test("the room: writing is between a phone and the screen, STOP is everyone's, a
 test("stop: someone put in by the stream from a phone brings the phone's time with them", () => {
   const abre = (celular) => M.sinal(M.comecar(M.mexer(M.abrir({ id: "p", jogo: "stop", inscritos: ["ana"] }, 0), { faz: "por", login: "bia", celular }, 0), 0), 0)
   assert.equal(abre(true).prazo - abre(false).prazo, 20000)
+})
+
+test("the room: whoever is on the page is in the game, whoever arrives during the call too, and who only watches stays out", async () => {
+  const { sala, ultima, acao, entrar } = montar(["ana", "bia", "caio", "duda"])
+  const joga = () => ultima("tv", "jogo").jogo.corrida.map((p) => p.login)
+  await entrar()
+  await sala.receber("bia", { t: "assisto", sim: true })
+  await sala.receber("duda", { t: "quero", sim: true })
+  await acao("abrir", { id: "g", jogo: "ultimodepe" })
+  assert.deepEqual(joga(), ["duda", "ana", "caio"])
+  await sala.receber("eva", { t: "entrar", token: "eva" })
+  await sala.receber("gil", { t: "entrar", token: "gil", assiste: true })
+  assert.deepEqual(joga(), ["duda", "ana", "caio", "eva"])
+  // out by choice, and back
+  await sala.receber("ana", { t: "assisto", sim: true })
+  await sala.receber("bia", { t: "assisto", sim: false })
+  assert.deepEqual(joga(), ["duda", "caio", "eva", "bia"])
+  assert.equal(ultima("ana", "jogo").jogo.eu, -1)
+  await acao("comecar")
+  await sala.receber("rita", { t: "entrar", token: "rita" })
+  assert.equal(joga().length, 4)
+})
+
+test("the room: on the bridge a vote is between its owner, the screen and who's about to jump", async () => {
+  const { sala, recebeu, ultima, acao, entrar } = montar(["ana", "bia", "caio"])
+  await entrar()
+  await acao("abrir", { id: "g", jogo: "ultimodepe" })
+  for (let i = 0; i < 60 && ultima("tv", "jogo").jogo.fase !== "vez"; i++) await acao(["anda", "parada", "recorta"].includes(ultima("tv", "jogo").jogo.fase) ? "fechar" : "comecar")
+  const { vez, rodada } = ultima("tv", "jogo").jogo
+  const [vota, outro] = ["ana", "bia", "caio"].filter((l) => l !== vez)
+  const antes = recebeu[outro].length
+  await sala.receber(vota, { t: "resposta", jogo: "g", rodada, lado: 1 })
+  assert.deepEqual([ultima("tv", "jogo").jogo.votos, ultima(vez, "jogo").jogo.votos, ultima(vota, "jogo").jogo.voto, recebeu[outro].length], [[0, 1], [0, 1], 1, antes])
 })

@@ -235,11 +235,11 @@ function montar(nomes) {
 test("the room: the bomb's letters go round as they're typed, and everyone sees the turn's time", async () => {
   const { sala, recebeu, ultima, loja, entrar } = montar(["ana", "bia", "caio"])
   await entrar()
-  await sala.receber("ana", { t: "quero", sim: true })
+  await sala.receber("bia", { t: "quero", sim: true })
+  await sala.receber("caio", { t: "assisto", sim: true })
   await sala.receber("tv", { t: "acao", acao: "abrir", id: "g", jogo: "bomba" })
-  assert.deepEqual(ultima("tv", "jogo").jogo.roda.map((p) => p.login), ["ana"], "who asked to play is in")
+  assert.deepEqual(ultima("tv", "jogo").jogo.roda.map((p) => p.login), ["bia", "ana"], "the room is in, who asked to play first")
   assert.deepEqual(ultima("tv", "presentes").querem, [])
-  await sala.receber("bia", { t: "resposta", jogo: "g", rodada: 0, pronto: true })
   await sala.receber("tv", { t: "acao", acao: "comecar", jogo: "g", rodada: 0 })
   const j = ultima("tv", "jogo").jogo
   assert.ok(j.falta > 5000)

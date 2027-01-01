@@ -12,15 +12,17 @@ const JOGOS = [
   ["desenho", "Desenho"],
   ["bomba", "Bomba de palavras"],
   ["stop", "STOP"],
-  ["batatinha", "Batatinha frita 1, 2, 3"],
+  ["ultimodepe", "Último de Pé"],
 ]
-// the whole room plays these: nobody is picked, whoever wants signs up on their phone
-const DA_SALA = ["quiz", "desenho", "bomba", "stop", "batatinha"]
-const PRONTOS = ["quiz", "danca", "faroeste", "jokenpo", "desenho", "bomba", "stop", "batatinha"]
+// the whole room plays these: whoever is on /jogar is in, unless they said they'd only watch
+const DA_SALA = ["quiz", "desenho", "bomba", "stop", "ultimodepe"]
+const PRONTOS = ["quiz", "danca", "faroeste", "jokenpo", "desenho", "bomba", "stop", "ultimodepe"]
 // these go on to the next round by themselves, unless the box is unticked
 const PASSAM = ["quiz", "desenho", "stop"]
-const INSCRITOS = { bomba: "Na roda", desenho: "Vão desenhar", stop: "Vão jogar", batatinha: "Na largada" }
-const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Escolhendo", espera: "Esperando o sinal", sinal: "Valendo", tocando: "Dançando", revelada: "Revelando", placar: "Placar", palavra: "Escolhendo a palavra", desenho: "Desenhando", vez: "Bomba acesa", estouro: "Estourou", letra: "Sorteando a letra", escrevendo: "Escrevendo", parou: "STOP!", correcao: "Votando", pontuada: "Pontos", anda: "Cantando", parada: "Olhando", tiros: "Eliminando", fim: "Acabou" }
+const INSCRITOS = { bomba: "Na roda", desenho: "Vão desenhar", stop: "Vão jogar", ultimodepe: "Jogando" }
+const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Escolhendo", espera: "Esperando o sinal", sinal: "Valendo", tocando: "Dançando", revelada: "Revelando", placar: "Placar", palavra: "Escolhendo a palavra", desenho: "Desenhando", vez: "Bomba acesa", estouro: "Estourou", letra: "Sorteando a letra", escrevendo: "Escrevendo", parou: "STOP!", correcao: "Votando", pontuada: "Pontos", anda: "Cantando", parada: "Olhando", tiros: "Eliminando", prova: "Próxima prova", recorta: "Recortando", quebras: "Quem quebrou", pulo: "Pulando", balanco: "Quem sobrou", "ultimodepe:vez": "Escolhendo o vidro", fim: "Acabou" }
+const faseDe = (j) => FASES[`${j.nome}:${j.fase}`] ?? FASES[j.fase]
+const CAIU = { batatinha: "na batatinha", biscoito: "no biscoito", vidro: "no vidro" }
 const VINCULO = { saiu: "Essa pessoa já saiu da sala.", login: "Esse login da Twitch não é válido.", ocupado: "Esse login já está na sala ou no jogo.", jogando: "Encerra o duelo antes de trocar quem está nele." }
 export const nomeDoJogo = (id) => JOGOS.find(([k]) => k === id)?.[1] ?? id
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
@@ -87,7 +89,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     $("dos-dois").hidden = daSala
     $("passar").hidden = !PASSAM.includes($("jogo").value)
     $("inscricao").hidden = !daSala || quiz()
-    $("chamar").textContent = quiz() ? "Abrir o quiz" : daSala ? "Abrir as inscrições" : "Chamar"
+    $("chamar").textContent = quiz() ? "Abrir o quiz" : daSala ? "Chamar todo mundo" : "Chamar"
     $("chamar").disabled = quiz() ? !$("conjunto").value : daSala ? false : !$("a").value || !$("b").value || $("a").value === $("b").value
   }
   $("jogo").onchange = () => {
@@ -154,7 +156,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
   $("apagar").onclick = () => apagar($("apagar").dataset.id, $("apagar").dataset.sim === "1")
 
   // ---------- the players ----------
-  const BOTAO = { tirar: "Tirar do jogo", vida: "+1 vida", volta: "Voltar com 1 vida", levanta: "Voltar pra pista", pular: "Passar a vez", por: "Pôr no jogo", baixar: "Baixar a mão", sala: "Tirar da sala", perdoar: "Deixar voltar" }
+  const BOTAO = { tirar: "Tirar do jogo", vida: "+1 vida", volta: "Voltar com 1 vida", levanta: "Voltar pro jogo", pular: "Passar a vez", por: "Pôr no jogo", baixar: "Baixar a mão", sala: "Tirar da sala", perdoar: "Deixar voltar" }
   const TROCAR = "Trocar por…"
   let desenhada = ""
   let certeza = null // the "Tirar da sala" that's asking again: { login, ate }
@@ -170,14 +172,14 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     if (j.nome === "desenho") return (j.artistas ?? []).map((login) => ({ login, estado: !chamada && j.artista === login ? "desenhando" : "desenha", faz: ["tirar"] }))
     if (j.nome === "quiz") return []
     if (j.nome === "stop") return (j.mesa ?? []).map((login) => ({ login, estado: chamada ? "vai jogar" : "", faz: ["tirar"] }))
-    if (j.nome === "batatinha") return (j.corrida ?? []).map(({ login, numero, fora, chegou }) => ({ login, estado: `nº ${String(numero).padStart(3, "0")}${chamada ? "" : chegou !== null ? ", atravessou" : fora !== null ? ", fora" : ", na pista"}`, faz: chamada || (fora === null && chegou === null) ? ["tirar"] : fora !== null ? ["levanta"] : [] }))
+    if (j.nome === "ultimodepe") return (j.corrida ?? []).map(({ login, numero, fora }) => ({ login, estado: `nº ${String(numero).padStart(2, "0")}${chamada ? "" : fora ? `, caiu ${CAIU[fora.prova]}` : j.vez === login ? ", na vez do pulo" : ", de pé"}`, faz: fora ? ["levanta"] : ["tirar"] }))
     return j.lutadores.map((login, i) => ({ login, estado: !chamada ? "no duelo" : j.prontos?.[i] ? "pronto" : "ainda não confirmou", faz: chamada ? ["trocar"] : [] }))
   }
   function mostrarGente(e) {
     const j = e.jogo
     const dentro = doJogo(j)
     const no = new Set(dentro.map((p) => p.login))
-    const entra = ["bomba", "desenho", "stop", "batatinha"].includes(j?.nome) && j.fase !== "fim"
+    const entra = ["bomba", "desenho", "stop", "ultimodepe"].includes(j?.nome) && j.fase !== "fim"
     const fila = e.querem ?? []
     const resto = [...fila, ...e.gente.filter((g) => !fila.includes(g))].filter((l) => !no.has(l))
     if (certeza && Date.now() > certeza.ate) certeza = null
@@ -234,7 +236,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
   function mostrarRegistro(r) {
     $("registro").hidden = !r
     if (!r) return
-    const quem = `${nomeDoJogo(r.jogo)}, ${r.campeao ? `vitória de ${r.campeao}` : r.ninguem ? "ninguém sobreviveu" : "empate"}`
+    const quem = `${nomeDoJogo(r.jogo)}, ${r.campeao ? `vitória de ${r.campeao}` : r.ninguem ? "ninguém ficou de pé" : "empate"}`
     $("registrado").textContent = r.erro ? `${quem}: não consegui registrar.` : !r.salvo ? `${quem}: registrando…` : r.apagado ? `${quem}: fora do site.` : `${quem}: no museu e nos perfis${r.foto ? ", com a foto" : r.semFoto ? ", sem a foto (ela não subiu)" : ""}.`
     Object.assign($("apagar").dataset, { id: r.id, sim: r.apagado ? "0" : "1" })
     $("apagar").textContent = r.apagado ? "Pôr de volta no site" : "Tirar do site"
@@ -281,7 +283,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     conferir()
     const inscritos = j?.artistas ?? j?.mesa ?? (j?.roda ?? j?.corrida)?.map((p) => p.login) ?? j?.inscritos ?? []
     const vez = j?.artista ?? j?.roda?.[j.vez]?.login ?? j?.vez
-    $("inscricao").textContent = j && DA_SALA.includes(j.nome) && j.nome !== "quiz" ? (inscritos.length ? `${INSCRITOS[j.nome]}: ${inscritos.join(", ")}` : "Ninguém se inscreveu ainda.") : "Quem quiser entra pelo celular."
+    $("inscricao").textContent = j && DA_SALA.includes(j.nome) && j.nome !== "quiz" ? (inscritos.length ? `${INSCRITOS[j.nome]}: ${inscritos.join(", ")}` : "Ninguém na página ainda.") : "Quem está na página já entra."
     const fora = (j?.lutadores ?? []).filter((l) => !gente.includes(l))
     $("agora").textContent = e.recusada
       ? "A chave não foi aceita."
@@ -289,7 +291,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
         ? "Ligando na sala…"
         : !j
           ? "Nenhum jogo aberto."
-          : `${j.nome === "quiz" ? `${j.titulo}${j.rodada ? `, ${j.rodada} de ${j.total}` : ""}` : DA_SALA.includes(j.nome) ? `${JOGOS.find(([id]) => id === j.nome)[1]}${j.rodada && j.total ? `, ${j.rodada} de ${j.total}` : ""}${j.rodada && j.fase !== "fim" && typeof vez === "string" ? `, vez de ${vez}` : ""}` : j.lutadores.join(" × ")} · ${j.fase === "chamada" && e.montando ? "Montando os personagens…" : FASES[j.fase]}${j.fase !== "fim" && fora.length ? `. Fora da sala: ${fora.join(", ")}` : ""}`
+          : `${j.nome === "quiz" ? `${j.titulo}${j.rodada ? `, ${j.rodada} de ${j.total}` : ""}` : DA_SALA.includes(j.nome) ? `${JOGOS.find(([id]) => id === j.nome)[1]}${j.rodada && j.total ? `, ${j.rodada} de ${j.total}` : ""}${j.rodada && j.fase !== "fim" && typeof vez === "string" ? `, vez de ${vez}` : ""}` : j.lutadores.join(" × ")} · ${j.fase === "chamada" && e.montando ? "Montando os personagens…" : faseDe(j)}${j.fase !== "fim" && fora.length ? `. Fora da sala: ${fora.join(", ")}` : ""}`
     if (j?.fase === "chamada" && !DA_SALA.includes(j.nome) && !e.montando) $("agora").textContent += `. ${j.lutadores.map((l, i) => `${l}: ${j.prontos?.[i] ? "pronto" : "ainda não confirmou"}`).join(", ")}`
     const proxima = PASSAM.includes(j?.nome) && j.fase === "placar"
     const semNinguem = j?.fase === "chamada" && DA_SALA.includes(j.nome) && j.nome !== "quiz" && !inscritos.length
@@ -309,7 +311,7 @@ export function estadoDosJogos() {
     return null
   }
 }
-export const nomeDaFase = (e) => (e.jogo ? FASES[e.jogo.fase] : `${e.gente.length} na sala`)
+export const nomeDaFase = (e) => (e.jogo ? faseDe(e.jogo) : `${e.gente.length} na sala`)
 
 export function montarAbaJogos(raiz) {
   const manda = (acao, mais = {}) => localStorage.setItem("jogos:comando", JSON.stringify({ acao, ...mais, em: Date.now() }))
