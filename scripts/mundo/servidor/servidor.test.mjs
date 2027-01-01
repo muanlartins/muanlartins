@@ -4,9 +4,10 @@ import { randomBytes } from "node:crypto"
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import test from "node:test"
+import { describe, it } from "node:test"
 import { Cliente, ORIGEM } from "./cliente.mjs"
 import { Casas, cabe, limpar } from "./casas.mjs"
+import { Contas } from "./contas.mjs"
 import { CATALOGO, PRONTAS } from "../bancada/catalogo.js"
 import { Registro } from "./disco.mjs"
 import { Balde, Orcamento, chaveDoIp, ipDe } from "./guardas.mjs"
@@ -17,6 +18,8 @@ import { ESPERA, PARADAS, Trens, dura } from "./trens.js"
 import { criarServidor } from "./rede.mjs"
 import { BINARIO, Leitor, TEXTO, quadro } from "./ws.mjs"
 
+/** Most of a test is waiting, so they run side by side, a few at a time. */
+const lista = [], test = (nome, corpo) => lista.push([nome, corpo])
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms))
 const mascara = () => randomBytes(4)
 const moradores = JSON.parse(readFileSync(new URL("./moradores.exemplo.json", import.meta.url), "utf8"))
@@ -237,7 +240,7 @@ prova("the nearer, the more often", {}, async ({ s, entrar }) => {
   const fim = s.mundo.tique + 30
   while (s.mundo.tique < fim) { for (const k of nomes) { const p = pessoaDe(s, k); p.z += 0.01; s.mundo.mudou(p) } await dormir(30) }
   const [a, b, c] = nomes.map((k) => n[pessoaDe(s, k).i])
-  assert.ok(a >= 28 && a <= 32 && b >= 9 && b <= 11 && c >= 2 && c <= 4, `${a} ${b} ${c}`)
+  assert.ok(a >= 14 && a <= 16 && b >= 7 && b <= 8 && c >= 2 && c <= 4, `${a} ${b} ${c}`)
 })
 
 // ---------------------------------------------------------------- who one is
@@ -260,7 +263,8 @@ prova("a token that isn't valid gets nobody in, not even as a ghost", { identifi
 test("Twitch says who it is, and only for our own tokens", async () => {
   const resposta = (status, d) => async (url, { headers }) => { assert.equal(url, "https://id.twitch.tv/oauth2/validate"); assert.equal(headers.authorization, "OAuth abcdefghij1234567890"); return { status, ok: status < 300, json: async () => d } }
   const ver = (status, d) => criarTwitch({ clientId: "nosso", buscar: resposta(status, d) })("abcdefghij1234567890")
-  assert.deepEqual(await ver(200, { client_id: "nosso", login: "lua", user_id: "42" }), { conta: "tw:42", nome: "lua", visual: "KP:lua", sigma: null })
+  const { rever, ...lua } = await ver(200, { client_id: "nosso", login: "lua", user_id: "42" }); assert.equal(await rever(), true)
+  assert.deepEqual(lua, { conta: "tw:42", nome: "lua", visual: "KP:lua", sigma: null })
   assert.equal(await ver(200, { client_id: "outro", login: "lua", user_id: "42" }), null)
   assert.equal(await ver(200, { client_id: "nosso" }), null) // an app's token has no person
   assert.equal(await ver(401, {}), null)
@@ -439,9 +443,9 @@ prova("70% of the month halves the rate, 90% closes the world to visits", { varr
   const medir = async () => { const r = b.retratos, t = s.mundo.tique; while (s.mundo.tique < t + 20) { a.mover(a.x, a.z + (s.mundo.tique % 2 ? 0.1 : -0.1)); await dormir(50) } return b.retratos - r }
   const cheio = await medir()
   s.orcamento.somar(7.1e8, 0); await b.esperar("ritmo")
-  assert.equal(b.mensagens.find((m) => m.t === "ritmo").hz, 5)
+  assert.equal(b.mensagens.find((m) => m.t === "ritmo").hz, 2.5)
   const metade = await medir()
-  assert.ok(cheio >= 18 && metade >= 8 && metade <= 11, `${cheio} → ${metade}`)
+  assert.ok(cheio >= 9 && metade >= 4 && metade <= 6, `${cheio} → ${metade}`)
   s.orcamento.somar(0, 2e8)
   assert.deepEqual(await Promise.all([a, b, g].map((c) => c.fechado)), [4009, 4009, 4009])
   for (const c of [a, b, g]) assert.equal(c.mensagens.filter((m) => m.t === "visita").length, 1)
@@ -488,7 +492,7 @@ test("a house only holds what its owner's Σ covers", () => {
 })
 prova("the server refuses a house over one's Σ, whatever the page says", {}, async ({ s, entrar }) => {
   const ana = await entrar("ana"); pessoaDe(s, "ana").sigma = 10
-  ana.pedir({ t: "decorar", planta: PLANTA }); assert.equal((await ana.esperar("recusado")).motivo, "sigma"); assert.equal(s.mundo.casas.de(pessoaDe(s, "ana").conta).planta, null)
+  ana.pedir({ t: "decorar", planta: PLANTA }); assert.equal((await ana.esperar("recusado")).motivo, "sigma"); assert.equal(s.mundo.casas.de(pessoaDe(s, "ana").conta).planta, PRONTAS[0])
 })
 test("Σ from the site's API", async () => {
   const de = (d, ok = true) => criarSigma({ api: "x", buscar: async () => ({ ok, status: 500, json: async () => d }) })("lua")
@@ -547,9 +551,9 @@ prova("only a house may be a long message, and only from someone who came in", {
   assert.equal((await bia.esperar((m) => m.t === "sala" && m.casa)).casa.planta.pecas.length, 50)
 })
 test("houses are on disk when the world comes back", () => {
-  const pasta = mkdtempSync(join(tmpdir(), "mundo-")), a = new Casas(pasta)
-  a.mudar("dev:ana", { planta: PLANTA }); a.mudar("dev:ana", { aberta: false }); a.salvar()
-  assert.deepEqual(new Casas(pasta).de("dev:ana"), { aberta: false, planta: PLANTA })
+  const pasta = mkdtempSync(join(tmpdir(), "mundo-")), contas = new Contas(pasta), a = new Casas(contas)
+  a.mudar("dev:ana", { planta: PLANTA }); a.mudar("dev:ana", { aberta: false }); contas.fechar()
+  assert.deepEqual(new Casas(new Contas(pasta)).de("dev:ana"), { aberta: false, planta: PLANTA })
 })
 
 test("the party's house: its 56 seats are inside it and on low furniture", () => {
@@ -564,3 +568,5 @@ test("the residents' day only uses the seats out of doors", async () => {
   const { assentos } = await import("../bancada/rotina.js"), dentro = new Set(ASSENTOS.filter((a) => a.lugar).map((a) => a.x + "," + a.z))
   assert.equal(assentos().filter((a) => dentro.has(a.x + "," + a.z)).length, 0)
 })
+
+describe("o servidor do mundo", { concurrency: 6 }, () => { for (const [nome, corpo] of lista) it(nome, { timeout: 15e3 }, corpo) })

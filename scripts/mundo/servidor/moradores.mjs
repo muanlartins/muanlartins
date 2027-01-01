@@ -1,7 +1,7 @@
 // People to fill the plaza with, for looking at the page: they stroll, stop, wave, talk and sit.
 //   node scripts/mundo/servidor/moradores.mjs [how many] [port] [--sem-parar]   (Ctrl+C takes them away)
 import { pathToFileURL } from "node:url"
-import { ANDANDO, ANDAR, CORRENDO, CORRER, FRASES, GESTOS } from "./protocolo.js"
+import { ANDANDO, ANDAR, CORRENDO, CORRER, FRASES, GESTOS, RITMO } from "./protocolo.js"
 import { ASSENTOS } from "./lugares.js"
 import { Cliente } from "./cliente.mjs"
 
@@ -46,7 +46,7 @@ export async function povoar({ porta = 8191, n = 20, semParar = false, prefixo =
     bots.push(new Morador(await Cliente.entrar({ porta, ip: `127.${rede}.${k >> 8}.${(k & 255) + 1}`, ficha: `dev:${nome}` }), { semParar }))
   }
   // each on its own clock, as real people's are
-  const relogios = bots.map((b, k) => { let r = setTimeout(() => { r = setInterval(() => b.passo(), 100) }, (k * 37) % 100); return () => { clearTimeout(r); clearInterval(r) } })
+  const relogios = bots.map((b, k) => { let r = setTimeout(() => { r = setInterval(() => b.passo(), 1000 / RITMO) }, (k * 37) % (1000 / RITMO)); return () => { clearTimeout(r); clearInterval(r) } })
   return { bots, parar: () => { relogios.forEach((f) => f()); bots.forEach((b) => b.c.sair()) } }
 }
 

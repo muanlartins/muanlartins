@@ -1,21 +1,29 @@
 // The world's rules: who is where, who sees whom, what one may do. It knows nothing of sockets: each person comes with
 // a connection that has texto([messages]), binario(buffer), fechar(code) and congestionada().
-import { ANDANDO, ANDAR, BYTES_PESSOA, BYTES_TOPO, CORRENDO, CORRER, FRASES, GESTO, GESTOS, HZ, MOTIVOS, NO_TREM, PARADO, SENTADO, escreverCorrecao, escreverPessoa, escreverRetrato, lerMover } from "./protocolo.js"
+import { ANDANDO, ANDAR, BYTES_PESSOA, BYTES_TOPO, CORRENDO, CORRER, FRASES, GESTO, GESTOS, HZ, MEIO, MOTIVOS, NO_TREM, PARADO, RITMO, SENTADO, escreverCorrecao, escreverPessoa, escreverRetrato, lerMover } from "./protocolo.js"
 import { PARADAS, Trens } from "./trens.js"
-import { ASSENTOS, LUGARES, LUGARES_DO_TREM, PERTO_DA_ESTACAO, PERTO_DO_ASSENTO, SALAS } from "./lugares.js"
+import { ASSENTOS, LUGARES, ILHAS, LUGARES_DO_TREM, PERTO_DA_ESTACAO, PERTO_DO_ASSENTO, SALAS, lugarEm } from "./lugares.js"
 import { Balde } from "./guardas.mjs"
 import { Casas, ENTRADA, REGRA, assentos, cabe, limpar } from "./casas.mjs"
+import { Contas } from "./contas.mjs"
+import { bichoVale } from "./bichos.js"
 
-const PERTO = 12, MEIO = 30 // metres: people up to PERTO in every snapshot, up to MEIO in every 3rd, the rest in every 10th
+const PERTO = 12 // metres: people up to PERTO in every snapshot, up to MEIO in every 2nd, the rest in every 5th
+const CADA = HZ / RITMO // ticks between two snapshots
+/** The most people in one snapshot. Past it the nearest and the longest waiting go first, so a crowd costs each one the same. */
+export const TETO = 24
+const VOLTA = 10 * 60e3 // gone for less than this, one comes back to where one was; for longer, one wakes up at home
+export const DIAMANTE = 2000 // Σ: who may live on the high island
 const FOLGA = 1.15 // over the speed limit, for clocks that disagree
 const FOLEGO = 1.2 // seconds of walking one can have saved up, for moves that arrive late and together
 const RECENTE = 5 * 60e3 // how long someone who left can still be blocked or reported
 const r2 = (n) => Math.round(n * 100) / 100
+const PRA_SEMPRE = 24 * 3650
 const inteiro = (n, ate) => Number.isInteger(n) && n >= 0 && n < ate
 
 export class Mundo {
-  constructor({ registro, casas = new Casas(null), moradores = [], maxMembros = 100, maxFantasmas = 40, agora = () => performance.now() }) {
-    Object.assign(this, { registro, casas, maxMembros, maxFantasmas, agora })
+  constructor({ registro, contas = new Contas(null), moradores = [], data = Date.now, aoDenunciar = () => {}, maxMembros = 100, maxFantasmas = 40, agora = () => performance.now() }) {
+    Object.assign(this, { registro, contas, casas: new Casas(contas), maxMembros, maxFantasmas, agora, data, aoDenunciar })
     this.salas = Object.fromEntries(Object.keys(SALAS).map((id) => [id, { id, regra: SALAS[id], membros: new Set(), fantasmas: new Set(), ditos: 0 }]))
     this.abertas = new Map() // account → the room of a house with somebody in it
     this.membros = new Map() // short id → person
@@ -33,10 +41,10 @@ export class Mundo {
   // ---------------------------------------------------------------- coming and going
 
   /** `quem` from the identity function, or null for a ghost. Returns the person, or the code to close with. */
-  entrar(con, quem, lugar) {
-    const agora = this.agora()
-    if (!Object.hasOwn(LUGARES, lugar)) lugar = "praca"
-    const sala = this.salas[LUGARES[lugar].sala], limites = sala.regra
+  entrar(con, quem, lugar, porque) {
+    const agora = this.agora(), pediu = typeof lugar === "string" && Object.hasOwn(LUGARES, lugar)
+    if (!pediu) lugar = "praca"
+    let sala = this.salas[LUGARES[lugar].sala], limites = sala.regra
     if (!quem) {
       if (this.fantasmas.size >= this.maxFantasmas || sala.fantasmas.size >= limites.fantasmas) return 4010
     } else {
@@ -48,29 +56,47 @@ export class Mundo {
       if (this.membros.size - (velha ? 1 : 0) >= this.maxMembros || sala.membros.size - (velha?.sala === sala ? 1 : 0) >= limites.vagas) return 4010
       if (velha) { this.sair(velha); velha.con.fechar(4005) }
     }
+    const conta = quem && this.contas.de(quem.conta), novo = Boolean(quem && !conta.primeira), onde = quem && !pediu && !novo ? this.ondeVolta(conta) : null
+    if (quem) this.contas.mudar(quem.conta, { nome: quem.nome, primeira: conta.primeira ?? this.data(), ultima: this.data() })
     const p = {
-      con, fantasma: !quem, conta: quem?.conta, nome: quem?.nome, visual: quem?.visual, sigma: quem?.sigma ?? null, morador: quem && this.moradorDe.get(quem.conta),
+      con, dono: quem?.dono === true, bicho: conta?.bicho ?? "", fantasma: !quem, conta: quem?.conta, nome: quem?.nome, visual: quem?.visual, sigma: quem?.sigma ?? null, morador: quem && this.moradorDe.get(quem.conta),
       i: quem ? this.novoId() : 0, n: this.conta++, // n only spreads the work over the ticks
       x: 0, z: 0, giro: 0, estado: PARADO, epoca: 0, versao: 0, fio: new Uint8Array(BYTES_PESSOA), folego: FOLEGO, movido: agora,
-      conhecidos: new Map(), // short id → the version I was last sent
+      conhecidos: new Map(), // short id → { v: the version I was last sent, atraso: snapshots it was left out of }
       fila: [], sala: null, assento: -1, gestoAte: 0,
       baldes: { mover: new Balde(20, 12, agora), fala: new Balde(3, 0.5, agora), gesto: new Balde(4, 1, agora), ir: new Balde(3, 1 / 3, agora), sentar: new Balde(4, 1, agora), decorar: new Balde(6, 0.5, agora), bloquear: new Balde(6, 0.2, agora), denunciar: new Balde(3, 1 / 60, agora), erros: new Balde(20, 0.2, agora) },
     }
     if (quem) { this.membros.set(p.i, p); this.porConta.set(p.conta, p) } else this.fantasmas.add(p)
-    p.fila.push({ t: "bemvindo", i: p.i, nome: p.nome, visual: p.visual, fantasma: p.fantasma, hz: HZ / this.lento, bloqueados: quem ? this.registro.bloqueados(p.conta) : [] })
-    this.chegarNaSala(p, sala, lugar)
+    p.fila.push({ t: "bemvindo", i: p.i, nome: p.nome, visual: p.visual, fantasma: p.fantasma, hz: RITMO / this.lento, bloqueados: quem ? this.registro.bloqueados(p.conta) : [], ...(porque && { porque }), ...(quem && { sigma: p.sigma, bicho: p.bicho, mora: conta.mora ?? "vizinhanca", novo, dono: p.dono }) })
+    if (onde?.casa) { p.rua = LUGARES.casa; this.chegarNaSala(p, this.abrirCasa(p.conta, p.nome), undefined, onde.cama ? null : onde, onde.cama); this.avisarCasa(p, true) }
+    else this.chegarNaSala(p, sala, lugar, onde)
     this.avisarMorador(p, true)
     return p
   }
   sair(p) {
     if (p.foi) return
     p.foi = true
+    if (!p.fantasma && !p.apagada) { this.guardarOnde(p); this.contas.mudar(p.conta, { ultima: this.data() }) }
     this.deixarSala(p)
     if (p.fantasma) { this.fantasmas.delete(p); return }
     this.membros.delete(p.i); this.porConta.delete(p.conta)
     this.recentes.set(p.i, { conta: p.conta, nome: p.nome, sala: p.salaDeAntes, em: this.agora() })
     this.avisarMorador(p, false)
   }
+  /** Where someone who was here before comes in: the same spot if they just left, their own bed if it's been a while. */
+  ondeVolta({ onde }) {
+    if (!onde) return null
+    const faz = this.data() - onde.em
+    if (!(faz >= 0 && faz < VOLTA)) return { casa: true, cama: true }
+    if (![onde.x, onde.z, onde.giro].every(Number.isFinite)) return null
+    return (onde.casa ? REGRA : this.salas.centro.regra).cabe(onde.x, onde.z) ? onde : null // the islands may have changed since
+  }
+  guardarOnde(p) {
+    const minha = p.sala.casa === p.conta, o = p.sala.casa && !minha ? (p.rua ?? LUGARES.casa) : p
+    this.contas.mudar(p.conta, { onde: { ...(minha && { casa: true }), x: r2(o.x), z: r2(o.z), giro: r2(o.giro), em: this.data() } })
+  }
+  /** Everything there is to keep, on disk. */
+  salvar() { for (const p of this.membros.values()) if (!p.apagada) this.guardarOnde(p); this.contas.salvar() }
   /** Ids go round all 65,535 before one comes back, so an old one never points at somebody new. */
   novoId() {
     while (this.membros.has(this.proximo) || this.recentes.has(this.proximo)) this.proximo = (this.proximo % 65535) + 1
@@ -80,20 +106,22 @@ export class Mundo {
   }
 
   seVeem(a, b) { return a.fantasma || b.fantasma || !this.registro.separados(a.conta, b.conta) }
-  ficha(p) { return { i: p.i, nome: p.nome, visual: p.visual, x: r2(p.x), z: r2(p.z), giro: r2(p.giro), estado: p.estado, ...(p.assento >= 0 && { a: p.assento }), ...(p.morador && { m: p.morador.m }) } }
+  ficha(p) { return { i: p.i, nome: p.nome, visual: p.visual, x: r2(p.x), z: r2(p.z), giro: r2(p.giro), estado: p.estado, s: p.sigma ?? 0, ...(p.bicho && { b: p.bicho }), ...(p.assento >= 0 && { a: p.assento }), ...(p.morador && { m: p.morador.m }) } }
   fichaMorador(d) { return { m: d.m, nome: d.nome, visual: d.visual, x: d.x, z: d.z, giro: d.giro, online: this.porConta.has(d.conta) } }
-  conhecer(p, o) { p.conhecidos.set(o.i, o.versao) }
+  conhecer(p, o) { p.conhecidos.set(o.i, { v: o.versao, atraso: 0 }) }
   *aoRedor(p) { for (const o of p.sala.membros) if (o !== p) yield o; for (const o of p.sala.fantasmas) if (o !== p) yield o }
 
   /** `ponto`: an exact spot, like one's own doorstep, in place of a place's name. */
-  chegarNaSala(p, sala, lugar, ponto = null) {
+  chegarNaSala(p, sala, lugar, ponto = null, cama = false) {
     p.sala = sala
-    this.por(p, ponto ?? this.perto(sala.casa ? ENTRADA : LUGARES[lugar], sala.regra.cabe))
+    const a = cama ? sala.assentos.findIndex((b) => b.deita) : -1
+    if (a >= 0 && !this.assentos.has(this.chaveDoAssento(p, a))) { this.assentos.set(this.chaveDoAssento(p, a), p); p.assento = a; this.por(p, sala.assentos[a], SENTADO) }
+    else this.por(p, ponto ?? this.perto(sala.casa ? ENTRADA : LUGARES[lugar], sala.regra.cabe))
     const vejo = [...sala.membros].filter((o) => this.seVeem(p, o))
     for (const o of vejo) this.conhecer(p, o)
     sala[p.fantasma ? "fantasmas" : "membros"].add(p)
     p.fila.push({
-      t: "sala", sala: sala.id, lugar, ...(sala.id === "centro" && { trens: this.trens.lista(this.agora() / 1000) }), ...(sala.casa && { casa: this.fichaCasa(sala, p) }), ...this.posicao(p), pessoas: vejo.map((o) => this.ficha(o)), fantasmas: sala.fantasmas.size,
+      t: "sala", sala: sala.id, lugar, ...(sala.id === "centro" && { trens: this.trens.lista(this.agora() / 1000) }), ...(sala.casa && { casa: this.fichaCasa(sala, p) }), ...this.posicao(p), ...(p.assento >= 0 && { a: p.assento }), pessoas: vejo.map((o) => this.ficha(o)), fantasmas: sala.fantasmas.size,
       moradores: this.moradores.filter((d) => d.sala === sala.id && d.conta !== p.conta && (p.fantasma || !this.registro.separados(p.conta, d.conta))).map((d) => this.fichaMorador(d)),
     })
     if (sala.id === "centro") for (const o of this.membros.values()) if (o !== p && this.estaEmCasa(o) && this.seVeem(p, o)) p.fila.push({ t: "emcasa", i: o.i, sim: true, nome: o.nome })
@@ -152,15 +180,19 @@ export class Mundo {
 
   chaveDoAssento(p, a) { return p.sala.casa ? `${p.sala.casa}/${a}` : a }
   fichaCasa(sala, p) { const c = this.casas.de(sala.casa), minha = sala.casa === p.conta; return { dono: sala.dono, minha, planta: c.planta, ...(minha && { aberta: c.aberta }) } }
+  abrirCasa(conta, nome) {
+    let sala = this.abertas.get(conta)
+    if (!sala) this.abertas.set(conta, (sala = { id: "casa", casa: conta, dono: nome, regra: REGRA, assentos: assentos(this.casas.de(conta).planta), membros: new Set(), fantasmas: new Set(), ditos: 0 }))
+    return sala
+  }
   /** Into somebody's house. Returns why not, or nothing. */
   entrarEmCasa(p, conta, nome) {
     const minha = conta === p.conta
     if (p.sala.casa === conta) return "ja"
     if (!minha && this.registro.separados(p.conta, conta)) return "pessoa" // as if there were nobody by that name
     if (!minha && !this.casas.de(conta).aberta) return "trancada"
-    let sala = this.abertas.get(conta)
-    if (!minha && (sala?.membros.size ?? 0) >= REGRA.vagas) return "cheio"
-    if (!sala) this.abertas.set(conta, (sala = { id: "casa", casa: conta, dono: nome, regra: REGRA, assentos: assentos(this.casas.de(conta).planta), membros: new Set(), fantasmas: new Set(), ditos: 0 }))
+    if (!minha && (this.abertas.get(conta)?.membros.size ?? 0) >= REGRA.vagas) return "cheio"
+    const sala = this.abrirCasa(conta, nome)
     if (p.sala.id === "centro") p.rua = { x: p.x, z: p.z, giro: p.giro }
     this.deixarSala(p); this.chegarNaSala(p, sala)
     if (minha) this.avisarCasa(p, true)
@@ -238,23 +270,27 @@ export class Mundo {
       if (fim) { p.estado = PARADO; this.mudou(p) }
     }
     if (t % 50 === 0) this.contarFantasmas()
-    for (const p of this.membros.values()) this.mandar(p, t, this.lento)
-    for (const p of this.fantasmas) this.mandar(p, t, this.lento * 2) // ghosts get half of what the members do
+    for (const p of this.membros.values()) this.mandar(p, t, this.lento * CADA)
+    for (const p of this.fantasmas) this.mandar(p, t, this.lento * CADA * 2) // ghosts get half of what the members do
   }
   mandar(p, t, cada) {
     if (p.fila.length) { const f = p.fila; p.fila = []; p.con.texto(f) }
     if ((t + p.n) % cada || p.con.congestionada()) return
-    const k = Math.floor((t + p.n) / cada), vao = []
+    // the far ones all go in the same snapshot: a packet's envelope weighs as much as nine people
+    const k = Math.floor((t + p.n) / cada); let vao = []
     for (const o of p.sala.membros) {
-      if (p.conhecidos.get(o.i) === o.versao || !p.conhecidos.has(o.i)) continue
-      const d = Math.hypot(o.x - p.x, o.z - p.z), vez = d < PERTO ? 1 : d < MEIO ? 3 : 10
-      if ((k + o.i) % vez) continue
-      vao.push(o.fio); p.conhecidos.set(o.i, o.versao)
+      const c = p.conhecidos.get(o.i)
+      if (!c || c.v === o.versao) continue
+      const d = Math.hypot(o.x - p.x, o.z - p.z)
+      if (!c.atraso && k % (d < PERTO ? 1 : d < MEIO ? 2 : 5)) continue
+      vao.push({ fio: o.fio, c, versao: o.versao, peso: (c.atraso + 1) / (d + 3) })
     }
     if (!vao.length) return
+    if (vao.length > TETO) { vao.sort((a, b) => b.peso - a.peso); for (const o of vao.slice(TETO)) o.c.atraso++; vao = vao.slice(0, TETO) }
+    for (const o of vao) { o.c.v = o.versao; o.c.atraso = 0 }
     const b = Buffer.allocUnsafe(BYTES_TOPO + vao.length * BYTES_PESSOA)
     b.set(escreverRetrato(t & 255, []))
-    vao.forEach((fio, j) => b.set(fio, BYTES_TOPO + j * BYTES_PESSOA))
+    vao.forEach((o, j) => b.set(o.fio, BYTES_TOPO + j * BYTES_PESSOA))
     p.con.binario(b)
   }
   contarFantasmas() {
@@ -269,12 +305,13 @@ export class Mundo {
     const agora = this.agora()
     for (const [i, r] of this.recentes) if (agora - r.em > RECENTE) this.recentes.delete(i)
     for (const [c, b] of this.retorno) if (b.cheio(agora)) this.retorno.delete(c)
+    this.contas.faxina((conta) => this.porConta.has(conta) || this.abertas.has(conta))
   }
   /** 1 is the full rate, 2 is half. */
   desacelerar(lento) {
     if (lento === this.lento) return
     this.lento = lento
-    for (const p of this.todos()) p.fila.push({ t: "ritmo", hz: HZ / lento })
+    for (const p of this.todos()) p.fila.push({ t: "ritmo", hz: RITMO / lento })
   }
   *todos() { yield* this.membros.values(); yield* this.fantasmas }
 }
@@ -379,7 +416,34 @@ const PEDIDOS = {
     const alvo = w.achar(p, msg)
     if (!alvo) return "pessoa"
     if (!inteiro(msg.motivo, MOTIVOS.length)) return "motivo"
-    if (!w.registro.denunciar({ de: p.conta, alvo: alvo.conta, motivo: MOTIVOS[msg.motivo], sala: p.sala.id, x: r2(p.x), z: r2(p.z) })) return "cheio"
+    const d = { de: p.conta, deNome: p.nome, alvo: alvo.conta, alvoNome: alvo.nome, motivo: MOTIVOS[msg.motivo], sala: p.sala.id, onde: p.sala.casa ? `Casa de ${p.sala.dono}` : ILHAS[lugarEm(p.x, p.z)]?.nome ?? "Nas ilhas", x: r2(p.x), z: r2(p.z) }
+    if (!w.registro.denunciar(d)) return "cheio"
     p.fila.push({ t: "denunciado" })
+    w.aoDenunciar({ ...d, vezes: w.registro.contra.get(alvo.conta) })
+  } },
+  /** The channel's owner, and nobody else, sends someone out. Without `horas`, for good. */
+  expulsar: { balde: "sentar", fazer(w, p, msg) {
+    if (!p.dono) return "dono"
+    const alvo = w.achar(p, msg), horas = msg.horas === undefined ? PRA_SEMPRE : msg.horas
+    if (!alvo) return "pessoa"
+    if (!(horas > 0 && horas <= PRA_SEMPRE)) return "horas"
+    w.expulsar(alvo.conta, horas); p.fila.push({ t: "expulso", nome: alvo.nome })
+  } },
+  bicho: { balde: "sentar", fazer(w, p, { bicho }) {
+    if (!bichoVale(bicho)) return "bicho"
+    if (bicho === p.bicho) return
+    p.bicho = bicho; w.contas.mudar(p.conta, { bicho }); w.contar(p, { t: "bicho", i: p.i, b: bicho }, Infinity)
+  } },
+  /** The island where one's house is. Who once got to the high one may always go back there. */
+  morar: { balde: "sentar", fazer(w, p, { ilha }) {
+    const c = w.contas.de(p.conta)
+    if (ilha !== "vizinhanca" && ilha !== "mirante") return "ilha"
+    if (ilha === "mirante" && !c.mirante && !((p.sigma ?? 0) >= DIAMANTE)) return "sigma"
+    w.contas.mudar(p.conta, { mora: ilha, ...(ilha === "mirante" && { mirante: true }) }); p.fila.push({ t: "mora", ilha })
+  } },
+  /** Everything of theirs in the world, gone. They say their own name, so a stray click never does it. */
+  apagar: { balde: "sentar", fazer(w, p, { nome }) {
+    if (nome !== p.nome) return "nome"
+    p.apagada = true; w.esvaziar(p.conta); w.registro.esquecer(p.conta); w.sair(p); w.contas.apagar(p.conta); p.con.fechar(4012)
   } },
 }

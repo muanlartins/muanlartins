@@ -4,6 +4,10 @@
 export const VERSAO = 1
 /** Ticks per second. The tick number in a snapshot always counts these, even when the server sends fewer. */
 export const HZ = 10
+/** How often positions travel, each way: the page draws the way between two of them. */
+export const RITMO = 5
+/** With nobody this near (metres), the page says where it is only this often. */
+export const MEIO = 30, SOZINHO = 2
 /** Units per metre on the wire: half a centimetre each, which reaches ±163.8 m in 16 bits. */
 export const UNIDADE = 200
 export const ALCANCE = 32767 / UNIDADE
@@ -48,6 +52,7 @@ export const FECHOS = {
   4008: { texto: "Mensagens demais.", volta: false },
   4009: { texto: "O mundo está só pra visita este mês.", volta: false },
   4010: { texto: "O mundo está cheio. Tenta de novo daqui a pouco.", volta: true },
+  4012: { texto: "O que era seu no mundo foi apagado.", volta: false },
   4011: { texto: "A conexão caiu.", volta: true },
 }
 

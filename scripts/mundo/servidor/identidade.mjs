@@ -8,21 +8,35 @@ export async function fichaDeTeste(ficha) {
 }
 
 /**
- * The Twitch token the site already has, checked with Twitch on every entry. `perfilDe(id)` brings the saved look,
- * `sigmaDe(login)` their Σ (null when it couldn't be known: they come in all the same, and the house only takes what it already had).
- * The token is never kept nor logged. Twitch also asks for a new check every hour, which isn't done yet.
+ * The Twitch token the site already has, checked with Twitch on every entry. Whoever follows the channel lives here; who
+ * doesn't yet comes back as { visita: "seguir" }, and who is banned from the chat as { banido: true }.
+ * `canal` (canal.mjs) answers both · `conhece(account)`: who was let in before, for when Twitch answers who they are but not
+ * that · `sigmaDe(login)`: their Σ, null when it couldn't be known: they come in all the same, and the house only takes
+ * what it already had · `rever()`: the hourly check Twitch asks for. It's the only thing that holds the token, in memory,
+ * while the person is in; it's never kept nor logged.
  */
-export function criarTwitch({ clientId, perfilDe = async () => null, sigmaDe = async () => null, buscar = fetch }) {
-  return async (ficha) => {
-    if (!/^[A-Za-z0-9]{10,100}$/.test(ficha)) return null
+export function criarTwitch({ clientId, canal = null, conhece = () => false, perfilDe = async () => null, sigmaDe = async () => null, buscar = fetch }) {
+  const conferir = async (ficha) => {
     const r = await buscar("https://id.twitch.tv/oauth2/validate", { headers: { authorization: `OAuth ${ficha}` }, signal: AbortSignal.timeout(5000) })
     if (r.status === 401) return null
     if (!r.ok) throw new Error(`Twitch: ${r.status}`)
     const d = await r.json()
     // a token another site got from the same person is valid too, and isn't ours to accept
-    if (d.client_id !== clientId || !/^\d+$/.test(d.user_id ?? "")) return null
-    const [perfil, sigma] = await Promise.all([perfilDe(d.user_id), sigmaDe(d.login).catch(() => null)])
-    return { conta: `tw:${d.user_id}`, nome: d.login, visual: perfil?.visual ?? `KP:${d.login}`, sigma }
+    return d.client_id === clientId && /^\d{1,20}$/.test(d.user_id ?? "") && /^[a-z0-9_]{1,25}$/.test(d.login ?? "") ? d : null
+  }
+  return async (ficha) => {
+    if (!/^[A-Za-z0-9]{10,100}$/.test(ficha)) return null
+    const d = await conferir(ficha)
+    if (!d) return null
+    const conta = `tw:${d.user_id}`
+    if (canal) {
+      const velha = (e) => { if (conhece(conta)) return null; throw e }
+      const [fora, segue] = await Promise.all([canal.banidos([d.user_id]).catch(velha), canal.segue(d.user_id).catch(velha)])
+      if (fora?.has(d.user_id)) return { banido: true }
+      if (segue === false) return { visita: "seguir" }
+    }
+    const [perfil, sigma] = await Promise.all([perfilDe(d.user_id).catch(() => null), sigmaDe(d.login).catch(() => null)])
+    return { conta, nome: d.login, visual: perfil?.visual ?? `KP:${d.login}`, sigma, ...(canal && { dono: d.user_id === canal.canal }), rever: async () => (await conferir(ficha))?.user_id === d.user_id }
   }
 }
 

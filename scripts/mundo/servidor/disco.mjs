@@ -28,6 +28,9 @@ export class Registro {
     this.bloqueios = new Map(d.bloqueios.map(([c, l]) => [c, new Map(l)])) // account → blocked account → { b, nome }
     this.expulsos = new Map(d.expulsos) // account → until when
     this.denuncias = []
+    this.contra = new Map() // account → how many reports against it
+    let antigas = ""; try { antigas = this.arquivoDenuncias ? readFileSync(this.arquivoDenuncias, "utf8") : "" } catch (e) { if (e.code !== "ENOENT") throw e }
+    for (const l of antigas.split("\n")) try { const { alvo } = JSON.parse(l); this.contra.set(alvo, (this.contra.get(alvo) ?? 0) + 1) } catch { /* the last line may be cut */ }
     this.sujo = false
   }
   salvar() {
@@ -52,6 +55,8 @@ export class Registro {
     return null
   }
   bloqueados(quem) { return [...(this.bloqueios.get(quem)?.values() ?? [])] }
+  /** Someone who asked to be forgotten: their list goes. An expulsion stays, or deleting would be the way round it. */
+  esquecer(conta) { if (this.bloqueios.delete(conta)) this.sujo = true }
   expulsar(conta, horas) { this.expulsos.set(conta, this.agora() + horas * 3600e3); this.sujo = true; this.salvar() }
   expulso(conta) {
     const ate = this.expulsos.get(conta)
@@ -62,10 +67,11 @@ export class Registro {
   }
   denunciar(d) {
     const linha = JSON.stringify({ quando: new Date(this.agora()).toISOString(), ...d }) + "\n"
-    if (!this.arquivoDenuncias) { this.denuncias.push(d); return true }
+    const contar = () => { this.contra.set(d.alvo, (this.contra.get(d.alvo) ?? 0) + 1); return true }
+    if (!this.arquivoDenuncias) { this.denuncias.push(d); return contar() }
     try { if (statSync(this.arquivoDenuncias).size > MAX_DENUNCIAS) return false } catch (e) { if (e.code !== "ENOENT") throw e }
     mkdirSync(dirname(this.arquivoDenuncias), { recursive: true, mode: 0o700 })
     appendFileSync(this.arquivoDenuncias, linha, { mode: 0o600 })
-    return true
+    return contar()
   }
 }

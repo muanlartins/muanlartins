@@ -6,8 +6,8 @@ import { join } from "node:path"
 import { Registro } from "./disco.mjs"
 import { Balde, Orcamento, chaveDoIp, igual, ipDe } from "./guardas.mjs"
 import { Mundo } from "./mundo.mjs"
-import { HZ, VERSAO } from "./protocolo.js"
-import { Casas } from "./casas.mjs"
+import { HZ, RITMO, VERSAO } from "./protocolo.js"
+import { Contas } from "./contas.mjs"
 import { BINARIO, FECHAR, Leitor, PING, PONG, TEXTO, aceite, chaveValida, quadro, quadroDeFecho } from "./ws.mjs"
 
 export const PADRAO = {
@@ -26,6 +26,9 @@ export const PADRAO = {
   ociosoMembro: 30 * 60e3, ociosoFantasma: 10 * 60e3, // someone seated may be watching something: four times this
   filaCheia: 16 * 1024, filaMorta: 256 * 1024, filaCheiaPor: 10e3,
   varredura: 1000,
+  avisos: null, // { denuncia, aviso }: where Luan hears about it (avisos.mjs)
+  banidos: null, // async (accounts) => Set of the ones banned from the channel
+  banidosCada: 2 * 60e3, reverCada: 50 * 60e3, // Twitch asks for every token to be checked each hour
 }
 const PEQUENA = 512 // bytes: every message but a house, and the most a stranger can send
 const ESTATICOS = ["/protocolo.js", "/lugares.js"]
@@ -34,8 +37,8 @@ const AQUI = import.meta.dirname
 export function criarServidor(opcoes = {}) {
   const cfg = { ...PADRAO, ...opcoes }, { identificar } = cfg
   const agora = () => performance.now()
-  const registro = new Registro(cfg.pasta), casas = new Casas(cfg.pasta)
-  const mundo = new Mundo({ registro, casas, moradores: cfg.moradores, maxMembros: cfg.maxMembros, maxFantasmas: cfg.maxFantasmas, agora })
+  const registro = new Registro(cfg.pasta), contas = new Contas(cfg.pasta)
+  const mundo = new Mundo({ registro, contas, aoDenunciar: (d) => cfg.avisos?.denuncia(d), moradores: cfg.moradores, maxMembros: cfg.maxMembros, maxFantasmas: cfg.maxFantasmas, agora })
   const orcamento = new Orcamento({ limite: cfg.limiteMes, arquivo: cfg.pasta && join(cfg.pasta, "bytes.json"), tls: cfg.tls, aoMudar: mudarModo })
   const avisar = cfg.avisar ?? (() => {})
   const ips = new Map(), conexoes = new Set(), soquetes = new Map() // socket → bytes already counted
@@ -81,14 +84,18 @@ export function criarServidor(opcoes = {}) {
     async entrar(msg) {
       if (this.fase !== "espera" || msg?.t !== "entrar" || msg.v !== VERSAO) return this.fechar(4007)
       this.fase = "ficha"; this.prazo = agora() + cfg.prazoFicha
-      let quem = null
+      let quem = null, porque
       if (msg.ficha !== undefined && msg.ficha !== null) {
         if (typeof msg.ficha !== "string" || !identificar) return this.fechar(4001)
         try { quem = await identificar(msg.ficha) } catch { return this.fechar(4002) }
         if (this.fase === "fora") return
         if (!quem) return this.fechar(4001)
-      } else if (this.ip.fantasmas >= cfg.fantasmasPorIp) return this.fechar(4010)
-      const p = mundo.entrar(this, quem, msg.lugar)
+        if (quem.banido) return this.fechar(4003)
+        if (quem.visita) { porque = quem.visita; quem = null } // really them, but not somebody who lives here yet
+      }
+      if (!quem && this.ip.fantasmas >= cfg.fantasmasPorIp) return this.fechar(4010)
+      this.rever = quem?.rever; this.revisto = agora()
+      const p = mundo.entrar(this, quem, msg.lugar, porque)
       if (typeof p === "number") return this.fechar(p)
       this.pessoa = p; this.fase = "dentro"; this.leitor.max = cfg.maxMensagem; this.ip.esperando--
       if (p.fantasma) this.ip.fantasmas++
@@ -123,7 +130,8 @@ export function criarServidor(opcoes = {}) {
       if (this.pingEm && t - this.pingEm > cfg.pongAte) return this.matar("sem_pong")
       if (!this.pingEm && t - this.ultimoPing > cfg.pingCada) { this.ping = randomBytes(4); this.pingEm = this.ultimoPing = t; this.escrever(quadro(PING, this.ping)) }
       const limite = this.pessoa.fantasma ? cfg.ociosoFantasma : cfg.ociosoMembro * (this.pessoa.assento >= 0 ? 4 : 1)
-      if (t - this.atividade > limite) this.fechar(4004)
+      if (t - this.atividade > limite) return this.fechar(4004)
+      if (this.rever && t - this.revisto > cfg.reverCada) { this.revisto = t; this.rever().then((vale) => { if (!vale) this.fechar(4001) }, () => { this.revisto = t - cfg.reverCada + 60e3 }) } // Twitch is down: in a minute
     }
   }
 
@@ -173,7 +181,7 @@ export function criarServidor(opcoes = {}) {
     const endereco = ipDe(req, cfg.proxy)
     if (!endereco) return dizer(403, {})
     if (!doIp(chaveDoIp(endereco)).http.tirar(agora())) return dizer(429, {})
-    if (req.method === "GET" && pathname === "/estado") return dizer(200, { v: VERSAO, modo: orcamento.modo, hz: HZ / mundo.lento, pessoas: mundo.membros.size, fantasmas: mundo.fantasmas.size, vagas: cfg.maxMembros - mundo.membros.size })
+    if (req.method === "GET" && pathname === "/estado") return dizer(200, { v: VERSAO, modo: orcamento.modo, hz: RITMO / mundo.lento, pessoas: mundo.membros.size, fantasmas: mundo.fantasmas.size, vagas: cfg.maxMembros - mundo.membros.size })
     if (req.method === "GET" && ESTATICOS.includes(pathname) && !cfg.proxy) return dizer(200, readFileSync(join(AQUI, pathname), "utf8"), "text/javascript")
     if (pathname.startsWith("/admin/") && cfg.chaveAdmin && igual(req.headers["x-mundo-admin"], cfg.chaveAdmin)) return administrar(req, pathname, dizer)
     dizer(404, {})
@@ -204,6 +212,7 @@ export function criarServidor(opcoes = {}) {
   function mudarModo(modo) {
     avisar(`Bytes do mês: ${(orcamento.total / 1e9).toFixed(2)} GB de ${(orcamento.limite / 1e9).toFixed(0)} GB. Modo: ${modo}.`)
     mundo.desacelerar(modo === "normal" ? 1 : 2)
+    cfg.avisos?.aviso(`O mundo já usou ${Math.round((orcamento.total / orcamento.limite) * 100)}% dos dados do mês. ${{ normal: "Está no ritmo normal.", calmo: "Ele ficou mais lento pra economizar.", visita: "O multijogador parou até o mês virar." }[modo]}`)
     if (modo !== "visita") return
     for (const c of [...conexoes]) { c.texto([{ t: "visita" }]); c.fechar(4009) }
   }
@@ -225,21 +234,29 @@ export function criarServidor(opcoes = {}) {
     contarTudo(); orcamento.conferir()
     for (const c of [...conexoes]) c.vigiar(t)
     if (++voltas % 10) return
-    try { orcamento.salvar(); registro.salvar(); casas.salvar() } catch (e) { avisar(`Não deu pra salvar: ${e.message}`) }
+    try { orcamento.salvar(); registro.salvar(); mundo.salvar() } catch (e) { avisar(`Não deu pra salvar: ${e.message}`) }
+    if (voltas % 600 === 10) contas.copiar().then((f) => f && avisar(`Cópia do dia: ${f}`), (e) => { avisar(`A cópia do dia falhou: ${e.message}`); cfg.avisos?.aviso("A cópia do dia das contas do mundo falhou.") })
     mundo.faxina()
     for (const [k, r] of ips) if (!r.total && !r.tcp && r.portas.cheio(t) && r.http.cheio(t)) ips.delete(k)
   }, cfg.varredura)
 
+  let vendo = false
+  const ronda = cfg.banidos && setInterval(async () => {
+    if (vendo || !mundo.membros.size) return
+    vendo = true
+    try { for (const conta of await cfg.banidos([...mundo.porConta.keys()])) { const p = mundo.porConta.get(conta); if (p) p.con.fechar(4003) } } catch (e) { avisar(`Não deu pra conferir os banidos: ${e.message}`) } finally { vendo = false }
+  }, cfg.banidosCada)
+
   return {
-    mundo, orcamento, registro, numeros, conexoes, http,
+    mundo, contas, orcamento, registro, numeros, conexoes, http,
     ouvir: (porta = 8191) => new Promise((ok, ruim) => { http.once("error", ruim); http.listen(porta, "127.0.0.1", () => { proximo = agora() + 1000 / HZ; bater(); ok(http.address().port) }) }),
     async fechar() {
-      parado = true; clearTimeout(relogio); clearInterval(vigia)
+      parado = true; clearTimeout(relogio); clearInterval(vigia); clearInterval(ronda)
       for (const c of [...conexoes]) c.fechar(1001)
       const fim = new Promise((ok) => http.close(ok))
       await Promise.race([fim, new Promise((ok) => setTimeout(ok, 1200))])
       http.closeAllConnections()
-      contarTudo(); orcamento.salvar(); registro.salvar(); casas.salvar()
+      contarTudo(); orcamento.salvar(); registro.salvar(); contas.fechar()
     },
   }
 }

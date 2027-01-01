@@ -1,8 +1,6 @@
 // The houses: how each one is furnished and whether its door is open, by account. A house is only numbers and names from
 // the catalogue (bancada/catalogo.js), so nobody can hang a text or a picture of their own on a wall.
-import { join } from "node:path"
-import { CATALOGO, PAREDES, PISOS, QUARTO, assentosDe } from "../bancada/catalogo.js"
-import { gravar, ler } from "./disco.mjs"
+import { CATALOGO, PAREDES, PISOS, PRONTAS, QUARTO, assentosDe } from "../bancada/catalogo.js"
 
 export const MAX_PECAS = 60
 /** Where one comes in, and the floor one can stand on. What's in the way is the page's: nobody gains by crossing a sofa. */
@@ -44,14 +42,9 @@ export function cabe(planta, sigma, antes) {
 }
 export const assentos = (planta) => assentosDe((planta?.pecas ?? []).filter((p) => typeof p[1] === "number").map(([id, x, z, g]) => ({ id, x, z, g })))
 
-/** `pasta` null keeps them in memory. */
+/** Each account's house, kept with the rest of what's theirs (contas.mjs). Who never furnished it has the first ready-made one. */
 export class Casas {
-  constructor(pasta) {
-    this.arquivo = pasta && join(pasta, "casas.json")
-    this.casas = new Map((this.arquivo && ler(this.arquivo)) ?? []) // account → { aberta, planta }
-    this.sujo = false
-  }
-  de(conta) { return this.casas.get(conta) ?? { aberta: true, planta: null } }
-  mudar(conta, o) { this.casas.set(conta, { ...this.de(conta), ...o }); this.sujo = true }
-  salvar() { if (!this.sujo) return; if (this.arquivo) gravar(this.arquivo, [...this.casas]); this.sujo = false }
+  constructor(contas) { this.contas = contas }
+  de(conta) { return { aberta: true, planta: PRONTAS[0], ...this.contas.de(conta).casa } }
+  mudar(conta, o) { this.contas.mudar(conta, { casa: { ...this.contas.de(conta).casa, ...o } }) }
 }
