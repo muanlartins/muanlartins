@@ -36,7 +36,7 @@ export async function assarChao(render, malhas, partida) {
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i; if (!chao[k] || teto[k] * 0.08 - (BASE_Y + chao[k] * PASSO_Y) < 1.7) continue
       let muros = 0
-      for (let g = 0; g < 16; g++) for (let d = 1; d < 26; d++) { const x = Math.round(i + Math.cos((g * Math.PI) / 8) * d), z = Math.round(j + Math.sin((g * Math.PI) / 8) * d); if (x < 0 || z < 0 || x >= nx || z >= nz || !chao[z * nx + x]) { muros++; break } }
+      for (let g = 0; g < 16; g++) for (let d = 1; d < 26; d++) { const x = Math.round(i + Math.cos((g * Math.PI) / 8) * d), z = Math.round(j + Math.sin((g * Math.PI) / 8) * d); if (x < 0 || z < 0 || x >= nx || z >= nz || (!chao[z * nx + x] && teto[z * nx + x] * 0.08 > BASE_Y + chao[k] * PASSO_Y + 0.7)) { muros++; break } }
       if (muros >= 12) dentro.push(k)
     }
     for (const k of dentro) chao[k] = 0

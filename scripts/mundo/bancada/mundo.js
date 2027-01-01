@@ -11,7 +11,7 @@ const NOMES = ["bia_no_gol", "tavinho", "nanda.exe", "pedrosa", "lulu_77", "capi
 const rad = THREE.MathUtils.degToRad, macio = (k) => k * k * k * (k * (6 * k - 15) + 10)
 const daPraca = (g, r, olhar = g) => ({ pos: new THREE.Vector3(Math.sin(rad(g)) * r, 0.13, Math.cos(rad(g)) * r), olhar: rad(olhar) })
 
-export async function ligarMundo({ cena, camera, moradores, chao, acender, bairro, tela, aplicarHora, fotografar, qualidade, q }) {
+export async function ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela, aplicarHora, fotografar, qualidade, q }) {
   const { gente } = moradores
   const naRua = (x, z, olhar) => ({ pos: bairro.localToWorld(new THREE.Vector3(x, 0, z)).setY(0.19), olhar: rad(olhar) + bairro.rotation.y })
   const LUGARES = {
@@ -22,7 +22,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     oficina: { nome: "Oficina", sub: "Os bastidores do canal", icone: "oficina", ...daPraca(97, 8.6) },
     arvore: { nome: "Árvore dos recados", sub: "O mural da torcida", icone: "frase", ...daPraca(44, 8.6) },
     obra: { nome: "Terreno em obra", sub: "O que vem por aí", icone: "obra", ...daPraca(245, 11) },
-    estacao: { nome: "Estação", sub: "O trem do céu", icone: "estacao", ...daPraca(270, 16.2) },
+    estacao: { nome: "Estação", sub: "O trem do céu", icone: "estacao", ...daPraca(270, 17.2) },
+    estacaoVizinhanca: { nome: "Estação da Vizinhança", sub: "O trem do céu", icone: "estacao", ...naRua(-9.5, 17.5, 0) },
     correio: { nome: "Caixa do Pix", sub: "Seu recado na live", icone: "pix", ...daPraca(160, 7.5) },
     vizinhanca: { nome: "Vizinhança", sub: "Onde a torcida mora", icone: "bairro", ...naRua(-16, 0.4, 90) },
     casa: { nome: "Sua casa", sub: "Lar, doce lar", icone: "casa", ...naRua(-11.2, -3.2, 180) },
@@ -42,7 +43,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     if (!gesto || !p.g.tem(gesto)) return
     const dura = LACO.has(gesto) ? s : p.g.duracao(gesto)
     if (p !== eu) { p.preso = dura; p.gesto = gesto; p.novo = true; return }
-    if (eu.sentado || eu.ar) return
+    if (eu.sentado || eu.ar || eu.lugar) return
     eu.gesto = { nome: gesto, resta: dura }; p.g.tocar(gesto, { denovo: true, vez: !LACO.has(gesto) })
   }
   const encarar = (p, alvo) => { p.quer = Math.atan2(alvo.x - p.x, alvo.z - p.z) }
@@ -85,7 +86,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const raio = new THREE.Raycaster(), ponto = new THREE.Vector3()
   const controle = criarControle(tela, {
     livre,
-    aoPular() { if (eu.ar) return; if (eu.sentado) return levantar(); eu.gesto = null; eu.ar = true; eu.vy = PULO; eu.g.tocar("pulo_ar", { mistura: 0.1 }); som.tocar("passar") },
+    aoPular() { if (eu.ar || eu.lugar) return; if (eu.sentado) return levantar(); eu.gesto = null; eu.ar = true; eu.vy = PULO; eu.g.tocar("pulo_ar", { mistura: 0.1 }); som.tocar("passar") },
     aoFazer: () => fazer(),
     // a click on the floor: where the ray first goes under it
     aoTocar(px, py) {
@@ -94,6 +95,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
         raio.ray.at(d, ponto); const h = chao.altura(ponto.x, ponto.z)
         if (h === null || ponto.y > h) { if (ponto.y < -3) return; continue }
         const [x, z] = [ponto.x, ponto.z]
+        if (eu.lugar) return
         return moradores.achar([eu.x, eu.z], [x, z], (pts) => { if (!pts || !livre()) return; if (eu.sentado) levantar(); eu.rumo = pts.slice(1); alvoNoChao(...pts.at(-1)) })
       }
     },
@@ -108,16 +110,28 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const pontos = []
   function aoAlcance() {
     if (!livre() || eu.ar) return null
+    if (eu.lugar) { const i = trem.parada(eu.lugar); return i === null ? null : { texto: "Descer", fazer: () => descer(i) } }
     if (eu.sentado) return { texto: "Levantar", fazer: levantar }
     let melhor = null, m = 1.25
     for (const b of bancos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < m && !gente.some((p) => p !== eu && Math.hypot(p.x - b.x, p.z - b.z) < 0.35)) { m = d; melhor = { texto: "Sentar", fazer: () => sentar(b) } } }
     for (const b of pontos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.5) && d < m + 0.6) { m = d; melhor = b } }
+    if (!melhor) { const d = trem.daqui(eu.x, eu.z); if (d) return d.lugar ? { texto: "Embarcar", fazer: () => embarcar(d.lugar) } : Number.isFinite(d.espera) ? { texto: `O trem chega em ${Math.ceil(d.espera)} s` } : null }
     return melhor
   }
-  const fazer = () => aoAlcance()?.fazer()
+  // the train: you sit in it and it carries you, the camera round you as you like
+  const nomeDaParada = (i) => LUGARES[["estacao", "estacaoVizinhanca"][i]]
+  const embarcar = (l) => { eu.lugar = l; trem.ocupado.add(trem.nome(l)); eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.sobe = { x: eu.x, y: eu.y, z: eu.z, k: 0 }; eu.g.tocar("sentado_quieto", { mistura: 0.45 }); controle.longe = Math.max(controle.longe, 6.2); som.tocar("escolher") }
+  const descer = (i) => { trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null; const l = nomeDaParada(i); const [x, z] = chao.perto(l.pos.x, l.pos.z) ?? [l.pos.x, l.pos.z]; eu.x = x; eu.z = z; eu.g.tocar("em_pe", { mistura: 0.35 }); eu.y = chao.altura(x, z) ?? eu.y; controle.longe = 5.4 }
+  const fazer = () => aoAlcance()?.fazer?.()
   function moverEu(dt) {
     let [x, y] = controle.quer(dt), forca = Math.min(1, Math.hypot(x, y))
     if (viagem) { x = y = forca = 0 }
+    if (eu.lugar) {
+      const l = trem.assento(eu.lugar), b = eu.sobe; b.k = Math.min(1, b.k + dt * 2); const k = b.k * b.k * (3 - 2 * b.k)
+      const g = eu.giro; eu.x = b.x + (l.x - b.x) * k; eu.y = b.y + (l.y - b.y) * k + Math.sin(k * Math.PI) * 0.25; eu.z = b.z + (l.z - b.z) * k; eu.giro = b.k < 1 ? g + volta(l.giro - g) * k : l.giro
+      if (b.k === 1) controle.giro += volta(eu.giro - g); eu.v = 0
+      return
+    }
     if (eu.sentado) {
       if (forca > 0.3) levantar()
       else { const k = Math.min(1, dt * 7); eu.x += (eu.sentado.x - eu.x) * k; eu.z += (eu.sentado.z - eu.z) * k; eu.y += (0.13 + eu.sentado.alto - eu.y) * k; eu.giro += volta(eu.sentado.giro - eu.giro) * k; return }
@@ -164,7 +178,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     const p = olho.clone().addScaledVector(dir, recuo)
     return { p, a: olho.clone().addScaledVector(dir, -2.2).add(new THREE.Vector3(0, 0.16, 0)), f: dePe() ? 56 : 48 }
   }
-  const posto = (pos, a) => { eu.x = pos.x; eu.z = pos.z; eu.y = chao.altura(pos.x, pos.z) ?? pos.y; eu.giro = a; controle.giro = a; controle.queda = 0.16; eu.vx = eu.vz = 0; eu.rumo = eu.sentado = eu.gesto = null; eu.g.tocar("em_pe", { mistura: 0 }); moradores.assentar(eu) }
+  const posto = (pos, a) => { if (eu.lugar) { trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null }
+    eu.x = pos.x; eu.z = pos.z; eu.y = chao.altura(pos.x, pos.z) ?? pos.y; eu.giro = a; controle.giro = a; controle.queda = 0.16; eu.vx = eu.vz = 0; eu.rumo = eu.sentado = eu.gesto = null; eu.g.tocar("em_pe", { mistura: 0 }); moradores.assentar(eu) }
 
   const som = criarSom(), ajustes = { hora: q.get("hora") ?? "dia", imagem: q.get("imagem") ?? "alta", nomes: "sim", movimento: matchMedia("(prefers-reduced-motion: reduce)").matches ? "nao" : "sim" }
   const daHora = () => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "America/Sao_Paulo" }).format(new Date())); return h >= 6 && h < 16 ? "dia" : h >= 16 && h < 19 ? "tarde" : "noite" }

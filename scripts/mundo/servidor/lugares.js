@@ -1,0 +1,56 @@
+// Where one can be: the rooms, the places a trip can go to and the seats. Shared by the browser and Node, no imports.
+// Same axes as the page (bancada/ilha.html): metres, the plaza's middle at the origin, a turn of 0 looks to +z.
+// The plaza and the neighbourhood follow bancada/mundo.js and blender/*.py; the interiors are a guess until they exist.
+
+const rad = (g) => (g * Math.PI) / 180
+const BAIRRO = { x: 65.3, z: 21.2, giro: rad(-18) }
+const daPraca = (g, r, olhar = g) => ({ sala: "centro", x: Math.sin(rad(g)) * r, z: Math.cos(rad(g)) * r, giro: rad(olhar) })
+const naRua = (x, z, olhar) => {
+  const c = Math.cos(BAIRRO.giro), s = Math.sin(BAIRRO.giro)
+  return { sala: "centro", x: BAIRRO.x + x * c + z * s, z: BAIRRO.z - x * s + z * c, giro: rad(olhar) + BAIRRO.giro }
+}
+
+/** The neighbourhood's edge, as its Blender script draws it (its own axes). */
+const noBairro = (X, Z) => {
+  const c = Math.cos(BAIRRO.giro), s = Math.sin(BAIRRO.giro), dx = X - BAIRRO.x, dz = Z - BAIRRO.z
+  const x = dx * c - dz * s, z = dx * s + dz * c
+  return Math.abs(x / 34) ** 2.5 + Math.abs(z / 25) ** 2.5 <= 1
+}
+const naPonte = (x, z) => { const a = rad(72), longe = x * Math.sin(a) + z * Math.cos(a), lado = x * Math.cos(a) - z * Math.sin(a); return longe > 0 && longe < 40 && Math.abs(lado) < 2 }
+const roda = (r) => (x, z) => Math.hypot(x, z) <= r
+
+/** `vagas`: people with an account; `fantasmas`: theirs are counted apart. */
+export const SALAS = {
+  centro: { nome: "Praça e Vizinhança", vagas: 100, fantasmas: 40, cabe: (x, z) => roda(24)(x, z) || naPonte(x, z) || noBairro(x, z) },
+  cinema: { nome: "Dentro do Cinema", vagas: 40, fantasmas: 20, cabe: roda(12) },
+  fliperama: { nome: "Dentro do Fliperama", vagas: 30, fantasmas: 15, cabe: roda(10) },
+  oficina: { nome: "Dentro da Oficina", vagas: 20, fantasmas: 10, cabe: roda(10) },
+}
+
+export const LUGARES = {
+  praca: daPraca(8, 9.4, 188),
+  cinema: daPraca(138, 7.4),
+  fliperama: daPraca(219, 7.2),
+  torre: daPraca(180, 7.4),
+  oficina: daPraca(97, 8.6),
+  arvore: daPraca(44, 8.6),
+  obra: daPraca(245, 11),
+  estacao: daPraca(270, 16.2),
+  correio: daPraca(160, 7.5),
+  vizinhanca: naRua(-16, 0.4, 90),
+  casa: naRua(-11.2, -3.2, 180),
+  "cinema-dentro": { sala: "cinema", x: 0, z: 9, giro: Math.PI },
+  "fliperama-dentro": { sala: "fliperama", x: 0, z: 7, giro: Math.PI },
+  "oficina-dentro": { sala: "oficina", x: 0, z: 7, giro: Math.PI },
+}
+
+/** Two people per bench. A seat travels by its place in this list, so it only grows at the end. */
+export const ASSENTOS = [
+  ...[40, 82, 118, 240, 305, 325].flatMap((g) => [-0.4, 0.4].map((lado) => {
+    const b = daPraca(g, 9.2, g + 180)
+    return { ...b, x: b.x + Math.cos(rad(g)) * lado, z: b.z - Math.sin(rad(g)) * lado }
+  })),
+  ...[3, 0, -3].flatMap((z) => [-3.5, -2.1, -0.7, 0.7, 2.1, 3.5].map((x) => ({ sala: "cinema", x, z, giro: Math.PI }))),
+]
+/** How close one has to be to sit. */
+export const PERTO_DO_ASSENTO = 3

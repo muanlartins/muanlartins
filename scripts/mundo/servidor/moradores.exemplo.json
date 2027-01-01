@@ -1,0 +1,7 @@
+[
+  { "conta": "dev:bia_no_gol", "nome": "bia_no_gol", "visual": "KP:bia_no_gol", "sala": "centro", "x": 49.5, "z": 17.4, "giro": 1.6 },
+  { "conta": "dev:tavinho", "nome": "tavinho", "visual": "KP:tavinho", "sala": "centro", "x": 58.9, "z": 20.6, "giro": 0.8 },
+  { "conta": "dev:capivara", "nome": "capivara", "visual": "KP:capivara", "sala": "centro", "x": -3.1, "z": 6.1, "giro": 2.6 },
+  { "conta": "dev:sol_nascente", "nome": "sol_nascente", "visual": "KP:sol_nascente", "sala": "centro", "x": 5.2, "z": -3.4, "giro": 5.2 },
+  { "conta": "dev:vovo_gamer", "nome": "vovo_gamer", "visual": "KP:vovo_gamer", "sala": "cinema", "x": 1.5, "z": 5, "giro": 3.14 }
+]

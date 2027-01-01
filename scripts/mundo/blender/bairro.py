@@ -5,6 +5,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from terra import *
+from trem import estacao, EST_BAIRRO
 
 args = sys.argv[sys.argv.index("--") + 1:]
 SAIDA, RAPIDO = os.path.abspath(args[0]), "--rapido" in args
@@ -20,6 +21,7 @@ def relevo(x, z):
     a = math.atan2(x, z); q = math.hypot(x, z) / borda(a)
     fora = max(0.0, min(1.0, (abs(z) - 13.5) / 5)) if x < 14 else max(0.0, min(1.0, (math.hypot(x - 14, z) - 17) / 4))
     h = fora * (0.5 + 0.5 * math.sin(x * 0.33 + 1.1 * (z > 0) * 2)) * 0.7
+    h *= max(0.0, min(1.0, (math.hypot((x - EST_BAIRRO[0]) / 7.5, (z - EST_BAIRRO[1]) / 5.5) - 0.8) / 0.6)) # level where the train stops
     return h - max(0.0, q - 0.93) ** 2 * 170
 terreno(borda, relevo, 19.0)
 recolher()
@@ -139,6 +141,15 @@ def placa():
     cx(1.75, 0.07, 0.36, (0, 0.03, 2.05), "telha3|nada", 0.05, segs=2); letreiro("RUA DA TORCIDA", 0.17, (0, 0.08, 2.23), "branco", 0.02)
 grupo(placa, (X0 + 1.2, MEIA + 0.5, 0.15), -math.pi / 2 + 0.5)
 
+# the train's stop behind the houses, and the stones to it between two lots
+grupo(lambda: estacao("VIZINHANÇA"), (*EST_BAIRRO, 0.45), math.pi)
+z = MEIA + 1.9
+while z < EST_BAIRRO[1] - 2.6:
+    px, pz = EST_BAIRRO[0] + math.sin(z * 1.1) * 0.05, z
+    cx(0.86, 0.6, 0.12, (px, pz, relevo(px, pz) - 0.06), R.choice(["creme", "creme2", "branco"]) + "|pedra", 0.05, rot=R.uniform(-.06, .06), segs=2); BLOQUEIO.append((px, pz, 0.6)); z += 0.72
+for x in range(-4, 5, 2): BLOQUEIO.append((EST_BAIRRO[0] + x, EST_BAIRRO[1] + 0.3, 2.3)); OCUPADO.append((EST_BAIRRO[0] + x, EST_BAIRRO[1], 2.0))
+recolher()
+
 # ---------------------------------------------------------------- what grows
 def no_reto(x, z, folga):
     for a, b, w, d, g in RETOS:
@@ -159,7 +170,7 @@ for t in range(1500): # trees behind the houses and between the lots
     if abs(z) < 13.2 and x < 12: continue
     if math.hypot(x - XF, z) < 16.5 or not livre(x, z, 1.0): continue
     arvore(x, z, relevo(x, z), R.uniform(0.95, 1.5), R.choice(["folha", "folha", "folha2", "cereja"]), t); OCUPADO.append((x, z, 1.5)); n += 1; recolher()
-for x, z, k, c in ((-18.9, 9.2, 1.0, "folha"), (-18.9, -9.6, 1.15, "cereja2"), (-9.5, -9.4, 0.95, "folha2"), (-9.5, 9.8, 1.1, "folha"), (-0.6, 9.4, 1.0, "cereja"), (-29.6, -8.4, 1.1, "folha2"), (-29.8, 8.0, 1.0, "folha")):
+for x, z, k, c in ((-18.9, 9.2, 1.0, "folha"), (-18.9, -9.6, 1.15, "cereja2"), (-9.5, -9.4, 0.95, "folha2"), (-0.6, 9.4, 1.0, "cereja"), (-29.6, -8.4, 1.1, "folha2"), (-29.8, 8.0, 1.0, "folha")):
     arvore(x, z, relevo(x, z), k, c, round(x * 7 + z)); OCUPADO.append((x, z, 0.35)); recolher()
 n = 0
 for t in range(1500):

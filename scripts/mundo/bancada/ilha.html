@@ -95,6 +95,12 @@ for (const [raiz, giro] of [[praca, 0], [bairro, GIRO]]) {
 // it turns about its own stand: the compressed file keeps a scale and a place in the mesh itself
 if (SIGMA) { const eixo = new THREE.Group(); praca.add(eixo); eixo.add(SIGMA); SIGMA = eixo }
 cena.add(ilha)
+const vestirTrem = (o) => { const mats = M.de(0); o.traverse((m) => { if (!m.isMesh) return; const n = m.name.replace(/^m_/, ""); alinhar(m.geometry); m.material = mats[n] ?? mats.solido; m.castShadow = m.receiveShadow = n === "solido" }) }
+const { criarTrem } = await import("./trem.js")
+const trilho = await ler("trilho"); vestirTrem(trilho); cena.add(trilho)
+const trem = await criarTrem({ cena, ler, url: "/modelos/trilho.json", vestir: vestirTrem })
+/** The second of the world's day: the same for everybody; a fixed one for pictures. */
+let segundo = Number(q.get("s") ?? (navigator.webdriver ? 1000 : (Date.now() / 1000) % 864000))
 const ceu = criarCeu({ H, pintura })
 cena.add(ceu)
 const gramas = []
@@ -117,7 +123,7 @@ if (nG > 0) {
   const [{ carregarChao }, { criarMoradores }] = await Promise.all([import("./chao.js"), import("./moradores.js")])
   chao = await carregarChao("/modelos/chao.mundo")
   // the same second for everybody; a fixed one for pictures
-  moradores = await criarMoradores({ cena, chao, rua, giroDaRua: GIRO, quantos: nG, novaLuz: luzDaGente, acender, desde: Number(q.get("s") ?? (navigator.webdriver ? 1000 : (Date.now() / 1000) % 864000)), eu: q.has("menu") })
+  moradores = await criarMoradores({ cena, chao, rua, giroDaRua: GIRO, quantos: nG, novaLuz: luzDaGente, acender, trem, eu: q.has("menu") })
 }
 const gente = moradores?.gente ?? []
 
@@ -167,10 +173,12 @@ let t = 0
 function quadro(dt = 1 / 30) {
   t += dt
   tempo.value = t
-  jogo?.passo(dt)
   camera.updateMatrixWorld()
   ceu.position.copy(camera.position)
-  moradores?.viver(dt, { camera, olhos: jogo?.olhos })
+  segundo += dt; trem.passo(segundo)
+  jogo?.passo(dt)
+  camera.updateMatrixWorld()
+  moradores?.viver(dt, { segundo, camera, olhos: jogo?.olhos })
   // the Σ floats and sways towards whoever looks, never its back
   if (SIGMA) { SIGMA.rotation.y = Math.sin(t * 0.45) * 0.3; SIGMA.position.y = Math.sin(t * 0.9) * 0.08 }
   alvo.copy(camera.position).add(camera.getWorldDirection(P).multiplyScalar(18))
@@ -188,7 +196,7 @@ window.__medir = (k = 20) => {
   const ms = (performance.now() - a) / k
   return { ms: +ms.toFixed(1), gente: gente.length, chamadas: final.info.chamadas, triangulos: final.info.triangulos }
 }
-if (q.has("menu")) { const { ligarMundo } = await import("./mundo.js"); jogo = window.__jogo = await ligarMundo({ cena, camera, moradores, chao, acender, bairro, tela: render.domElement, aplicarHora, fotografar, qualidade, q }); }
+if (q.has("menu")) { const { ligarMundo } = await import("./mundo.js"); jogo = window.__jogo = await ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela: render.domElement, aplicarHora, fotografar, qualidade, q }); }
 // for the tests: some seconds of the world, with room for the paths' worker to answer
 window.__andar = async (s, passo = 1 / 30) => { for (let k = 0; k < s / passo; k++) { quadro(passo); if (k % 8 === 7) await new Promise((r) => setTimeout(r)) } }
 // the floor, drawn from the models by assar.mjs

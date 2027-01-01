@@ -3,6 +3,7 @@
 import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from terra import *
+from trem import estacao
 
 args = sys.argv[sys.argv.index("--") + 1:]
 SAIDA, RAPIDO = os.path.abspath(args[0]), "--rapido" in args
@@ -258,53 +259,6 @@ def mural():
         fio([(x, z, y + 0.5), (x, z, y)], 0.012, "branco", 6)
         cx(0.2, 0.03, 0.3, (x, z, y - 0.3), Q.choice(["branco", "flor", "ceu", "rosa"]), 0.014, rot=Q.random() * 3)
 
-def estacao():
-    """The platform, its scalloped canopy and the sign."""
-    cx(9.5, 2.9, 0.5, (0, 0, -0.1), "creme2", 0.14)
-    cx(9.2, 2.6, 0.12, (0, 0, 0.38), "creme", 0.05)
-    cx(9.2, 0.3, 0.06, (0, -1.15, 0.49), "dourado", 0.025)
-    for x in (-3.6, 0, 3.6):
-        torno(curva([(0.24, 0), (0.13, 0.25), (0.11, 1.8), (0.2, 2.5)]), (x, 0.7, 0.46), "branco", 18)
-        bola(0.12, (x, 0.7, 1.75), "dourado", segs=12)
-    # canopy: a soft vault of stripes
-    n = 17
-    for i in range(n):
-        x = -4.4 + 8.8 * i / (n - 1)
-        pts = [(x, -1.35 + 3.3 * t, 2.95 + math.sin(math.pi * (0.16 + 0.68 * t)) * 0.72) for t in [k / 10 for k in range(11)]]
-        o = fio(pts, 0.285, ("coral", "branco")[i % 2], 12)
-        for v in o.data.vertices: pass
-        o.scale = (1, 1, 1)
-        bola(0.285, pts[0], ("coral", "branco")[i % 2], segs=14); bola(0.285, pts[-1], ("coral", "branco")[i % 2], segs=14)
-    grupo(banco, (-1.8, 0.55, 0.48)); grupo(lambda: banco("menta2"), (1.8, 0.55, 0.48))
-    def placa():
-        cx(2.1, 0.16, 0.62, (0, 0, 0), "navy", 0.12); letreiro("PRAÇA", 0.42, (0, 0.1, 0.31), "lampada", 0.04)
-    grupo(placa, (0, 1.75, 2.35))
-
-def vagao(cor="creme", frente=False):
-    def f():
-        cx(3.3, 1.9, 0.35, (0, 0, 0.25), "navy", 0.15)
-        cx(3.4, 2.05, 1.95, (0, 0, 0.45), cor, 0.62, segs=8)
-        cx(3.44, 2.1, 0.26, (0, 0, 0.82), "coral", 0.12)
-        cx(3.5, 2.15, 0.62, (0, 0, 2.08), "coral", 0.3, segs=6)
-        for s in (-1, 1):
-            for x in (-0.95, 0, 0.95):
-                def jan(): janela(0, 0, 0, 0.32)
-                grupo(jan, (x, s * 1.03, 1.55), 0 if s > 0 else math.pi)
-        for x in (-1.0, 1.0):
-            for s in (-1, 1):
-                o = cil(0.34, 0.2, (x, s * 0.82, 0.3), "dourado", bevel=0.06, base=False, verts=24); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-        for x in (-1.2, 1.2): torno(curva([(0.05, 0), (0.14, 0.05), (0.15, 0.2), (0.05, 0.3)], 3), (x, 0, 2.68), "lampada", 14)
-        if frente: # it looks where it's going (+x)
-            def cabine(): # a wide windscreen, a brass lamp, a stripe
-                cx(1.5, 0.1, 0.86, (0, 0.0, 1.12), "branco", 0.16, segs=4); cx(1.34, 0.12, 0.7, (0, 0.03, 1.2), "janela", 0.12, segs=4); cx(0.06, 0.06, 0.7, (0, 0.1, 1.2), "branco", 0.015, segs=1)
-                o = cil(0.24, 0.16, (0, 0.06, 0.66), "dourado", bevel=0.05, base=False, verts=24); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-                o = cil(0.17, 0.2, (0, 0.08, 0.66), "lampada", bevel=0.04, base=False, verts=24); o.rotation_euler = Euler((math.pi / 2, 0, 0))
-                for s in (-1, 1): bola(0.085, (s * 0.66, 0.06, 0.66), "luz1", (1, 1, 0.6), 12)
-            grupo(cabine, (1.69, 0, 0.0), math.pi / 2)
-            torno(curva([(0.22, 0), (0.17, 0.3), (0.3, 0.6), (0.24, 0.66)]), (0.9, 0, 2.65), "navy", 18)
-            cx(0.4, 1.7, 0.3, (1.75, 0, 0.2), "coral2", 0.12)
-    return f
-
 # ---------------------------------------------------------------- where everything stands
 def por(f, r, graus, y=None, escala=1.0, giro=None):
     """A building at `r` from the middle, `graus` round (0: south), facing the square."""
@@ -350,29 +304,9 @@ PONTE_Y = (relevo(*polar(PONTE_R, PONTE)[:2]) + 0.12, 0.12)
 grupo(ponte, polar(PONTE_R, PONTE), PONTE)
 caminho(relevo, PONTE, 10.75, PONTE_R - 0.4, largura=1.7, semente=77)
 
-# the station on the west edge, the train beside it and the track of light that leaves
+# the station on the west edge; the train and its track are trem.py's
 EST = (-19.6, 1.5)
 grupo(estacao, (EST[0], EST[1], 0.45), math.pi / 2)
-TRILHO_X = -22.9
-Y_TREM = 0.62
-for i, (z, c) in enumerate(((-2.6, "creme"), (1.15, "creme"), (4.9, "creme"))):
-    grupo(vagao(c, frente=(i != 1)), (TRILHO_X, z, Y_TREM), math.pi / 2 if i == 0 else -math.pi / 2)
-def trilho():
-    pts = [(TRILHO_X + 16, 70, 7.0), (TRILHO_X + 5, 52, 5.0), (TRILHO_X - 3, 34, 2.6), (TRILHO_X - 1.2, 20, 1.0), (TRILHO_X, 11, 0.55), (TRILHO_X, 4, 0.55), (TRILHO_X, -4, 0.55), (TRILHO_X - 0.3, -11, 0.8), (TRILHO_X - 3, -22, 2.4), (TRILHO_X - 6, -36, 5.4), (TRILHO_X - 2, -54, 8.6), (TRILHO_X + 10, -72, 10.5)]
-    cc = curva(pts, 14)
-    for lado in (-0.62, 0.62):
-        ps = []
-        for i, p in enumerate(cc):
-            q = cc[min(i + 1, len(cc) - 1)]; o = cc[max(i - 1, 0)]
-            d = Vector((q[0] - o[0], q[1] - o[1])).normalized()
-            ps.append((p[0] - d.y * lado, p[1] + d.x * lado, p[2]))
-        fio(ps, 0.075, "magia", 8)
-    for i in range(0, len(cc) - 1):
-        for t in (0, 0.5):
-            p, q = cc[i], cc[i + 1]
-            d = math.atan2(q[0] - p[0], q[1] - p[1])
-            cx(1.5, 0.16, 0.06, tuple(p[c] + (q[c] - p[c]) * t for c in range(3)), "magia2", 0.025, rot=d)
-trilho()
 
 # lamps round the square and lanterns between them
 PO = [math.radians(g) for g in (30, 66, 102, 160, 200, 245, 292, 330)]

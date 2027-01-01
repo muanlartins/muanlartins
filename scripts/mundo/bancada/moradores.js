@@ -7,7 +7,7 @@ import { criarRotina, lugaresDoMundo } from "./rotina.js"
 const volta = (d) => Math.atan2(Math.sin(d), Math.cos(d))
 export const MODELOS = 28 // the sample residents baked so far: gente/g0…g27
 
-export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, novaLuz, acender, desde, eu = false, sozinhos = false }) {
+export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, novaLuz, acender, trem, eu = false, sozinhos = false }) {
   const mov = await carregarMovimentos("/modelos/movimentos.mundo")
   const obreiro = new Worker(new URL("./rumos.js", import.meta.url), { type: "module" }), pedidos = new Map()
   let n = 0
@@ -34,8 +34,11 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
     p.g.tocar(c, { velocidade: Math.min(3, v / passada(c, p.g.escala)), mistura: 0.22 })
   }
 
+  // a few never get off: they love the train
+  const viajantes = trem && quantos > 20 ? { 7: { t: 0, c: 0, a: 0 }, 8: { t: 0, c: 0, a: 1 }, 15: { t: 1, c: 1, a: 2 }, 16: { t: 1, c: 1, a: 3 }, 21: { t: 1, c: 0, a: 1 } } : {}
   const gente = (await Promise.all(Array.from({ length: Math.min(quantos, rotina.quantos + (eu ? 1 : 0)) }, async (_, i) => {
     const p = await nova("g" + (i % MODELOS)).catch((e) => console.warn(e.message)); if (p) p.k = i - (eu ? 1 : 0)
+    if (p && viajantes[p.k]) { p.lugar = viajantes[p.k]; trem.ocupado.add(trem.nome(p.lugar)); p.g.tocar(p.k % 2 ? "sentado_quieto" : "sentado_falando") }
     return p
   }))).filter(Boolean)
   // the soft dark under everybody's feet, one draw for all
@@ -46,13 +49,12 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   }), 160)
   manchas.frustumCulled = false; manchas.renderOrder = 1; cena.add(manchas)
   const MM = new THREE.Matrix4()
-  let s = desde
   const chaoEm = (x, z, y) => chao.altura(x, z) ?? y
-  function viver(dt, { camera, olhos }) {
-    s += dt
+  function viver(dt, { segundo: s, camera, olhos }) {
     let m = 0
     for (const p of gente) {
-      if (p.k >= 0 && !sozinhos) {
+      if (p.lugar) { const l = trem.assento(p.lugar); Object.assign(p, { x: l.x, y: l.y, z: l.z, giro: l.giro, sentado: false }); p.g.falando = p.k % 2 === 0 && Math.floor(s / 4) % 3 !== 0; if (p.preso > 0) p.preso -= dt; assentar(p) }
+      else if (p.k >= 0 && !sozinhos) {
         const r = rotina.agora(p.k, s)
         if (p.preso > 0) { p.preso -= dt; if (p.gesto) { p.g.tocar(p.gesto, { denovo: p.novo }); p.novo = false } else p.g.tocar("em_pe"); p.g.falando = false; if (p.preso <= 0) p.gesto = null }
         else if (r) {
@@ -74,7 +76,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
       }
       p.g.atualizar(dt)
       const d = p.raiz.position.distanceTo(camera.position) * (camera.fov / 46)
-      if (d < 45 && p.raiz.visible && m < 160) { const h = p.sentado ? 0.13 : chaoEm(p.x, p.z, p.y), r = 0.82 / (1 + Math.max(0, p.y - h) * 1.2); MM.makeScale(r, 1, r).setPosition(p.x, h + 0.025, p.z); manchas.setMatrixAt(m++, MM) }
+      if (d < 45 && !p.lugar && p.raiz.visible && m < 160) { const h = p.sentado ? 0.13 : chaoEm(p.x, p.z, p.y), r = 0.82 / (1 + Math.max(0, p.y - h) * 1.2); MM.makeScale(r, 1, r).setPosition(p.x, h + 0.025, p.z); manchas.setMatrixAt(m++, MM) }
       p.g.nivel(d < 9 ? 0 : d < 18 ? 1 : d < 36 ? 2 : 3); p.g.contorno(d < 26)
     }
     manchas.count = m; manchas.instanceMatrix.needsUpdate = true
