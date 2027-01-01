@@ -5343,17 +5343,12 @@
           },
         })
       }
-      addEventListener("obsSourceActiveChanged", ({ detail }) => {
-        campeonatoNoAr = !!detail?.active
+      // Reloaded with the scene on, OBS says nothing and this source may not ask which scene it is: the dock's word counts
+      // (2027-01-01: refreshed during a match, the page took itself as off the air and kept Galvão quiet).
+      noArDa("Campeonato", (sim) => {
+        campeonatoNoAr = sim
         avisarPreJogo()
       })
-      try {
-        window.obsstudio?.getCurrentScene?.((cena) => {
-          if (cena?.name !== "Campeonato") return
-          campeonatoNoAr = true
-          avisarPreJogo()
-        })
-      } catch {}
       addEventListener("message", ({ origin, source, data }) => {
         if (origin !== location.origin || data?.prejogo !== "fim" || source !== quadroPj?.f.contentWindow) return
         if (telaAberta?.id !== "prejogo") return
