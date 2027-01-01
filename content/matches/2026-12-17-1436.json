@@ -52,7 +52,8 @@
         "tier": "unranked",
         "division": 1,
         "mmr": 709
-      }
+      },
+      "replay": "/replays/2026-12-17/2026-12-17-01.replay"
     },
     {
       "id": "2F58A6EE11F1FA45DDD3A29B6FA86103",
@@ -72,7 +73,8 @@
       "rank": {
         "tier": "unranked",
         "division": 1
-      }
+      },
+      "replay": "/replays/2026-12-17/2026-12-17-02.replay"
     },
     {
       "id": "82CBE37A11F1FA47082CFFAD84251EFF",
@@ -105,7 +107,8 @@
         "mmr": 709
       },
       "mmr": 722,
-      "points": 13
+      "points": 13,
+      "replay": "/replays/2026-12-17/2026-12-17-03.replay"
     },
     {
       "id": "D68758C211F1FA480BA8C99780B43590",
@@ -159,7 +162,8 @@
         "mmr": 1015
       },
       "mmr": 1030,
-      "points": 15
+      "points": 15,
+      "replay": "/replays/2026-12-17/2026-12-17-04.replay"
     },
     {
       "id": "D0F958A011F1FA491AFC92B9D6D201EF",
@@ -213,7 +217,8 @@
         "mmr": 1030
       },
       "mmr": 1044,
-      "points": 14
+      "points": 14,
+      "replay": "/replays/2026-12-17/2026-12-17-05.replay"
     },
     {
       "id": "CE6B43E011F1FA4A3A4569A7F9A4942F",
@@ -267,7 +272,8 @@
         "mmr": 1044
       },
       "mmr": 1032,
-      "points": -12
+      "points": -12,
+      "replay": "/replays/2026-12-17/2026-12-17-06.replay"
     }
   ],
   "ranks": [
