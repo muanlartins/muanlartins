@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Bancada: o palco e os golpes</title><style>html,body{margin:0;height:100%;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
+<script type="module">
+// The empty stage (?p=x,y,z&a=x,y,z&f=40), or a move as a row of moments (?clipe=boxe_um_dois&quem=g3&n=12), its seconds in window.__segundos
+import { criarPalco } from "./palco.js"
+const q = new URLSearchParams(location.search), n3 = (k, d) => (q.get(k) ?? d).split(",").map(Number)
+const palco = await criarPalco({ dpr: 1, hora: q.get("hora") ?? "tarde" })
+if (q.has("clipe")) {
+  const n = Number(q.get("n") ?? 12); window.__segundos = []
+  for (let i = 0; i < n; i++) {
+    const p = await palco.pessoa(`/modelos/gente/${q.get("quem") ?? "g3"}.mundo`), dur = p.duracao(q.get("clipe")), s = Number(q.get("de") ?? 0) + (i * (Number(q.get("ate") ?? dur) - Number(q.get("de") ?? 0))) / n
+    p.raiz.position.set((i % 6) * 2 - 5, 0.1, Math.floor(i / 6) * 3 - 2); p.raiz.rotation.y = Number(q.get("giro") ?? 1.2)
+    p.tocar(q.get("clipe"), { mistura: 0.001, desde: s }); p.atualizar(0.002); palco.cena.add(p.raiz); window.__segundos.push(+s.toFixed(2)); window.__dur = dur
+  }
+  palco.plano(n3("p", "0,4.2,9"), n3("a", "0,0.6,-0.6"), Number(q.get("f") ?? 44), { corte: true })
+} else palco.plano(n3("p", "0,3.6,12.5"), n3("a", "0,1.9,0"), Number(q.get("f") ?? 42), { corte: true })
+palco.passo(1 / 60); palco.desenhar(); window.__pronto = true
+</script>

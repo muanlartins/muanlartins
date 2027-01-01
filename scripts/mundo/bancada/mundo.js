@@ -145,7 +145,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const afago = () => gataPerto() ?? (bicho && !eu.v && Math.hypot(bicho.x - eu.x, bicho.z - eu.z) < 1.15 && bicho.acaoAtual !== "carinho" ? { texto: "Fazer carinho", fazer: () => { eu.quer = eu.giro = Math.atan2(bicho.x - eu.x, bicho.z - eu.z); bicho.carinho(); carinhos++; som.tocar("frase") } } : null)
   // the train: you sit in it and it carries you, the camera round you as you like
   const nomeDaParada = (i) => LUGARES[["estacao", "estacaoMirante", "estacaoVizinhanca"][i]]
-  const embarcar = (l) => { eu.lugar = l; trem.ocupado.add(trem.nome(l)); eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.sobe = { x: eu.x, y: eu.y, z: eu.z, k: 0 }; eu.g.tocar("sentado_quieto", { mistura: 0.45 }); rede?.embarcar(l); controle.longe = Math.max(controle.longe, 6.2); som.tocar("escolher") }
+  // seen from the side, under the roof, the islands beyond you
+  const embarcar = (l) => { eu.lugar = l; trem.ocupado.add(trem.nome(l)); eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.sobe = { x: eu.x, y: eu.y, z: eu.z, k: 0 }; eu.g.tocar("sentado_quieto", { mistura: 0.45 }); rede?.embarcar(l); Object.assign(controle, { longe: 5.2, queda: 0.1, giro: trem.assento(l).giro - 0.95 }); som.tocar("escolher") }
   const descer = (i) => { trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null; const l = nomeDaParada(i); const [x, z] = chao.perto(l.pos.x, l.pos.z) ?? [l.pos.x, l.pos.z]; eu.x = x; eu.z = z; eu.g.tocar("em_pe", { mistura: 0.35 }); eu.y = chao.altura(x, z) ?? eu.y; controle.longe = 5.4; rede?.ir({ x, z, giro: eu.giro }); bicho?.juntar() }
   const fazer = () => aoAlcance()?.fazer?.()
   function moverEu(dt) {

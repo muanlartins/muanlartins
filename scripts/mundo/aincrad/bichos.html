@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>Bancada: as criaturas do andar</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#9fd0ff}canvas{display:block;width:100%;height:100%}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
+<script type="module">
+// The creatures on their own. ?quem=sineiro&giro=30&move=patada&em=1.3 (seconds into the move) · without `em` it plays
+import * as THREE from "three"
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
+import { HORAS, LUZ, carregarPintura, criarCeu, criarFinal, criarMateriais, mapaDeLuz, tempo } from "../bancada/visual.js"
+import { carregarBichos } from "./bichos.js"
+const q = new URLSearchParams(location.search), H = HORAS[q.get("hora") ?? "dia"], quem = q.get("quem") ?? "sineiro"
+const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.setSize(innerWidth, innerHeight, false); document.body.append(r.domElement)
+const cena = new THREE.Scene(), final = criarFinal(r, H); final.tamanho(innerWidth, innerHeight)
+const pintura = await carregarPintura("/modelos/pintura.png"), mats = criarMateriais({ H, pintura, luzes: mapaDeLuz([]) })
+cena.add(criarCeu({ H, pintura }))
+const sol = new THREE.DirectionalLight(0xffffff, 1); sol.position.copy(LUZ).multiplyScalar(30); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, far: 80 }); sol.shadow.normalBias = 0.03; cena.add(sol)
+const chao = new THREE.Mesh(new THREE.CircleGeometry(9, 60).rotateX(-Math.PI / 2), mats.de().solido); { const n = chao.geometry.attributes.position.count; chao.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.9), 4)); for (let i = 0; i < n * 2; i++) chao.geometry.attributes.uv.array[i] = 0 } chao.receiveShadow = true; cena.add(chao)
+const K = await carregarBichos(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), { mats, url: `/modelos/aincrad-bichos${q.get("modelo") ?? "-leve"}.glb` })
+const b = K.criar(quem); cena.add(b.raiz)
+const [d, h] = { sineiro: [10.5, 2.1], pedrusco: [3.6, 0.62], lampiro: [3.6, 1.35] }[quem].map((x, i) => (i ? Number(q.get("h") ?? x) : x * Number(q.get("longe") ?? 1)))
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 900), g = (Number(q.get("giro") ?? 30) * Math.PI) / 180; cam.position.set(Math.sin(g) * d, h + d * 0.12, Math.cos(g) * d); cam.lookAt(0, h, 0)
+const quadro = (dt) => { tempo.value += dt; b.atualizar(dt); final.desenhar(cena, cam) }
+if (q.has("fica")) b.segurar(q.get("fica"))
+for (let i = 0; i < 40; i++) b.atualizar(1 / 60)
+if (q.has("move")) b.atuar(q.get("move"), { alcance: Number(q.get("alcance") ?? 0) })
+if (q.has("em")) { for (let s = 0; s < Number(q.get("em")); s += 1 / 60) b.atualizar(1 / 60); quadro(0) }
+else { let a = 0; r.setAnimationLoop((n) => { quadro(Math.min(0.05, (n - a) / 1000)); a = n; if (q.has("move") && !b.falta()) b.atuar(q.get("move"), { alcance: 0 }) }) }
+window.__pronto = true
+</script>
