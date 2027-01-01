@@ -113,7 +113,7 @@ cena.add(ilha)
 const vestirTrem = (o) => { const mats = M.de(0); o.traverse((m) => { if (!m.isMesh) return; const n = m.name.replace(/^m_/, ""); alinhar(m.geometry); m.material = mats[n] ?? mats.solido; m.castShadow = m.receiveShadow = n === "solido" }) }
 const { criarTrem } = await import("./trem.js")
 const trilho = await ler("trilho"); vestirTrem(trilho); cena.add(trilho)
-const trem = await criarTrem({ cena, ler, url: "/modelos/trilho.json", vestir: vestirTrem })
+const trem = await criarTrem({ cena, ler, url: "/modelos/trilho.json", vestir: vestirTrem, mats: M.de(0) })
 /** The second of the world's day: the same for everybody; a fixed one for pictures. */
 let segundo = Number(q.get("s") ?? (navigator.webdriver ? 1000 : (Date.now() / 1000) % 864000))
 const ceu = criarCeu({ H, pintura })

@@ -50,7 +50,7 @@ createServer(async (req, res) => {
       const g = guardados.get(chave)
       return await responder(g.code, g.tipo, g.corpo)
     }
-    if (pathname === "/servidor/lugares.js") return await responder(200, TIPOS[".js"], await readFile(join(AQUI, "../servidor/lugares.js"))) // the one file both sides read
+    const dosDois = /^\/servidor\/(lugares|trens|protocolo)\.js$/.exec(pathname); if (dosDois) return await responder(200, TIPOS[".js"], await readFile(join(AQUI, "../servidor", dosDois[1] + ".js"))) // what both sides read
     const raiz = pathname.startsWith("/bancada/") ? AQUI : pathname.startsWith("/assar/") ? join(AQUI, "../assar") : pathname.startsWith("/aincrad/") ? join(AQUI, "../aincrad") : pathname.startsWith("/modelos/") ? MODELOS : pathname.startsWith("/marca/") ? join(AQUI, "../../../brand/logo") : PUBLICO
     const rel = normalize(decodeURIComponent(pathname.replace(/^\/(bancada|assar|aincrad|modelos|marca)\//, "/")))
     if (rel.includes("..")) return await responder(403, "text/plain", "")

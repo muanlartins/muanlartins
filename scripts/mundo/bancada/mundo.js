@@ -10,6 +10,8 @@ import { criarControle } from "./controle.js"
 import { assentos } from "./rotina.js"
 import { criarGatas } from "./gatas.js"
 import { criarChegada } from "./chegada.js"
+import { ALTO } from "./chao.js"
+import { PARADAS } from "../servidor/trens.js"
 import { PRONTAS } from "./catalogo.js"
 import { criarCamera } from "./camera.js"
 import { TIPOS as BICHOS, carregarBichos, criarBicho } from "./bichos.js"
@@ -132,6 +134,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const pontos = []
   function aoAlcance() {
     if (!livre() || eu.ar || casa?.editando) return null
+    if (eu.salto) return null
     if (eu.lugar) { const i = trem.parada(eu.lugar); return i === null ? null : { texto: "Descer", fazer: () => descer(i) } }
     if (eu.sentado) return { texto: "Levantar", fazer: levantar }
     let melhor = null, m = 1.25
@@ -143,7 +146,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     }
     for (const b of bancos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < m && !gente.some((p) => p !== eu && Math.hypot(p.x - b.x, p.z - b.z) < 0.35)) { m = d; melhor = { texto: "Sentar", fazer: () => sentar(b) } } }
     for (const b of pontos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.5) && d < m + 0.6) { m = d; melhor = b } }
-    if (!melhor) { const d = trem.daqui(eu.x, eu.z); if (d) return d.lugar ? { texto: "Embarcar", fazer: () => embarcar(d.lugar) } : d.parado ? { texto: "Chega mais perto do trem" } : Number.isFinite(d.espera) ? { texto: `O trem chega em ${Math.ceil(d.espera)} s` } : null }
+    if (!melhor) { const d = trem.daqui(eu.x, eu.z); if (d) return d.lugar ? { texto: d.para === undefined ? "Pegar o trem" : `Embarcar ${["pra Praça", "pro Mirante", "pra Vizinhança"][d.para]}`, fazer: () => embarcar(d.lugar) } : d.t === undefined ? { texto: "Outro trem já vem" } : { texto: "Trem cheio, outro já vem" } }
     return melhor ?? afago()
   }
   const gataPerto = () => { const g = !dentro && !eu.v && gatas?.perto(eu.x, eu.z, 1.75); return g ? { texto: `Fazer carinho na ${g.b.nome}`, fazer: () => { eu.quer = eu.giro = Math.atan2(g.b.x - eu.x, g.b.z - eu.z); gatas.carinho(g); carinhos++; som.tocar("miau", g.id === "zosia" ? 0.78 : 1.12) } } : null }
@@ -152,11 +155,62 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const nomeDaParada = (i) => LUGARES[["estacao", "estacaoMirante", "estacaoVizinhanca"][i]]
   // seen from the side, under the roof, the islands beyond you
   const embarcar = (l) => { eu.lugar = l; trem.ocupado.add(trem.nome(l)); eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.sobe = { x: eu.x, y: eu.y, z: eu.z, k: 0 }; eu.g.tocar("sentado_quieto", { mistura: 0.45 }); rede?.embarcar(l); Object.assign(controle, { longe: 5.2, queda: 0.1, giro: trem.assento(l).giro - 0.95 }); som.tocar("escolher") }
-  const descer = (i) => { trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null; const l = nomeDaParada(i); const [x, z] = chao.perto(l.pos.x, l.pos.z) ?? [l.pos.x, l.pos.z]; eu.x = x; eu.z = z; eu.g.tocar("em_pe", { mistura: 0.35 }); eu.y = chao.altura(x, z) ?? eu.y; controle.longe = 5.4; rede?.ir({ x, z, giro: eu.giro }); bicho?.juntar() }
+  const descer = (i, posta = null) => {
+    trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null
+    const l = nomeDaParada(i), [x, z] = posta ? [posta.x, posta.z] : chao.perto(l.pos.x, l.pos.z) ?? [l.pos.x, l.pos.z]
+    eu.x = x; eu.z = z; eu.giro = l.olhar; eu.g.tocar("em_pe", { mistura: 0.35 }); eu.y = chao.altura(x, z) ?? eu.y; controle.longe = 5.4; controle.giro = l.olhar; if (!posta) rede?.ir({ x, z, giro: eu.giro }); bicho?.juntar()
+    if (LUGARES[aqui] !== l) { aqui = PARADAS[i]; menu.chegada(l.nome, l.sub); relogio() }
+  }
+  trem.aoChegar = (t, i) => { if (eu.lugar?.t === t) descer(i) }
+  // ---------------------------------------------------------------- where to: picked on board, and how long is left
+  const quadro = document.createElement("div"); quadro.className = "destinos"; quadro.hidden = true
+  let noQuadro = ""
+  const irPra = (para) => { if (!eu.lugar) return; som.tocar("escolher"); if (naRede()) rede.partir(para); else trem.partir(eu.lugar.t, para) }
+  function mostrarTrem(dt) {
+    if (!quadro.isConnected) document.querySelector("#tela").append(quadro)
+    const v = eu.lugar && !menu.aberto ? trem.viagem(eu.lugar) : null, chave = v ? `${v.de}/${v.para ?? ""}` : ""
+    if (chave !== noQuadro) {
+      noQuadro = chave; quadro.hidden = !v; quadro.replaceChildren(); quadro.classList.toggle("indo", v?.para !== undefined)
+      if (v && v.para === undefined) {
+        const h = document.createElement("b"); h.textContent = "Pra onde?"; quadro.append(h)
+        PARADAS.map((_, i) => i).filter((i) => i !== v.de).forEach((i, n) => { const b = document.createElement("button"), l = [LUGARES.praca, LUGARES.mirante, LUGARES.vizinhanca][i]; b.className = "cortado"; b.dataset.tecla = n + 1; b.innerHTML = `${icone(l.icone)}<span><strong></strong><small></small></span><kbd>${n + 1}</kbd>`; b.querySelector("strong").textContent = l.nome; b.querySelector("small").textContent = `${trem.dura(v.de, i)} segundos`; b.onclick = () => { b.blur(); irPra(i) }; quadro.append(b) })
+      } else if (v) { const b = document.createElement("b"), s = document.createElement("span"), f = document.createElement("i"); b.textContent = [LUGARES.praca, LUGARES.mirante, LUGARES.vizinhanca][v.para].nome; quadro.append(b, s, f) }
+    }
+    if (v?.para === undefined) return
+    quadro.children[1].textContent = v.parte > 0 ? `Saindo em ${Math.ceil(v.parte)}` : `Chega em ${Math.max(1, Math.ceil(v.chega))} s`; quadro.children[2].style.scale = `${v.k} 1`
+    if (v.parte < 0.6 && v.parte > -1.6 && controle.quieto > 0.5) controle.giro += volta(trem.assento(eu.lugar).giro + (v.rumo < 0 ? Math.PI + 0.95 : -0.95) - controle.giro) * Math.min(1, dt * 2.4) // looking where it goes
+  }
+  addEventListener("keydown", (e) => { const b = !quadro.hidden && !e.repeat && quadro.querySelector(`[data-tecla="${e.key}"]`); if (b) b.click() })
+  // ---------------------------------------------------------------- the rings of wind: step on one and it throws you to the other island
+  const ANEIS = [["anel", "anelMirante", "Mirante"], ["anelMirante", "anel", "Praça"]].map(([de, para, nome]) => { const p = (id) => new THREE.Vector3(ONDE[id].x, 0, ONDE[id].z); return { de: p(de), para: p(para), id: para, nome, giro: ONDE[para].giro } })
+  const sopro = { value: 0 }
+  for (const a of ANEIS) {
+    a.de.y = chao.altura(a.de.x, a.de.z) ?? (a.de.z < ALTO.z ? ALTO.y : 0)
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.95, 2.6, 40, 1, true).translate(0, 1.3, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: sopro }, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; uniform float t; void main(){ float a = fract(u.x * 3.0 + u.y * 1.6 - t * 0.45), b = fract(u.x * 5.0 + u.y * 2.3 - t * 0.7 + 0.3), k = smoothstep(0.72, 0.98, a) + 0.7 * smoothstep(0.8, 1.0, b); gl_FragColor = vec4(mix(vec3(0.3, 0.5, 1.5), vec3(0.9, 1.1, 1.5), u.y) * (k + 0.1) * pow(1.0 - u.y, 1.5) * smoothstep(0.0, 0.05, u.y), 1.0); }" }))
+    m.position.copy(a.de); cena.add(m)
+  }
+  function soprar() {
+    if (dentro || eu.salto || eu.lugar || eu.sentado || eu.ar || viagem || !livre() || fantasma) return
+    for (const a of ANEIS) {
+      if (Math.hypot(a.de.x - eu.x, a.de.z - eu.z) > 0.75) { if (a.saiu === false && Math.hypot(a.de.x - eu.x, a.de.z - eu.z) > 1.3) a.saiu = true; continue }
+      if (a.saiu === false) continue
+      const fim = [a.para.x + Math.sin(a.giro) * 2.2, a.para.z + Math.cos(a.giro) * 2.2], [x, z] = chao.perto(...fim) ?? fim
+      eu.salto = { de: [eu.x, eu.y, eu.z], ate: [x, chao.altura(x, z) ?? a.para.y, z], t: 0, s: 2.1, a }; eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.g.tocar("pulo_ar", { mistura: 0.1 }); som.tocar("entrar"); rede?.ir({ x, z, giro: a.giro }); return
+    }
+  }
+  function saltando(dt) {
+    const s = eu.salto, k = (s.t = Math.min(1, s.t + dt / s.s)), [x, y, z] = s.de, [X, Y, Z] = s.ate
+    eu.x = x + (X - x) * k; eu.z = z + (Z - z) * k; eu.y = y + (Y - y) * k + 4 * k * (1 - k) * 13; eu.quer = Math.atan2(X - x, Z - z); eu.giro += volta(eu.quer - eu.giro) * Math.min(1, dt * 7); eu.v = 0
+    if (controle.quieto > 0.3) { controle.giro += volta(eu.quer - controle.giro) * Math.min(1, dt * 3); controle.queda += (0.3 - controle.queda) * Math.min(1, dt * 3) }
+    if (k < 1) return
+    eu.salto = null; eu.y = Y; eu.g.tocar("em_pe", { mistura: 0.2 }); som.passo?.(1); bicho?.juntar(); s.a.saiu = true
+    aqui = s.a.id === "anelMirante" ? "mirante" : "praca"; menu.chegada(LUGARES[aqui].nome, LUGARES[aqui].sub); relogio()
+  }
   const fazer = () => aoAlcance()?.fazer?.()
   function moverEu(dt) {
     let [x, y] = controle.quer(dt), forca = Math.min(1, Math.hypot(x, y))
     if (viagem || casa?.editando) { x = y = forca = 0 }
+    if (eu.salto) return saltando(dt)
     if (eu.lugar) {
       const l = trem.assento(eu.lugar), b = eu.sobe; b.k = Math.min(1, b.k + dt * 2); const k = b.k * b.k * (3 - 2 * b.k)
       const g = eu.giro; eu.x = b.x + (l.x - b.x) * k; eu.y = b.y + (l.y - b.y) * k + Math.sin(k * Math.PI) * 0.25; eu.z = b.z + (l.z - b.z) * k; eu.giro = b.k < 1 ? g + volta(l.giro - g) * k : l.giro
@@ -478,6 +532,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
           if (dentro?.rede && m.sala === "centro") { Object.assign(moradores.palco, { cena, acender }); return void depois(() => { if (!dentro) return; sairJa(); posto(new THREE.Vector3(m.x, 0, m.z), m.giro) }) }
           if (dentro?.rede) { if (motivo === "correcao") { eu.x = m.x; eu.z = m.z } return }
           if (dentro) return
+          if (eu.salto) { eu.salto.ate[0] = m.x; eu.salto.ate[2] = m.z; return }
+          if (eu.lugar) return void descer(trem.viagem(eu.lugar)?.para ?? Math.max(0, PARADAS.indexOf(m.lugar)), m)
           if (viagem && !viagem.foi) { viagem.pos = new THREE.Vector3(m.x, 0, m.z); return }
           if (motivo === "entrada") posto(new THREE.Vector3(m.x, 0, m.z), m.giro)
           else { eu.x = m.x; eu.z = m.z; eu.y = fora.altura(m.x, m.z) ?? eu.y }
@@ -495,7 +551,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     agora += dt
     moverEu(dt)
     if (!dentro && dt) aoEntrar(dt)
-    rede?.passo(dt, { calado: Boolean(viagem || eu.lugar || (eu.sentado && (!dentro?.casa || dentro.rede)) || passando), fora: dentro?.casa && !dentro.rede ? dentro.volta.pos : null })
+    mostrarTrem(dt); sopro.value = agora; soprar()
+    rede?.passo(dt, { calado: Boolean(viagem || eu.lugar || eu.salto || (eu.sentado && (!dentro?.casa || dentro.rede)) || passando), fora: dentro?.casa && !dentro.rede ? dentro.volta.pos : null })
     if (dt) bichinhos(dt)
     if (dt) gatas?.passo(dt, camera)
     if (eu.caindo) { // the beam one comes down in

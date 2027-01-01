@@ -58,7 +58,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   }
 
   // a few never get off: they love the train
-  const viajantes = trem && quantos > 20 ? { 7: { t: 0, c: 0, a: 0 }, 8: { t: 0, c: 0, a: 1 }, 15: { t: 1, c: 1, a: 2 }, 16: { t: 1, c: 1, a: 3 }, 21: { t: 1, c: 0, a: 1 } } : {}
+  const viajantes = trem && quantos > 20 ? { 7: { t: 0, c: 0, a: 0 }, 8: { t: 0, c: 0, a: 1 }, 15: { t: 0, c: 1, a: 2 }, 16: { t: 0, c: 1, a: 3 } } : {}
   const gente = (await Promise.all(Array.from({ length: Math.min(quantos, rotina.quantos + (eu ? 1 : 0)) }, async (_, i) => {
     const p = i || !eu ? porVir("g" + (i % MODELOS)) : await nova("g0").catch((e) => console.warn(e.message)); if (p) p.k = i - (eu ? 1 : 0)
     if (p && viajantes[p.k]) { p.lugar = viajantes[p.k]; trem.ocupado.add(trem.nome(p.lugar)); p.g.tocar(p.k % 2 ? "sentado_quieto" : "sentado_falando") }
@@ -73,12 +73,16 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   }), 160)
   manchas.frustumCulled = false; manchas.renderOrder = 1; cena.add(manchas)
   const MM = new THREE.Matrix4()
+  let proxima = 0
   const chaoEm = (x, z, y) => chao.altura(x, z) ?? y
   function viver(dt, { segundo: s, camera, olhos, so, falta = null }) {
     if (so) { for (const p of gente) if (p === so || (p.dentro && !p.foi && !p.escondida)) { p.g.atualizar(dt); p.g.nivel(0); p.g.contorno(true) } return } // indoors: nobody else is seen
+    // with no server, the ones aboard go for a ride now and then, never with you in it
+    if (trem && !trem.remoto && gente.some((p) => p.lugar?.t === 0 && p.k >= 0) && s > proxima) { const de = trem.parada({ t: 0 }); if (de !== null && gente[0]?.lugar?.t !== 0) trem.partir(0, (de + 1 + (Math.floor(s) % 2)) % 3); proxima = s + 46 }
     let m = 0
     for (const p of gente) {
       if (p.foi || p.escondida || p.dentro || (falta && !p.lugar && !(eu && p === gente[0]) && falta(p.x, p.z))) { p.raiz.visible = false; continue }
+      if (p.lugar && trem.some(p.lugar)) { p.raiz.visible = false; continue }
       if (p.lugar) { const l = trem.assento(p.lugar); Object.assign(p, { x: l.x, y: l.y, z: l.z, giro: l.giro, sentado: false }); p.g.falando = p.k % 2 === 0 && Math.floor(s / 4) % 3 !== 0; if (p.preso > 0) p.preso -= dt; assentar(p) }
       else if (p.k >= 0 && !sozinhos) {
         const r = p.ilha.agora(p.vez, s)

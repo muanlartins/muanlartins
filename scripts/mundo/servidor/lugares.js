@@ -71,6 +71,9 @@ export const LUGARES = {
   correio: daPraca(160, 7.5),
   vizinhanca: naRua(-16, 0.4, 90),
   casa: naRua(-14.2, -4.9, 180),
+  // the rings of wind: one lands beside the other island's
+  anel: daPraca(207, 18.4, 27),
+  anelMirante: noAlto(-3.4, 15.4, 180),
   festa: dentroDe("festa", 15, -8.6, 0),
   ginasio: dentroDe("ginasio", 15.6, -15.9, -Math.PI / 4),
 }
@@ -105,8 +108,8 @@ export const ASSENTOS = [
   ...DA_FESTA.map(([x, z, g, y]) => ({ lugar: "festa", ...dentroDe("festa", x, z, rad(g)), y })),
   ...DO_GINASIO.map(([x, z, g, y]) => ({ lugar: "ginasio", ...dentroDe("ginasio", x, z, rad(g)), y: y + ILHAS.ginasio.origem[1] })),
 ]
-/** The sky train: two trains of two carriages with four seats, numbered train by train (bancada/trem.js). */
-export const LUGARES_DO_TREM = 16
+/** The sky train's seats, numbered train by train (trens.js): six trains of two carriages with four. */
+export const LUGARES_DO_TREM = 48
 /** How close one has to be to a station to get on. */
 export const PERTO_DA_ESTACAO = 8
 /** How close one has to be to sit. */

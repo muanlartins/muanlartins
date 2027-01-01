@@ -181,3 +181,11 @@ def ginasio():
             torno(curva([(0.15, 0), (0.11, 0.08), (0.11, 1.05), (0.15, 1.1), (0.1, 1.2)], 3), (x, z, 0.16), cor + "|nada", 18)
         for k, kc in enumerate(("branco", "dourado", "branco")): fio([(X, Z, 0.5 + k * 0.28), (s * 2.1, Z, 0.47 + k * 0.28), (s * 1.45, Z, 0.5 + k * 0.28)], 0.032, kc, 8); fio([(X, Z, 0.5 + k * 0.28), (X, D / 2 + 0.05, 0.5 + k * 0.28)], 0.032, kc, 8)
     marca("luz", (0, D / 2 + 1.5, 1.9), tipo="luz", cor="#ffc98a", raio=5.0)
+
+def anel_de_vento():
+    """The stone ring that throws whoever steps on it to the high island (the page draws the wind)."""
+    cil(1.75, 0.2, (0, 0, -0.16), "creme2", bevel=0.05, verts=56); cil(1.5, 0.1, (0, 0, 0.0), "branco", bevel=0.03, verts=56)
+    fio([(*polar(1.12, TAU * i / 48)[:2], 0.1) for i in range(49)], 0.05, "magia" if "magia" in CORES else "luz1", 8)
+    for i in range(4):
+        x, z, _ = polar(1.62, TAU * (i + .5) / 4); torno(curva([(0.17, -0.1), (0.15, 0.3), (0.2, 0.36)], 3), (x, z, 0), "creme", 16); bola(0.15, (x, z, 0.5), "luz1", segs=14)
+    marca("luz", (0, 0, 1.2), tipo="luz", cor="#85a7ff", raio=4.5)

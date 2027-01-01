@@ -12,6 +12,7 @@ def relevo_da_praca(x, z):
     fora = max(0.0, min(1.0, (r - 13.5) / 5))
     h = fora * (0.55 + 0.45 * math.sin(a * 4 + 0.7)) * 0.9
     h *= max(0.0, min(1.0, (math.hypot((x + 21) / 6, (z - 1) / 10) - 0.8) / 0.6))
+    h *= max(0.0, min(1.0, (math.hypot(x + 8.35, z + 16.4) - 2.0) / 2.2)) # the ring of wind's
     for g, *_ in SAIDAS:
         k = math.radians(g)
         if x * math.sin(k) + z * math.cos(k) > 0: h *= max(0.0, min(1.0, (abs(x * math.cos(k) - z * math.sin(k)) - 1.8) / 2.6))

@@ -13,6 +13,7 @@ import { Balde, Orcamento, chaveDoIp, ipDe } from "./guardas.mjs"
 import { criarSigma, criarTwitch, fichaDeTeste } from "./identidade.mjs"
 import { ASSENTOS, LUGARES, LUGARES_DO_TREM, PONTES, SALAS, lugarEm, noMundo } from "./lugares.js"
 import * as P from "./protocolo.js"
+import { ESPERA, PARADAS, Trens, dura } from "./trens.js"
 import { criarServidor } from "./rede.mjs"
 import { BINARIO, Leitor, TEXTO, quadro } from "./ws.mjs"
 
@@ -163,6 +164,44 @@ prova("the sky train is boarded at a station, one to a seat, and left by going s
   assert.equal(pessoaDe(s, "ana").x, x); assert.equal(pessoaDe(s, "ana").estado, P.NO_TREM) // the seat holds, however long the ride
   a.pedir({ t: "ir", lugar: "estacaoVizinhanca" }); await a.esperar("chegou"); await b.esperar("viajou")
   assert.equal(pessoaDe(s, "ana").assento, -1); assert.equal(s.mundo.assentos.size, 0)
+})
+test("a train waits at every station, leaves when told and another comes in its place", () => {
+  const T = new Trens(), em = (p) => T.t.filter((t) => t?.em === p).length
+  assert.deepEqual(PARADAS.map((_, p) => em(p)), [1, 1, 1])
+  for (const q of [0, 3, -1, "1", 1.5, null, undefined]) assert.equal(T.partir(0, q, 0), "destino")
+  assert.equal(T.partir(5, 1, 0), "foi"); assert.equal(T.partir(0, 1, 0), undefined); assert.equal(T.partir(0, 2, 1), "foi")
+  const ditos = [], dentro = new Set([0])
+  for (let s = 0; s < 40; s += 0.1) { ditos.push(...T.passo(s, (t) => dentro.has(t)).map((e) => [Math.round(s), Object.keys(e)[0], e.em])); if (s > ESPERA + dura(0, 1) + 1) dentro.clear() }
+  assert.ok(ditos.some(([s, q, e]) => q === "partiu" && e === 0 && s <= 4)); assert.ok(ditos.some(([s, q, e]) => q === "chegou" && e === 1 && s <= 16))
+  assert.deepEqual(PARADAS.map((_, p) => em(p)), [1, 1, 1])
+})
+test("whoever gets off before it leaves leaves no empty ride, and the wire tells the same trip on another clock", () => {
+  const T = new Trens(); T.partir(0, 2, 10); T.passo(11, () => false); assert.deepEqual(T.t[0], { em: 0 })
+  T.partir(0, 2, 20); T.passo(24, () => true); const O = new Trens(); O.ler(JSON.parse(JSON.stringify(T.lista(25))), 1025)
+  assert.ok(Math.abs(O.t[0].chega - 1000 - T.t[0].chega) < 0.01); assert.equal(O.t[0].de, 0)
+})
+test("however people ride, no train is lost and no station is left without one", () => {
+  const T = new Trens(), dentro = new Set(); let n = 7; const sorte = (k) => (n = (n * 16807) % 2147483647) % k
+  for (let s = 0; s < 3000; s += 0.1) {
+    for (const e of T.passo(s, (t) => dentro.has(t))) if (e.chegou !== undefined) dentro.delete(e.chegou)
+    if (sorte(20) === 0) { const t = sorte(6); if (T.aberto(t) !== null && !dentro.has(t)) { dentro.add(t); T.partir(t, (T.aberto(t) + 1 + sorte(2)) % 3, s) } }
+    for (const t of dentro) assert.ok(T.t[t], "a train vanished with people in it")
+  }
+  for (let s = 3000; s < 3060; s += 0.1) for (const e of T.passo(s, (t) => dentro.has(t))) if (e.chegou !== undefined) dentro.delete(e.chegou)
+  for (const p of [0, 1, 2]) assert.ok(T.t.some((t) => t?.em === p))
+})
+prova("whoever is aboard picks where the train goes, and everyone in it arrives", {}, async ({ s, entrar }) => {
+  const a = await entrar("ana", { lugar: "estacao" }), b = await entrar("bia", { lugar: "estacao" })
+  a.pedir({ t: "partir", para: 1 }); assert.equal((await a.esperar("recusado")).motivo, "em_pe"); a.mensagens.length = 0
+  a.pedir({ t: "embarcar", l: 8 }); assert.equal((await a.esperar("recusado")).motivo, "longe") // that one is up at the Mirante
+  a.pedir({ t: "embarcar", l: 0 }); await a.esperar("sentou"); b.pedir({ t: "embarcar", l: 1 }); await b.esperar((m) => m.t === "sentou" && m.i === b.eu.i)
+  a.pedir({ t: "partir", para: 0 }); await dormir(1100); a.pedir({ t: "partir", para: 1 })
+  const m = await b.esperar((q) => q.t === "trens" && q.lista[0].para === 1); assert.ok(m.lista[0].parte > 2000)
+  Object.assign(s.mundo.trens.t[0], { parte: 0 }); await b.esperar((q) => q.t === "trens" && q.lista[0].de === 0)
+  b.mensagens.length = 0; b.pedir({ t: "levantar" }); assert.equal((await b.esperar("recusado")).motivo, "viagem")
+  s.mundo.trens.t[0].chega = 0
+  for (const c of [a, b]) assert.equal((await c.esperar("chegou")).lugar, "estacaoMirante")
+  assert.equal(s.mundo.assentos.size, 0); assert.ok(Math.hypot(pessoaDe(s, "ana").x - LUGARES.estacaoMirante.x, pessoaDe(s, "ana").z - LUGARES.estacaoMirante.z) < 4)
 })
 prova("one may go to a spot of the same room, never off the islands", {}, async ({ s, entrar }) => {
   const c = await entrar("ana")

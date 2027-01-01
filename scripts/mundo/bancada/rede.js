@@ -47,7 +47,8 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
   // ---------------------------------------------------------------- the line
   const receber = {
     bemvindo(m) { hz = m.hz; r.eu = m.i; r.bloqueadas = m.bloqueados; tentativas = 0; mudar("dentro") },
-    sala(m) { r.sala = m.sala; r.emCasa.clear(); sentado = -1; for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
+    sala(m) { r.sala = m.sala; r.emCasa.clear(); sentado = -1; for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; if (m.trens) trem.situar(m.trens); aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
+    trens: (m) => trem.situar(m.lista),
     entrou: (m) => entrou(m.p), saiu: (m) => saiu(m.i),
     viajou(m) { const p = pessoas.get(m.i); if (p?.raiz) pular(p, m) },
     chegou(m) { epoca = m.epoca; aoSerPosto?.(m, "viagem") },
@@ -84,6 +85,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     gesto(clipe) { const g = P.GESTOS.findIndex((x) => x.clipe === clipe); if (g >= 0) pedir({ t: "gesto", g }) },
     ir(onde) { sentado = -1; pedir({ t: "ir", ...onde }) },
     sentar(b) { const a = r.sala === "casa" ? assentosDaCasa().indexOf(b) : L.ASSENTOS.findIndex((s) => s.sala === r.sala && Math.hypot(s.x - b.x, s.z - b.z) < 0.35); if (a >= 0) pedir({ t: "sentar", a }) },
+    partir: (para) => pedir({ t: "partir", para }),
     embarcar: ({ t, c, a }) => pedir({ t: "embarcar", l: t * 8 + c * 4 + a }),
     levantar() { if (sentado >= 0) pedir({ t: "levantar" }) },
     tomado: (b) => [...pessoas.values()].some((p) => p.banco && Math.hypot(p.banco.x - b.x, p.banco.z - b.z) < 0.35),

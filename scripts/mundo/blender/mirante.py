@@ -39,6 +39,7 @@ def relevo(x, z):
     a = math.atan2(x, z); q = math.hypot(x, z) / borda(a)
     h = liso(13, 18, math.hypot(x * 0.8, z * 1.1)) * (0.5 + 0.5 * math.sin(x * 0.31 + 1.4)) * 0.45
     h *= liso(0.8, 1.5, math.hypot((x - EST_MIRANTE[0]) / 5.5, (z - EST_MIRANTE[1]) / 7.5)) # level where the train stops
+    h *= liso(2.0, 4.2, math.hypot(x + 3.4, z - 15.4)) # the ring of wind's
     h += 1.05 * (1 - liso(3.1, 6.6, math.hypot(x - MORRO[0], z - MORRO[1])))
     agua = max(1 - liso(0.9, 1.12, do_lago(x, z)), 1 - liso(0.75, 1.35, do_rio(x, z)))
     h = h * (1 - agua) - 0.55 * agua
@@ -183,6 +184,8 @@ def belvedere():
         fio([(0, -0.42, 1.02), (0, 0.5, 1.2)], 0.11, "dourado", 14); fio([(0, 0.44, 1.19), (0, 0.66, 1.233)], 0.15, "navy", 14); bola(0.07, (0, -0.44, 1.0), "navy", segs=10)
     grupo(luneta, (0.95, 1.75, 0), 0.35)
     grupo(banco, (-0.75, 1.2, 0.13), math.pi) # its back to the view would be a waste: turned in, for talking
+from fachadas import anel_de_vento
+grupo(anel_de_vento, (-3.4, 15.4, 0)); OCUPADO.append((-3.4, 15.4, 2.1)); OCUPADO.append((-3.4, 13.0, 1.3))
 grupo(belvedere, (*MORRO, 1.05)); OCUPADO.append((*MORRO, 3.4))
 
 # ---------------------------------------------------------------- the houses

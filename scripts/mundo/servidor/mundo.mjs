@@ -1,6 +1,7 @@
 // The world's rules: who is where, who sees whom, what one may do. It knows nothing of sockets: each person comes with
 // a connection that has texto([messages]), binario(buffer), fechar(code) and congestionada().
 import { ANDANDO, ANDAR, BYTES_PESSOA, BYTES_TOPO, CORRENDO, CORRER, FRASES, GESTO, GESTOS, HZ, MOTIVOS, NO_TREM, PARADO, SENTADO, escreverCorrecao, escreverPessoa, escreverRetrato, lerMover } from "./protocolo.js"
+import { PARADAS, Trens } from "./trens.js"
 import { ASSENTOS, LUGARES, LUGARES_DO_TREM, PERTO_DA_ESTACAO, PERTO_DO_ASSENTO, SALAS } from "./lugares.js"
 import { Balde } from "./guardas.mjs"
 import { Casas, ENTRADA, REGRA, assentos, cabe, limpar } from "./casas.mjs"
@@ -21,6 +22,7 @@ export class Mundo {
     this.porConta = new Map()
     this.fantasmas = new Set()
     this.assentos = new Map() // seat → person; the train's come after the others'
+    this.trens = new Trens()
     this.recentes = new Map() // short id → { conta, nome, sala, em }
     this.retorno = new Map() // account → bucket of entries
     this.moradores = moradores.map((d, m) => ({ ...d, m }))
@@ -91,7 +93,7 @@ export class Mundo {
     for (const o of vejo) this.conhecer(p, o)
     sala[p.fantasma ? "fantasmas" : "membros"].add(p)
     p.fila.push({
-      t: "sala", sala: sala.id, lugar, ...(sala.casa && { casa: this.fichaCasa(sala, p) }), ...this.posicao(p), pessoas: vejo.map((o) => this.ficha(o)), fantasmas: sala.fantasmas.size,
+      t: "sala", sala: sala.id, lugar, ...(sala.id === "centro" && { trens: this.trens.lista(this.agora() / 1000) }), ...(sala.casa && { casa: this.fichaCasa(sala, p) }), ...this.posicao(p), pessoas: vejo.map((o) => this.ficha(o)), fantasmas: sala.fantasmas.size,
       moradores: this.moradores.filter((d) => d.sala === sala.id && d.conta !== p.conta && (p.fantasma || !this.registro.separados(p.conta, d.conta))).map((d) => this.fichaMorador(d)),
     })
     if (sala.id === "centro") for (const o of this.membros.values()) if (o !== p && this.estaEmCasa(o) && this.seVeem(p, o)) p.fila.push({ t: "emcasa", i: o.i, sim: true, nome: o.nome })
@@ -215,7 +217,21 @@ export class Mundo {
 
   // ---------------------------------------------------------------- ten times a second
 
+  /** To another spot of the same room, at once, whoever sees it told. */
+  levar(p, l, lugar) {
+    this.soltarAssento(p); this.por(p, l)
+    p.fila.push({ t: "chegou", lugar, ...this.posicao(p) })
+    if (!p.fantasma) for (const o of this.aoRedor(p)) if (o.conhecidos.has(p.i)) { this.conhecer(o, p); o.fila.push({ t: "viajou", i: p.i, x: r2(p.x), z: r2(p.z), giro: r2(p.giro) }) }
+  }
+  noTrem(t) { const r = []; for (let a = ASSENTOS.length + t * 8; a < ASSENTOS.length + t * 8 + 8; a++) { const p = this.assentos.get(a); if (p) r.push(p) } return r }
+  avisarTrens() { const m = { t: "trens", lista: this.trens.lista(this.agora() / 1000) }; for (const q of ["membros", "fantasmas"]) for (const o of this.salas.centro[q]) o.fila.push(m) }
+  passarTrens() {
+    const mudou = this.trens.passo(this.agora() / 1000, (t) => this.noTrem(t).length > 0)
+    for (const e of mudou) if (e.chegou !== undefined) for (const p of this.noTrem(e.chegou)) this.levar(p, this.perto(LUGARES[PARADAS[e.em]], this.salas.centro.regra.cabe), PARADAS[e.em])
+    if (mudou.length) this.avisarTrens()
+  }
   passo() {
+    this.passarTrens()
     const t = ++this.tique, agora = this.agora()
     for (const p of this.membros.values()) {
       const fim = p.estado >= GESTO ? agora > p.gestoAte : (p.estado === ANDANDO || p.estado === CORRENDO) && agora - p.movido > 1000 // walking, but silent for a second: stopped
@@ -271,10 +287,7 @@ const PEDIDOS = {
     if (ponto ? ![x, z, giro].every(Number.isFinite) || !(p.sala.casa ? w.salas.centro : p.sala).regra.cabe(x, z) : typeof lugar !== "string" || !Object.hasOwn(LUGARES, lugar)) return "lugar"
     const l = ponto ? { x, z, giro, sala: p.sala.casa ? "centro" : p.sala.id } : LUGARES[lugar], sala = w.salas[l.sala]
     if (sala === p.sala) {
-      w.soltarAssento(p); w.por(p, ponto ? l : w.perto(l, sala.regra.cabe))
-      p.fila.push({ t: "chegou", lugar, ...w.posicao(p) })
-      if (!p.fantasma) for (const o of w.aoRedor(p)) if (o.conhecidos.has(p.i)) { w.conhecer(o, p); o.fila.push({ t: "viajou", i: p.i, x: r2(p.x), z: r2(p.z), giro: r2(p.giro) }) }
-      return
+      return w.levar(p, ponto ? l : w.perto(l, sala.regra.cabe), lugar)
     }
     if (sala[p.fantasma ? "fantasmas" : "membros"].size >= sala.regra[p.fantasma ? "fantasmas" : "vagas"]) return "cheio"
     w.deixarSala(p); w.chegarNaSala(p, sala, lugar, ponto ? { x, z, giro } : null)
@@ -320,20 +333,30 @@ const PEDIDOS = {
     p.fila.push({ t: "sentou", i: p.i, a, ...w.posicao(p) })
     w.contar(p, { t: "sentou", i: p.i, a }, Infinity)
   } },
-  /** The train goes on by everybody's clock; here, one holds a seat and stays at the station until one goes (`ir`). */
+  /** A seat of the train that waits at one's station; for the others one is still at the station until it arrives. */
   embarcar: { balde: "sentar", fazer(w, p, { l }) {
     if (!inteiro(l, LUGARES_DO_TREM) || p.sala.id !== "centro") return "assento"
     if (p.assento >= 0) return "sentado"
     const a = ASSENTOS.length + l
     if (w.assentos.has(a)) return "ocupado"
-    if (!["estacao", "estacaoVizinhanca", "estacaoMirante"].some((e) => Math.hypot(LUGARES[e].x - p.x, LUGARES[e].z - p.z) < PERTO_DA_ESTACAO)) return "longe"
+    const e = LUGARES[PARADAS[w.trens.aberto(l >> 3)]]
+    if (!e) return "foi"
+    if (Math.hypot(e.x - p.x, e.z - p.z) >= PERTO_DA_ESTACAO) return "longe"
     w.assentos.set(a, p); p.assento = a
     w.por(p, p, NO_TREM)
     p.fila.push({ t: "sentou", i: p.i, a, ...w.posicao(p) })
     w.contar(p, { t: "sentou", i: p.i, a }, Infinity)
   } },
+  /** Whoever is aboard picks where it goes. */
+  partir: { balde: "sentar", fazer(w, p, { para }) {
+    const t = (p.assento - ASSENTOS.length) >> 3
+    if (p.sala.id !== "centro" || t < 0) return "em_pe"
+    const nao = w.trens.partir(t, para, w.agora() / 1000); if (nao) return nao
+    w.avisarTrens()
+  } },
   levantar: { balde: "sentar", fazer(w, p) {
     if (p.assento < 0) return "em_pe"
+    if (p.estado === NO_TREM && w.trens.aberto((p.assento - ASSENTOS.length) >> 3) === null) return "viagem"
     w.soltarAssento(p); w.por(p, p)
     p.fila.push({ t: "levantou", i: p.i, ...w.posicao(p) })
     w.contar(p, { t: "levantou", i: p.i }, Infinity)

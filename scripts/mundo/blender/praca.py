@@ -4,7 +4,7 @@ import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from terra import *
 from trem import estacao
-from fachadas import estrela, lampadas, quadro_
+from fachadas import anel_de_vento, estrela, lampadas, quadro_
 
 args = sys.argv[sys.argv.index("--") + 1:]
 SAIDA, RAPIDO = os.path.abspath(args[0]), "--rapido" in args
@@ -172,7 +172,7 @@ def placa_de_rumos():
     """The signpost: a board for each way out, pointing to it."""
     fio([(0, 0, 0), (0, 0, 2.95)], 0.075, "madeira2", 10); bola(0.13, (0, 0, 3.02), "dourado", segs=14); cil(0.28, 0.16, (0, 0, -0.03), "creme2", bevel=0.05)
     meu = math.radians(34) + math.pi; x0, z0, _ = polar(12.2, math.radians(34))
-    for i, (nome, alvo, c) in enumerate((("FESTA", _ponta(0), "rosa2"), ("CINEMA", _ponta(138), "coral2"), ("FLIPERAMA", _ponta(219), "lilas2"), ("VIZINHANÇA", _ponta(72), "menta2"), ("ESTAÇÃO", (-19.6, 1.5), "telha2"))):
+    for i, (nome, alvo, c) in enumerate((("FESTA", _ponta(0), "rosa2"), ("CINEMA", _ponta(138), "coral2"), ("FLIPERAMA", _ponta(219), "lilas2"), ("VIZINHANÇA", _ponta(72), "menta2"), ("MIRANTE", polar(18.4, math.radians(207))[:2], "ceu2" if "ceu2" in CORES else "navy"), ("ESTAÇÃO", (-19.6, 1.5), "telha2"))):
         rumo = math.atan2(alvo[0] - x0, alvo[1] - z0) - meu - math.pi / 2; L = 0.5 + len(nome) * 0.14
         def tabua():
             o = contorno_plano("rumo", [(0.05, 0), (L, 0), (L + 0.2, 0.15), (L, 0.3), (0.05, 0.3)], 0.07, (0, 0, 0), M(c + "|nada")); suave(o, False); o.rotation_euler = Euler((math.pi / 2, 0, 0)); o.location = P(0, 0.035, 0)
@@ -194,8 +194,10 @@ for g, nome, cor in SAIDAS: por(lambda: arco_de_saida(nome, cor), 12.5, g, 0.02)
 por(coreto, 16.2, 100)
 por(lambda: barraca("FLORES", "rosa2", 1), 14.8, 290)
 por(lambda: barraca("SUCOS", "dourado", 2), 14.8, 318)
+por(anel_de_vento, 18.4, 207, 0.0)
 por(placa_de_rumos, 12.2, 34, 0.02)
 for g in (180, 100, 44, 270, 318, 290): caminho(relevo, math.radians(g), 10.75, 12.2, semente=g)
+caminho(relevo, math.radians(207), 10.75, 16.6, largura=1.3, semente=7)
 for g, *_ in SAIDAS: caminho(relevo, math.radians(g), 10.75, 23.4, largura=1.9, semente=g)
 
 # the bridge to the neighbourhood (bairro.py), leaving between the workshop and the works
@@ -227,7 +229,7 @@ por(correio, 9.4, 160, 0.13)
 
 # ---------------------------------------------------------------- trees, bushes and flowers, off what's built
 OCUPADO = [(polar(r, math.radians(g))[0], polar(r, math.radians(g))[1], q) for r, g, q in
-           ((14, 180, 2.3), (16.2, 100, 3.3), (17.6, 245, 3.2), (13.2, 44, 1.2), (14.8, 318, 2.0), (14.8, 290, 2.0), (12.2, 34, 0.5))] + [(EST[0], z, 4.2) for z in (-4, -1, 2, 5, 7)]
+           ((14, 180, 2.3), (16.2, 100, 3.3), (17.6, 245, 3.2), (13.2, 44, 1.2), (14.8, 318, 2.0), (14.8, 290, 2.0), (12.2, 34, 0.5), (18.4, 207, 2.1), (14.5, 207, 1.2))] + [(EST[0], z, 4.2) for z in (-4, -1, 2, 5, 7)]
 def livre(x, z, folga):
     # the way to the bridge
     d = abs(x * math.sin(PONTE) + z * math.cos(PONTE)); de_lado = abs(x * math.cos(PONTE) - z * math.sin(PONTE))
