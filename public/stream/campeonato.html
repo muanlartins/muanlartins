@@ -708,7 +708,9 @@
         width: 1920px;
         height: 1080px;
         border: 0;
-        background: transparent;
+        /* The pre-show's own ground, camera hole included: never the game through it while the page loads. */
+        background: linear-gradient(135deg, #002fa7, #001447 60%);
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z");
       }
       body.com-call .ap-corpo {
         left: 560px;
