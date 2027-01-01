@@ -24,6 +24,8 @@
    "camera": "conversa",
    "quadro": "camera",
    "legenda_y": 1600,
+   "filtro": false,
+   "baixo": "palco",
    "seco": true
   }
  ],
