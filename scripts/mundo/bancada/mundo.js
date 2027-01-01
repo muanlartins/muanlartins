@@ -323,7 +323,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const posto = (pos, a) => { if (eu.lugar) { trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null }
     eu.x = pos.x; eu.z = pos.z; eu.y = chao.altura(pos.x, pos.z) ?? pos.y; eu.giro = a; controle.giro = a; controle.queda = 0.16; eu.vx = eu.vz = 0; eu.rumo = eu.sentado = eu.gesto = null; eu.g.tocar("em_pe", { mistura: 0 }); if (!dentro) moradores.assentar(eu); bicho?.juntar() }
 
-  const som = criarSom(), ajustes = { hora: q.get("hora") ?? "dia", imagem: q.get("imagem") ?? "alta", nomes: "sim", movimento: matchMedia("(prefers-reduced-motion: reduce)").matches ? "nao" : "sim" }
+  const som = criarSom(), ajustes = { hora: q.get("hora") ?? "dia", imagem: q.get("imagem") ?? "auto", nomes: "sim", movimento: matchMedia("(prefers-reduced-motion: reduce)").matches ? "nao" : "sim" }
   const daHora = () => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "America/Sao_Paulo" }).format(new Date())); return h >= 6 && h < 16 ? "dia" : h >= 16 && h < 19 ? "tarde" : "noite" }
   // a visitor without Twitch is a small light that looks at everything
   function virarLuz() {
@@ -332,6 +332,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     const l = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 u; void main(){ u = uv * 2.0 - 1.0; vec4 c = modelViewMatrix * vec4(0.0, 0.85, 0.0, 1.0); c.xy += position.xy; gl_Position = projectionMatrix * c; }", fragmentShader: "varying vec2 u; void main(){ float d = length(u); float a = exp(-d * d * 60.0) * 1.6 + exp(-d * d * 7.0) * 0.55 * smoothstep(1.0, 0.6, d); gl_FragColor = vec4(mix(vec3(0.3, 0.5, 1.4), vec3(1.2), exp(-d * d * 40.0)) * a, 1.0); }" }))
     l.frustumCulled = false; eu.raiz.add(l)
   }
+  const NIVEIS = ["leve", "media", "alta"], quadros = []
+  let nivel = 2, lentos = 0
   let H = HORAS[ajustes.hora === "real" ? daHora() : ajustes.hora], mudando = null
   let planta = fotografar()
 
@@ -344,6 +346,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     voar(atras(pos, a, visto), viagem.s + 0.35, Math.min(16, longe * 0.22))
   }
   const mundo = {
+    sentir, get nivel() { return ajustes.imagem === "auto" ? NIVEIS[nivel] : ajustes.imagem },
     mapear() { planta = fotografar() },
     bichos: {
       tipo: "gato", pelo: "laranja", tipos: [["", "Nenhum"], ...Object.entries(BICHOS).map(([t, v]) => [t, v.nome])],
@@ -370,7 +373,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     ajustar(nome, v) {
       ajustes[nome] = v
       if (nome === "hora") { const para = HORAS[v === "real" ? daHora() : v]; if (para !== H) mudando = { de: H, para, t: 0 } }
-      if (nome === "imagem") qualidade(v)
+      if (nome === "imagem") { nivel = 2; quadros.length = 0; qualidade(v === "auto" ? NIVEIS[nivel] : v) }
     },
   }
   try { const [t, p] = (localStorage.getItem("mundo:bicho") ?? "gato/laranja").split("/"); if (!t || BICHOS[t]?.pelos[p]) Object.assign(mundo.bichos, { tipo: t, pelo: p }) } catch { /* the first one */ }
@@ -382,7 +385,15 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   posto(LUGARES.praca.pos, LUGARES.praca.olhar)
   Object.assign(agoraCam, seguindo()); por(agoraCam)
   function relogio() { const h = ajustes.hora === "real" ? new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date()).replace(":", "h") : { dia: "Dia", tarde: "Fim de tarde", noite: "Noite" }[ajustes.hora]; menu.lugar(dentro?.nome ?? LUGARES[aqui].nome, h) }
-  qualidade(ajustes.imagem)
+  qualidade(ajustes.imagem === "auto" ? NIVEIS[nivel] : ajustes.imagem)
+  /** "Automática": two slow stretches in a row (under about 40 pictures a second) and it comes down a step. It never goes back up by itself, so it doesn't swing. */
+  function sentir(dt) {
+    if (ajustes.imagem !== "auto" || !nivel || dt > 0.25 || document.hidden) return
+    quadros.push(dt); if (quadros.length < 90) return
+    const meio = quadros.sort((a, b) => a - b)[45]; quadros.length = 0
+    lentos = meio > 0.0255 ? lentos + 1 : 0
+    if (lentos > 1) { lentos = 0; qualidade(NIVEIS[--nivel]) }
+  }
 
   const naTela = (p, alto) => { Q.set(p.x, p.y + alto, p.z).project(camera); return Q.z > 1 || Math.abs(Q.x) > 1.05 || Math.abs(Q.y) > 1.1 ? null : [(Q.x * 0.5 + 0.5) * innerWidth, (0.5 - Q.y * 0.5) * innerHeight] }
   // the menu lights its owner's face, wherever the sun is; whoever would stand in the way steps out of the picture

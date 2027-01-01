@@ -52,7 +52,7 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
     live: () => ["Live", "", `<div class="proxima cortado"><small>Próxima live (exemplo)</small><b>Hoje, 21h</b><span>Rocket League com a torcida</span></div><div class="linhas">${atalho("acervo", "Lives gravadas", "cinema")}${atalho("agenda", "Agenda da semana", "torre")}${atalho("jogar", "Minijogos", "fliperama")}${atalho("pix", "Mandar um Pix", "correio")}${atalho("frase", "Mural da torcida", "arvore")}${atalho("obra", "Próximos passos", "obra")}</div>`],
     ajustes: () => ["Ajustes", "", `<div class="ajuste">${icone("som")}<b>Som</b><input type="range" min="0" max="100" value="${Math.round(som.volume() * 100)}" aria-label="Volume"></div>
       <div class="ajuste">${icone("hora")}<b>Hora do dia</b>${opcoes("hora", [["real", "De verdade"], ["dia", "Dia"], ["tarde", "Tarde"], ["noite", "Noite"]], mundo.ajustes.hora)}</div>
-      <div class="ajuste">${icone("imagem")}<b>Imagem</b>${opcoes("imagem", [["leve", "Leve"], ["media", "Média"], ["alta", "Alta"]], mundo.ajustes.imagem)}</div>
+      <div class="ajuste">${icone("imagem")}<b>Imagem</b>${opcoes("imagem", [["auto", "Automática"], ["leve", "Leve"], ["media", "Média"], ["alta", "Alta"]], mundo.ajustes.imagem)}</div>
       <div class="ajuste">${icone("torcida")}<b>Nomes sobre as pessoas</b>${opcoes("nomes", [["sim", "Mostrar"], ["nao", "Esconder"]], mundo.ajustes.nomes)}</div>
       <div class="ajuste">${icone("movimento")}<b>Movimento do menu</b>${opcoes("movimento", [["sim", "Normal"], ["nao", "Reduzido"]], mundo.ajustes.movimento)}</div>
       <h3>Sair</h3><div class="linhas">${linha("estacao", "Sair do mundo", "Esse menu tem o botão", 'data-ir="estacao"')}</div>`],

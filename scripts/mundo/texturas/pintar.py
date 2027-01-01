@@ -114,5 +114,5 @@ if __name__ == "__main__":
         if f is not nuvens: t = t - t.mean()
         h = (h - h.mean()) * 0.22 + 0.5
         tiras.append(np.stack([np.clip(t + 0.5, 0, 1), np.clip(h, 0, 1), np.zeros((N, N))], -1))
-    Image.fromarray((np.concatenate(tiras) * 255).round().astype(np.uint8)).save(sys.argv[1], optimize=True)
+    Image.fromarray((np.concatenate(tiras) * 255).round().astype(np.uint8)).save(sys.argv[1], quality=92, method=6)  # .webp: 0.4 MB where the .png has 2.1
     print(len(tiras), "tiles")

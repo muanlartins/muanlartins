@@ -44,7 +44,7 @@ const LX = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), LUZ).nor
 function seguirSol() {
   camera.getWorldDirection(olhando).setY(0).normalize()
   foco.copy(camera.position).addScaledVector(olhando, 24); foco.y = camera.position.z < -46 && camera.position.y > 5 ? 9 : 0
-  const passo = (2 * ALCANCE) / 4096
+  const passo = (2 * ALCANCE) / sol.shadow.mapSize.x
   const x = Math.round(foco.dot(LX) / passo) * passo, y = Math.round(foco.dot(LY) / passo) * passo
   foco.addScaledVector(LX, x - foco.dot(LX)).addScaledVector(LY, y - foco.dot(LY))
   sol.target.position.copy(foco); sol.position.copy(foco).addScaledVector(LUZ, 75)
@@ -177,7 +177,8 @@ function fotografar(w = 1360, h = 1080) {
   return { url, w, h, em: (p) => p.z < -46 ? [((LA.x + (p.x - 16) * LA.k - x0) / W) * 100, ((LA.z + (p.z + 88) * LA.k - z0) / D) * 100] : [((p.x - x0) / W) * 100, ((p.z - z0) / D) * 100] }
 }
 // what gives first on a weak machine: the grass, then the pixels
-function qualidade(v) { const [g, d] = { leve: [0.3, 1], media: [0.65, 1.25], alta: [1, 1.5] }[v] ?? [1, 1.5]; parteDaGrama = g; for (const o of gramas) o.geometry.instanceCount = Math.round(o.userData.toda * g); DPR = q.has("dpr") ? Number(q.get("dpr")) : Math.min(devicePixelRatio, d) * (v === "leve" ? 0.75 : 1); ajustar() }
+function qualidade(v) { const [g, d] = { leve: [0.3, 1], media: [0.65, 1.25], alta: [1, 1.5] }[v] ?? [1, 1.5]; parteDaGrama = g; for (const o of gramas) o.geometry.instanceCount = Math.round(o.userData.toda * g); DPR = q.has("dpr") ? Number(q.get("dpr")) : Math.min(devicePixelRatio, d) * (v === "leve" ? 0.75 : 1); ajustar()
+  const sombra = v === "leve" ? 2048 : 4096; if (sol.shadow.mapSize.x !== sombra) { sol.shadow.mapSize.set(sombra, sombra); sol.shadow.map?.dispose(); sol.shadow.map = null } }
 const mirar = (nome) => {
   const [p, a, f] = PLANOS[nome] ?? PLANOS.chegada
   camera.position.set(...p); camera.fov = f; camera.updateProjectionMatrix(); camera.lookAt(...a); controle.target.set(...a)
@@ -255,7 +256,7 @@ window.__chao = async () => {
 }
 quadro()
 window.__aberto = true
-if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
+if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); else if (!faltam.size) jogo.mundo.sentir((n - antes) / 1000); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
 await Promise.all([trazer("bairro", bairro, GIRO), trazer("mirante", mirante, 0)])
 ar.fumar(fumacas); jogo?.mundo.mapear()
 window.__pronto = true

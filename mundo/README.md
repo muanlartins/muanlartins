@@ -141,7 +141,7 @@ MUNDO_PASTA=memoria node scripts/mundo/servidor/servidor.mjs    # só pra ter ma
 Pra refazer os modelos, que ficam fora do git, em `~/.local/share/muanlartins/mundo/modelos`:
 
 ```sh
-uv run --no-project --with numpy --with pillow python3 -I scripts/mundo/texturas/pintar.py ~/.local/share/muanlartins/mundo/modelos/pintura.png
+uv run --no-project --with numpy --with pillow python3 -I scripts/mundo/texturas/pintar.py ~/.local/share/muanlartins/mundo/modelos/pintura.webp
 scripts/mundo/blender/fazer.sh praca bairro mirante trilho trem-loco trem-carro moveis quarto sala-cinema sala-fliperama sala-oficina
 node scripts/mundo/assar/assar.mjs movimentos && node scripts/mundo/assar/assar.mjs chao    # com a bancada ligada
 ```
