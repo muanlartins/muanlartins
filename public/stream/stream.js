@@ -18,9 +18,16 @@ if (stage) {
  * frame and snow falling on the Klein ground of the screens that have it (Começando, Já volto, Fim, Conversa,
  * Anúncios, Respiração, the credits). By São Paulo's calendar; ?natal shows it any day, ?natal=0 hides it.
  */
-const NATAL =
-  params.get("natal") === "0" ? false
-  : params.has("natal") || new Date().toLocaleDateString("en-US", { timeZone: "America/Sao_Paulo", month: "numeric" }) === "12"
+const dezembroAgora = () => new Date().toLocaleDateString("en-US", { timeZone: "America/Sao_Paulo", month: "numeric" }) === "12"
+const NATAL = params.get("natal") === "0" ? false : params.has("natal") || dezembroAgora()
+// OBS left open over the turn of the month kept its pages in December (2027-01-01): when December comes or goes, an
+// overlay loads again to change clothes, but never with the live or the recording on (then, once they end).
+if (window.obsstudio?.getStatus && !params.has("natal")) {
+  setInterval(() => {
+    if (dezembroAgora() === NATAL) return
+    window.obsstudio.getStatus((s) => s && !s.streaming && !s.recording && location.reload())
+  }, 60000)
+}
 
 /** Twitch channel whose chat the overlays show (?canal=). */
 const CHANNEL = (params.get("canal") || "muanlartins").toLowerCase()

@@ -323,6 +323,14 @@ export const channel = {
   /** /canal/minijogos: the games between the matches, played by whoever is in the chat: the ball duel (lib/duelo.ts)
    * and the marble race (lib/corrida.ts); your ball, the rankings, the fights with their replays and the numbers by
    * class. Copy is a draft for Luan. */
+  /** /canal/museu (content/museu.ts has the rooms' words). */
+  museu: {
+    title: { pt: "Museu", en: "Museum" },
+    description: {
+      pt: "Os campeonatos da torcida com os números de cada um, os títulos, o ranking e os lances que entraram pra história do canal.",
+      en: "The crowd's tournaments with everyone's numbers, the titles, the ranking and the plays that made the channel's history.",
+    },
+  },
   minijogos: {
     title: { pt: "Minijogos", en: "Minigames" },
     description: {
@@ -699,21 +707,46 @@ export const channel = {
     matches: {
       // Since 2026-12-05 the viewers' matches too (lib/disputas.ts): their titles, record, rivals, partners and works.
       title: { pt: "Partidas", en: "Matches" },
-      summary: { pt: "{n} partidas · {w} vitórias", en: "{n} matches · {w} wins" },
-      torcida: { pt: "Partidas da torcida", en: "The crowd's matches" },
-      ranked: { pt: "Comigo nas ranqueadas", en: "Ranked with me" },
+      torcida: { pt: "Torcida", en: "The crowd" },
+      ranked: { pt: "Ranqueadas comigo", en: "Ranked with me" },
       champion: { pt: "Campeão", en: "Champion" },
-      games: { pt: "Jogos", en: "Games" },
-      wins: { pt: "Vitórias", en: "Wins" },
-      goals: { pt: "Gols", en: "Goals" },
-      saves: { pt: "Defesas", en: "Saves" },
       mvps: { pt: "MVP", en: "MVP" },
-      draws: { pt: "Sorteios", en: "Draws" },
+      // TODO(Luan): rascunho dos números e dos campeonatos, revisar
+      winShare: { pt: "de vitórias", en: "won" },
+      winsN: { pt: "{n} V", en: "{n} W" },
+      lossesN: { pt: "{n} D", en: "{n} L" },
+      latest: { pt: "Últimos {n}: {w} vitórias", en: "Last {n}: {w} wins" },
+      titlesCount: { pt: "Títulos", en: "Titles" },
+      sizes: { pt: "Formato", en: "Format" },
+      everySize: { pt: "Todos", en: "All" },
+      perGame: { pt: "Média por jogo", en: "Average per game" },
+      perMatch: { pt: "Média nas mesmas partidas", en: "Average in the same matches" },
+      crowd: { pt: "Resto da torcida", en: "Rest of the crowd" },
+      crowdTitle: { pt: "Média por jogo, nos mesmos formatos", en: "Average per game, in the same formats" },
+      recordTitle: { pt: "Recordes num jogo só", en: "Best single games" },
+      me: { pt: "Luan", en: "Luan" },
+      pointsTogether: { pt: "Pontos juntos", en: "Points together" },
+      measures: {
+        gols: { pt: "Gols", en: "Goals" },
+        assistencias: { pt: "Assistências", en: "Assists" },
+        defesas: { pt: "Defesas", en: "Saves" },
+        chutes: { pt: "Chutes", en: "Shots" },
+        pontos: { pt: "Pontuação", en: "Score" },
+      },
+      rankedMeasures: {
+        goals: { pt: "Gols", en: "Goals" },
+        assists: { pt: "Assistências", en: "Assists" },
+        saves: { pt: "Defesas", en: "Saves" },
+        shots: { pt: "Chutes", en: "Shots" },
+        touches: { pt: "Toques", en: "Touches" },
+        demos: { pt: "Demolições", en: "Demos" },
+        score: { pt: "Pontuação", en: "Score" },
+      },
+      tournaments: { pt: "Campeonatos", en: "Tournaments" },
       rivals: { pt: "Rivais", en: "Rivals" },
       partners: { pt: "Parceiros", en: "Partners" },
       against: { pt: "{w} vitórias em {n} jogos", en: "{w} wins in {n} games" },
       museum: { pt: "No museu", en: "In the museum" },
-      titles: { pt: "Ver no museu", en: "See in the museum" },
       win: { pt: "Vitória", en: "Win" },
       loss: { pt: "Derrota", en: "Loss" },
       draw: { pt: "Empate", en: "Draw" },

@@ -116,7 +116,7 @@ export function JogarPage() {
       </Moldura>
     )
   }
-  return <Sala key={token} quem={token} onSignedOut={() => setSaiu(true)} />
+  return <Sala key={token} quem={token} onSignedOut={(r) => (setRecusa(r), setSaiu(true))} />
 }
 
 const Moldura = ({ children }: { children: React.ReactNode }) => (

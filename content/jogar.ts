@@ -13,7 +13,7 @@ export const jogar = {
     change: "Trocar de nome",
     errors: {
       nome: "Esse nome não dá. Usa só letras, números, espaço, ponto ou traço, até 16.",
-      tirado: "Tiraram você da sala hoje. Pra jogar, entra com a Twitch.",
+      tirado: "Tiraram você da sala por hoje.",
       lotada: "A sala está cheia de gente sem Twitch. Entra com a sua conta.",
     },
   },
@@ -98,6 +98,9 @@ export const jogar = {
     leave: "Sair da roda",
     in: "Você está na roda",
     inHint: "Já já começa. Não sai dessa página.",
+    inHintPhone: "Deixa o teclado aberto: na sua vez é só digitar.",
+    morePhone: "No celular cada vez dura 5 segundos a mais.",
+    tap: "Toca na tela pra digitar",
     ring: "Na roda: {n}",
     full: "A roda está cheia. Fica pra próxima!",
     yours: "Sua vez!",
@@ -125,7 +128,8 @@ export const jogar = {
   },
   draw: {
     call: "Quem quer desenhar?",
-    how: "Cada artista desenha uma palavra. Todo mundo tenta adivinhar, desenhando ou não.",
+    how: "Cada artista desenha uma palavra. Todo mundo tenta adivinhar, desenhando ou não. Cada acerto tira 10 segundos do relógio.",
+    theme: "Tema: {tema}",
     join: "Quero desenhar",
     leave: "Só adivinhar",
     in: "Você vai desenhar",

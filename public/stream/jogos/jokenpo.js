@@ -21,7 +21,7 @@ const FRASES = { pedra: "Pedra quebra tesoura", papel: "Papel embrulha pedra", t
 const SILABAS = ["Jo", "Ken", "Pô!"]
 const s_ = (k) => (k ? 1 : -1)
 
-export async function montar({ c, som, hud, sala, atraso }) {
+export async function montar({ c, som, hud, sala, atraso, foto }) {
   const { THREE } = c
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   let nomes = []
@@ -542,6 +542,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
       templo?.vitoria()
       som?.delirio(8, 0.5)
       todos("festa", 0.4)
+      c.espera(5.2).then(() => foto?.({ gente: [{ a, login: j.lutadores[v], lugar: 1 }, { a: o, login: j.lutadores[1 - v], lugar: 2 }] }))
       a.tocar("pular_de_alegria", { uma: true, exp: "grito", depois: () => a.tocar("vibrar", { exp: "riso" }) })
       o.tocar("triste", { exp: "triste" })
       c.espera(3.4).then(() => {

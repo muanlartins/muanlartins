@@ -91,6 +91,9 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   itself was silent (the Respiração scene mutes everything: the 12-13 comeback's 4–4 goal).
 - "cta": the quick call over the reel's last seconds, on the channel's plate, never a card after it (default in
   "simples": {"texto": "lives na ttv/muanlartins", "dura": 1.8, "y": 1190}; false leaves it out).
+- "nota": {"audio" (under Videos), "de", "ate" (its seconds used), "texto", "palavras": [[from, to, word]] (the audio's
+  seconds)}: a plain grey card joined at the end with a voice note of his, captioned, and the CTA over its last
+  seconds instead of the reel's (2026-12-31, "corte do editor": he found out later what went wrong in the clip).
 - "outro": true joins the shorts' outro (the site's call, Videos\\Partes\\Shorts\\outro-editado.mp4) after it. Off by default since
   2026-11-20 (Luan: "pode tirar a outro dos shorts, não sei se faz muito sentido mais").
 - "extra": "scripts/efeitos/<file>.py" (11-20): a short's own effects in Python, beside the roteiro, so a gag needs no
@@ -515,8 +518,9 @@ def plate(draw, x, y, w, h, fill, cut=None):
 class Legendas:
     """Word by word on the seam, three words at most, never across a cut, in the channel's look (since 11-21): a dark
     Klein plate cut at 45° holding the whole group (so it never jumps), the words appearing as they're said, the one
-    being said in Klein claro popping in, the said ones in Branco; a key word ("destaques") gets the thumbnails'
-    Branco plate with Klein letters while it's said, and stays Klein claro after. Drawn on the frames in Python
+    being said in Branco popping in, the said ones in Klein claro (since 2026-12-31, Luan: Branco has more contrast
+    on the plate, so it's the word "falando agora"; the other way round until then); a key word ("destaques") gets the thumbnails'
+    Branco plate with Klein letters while it's said. Drawn on the frames in Python
     (Space Grotesk is a variable font, which libass can't set to Bold)."""
     SIZE, PAD_X, PAD_Y, GAP = 76, 30, 16, 20
 
@@ -563,7 +567,7 @@ class Legendas:
         x = m + self.PAD_X
         for i, (word, w, key) in enumerate(zip(g["words"], g["widths"], g["keys"])):
             if i < current:
-                d.text((x, m + self.PAD_Y), word, font=f, fill=KLEIN_CLARO if key else PAPER)
+                d.text((x, m + self.PAD_Y), word, font=f, fill=KLEIN_CLARO)
             elif i == current:  # the word being said, popped in (118% → 100%)
                 k = 1 + 0.18 * max(0.0, 1 - (o - g["starts"][i]) / 0.11)
                 fs = grotesk(self.SIZE * k)
@@ -574,7 +578,7 @@ class Legendas:
                     plate(dt, 2, 2, sw + 32, sh + 14, PAPER + (255,))
                     dt.text((18, 8), word, font=fs, fill=KLEIN)
                 else:
-                    dt.text((18, 8), word, font=fs, fill=KLEIN_CLARO)
+                    dt.text((18, 8), word, font=fs, fill=PAPER)
                 cx, cy = x + w / 2, m + self.PAD_Y + th / 2
                 img.alpha_composite(tile, (max(0, int(cx - tile.width / 2)), max(0, int(cy - tile.height / 2))))
             x += w + self.GAP
@@ -707,6 +711,45 @@ def cta_sprite(text):
     plate(draw, m, m, w, h, PAPER + (255,))
     draw.text((m + 32, m + 15), text, font=f, fill=KLEIN)
     return np.array(img)
+
+
+CINZA = (128, 131, 138)  # the note's card
+
+
+def nota_final(nota, cta, alvo, work):
+    """The "nota" card as a video with its sound: grey, its title small, his words in the captions' plate and the CTA.
+    His voice gets one gain, toward the reel's own loudness (`alvo`, LUFS) as far as its peak allows."""
+    audio, a, b = VIDEOS / nota["audio"], nota["de"], nota["ate"]
+    length = b - a
+    end = SimpleNamespace(starts=[0.0, length], cut_after=lambda o: length)
+    legendas = Legendas([(x - a, y - a, w) for x, y, w in nota["palavras"]], set(), end, [H / 2])
+    ground = np.full((H, W, 3), CINZA, np.uint8)
+    f = grotesk(64)
+    title = Image.new("RGBA", (int(f.getlength(nota["texto"])) + 8, sum(f.getmetrics()) + 8))
+    ImageDraw.Draw(title).text((4, 4), nota["texto"], font=f, fill=PAPER)
+    place(ground, np.array(title), W / 2, H / 2 - 190, 1.0, 1.0)
+    call = cta_sprite(cta["texto"]) if cta else None
+    cut = ["-ss", f"{a}", "-t", f"{length}", "-i", str(audio)]
+    probe = subprocess.run(["ffmpeg", "-hide_banner", *cut, "-af", "ebur128=peak=true", "-f", "null", "-"],
+                           capture_output=True, text=True).stderr
+    probe = probe[probe.rindex("Summary:"):]
+    loud = float(re.search(r"I:\s+(-?[\d.]+) LUFS", probe).group(1))
+    top = float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", probe).group(1))
+    out = work / "nota.mp4"
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r",
+                            str(FPS), "-i", "-", *cut, "-af", f"volume={min(alvo - loud, -1 - top):.2f}dB", "-c:v",
+                            "libx264", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", str(out)],
+                           stdin=subprocess.PIPE)
+    for i in range(int(round(length * FPS))):
+        o, frame = i / FPS, ground.copy()
+        legendas.draw(frame, o)
+        if cta and o >= length - cta["dura"]:
+            place(frame, call, W / 2, cta["y"], 1.0, min(1.0, (o - length + cta["dura"]) / 0.18))
+        enc.stdin.write(frame.tobytes())
+    enc.stdin.close()
+    if enc.wait():
+        raise SystemExit("a nota não renderizou")
+    return out
 
 
 def luz_mapa():
@@ -1101,6 +1144,9 @@ def main():
     work = WORK / f"destaque-{slug}"
     work.mkdir(parents=True, exist_ok=True)
     trechos = bordas(live, roteiro["trechos"])
+    nota, nota_cta = roteiro.get("nota"), None
+    if nota and roteiro.get("cta") not in (None, False):  # the call closes the card, not the reel
+        nota_cta, roteiro["cta"] = {**CTA, **roteiro["cta"]}, False
     clock = Clock(trechos)
     heard = transcribe(live, trechos, work, roteiro)
     if args.palavras:
@@ -1171,6 +1217,7 @@ def main():
     norm = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
             f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:"
             f"linear=true,aresample=192000,alimiter=limit=0.7:attack=1:release=80:level=false,aresample=48000")
+    alvo = -14.0  # what the reel comes out at, LUFS
     if roteiro.get("linear"):
         # "linear": true raises the whole by one gain, toward -14 LUFS as far as the true peak allows (-1 dBTP), and
         # nothing else: no limiter, no compression. loudnorm with peaks too high for one gain falls back to its dynamic
@@ -1181,14 +1228,16 @@ def main():
         tail = probe[probe.rindex("Summary:"):]
         i_in = float(re.search(r"I:\s+(-?[\d.]+) LUFS", tail).group(1))
         tp_in = float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", tail).group(1))
-        norm = f"volume={min(-14 - i_in, -1 - tp_in):.2f}dB"
+        gain = min(-14 - i_in, -1 - tp_in)
+        norm, alvo = f"volume={gain:.2f}dB", i_in + gain
     out = shorts_dir(roteiro["live"]) / f"{roteiro['live']} destaque - {roteiro['nome']}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
-    if roteiro.get("outro", False):  # the site's call after it (11-12 to 11-20 by default; Luan dropped it 11-20)
+    if nota or roteiro.get("outro", False):  # the site's call after it (11-12 to 11-20 by default; Luan dropped it 11-20)
         # the levelled sound written whole first: loudnorm holds ~3 s back, and muxing it with the video under
         # -shortest dropped them (11-12: the Diamante's and the ace's last 3 s before the outro came out silent)
         ffmpeg("-y", *raw, "-af", norm, "-c:a", "pcm_s16le", "som.wav", cwd=work)
-        ffmpeg("-y", "-i", "video.mp4", "-i", "som.wav", "-i", str(OUTRO), "-filter_complex",
+        ffmpeg("-y", "-i", "video.mp4", "-i", "som.wav", "-i",
+               str(nota_final(nota, nota_cta, alvo, work) if nota else OUTRO), "-filter_complex",
                f"[0:v]fps={FPS},format=yuv420p,setsar=1[a];[2:v]fps={FPS},format=yuv420p,setsar=1[b];"
                f"[1:a]aresample={SR},aformat=sample_fmts=fltp:channel_layouts=stereo,"
                f"apad,atrim=0:{n / FPS:.6f}[x];"

@@ -19,7 +19,7 @@ const ABERTO = 0.4 // how much of the face each one gives us, off a clean profil
 const LADO = ["#ff6fae", "#6f9bff"]
 const segundos = (ms) => (ms / 1000).toFixed(3).replace(".", ",")
 
-export async function montar({ c, som, hud, sala, atraso }) {
+export async function montar({ c, som, hud, sala, atraso, foto }) {
   const { THREE } = c
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   let nomes = []
@@ -739,6 +739,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
       oeste?.vitoria()
       som?.delirio(8, 0.55)
       todos("festa", 0.4)
+      c.espera(4.2).then(() => foto?.({ gente: [{ a, login: j.lutadores[v], lugar: 1 }, { a: o, login: j.lutadores[1 - v], lugar: 2 }] }))
       a.tocar("arma_recarrega", { uma: true, vel: 1.1, exp: "confiante", depois: () => {
         armado(a, false)
         a.tocar("pular_de_alegria", { uma: true, exp: "grito", depois: () => a.tocar("vibrar", { exp: "riso" }) })

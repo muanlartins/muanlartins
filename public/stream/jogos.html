@@ -6,9 +6,12 @@
   This page is the game's clock: the room (infra/sala) decides, and this asks for each step at its time. All it does
   follows from the state it receives, so a reload in the middle of a round carries on.
 
+  A game that ends is kept for good, with a picture of its podium (jogos/registro.js, jogos/foto.js): the Museu and each
+  viewer's page show it.
+
   The 3D scenes are modules of jogos/ (`CENAS_3D` below) over one renderer (jogos/cena3d.js).
 
-  #chave=<the stream's key> · ?sala=<ws address> · ?teste: the controls beside it · ?atraso=6 seconds between the
+  #chave=<the stream's key> · ?sigma=<the Σ API, which keeps the games; on a laptop, the local server's> · ?sala=<ws address> · ?teste: the controls beside it · ?atraso=6 seconds between the
   screen showing a result and the phones knowing it (the live's delay).
 -->
 <html lang="pt-BR">
@@ -55,7 +58,8 @@
     <script src="stream.js"></script>
     <script type="module">
       import { criarLobby } from "./jogos/lobby.js"
-      import { montarPainelJogos } from "./jogos/painel.js"
+      import { montarPainelJogos, nomeDoJogo } from "./jogos/painel.js"
+      import { criarRegistro } from "./jogos/registro.js"
       import { ligar, SALA } from "./jogos/sala.js"
 
       const $ = (id) => document.getElementById(id)
@@ -123,7 +127,8 @@
         }
         const acender = carregando ? segurarDesenho(c.render) : null
         carregando?.passo("Acendendo as luzes", 0.4)
-        const cena = await modulo.montar({ c, som, hud: $("hud"), sala, atraso: ATRASO / 1000, auto: () => auto })
+        const foto = (o) => guardarFoto({ c, hud: $("hud"), som, ...o })
+        const cena = await modulo.montar({ c, foto, som, hud: $("hud"), sala, atraso: ATRASO / 1000, auto: () => auto })
         if (abrindo !== nome || vez !== aberturas) return c.descartar()
         abrindo = null
         palco3d = { nome, c, cena }
@@ -132,6 +137,16 @@
         if (ar.sim) c.ligar()
         carregando?.pronta()
         mudou(sala.estado)
+      }
+      // what's kept of each game once it's over
+      const registro = criarRegistro({ api: params.get("sigma") ?? (local ? "/sigma" : "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"), chave, aoMudar: () => sala && mudarPainel() })
+      async function guardarFoto(o) {
+        const j = sala.estado.jogo
+        if (!j || registro.estado.atual?.id !== j.id || localStorage.getItem("jogos:foto") === j.id) return // (one a game, a reload included)
+        localStorage.setItem("jogos:foto", j.id)
+        const { fotografar } = await import("./jogos/foto.js")
+        const blob = await fotografar({ titulo: j.nome === "quiz" ? `Quiz: ${j.titulo}` : nomeDoJogo(j.nome), ...o })
+        registro.foto(j.id, blob)
       }
       // with no game on, and while a quiz is about to start: who's here, up close
       const lobby = criarLobby(palcoEl)
@@ -169,26 +184,34 @@
 
       // "Começar" waits for the scene to be up
       const mudou = (e) => {
+        registro.mudou(e.jogo)
         desenhar(e)
+        mudarPainel()
+      }
+      const mudarPainel = () => {
         contar()
-        painel({ ...e, auto, montando: Boolean(abrindo) })
+        painel({ ...sala.estado, registro: registro.estado.atual, auto, montando: Boolean(abrindo) })
       }
       // the Sala dock's Jogos tab (jogos/painel.js) runs it through the sources' shared storage: the state goes out here,
       // its orders come in
       function contar() {
         if (!sala || (local && !aoVivo)) return
         const e = sala.estado
-        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, jogo: e.jogo && { nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores, inscritos: e.jogo.artistas ?? e.jogo.roda?.map((p) => p.login), vez: e.jogo.artista ?? e.jogo.roda?.[e.jogo.vez]?.login }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
+        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, tracos: null, registro: registro.estado.atual, jogo: e.jogo && { roda: e.jogo.roda?.map(({ login, vidas }) => ({ login, vidas })), artistas: e.jogo.artistas, artista: e.jogo.artista, nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores, inscritos: e.jogo.artistas ?? e.jogo.roda?.map((p) => p.login), vez: e.jogo.artista ?? e.jogo.roda?.[e.jogo.vez]?.login }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
       }
       setInterval(contar, 1500)
       addEventListener("storage", (ev) => {
         if (ev.key !== "jogos:comando" || !ev.newValue || !sala) return
         const m = JSON.parse(ev.newValue)
         if (Date.now() - m.em > 5000) return
-        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto })
+        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto, tema: m.tema })
         else if (m.acao === "cena") escolher(m.jogo)
         else if (m.acao === "vincular") sala.vincular(m.de, m.para)
         else if (m.acao === "tirar") sala.tirar(m.de)
+        else if (m.acao === "jogador") sala.jogador(m.faz, m.login, m.para)
+        else if (m.acao === "baixar") sala.baixar(m.login)
+        else if (m.acao === "perdoar") sala.perdoar(m.de)
+        else if (m.acao === "apagar") registro.apagar(m.id, m.sim)
         else if (m.acao === "sozinho") auto = Boolean(m.sim)
         else if (["comecar", "encerrar", "anular"].includes(m.acao)) sala.acao(m.acao)
         contar()
@@ -201,7 +224,7 @@
           aoMudar: mudou,
           aoOuvir: (m) => palco3d?.cena.recado?.(m),
         })
-        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), anular: () => sala.acao("anular"), vincular: sala.vincular, tirar: sala.tirar, cena: escolher, sozinho: (v) => (auto = v) })
+        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), anular: () => sala.acao("anular"), vincular: sala.vincular, tirar: sala.tirar, jogador: sala.jogador, baixar: sala.baixar, perdoar: sala.perdoar, apagar: registro.apagar, cena: escolher, sozinho: (v) => (auto = v) })
         mudou(sala.estado)
         if (local) {
           window.__sala = sala
