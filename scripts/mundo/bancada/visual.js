@@ -45,7 +45,7 @@ export const MAPA = { x0: -32, z0: -114, w: 140, d: 176, nx: 560, nz: 704 }
 export function mapaDeLuz(luzes) {
   const { x0, z0, w, d, nx, nz } = MAPA
   const cor = new Float32Array(nx * nz * 4), dir = new Float32Array(nx * nz * 4)
-  for (const { p, cor: k, raio: r, forca = 1 } of luzes) {
+  const pintar = (luzes) => { for (const { p, cor: k, raio: r, forca = 1 } of luzes) {
     const i0 = Math.max(0, Math.floor(((p.x - r - x0) / w) * nx)), i1 = Math.min(nx - 1, Math.ceil(((p.x + r - x0) / w) * nx))
     const j0 = Math.max(0, Math.floor(((p.z - r - z0) / d) * nz)), j1 = Math.min(nz - 1, Math.ceil(((p.z + r - z0) / d) * nz))
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -55,16 +55,20 @@ export function mapaDeLuz(luzes) {
       cor[o] += k.r * f; cor[o + 1] += k.g * f; cor[o + 2] += k.b * f
       dir[o] += (dx / m) * f; dir[o + 1] += (1.5 / m) * f; dir[o + 2] += (dz / m) * f; dir[o + 3] += p.y * f; cor[o + 3] += f
     }
-  }
+  } }
+  pintar(luzes)
+  const meia = (a, h) => { for (let i = 0; i < a.length; i++) h[i] = THREE.DataUtils.toHalfFloat(a[i]); return h }
   const tex = (a) => {
-    const h = new Uint16Array(a.length)
-    for (let i = 0; i < a.length; i++) h[i] = THREE.DataUtils.toHalfFloat(a[i])
+    const h = meia(a, new Uint16Array(a.length))
     const t = new THREE.DataTexture(h, nx, nz, THREE.RGBAFormat, THREE.HalfFloatType)
     t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true
     return { value: t }
   }
+  const uLmCor = tex(cor), uLmDir = tex(dir)
   return {
-    uLmCor: tex(cor), uLmDir: tex(dir),
+    uLmCor, uLmDir,
+    /** More lamps, of an island that came later. */
+    somar(mais) { pintar(mais); for (const [u, a] of [[uLmCor, cor], [uLmDir, dir]]) { meia(a, u.value.image.data); u.value.needsUpdate = true } },
     /** The light at a spot, for whoever walks by. */
     em(x, z, saida = new THREE.Color()) {
       const i = Math.floor(((x - x0) / w) * nx), j = Math.floor(((z - z0) / d) * nz)
@@ -358,13 +362,15 @@ export function criarAr({ H, fumacas, alvo }) {
       : `uniform float uK; varying float vK; varying float vG; void main(){ vec2 q = gl_PointCoord - 0.5; float a = vG; q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q; q.y /= 0.35 + 0.4 * abs(sin(vG * 0.7)); float d = length(q * vec2(1.0, 1.0)) * 2.0; if (d > 0.95) discard; gl_FragColor = vec4(mix(vec3(1.0, 0.72, 0.83), vec3(1.0, 0.86, 0.92), vK), 0.95 * uK); }`,
   })))
   for (const v of [petalas, vagalumes]) { v.frustumCulled = false; g.add(v) }
-  const F = 9
-  const fumo = new THREE.Points(pontos(fumacas.length * F, (i) => [...fumacas[Math.floor(i / F)].toArray(), (i % F) / F + Math.floor(i / F) * 0.137]), new THREE.ShaderMaterial({
+  const F = 9, fios = (l) => pontos(l.length * F, (i) => [...l[Math.floor(i / F)].toArray(), (i % F) / F + Math.floor(i / F) * 0.137])
+  const fumo = new THREE.Points(fios(fumacas), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { ...u, uCor: { value: new THREE.Color() } },
     vertexShader: `attribute vec4 dado; uniform float uTempo; uniform float uAltura; varying float vK; void main(){ float t = fract(uTempo * 0.11 + dado.w); vec3 p = dado.xyz + vec3(t * t * 1.5 + 0.1 * sin(uTempo + dado.w * 20.0), t * 2.7, t * 0.6); vK = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.55, 1.0, t)); vec4 v = viewMatrix * vec4(p, 1.0); gl_PointSize = (0.35 + 0.95 * t) * uAltura / -v.z * 1.2; gl_Position = projectionMatrix * v; }`,
     fragmentShader: `uniform vec3 uCor; varying float vK; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(uCor + 0.10 * (0.5 - gl_PointCoord.y), vK * 0.75 * smoothstep(1.0, 0.72, d)); }`,
   }))
-  fumo.frustumCulled = false; if (fumacas.length) g.add(fumo)
+  fumo.frustumCulled = false; fumo.visible = fumacas.length > 0; g.add(fumo)
+  /** The chimneys changed: an island that came later. */
+  g.fumar = (l) => { fumo.geometry.dispose(); fumo.geometry = fios(l); fumo.visible = l.length > 0 }
   g.hora = (h) => {
     const k = THREE.MathUtils.smoothstep(h.escuro, 0.4, 0.9)
     petalas.material.uniforms.uK.value = 1 - k; petalas.visible = k < 1; vagalumes.material.uniforms.uK.value = k; vagalumes.visible = k > 0

@@ -502,3 +502,8 @@ test("the party's house: its 56 seats are inside it and on low furniture", () =>
   assert.equal(ASSENTOS.filter((a) => a.sala === "ginasio").length, 29)
   assert.ok(ASSENTOS.every((a) => a.sala !== "festa" || (a.x > -7 && a.x < 38 && a.z > -7 && a.z < 43 && a.y < 0.4)))
 })
+
+test("the residents' day only uses the seats out of doors", async () => {
+  const { assentos } = await import("../bancada/rotina.js"), dentro = new Set(ASSENTOS.filter((a) => a.sala).map((a) => a.x + "," + a.z))
+  assert.equal(assentos().filter((a) => dentro.has(a.x + "," + a.z)).length, 0)
+})

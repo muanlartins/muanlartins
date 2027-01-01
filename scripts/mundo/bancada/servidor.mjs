@@ -5,6 +5,8 @@ import { createServer } from "node:http"
 import { readFile, readdir } from "node:fs/promises"
 import { extname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
+import { gzip } from "node:zlib"
 
 const AQUI = fileURLToPath(new URL(".", import.meta.url))
 const PUBLICO = join(AQUI, "../../../public")
@@ -14,36 +16,45 @@ const MODELOS = process.env.MUNDO_MODELOS ?? join(process.env.HOME, ".local/shar
 // the kit's files being tried, in place of the site's (the gestures of capture, until they're published)
 const KIT = process.env.MUNDO_KIT ?? join(process.env.HOME, ".local/share/muanlartins/mundo/kit")
 const guardados = new Map()
+const apertados = new Map() // squeezed once, as the site's CDN will
+const apertar = promisify(gzip)
 
 createServer(async (req, res) => {
   const { pathname, search } = new URL(req.url, "http://x")
-  const responder = (code, tipo, corpo) => res.writeHead(code, { "content-type": tipo, "cache-control": "no-store" }).end(corpo)
+  const responder = async (code, tipo, corpo) => {
+    const cabe = { "content-type": tipo, "cache-control": "no-store" }
+    if (corpo.length < 2e4 || /^(image|video|audio)\/(?!svg)/.test(tipo) || !/gzip/.test(req.headers["accept-encoding"] ?? "")) return res.writeHead(code, cabe).end(corpo)
+    const antes = apertados.get(pathname), igual = antes && antes.de.equals(Buffer.from(corpo))
+    const leve = igual ? antes.leve : await apertar(corpo)
+    if (!igual) apertados.set(pathname, { de: Buffer.from(corpo), leve })
+    res.writeHead(code, { ...cabe, "content-encoding": "gzip" }).end(leve)
+  }
   try {
     if (pathname === "/lives.json") { // the lives the cinema shows: what the site already has of each
       const pasta = join(AQUI, "../../../content/lives"), dias = (await readdir(pasta)).filter((f) => /^\d{4}-\d\d-\d\d\w*\.json$/.test(f)).sort().reverse().slice(0, 16)
       const lives = await Promise.all(dias.map(async (f) => { const j = JSON.parse(await readFile(join(pasta, f), "utf8")); return { dia: j.date, video: j.video, dura: j.length, titulo: j.youtube?.title ?? j.youtube?.titulo ?? j.summary?.pt?.split(/[.:]/)[0] ?? j.date } }))
-      return responder(200, TIPOS[".json"], JSON.stringify(lives.filter((l) => l.video)))
+      return await responder(200, TIPOS[".json"], JSON.stringify(lives.filter((l) => l.video)))
     }
     if (pathname === "/roadmap.json") { // the workshop's wall: what the site's roadmap says
       const { UPCOMING, SHIPPED } = await import("../../../content/changelog.ts"), so = ({ id, title, text, status, date, href }) => ({ id, title, text, status, date, href })
-      return responder(200, TIPOS[".json"], JSON.stringify({ vem: UPCOMING.map(so), pronto: SHIPPED.slice(0, 12).map(so) }))
+      return await responder(200, TIPOS[".json"], JSON.stringify({ vem: UPCOMING.map(so), pronto: SHIPPED.slice(0, 12).map(so) }))
     }
     if (pathname.startsWith("/personagens/")) {
       const nosso = await readFile(join(KIT, normalize(pathname).split("/").at(-1))).catch(() => null)
-      if (nosso) return responder(200, TIPOS[extname(pathname)], nosso)
+      if (nosso) return await responder(200, TIPOS[extname(pathname)], nosso)
       const chave = pathname + search
       if (!guardados.has(chave)) {
         const r = await fetch("https://muanlartins.com.br" + chave)
         guardados.set(chave, { code: r.status, tipo: r.headers.get("content-type") ?? "application/octet-stream", corpo: Buffer.from(await r.arrayBuffer()) })
       }
       const g = guardados.get(chave)
-      return responder(g.code, g.tipo, g.corpo)
+      return await responder(g.code, g.tipo, g.corpo)
     }
-    if (pathname === "/servidor/lugares.js") return responder(200, TIPOS[".js"], await readFile(join(AQUI, "../servidor/lugares.js"))) // the one file both sides read
+    if (pathname === "/servidor/lugares.js") return await responder(200, TIPOS[".js"], await readFile(join(AQUI, "../servidor/lugares.js"))) // the one file both sides read
     const raiz = pathname.startsWith("/bancada/") ? AQUI : pathname.startsWith("/assar/") ? join(AQUI, "../assar") : pathname.startsWith("/aincrad/") ? join(AQUI, "../aincrad") : pathname.startsWith("/modelos/") ? MODELOS : pathname.startsWith("/marca/") ? join(AQUI, "../../../brand/logo") : PUBLICO
     const rel = normalize(decodeURIComponent(pathname.replace(/^\/(bancada|assar|aincrad|modelos|marca)\//, "/")))
-    if (rel.includes("..")) return responder(403, "text/plain", "")
-    responder(200, TIPOS[extname(rel)] ?? "application/octet-stream", await readFile(join(raiz, rel)))
+    if (rel.includes("..")) return await responder(403, "text/plain", "")
+    await responder(200, TIPOS[extname(rel)] ?? "application/octet-stream", await readFile(join(raiz, rel)))
   } catch {
     responder(404, "text/plain", "")
   }

@@ -53,7 +53,9 @@ function seguirSol() {
 // ---------------------------------------------------------------- the islands
 const leitor = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), sufixo = q.get("modelo") ?? "-leve"
 const ler = (n) => leitor.loadAsync(`/modelos/${n}${sufixo}.glb`).then((g) => g.scene)
-const [pintura, praca, bairro, mirante] = await Promise.all([carregarPintura("/modelos/pintura.png"), ler("praca"), ler("bairro"), ler("mirante")])
+// Only the square is waited for; the other islands are fetched once it opens and come up out of the clouds (trazer, below).
+const [pintura, modeloPraca] = await Promise.all([carregarPintura("/modelos/pintura.webp"), ler("praca")])
+const [praca, bairro, mirante] = [0, 0, 0].map(() => new THREE.Group())
 const ilha = new THREE.Group()
 const GIRO = THREE.MathUtils.degToRad(-18) // the street goes on where the bridge points
 bairro.position.set(65.3, 0, 21.2); bairro.rotation.y = GIRO
@@ -71,31 +73,39 @@ function alinhar(geo) {
     else geo.setAttribute(nome, new THREE.BufferAttribute(v, k))
   }
 }
-const luzes = [], fumacas = []
+const fumacas = []
 const FORCA = { luz: 1.25, janela: 0.75, magia: 0.9, brilho: 0 }
-ilha.traverse((o) => {
-  const u = o.userData
-  if (u.tipo === "fumaca") fumacas.push(o.getWorldPosition(new THREE.Vector3()))
-  else if (u.tipo in FORCA) luzes.push({ p: o.getWorldPosition(new THREE.Vector3()), cor: c(u.cor).lerp(c("#ff9a3c"), u.tipo === "luz" || u.tipo === "janela" ? 0.3 : 0), raio: u.raio, forca: FORCA[u.tipo] })
-})
-const LM = mapaDeLuz(luzes.filter((l) => l.forca))
+function luzesDe(raiz) {
+  const luzes = []
+  raiz.traverse((o) => {
+    const u = o.userData
+    if (u.tipo === "fumaca") fumacas.push(o.getWorldPosition(new THREE.Vector3()))
+    else if (FORCA[u.tipo]) luzes.push({ p: o.getWorldPosition(new THREE.Vector3()), cor: c(u.cor).lerp(c("#ff9a3c"), u.tipo === "luz" || u.tipo === "janela" ? 0.3 : 0), raio: u.raio, forca: FORCA[u.tipo] })
+  })
+  return luzes
+}
+praca.add(modeloPraca); praca.updateMatrixWorld(true)
+const LM = mapaDeLuz(luzesDe(praca))
 const M = criarMateriais({ H, pintura, luzes: LM, pinta: Number(q.get("pinta") ?? 1) })
 let SIGMA = null, CRISTAL = null
-for (const [raiz, giro] of [[praca, 0], [bairro, GIRO], [mirante, 0]]) {
-  const mats = M.de(giro)
+/** An island's model in its clothes; the Σ and the crystal turn about their own stands (the compressed file keeps a place in the mesh itself). */
+function vestirIlha(raiz, giro) {
+  const mats = M.de(giro), malhas = []
   raiz.traverse((o) => {
     if (!o.isMesh) return
     const nome = o.name.replace(/^m_/, "")
-    alinhar(o.geometry)
+    alinhar(o.geometry); malhas.push(o)
     o.material = mats[nome] ?? mats.solido
     o.receiveShadow = ["solido", "pedra", "agua"].includes(nome)
     o.castShadow = ["solido", "vento", "sigma"].includes(nome)
-    if (nome === "sigma") { if (raiz === praca) SIGMA = o; else CRISTAL = o }
   })
+  const magico = malhas.find((o) => o.name.replace(/^m_/, "") === "sigma")
+  if (!magico) return malhas
+  const eixo = new THREE.Group(); raiz.add(eixo)
+  if (raiz === praca) { eixo.add(magico); SIGMA = eixo } else { eixo.position.set(1.5, 0, -0.4); raiz.updateMatrixWorld(true); eixo.attach(magico); CRISTAL = eixo }
+  return malhas
 }
-// it turns about its own stand: the compressed file keeps a scale and a place in the mesh itself
-if (SIGMA) { const eixo = new THREE.Group(); praca.add(eixo); eixo.add(SIGMA); SIGMA = eixo }
-if (CRISTAL) { const eixo = new THREE.Group(); eixo.position.set(1.5, 0, -0.4); mirante.add(eixo); mirante.updateMatrixWorld(true); eixo.attach(CRISTAL); CRISTAL = eixo }
+vestirIlha(praca, 0)
 cena.add(ilha)
 const vestirTrem = (o) => { const mats = M.de(0); o.traverse((m) => { if (!m.isMesh) return; const n = m.name.replace(/^m_/, ""); alinhar(m.geometry); m.material = mats[n] ?? mats.solido; m.castShadow = m.receiveShadow = n === "solido" }) }
 const { criarTrem } = await import("./trem.js")
@@ -106,7 +116,13 @@ let segundo = Number(q.get("s") ?? (navigator.webdriver ? 1000 : (Date.now() / 1
 const ceu = criarCeu({ H, pintura })
 cena.add(ceu)
 const gramas = []
-if (q.get("grama") !== "0") for (const [n, o] of [["praca", praca], ["bairro", bairro], ["mirante", mirante]]) { const g = await plantar(`/modelos/${n}.grama`, { comuns: M.comuns, matriz: o.matrixWorld, parte: Number(q.get("grama") ?? 1) }); g.userData.toda = g.geometry.instanceCount; gramas.push(g); cena.add(g) }
+let parteDaGrama = 1
+async function gramar(n, o) {
+  if (q.get("grama") === "0") return
+  const g = await plantar(`/modelos/${n}.grama`, { comuns: M.comuns, matriz: o.matrixWorld, parte: Number(q.get("grama") ?? 1) })
+  g.userData.toda = g.geometry.instanceCount; g.geometry.instanceCount = Math.round(g.userData.toda * parteDaGrama); gramas.push(g); cena.add(g)
+}
+await gramar("praca", praca)
 const alvo = new THREE.Vector3()
 const ar = criarAr({ H, fumacas, alvo })
 cena.add(ar)
@@ -161,7 +177,7 @@ function fotografar(w = 1360, h = 1080) {
   return { url, w, h, em: (p) => p.z < -46 ? [((LA.x + (p.x - 16) * LA.k - x0) / W) * 100, ((LA.z + (p.z + 88) * LA.k - z0) / D) * 100] : [((p.x - x0) / W) * 100, ((p.z - z0) / D) * 100] }
 }
 // what gives first on a weak machine: the grass, then the pixels
-function qualidade(v) { const [g, d] = { leve: [0.3, 1], media: [0.65, 1.25], alta: [1, 1.5] }[v] ?? [1, 1.5]; for (const o of gramas) o.geometry.instanceCount = Math.round(o.userData.toda * g); DPR = q.has("dpr") ? Number(q.get("dpr")) : Math.min(devicePixelRatio, d) * (v === "leve" ? 0.75 : 1); ajustar() }
+function qualidade(v) { const [g, d] = { leve: [0.3, 1], media: [0.65, 1.25], alta: [1, 1.5] }[v] ?? [1, 1.5]; parteDaGrama = g; for (const o of gramas) o.geometry.instanceCount = Math.round(o.userData.toda * g); DPR = q.has("dpr") ? Number(q.get("dpr")) : Math.min(devicePixelRatio, d) * (v === "leve" ? 0.75 : 1); ajustar() }
 const mirar = (nome) => {
   const [p, a, f] = PLANOS[nome] ?? PLANOS.chegada
   camera.position.set(...p); camera.fov = f; camera.updateProjectionMatrix(); camera.lookAt(...a); controle.target.set(...a)
@@ -172,6 +188,23 @@ controle.maxDistance = 120
 controle.minDistance = 2
 mirar(q.get("plano") ?? "chegada")
 let jogo = null
+// ---------------------------------------------------------------- the islands that come after
+const faltam = new Set(["bairro", "mirante"])
+/** Whether the ground at a spot is still on its way: nobody is drawn standing on nothing. */
+const falta = (x, z) => (faltam.has("mirante") && z < -46) || (faltam.has("bairro") && x > 27 && z > -46)
+const folego = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r() }) })
+async function trazer(n, raiz, giro) {
+  const modelo = await ler(n).catch(() => new Promise((r) => setTimeout(r, 4000)).then(() => ler(n))), y = raiz.position.y
+  raiz.add(modelo); raiz.updateMatrixWorld(true); LM.somar(luzesDe(raiz))
+  const malhas = vestirIlha(raiz, giro), longe = camera.position.distanceTo(raiz.position) > 34 && !jogo?.dentro && !navigator.webdriver
+  // a mesh a frame: the card takes each whole the first time it's drawn
+  for (const m of malhas) m.visible = false
+  if (longe) raiz.position.y = y - 22
+  for (const m of malhas) { m.visible = true; await folego() }
+  for (let k = 0, de = performance.now(); longe && k < 1; ) { k = Math.min(1, (performance.now() - de) / 2600); raiz.position.y = y - 22 * (1 - k) ** 3; await folego() }
+  raiz.position.y = y; raiz.updateMatrixWorld(true)
+  await gramar(n, raiz); faltam.delete(n)
+}
 window.__plano = (nome) => { mirar(nome); quadro(0) }
 addEventListener("resize", ajustar)
 const P = new THREE.Vector3()
@@ -184,7 +217,7 @@ function quadro(dt = 1 / 30) {
   segundo += dt; relogio.segundo = segundo; trem.passo(segundo)
   jogo?.passo(dt)
   camera.updateMatrixWorld()
-  moradores?.viver(dt, { segundo, camera, olhos: jogo?.olhos, so: jogo?.dentro ? jogo.eu : null })
+  moradores?.viver(dt, { segundo, camera, olhos: jogo?.olhos, so: jogo?.dentro ? jogo.eu : null, falta: faltam.size ? falta : null })
   // the Σ floats and sways towards whoever looks, never its back
   if (SIGMA) { SIGMA.rotation.y = Math.sin(t * 0.45) * 0.3; SIGMA.position.y = Math.sin(t * 0.9) * 0.08 }
   if (CRISTAL) { CRISTAL.rotation.y = t * 0.25; CRISTAL.position.y = Math.sin(t * 0.8) * 0.1 }
@@ -221,6 +254,9 @@ window.__chao = async () => {
   return { livres: r.livres, b64: b64(r.bytes), ver: b64(new Uint8Array(await (await t.convertToBlob()).arrayBuffer())) }
 }
 quadro()
-window.__pronto = true
+window.__aberto = true
 if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
+await Promise.all([trazer("bairro", bairro, GIRO), trazer("mirante", mirante, 0)])
+ar.fumar(fumacas); jogo?.mundo.mapear()
+window.__pronto = true
 </script>

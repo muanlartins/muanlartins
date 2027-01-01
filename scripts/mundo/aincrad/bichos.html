@@ -10,7 +10,7 @@ import { carregarBichos } from "./bichos.js"
 const q = new URLSearchParams(location.search), H = HORAS[q.get("hora") ?? "dia"], quem = q.get("quem") ?? "sineiro"
 const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.setSize(innerWidth, innerHeight, false); document.body.append(r.domElement)
 const cena = new THREE.Scene(), final = criarFinal(r, H); final.tamanho(innerWidth, innerHeight)
-const pintura = await carregarPintura("/modelos/pintura.png"), mats = criarMateriais({ H, pintura, luzes: mapaDeLuz([]) })
+const pintura = await carregarPintura("/modelos/pintura.webp"), mats = criarMateriais({ H, pintura, luzes: mapaDeLuz([]) })
 cena.add(criarCeu({ H, pintura }))
 const sol = new THREE.DirectionalLight(0xffffff, 1); sol.position.copy(LUZ).multiplyScalar(30); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, far: 80 }); sol.shadow.normalBias = 0.03; cena.add(sol)
 const chao = new THREE.Mesh(new THREE.CircleGeometry(9, 60).rotateX(-Math.PI / 2), mats.de().solido); { const n = chao.geometry.attributes.position.count; chao.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.9), 4)); for (let i = 0; i < n * 2; i++) chao.geometry.attributes.uv.array[i] = 0 } chao.receiveShadow = true; cena.add(chao)

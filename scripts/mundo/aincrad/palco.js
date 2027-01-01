@@ -37,7 +37,7 @@ export async function criarPalco({ alvo = document.body, hora = "tarde", dpr = n
   sol.position.copy(LUZ).multiplyScalar(75); cena.add(sol, sol.target)
 
   const leitor = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const [pintura, andar, mov] = await Promise.all([carregarPintura("/modelos/pintura.png"), leitor.loadAsync("/modelos/aincrad-andar1-leve.glb").then((g) => g.scene), carregarMovimentos("/modelos/movimentos.mundo")])
+  const [pintura, andar, mov] = await Promise.all([carregarPintura("/modelos/pintura.webp"), leitor.loadAsync("/modelos/aincrad-andar1-leve.glb").then((g) => g.scene), carregarMovimentos("/modelos/movimentos.mundo")])
   andar.updateMatrixWorld(true)
   const luzes = []
   andar.traverse((o) => { const u = o.userData; if (u.tipo === "luz" || u.tipo === "janela") luzes.push({ p: o.getWorldPosition(new THREE.Vector3()), cor: c(u.cor).lerp(c("#ff9a3c"), 0.3), raio: u.raio, forca: u.tipo === "luz" ? 1.25 : 0.75 }) })

@@ -333,7 +333,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     l.frustumCulled = false; eu.raiz.add(l)
   }
   let H = HORAS[ajustes.hora === "real" ? daHora() : ajustes.hora], mudando = null
-  const planta = fotografar()
+  let planta = fotografar()
 
   function partir(pos, a, nome, sub, id, visto) {
     const longe = onde().distanceTo(pos), calmo = ajustes.movimento === "nao"
@@ -344,12 +344,13 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     voar(atras(pos, a, visto), viagem.s + 0.35, Math.min(16, longe * 0.22))
   }
   const mundo = {
+    mapear() { planta = fotografar() },
     bichos: {
       tipo: "gato", pelo: "laranja", tipos: [["", "Nenhum"], ...Object.entries(BICHOS).map(([t, v]) => [t, v.nome])],
       get pelos() { return Object.entries(BICHOS[this.tipo]?.pelos ?? {}).filter(([, v]) => !v.reservado).map(([p, v]) => [p, v.nome, v.pelo]) },
       escolher(t, p) { this.tipo = t; this.pelo = p ?? this.pelos[0]?.[0] ?? null; try { localStorage.setItem("mundo:bicho", `${t}/${this.pelo ?? ""}`) } catch { /* it lasts while the page does */ } verBicho() },
     },
-    lugares: LUGARES, planta, ajustes, aqui: () => aqui,
+    lugares: LUGARES, get planta() { return planta }, ajustes, aqui: () => aqui,
     pessoas: () => gente.flatMap((p, i) => (i && !p.foi && !p.escondida ? [{ i, nome: p.nome, sigma: p.sigma, onde: perto(p.raiz.position) }] : [])),
     olharPraMim(sim) { abertoParaMim = sim; visita = null; if (!viagem) if (sim) voar(deFrente(onde(), eu.giro), ajustes.movimento === "nao" ? 0.01 : 0.75); else volver(ajustes.movimento === "nao" ? 0.01 : 0.6) },
     viajar(id) { const l = LUGARES[id]; if (dentro) return void passar(() => { sairJa(); posto(l.pos, l.olhar); rede?.ir(id === "casa" ? { x: l.pos.x, z: l.pos.z, giro: l.olhar } : { lugar: id }); aqui = id; menu.chegada(l.nome, l.sub); relogio() }); abertoParaMim = false; visita = null; partir(l.pos, l.olhar, l.nome, l.sub, id) },

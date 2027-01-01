@@ -20,7 +20,7 @@ export function criarRotina({ lugares, achar, quantos }) {
     if (!rumos.has(n)) {
       const r = { pts: null }; rumos.set(n, r)
       achar([a.x, a.z], [b.x, b.z], (pts) => {
-        if (!pts) { r.pts = [[b.x, b.z]]; r.ate = [0]; return }
+        if (!pts) { r.pts = [[b.x, b.z]]; r.ate = [0]; r.semCaminho = true; return } // no way there: they are simply there already
         pts = [[a.x, a.z], ...pts.slice(1, -1), [b.x, b.z]]
         r.ate = pts.map(() => 0); for (let i = 1; i < pts.length; i++) r.ate[i] = r.ate[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
         r.pts = pts
@@ -35,16 +35,16 @@ export function criarRotina({ lugares, achar, quantos }) {
       const meu = s + (k % 2 ? 0.8 : 0) + conta(k >> 1, 3) * VEZ // couples go together, each couple in its own time
       const vez = Math.floor(meu / VEZ), t = meu - vez * VEZ, de = lugarDe(k, vez - 1), para = lugarDe(k, vez), r = rumo(de, para)
       if (t > VEZ - 12) rumo(para, lugarDe(k, vez + 1)) // the next way, before it's needed
-      if (!r.pts) return { x: de.x, z: de.z, giro: de.giro, clipe: "em_pe", alto: 0, parado: true }
+      if (!r.pts) return { x: de.x, z: de.z, giro: de.giro, clipe: "em_pe", alto: 0, parado: true, pensando: true }
       const L = r.ate.at(-1), v = Math.max(PASSO, L / (VEZ * 0.7)), d = t * v // whoever goes far hurries
       if (d < L) {
         let i = 1; while (i < r.ate.length - 1 && r.ate[i] < d) i++
         const [a, b] = [r.pts[i - 1], r.pts[i]], f = (d - r.ate[i - 1]) / Math.max(1e-6, r.ate[i] - r.ate[i - 1])
-        return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, giro: Math.atan2(b[0] - a[0], b[1] - a[1]), clipe: v > 1.9 ? "correr" : "andar", velocidade: v, alto: 0 }
+        return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, giro: Math.atan2(b[0] - a[0], b[1] - a[1]), clipe: v > 1.9 ? "correr" : "andar", velocidade: v, alto: 0, fim: [para.x, para.z] }
       }
       const espera = t - L / v, c = para.clipes, clipe = c[Math.floor(conta(k, vez) * c.length)]
       const fala = para.fala && Math.floor(s / 3.4 + (k >> 1)) % 2 === k % 2
-      return { x: para.x, z: para.z, giro: para.giro, clipe: para.fala && !fala && clipe === "conversar" ? "em_pe" : clipe, alto: para.alto ?? 0, base: para.base, parado: true, fala, espera, sentado: para.sentado }
+      return { x: para.x, z: para.z, giro: para.giro, clipe: para.fala && !fala && clipe === "conversar" ? "em_pe" : clipe, alto: para.alto ?? 0, base: para.base, parado: true, fala, espera, sentado: para.sentado, fim: [para.x, para.z], pula: r.semCaminho }
     },
   }
 }
@@ -86,6 +86,6 @@ export function assentos() {
     const a = rad(g), bx = Math.sin(a) * 9.2, bz = Math.cos(a) * 9.2, ux = Math.cos(a), uz = -Math.sin(a)
     for (const l of [-0.4, 0.4]) out.push({ x: bx + ux * l - Math.sin(a) * 0.02, z: bz + uz * l - Math.cos(a) * 0.02, giro: a + Math.PI, alto: 0.1, banco: g })
   }
-  for (const b of ASSENTOS) if (b.y) out.push({ x: b.x, z: b.z, giro: b.giro, alto: 0.1, base: b.y - 0.1 })
+  for (const b of ASSENTOS) if (b.y && !b.sala) out.push({ x: b.x, z: b.z, giro: b.giro, alto: 0.1, base: b.y - 0.1 })
   return out
 }

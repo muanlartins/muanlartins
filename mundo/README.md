@@ -74,8 +74,11 @@ A praça inteira com 26 personagens, em 1600×900: 8 a 14 ms, 52 desenhos, 1,15 
 
 **Tudo junto, hoje** (1280×720, 34 personagens, trem, bichos e menu): entre **9 e 13 ms** por quadro na
 praça, com as três ilhas; sozinho na ilha, 7 ms. A conta da página é 0,2 a 0,4 ms; o resto é desenho. Casa, cinema, fliperama e oficina ficam
-entre 79 mil e 450 mil triângulos. A primeira abertura baixa 17 MB
-comprimidos, e 7 deles são as três ilhas: antes do lançamento, a praça deveria abrir primeiro e o resto chegar depois. Com outros programas usando a placa, a praça já mediu
+entre 79 mil e 450 mil triângulos. 
+
+**A abertura** (2027-01-01): só a praça é esperada; a vizinhança e o Mirante baixam depois e sobem de trás das nuvens (`trazer`, em
+`ilha.html`), e ninguém é desenhado onde o chão ainda não chegou. Numa linha simulada de 20 Mb/s, entra-se em 8 s (eram 14) e está tudo
+pronto em 19 s. O próximo corte são os personagens: 28 modelos de 0,2 MB que hoje vêm todos antes de abrir. Com outros programas usando a placa, a praça já mediu
 30 ms: antes de concluir que algo ficou lento, medir de novo com a máquina livre.
 
 **Por que ficou leve:** cada pessoa é uma malha só, com quatro níveis de detalhe, e a animação é lida de uma textura com os

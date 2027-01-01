@@ -54,22 +54,30 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   manchas.frustumCulled = false; manchas.renderOrder = 1; cena.add(manchas)
   const MM = new THREE.Matrix4()
   const chaoEm = (x, z, y) => chao.altura(x, z) ?? y
-  function viver(dt, { segundo: s, camera, olhos, so }) {
+  function viver(dt, { segundo: s, camera, olhos, so, falta = null }) {
     if (so) { for (const p of gente) if (p === so || (p.dentro && !p.foi && !p.escondida)) { p.g.atualizar(dt); p.g.nivel(0); p.g.contorno(true) } return } // indoors: nobody else is seen
     let m = 0
     for (const p of gente) {
-      if (p.foi || p.escondida || p.dentro) { p.raiz.visible = false; continue }
+      if (p.foi || p.escondida || p.dentro || (falta && !p.lugar && !(eu && p === gente[0]) && falta(p.x, p.z))) { p.raiz.visible = false; continue }
       if (p.lugar) { const l = trem.assento(p.lugar); Object.assign(p, { x: l.x, y: l.y, z: l.z, giro: l.giro, sentado: false }); p.g.falando = p.k % 2 === 0 && Math.floor(s / 4) % 3 !== 0; if (p.preso > 0) p.preso -= dt; assentar(p) }
       else if (p.k >= 0 && !sozinhos) {
         const r = p.ilha.agora(p.vez, s)
         if (p.preso > 0) { p.preso -= dt; if (p.gesto) { p.g.tocar(p.gesto, { denovo: p.novo }); p.novo = false } else p.g.tocar("em_pe"); p.g.falando = false; if (p.preso <= 0) p.gesto = null }
         else if (r) {
           const dx = r.x - p.x, dz = r.z - p.z, d = Math.hypot(dx, dz)
-          if (!p.chegou) { p.x = r.x; p.z = r.z; p.giro = r.giro; p.chegou = true }
+          // in their place from the start, once the way is known; who was held up goes after the routine by a real way, never through the air
+          if (!p.chegou || r.pula) { p.x = r.x; p.z = r.z; p.giro = r.giro; p.chegou = !r.pensando; p.atras = null; p.nasceu = false }
+          else if (d > 1.6 && !p.atras) { const f = (p.atras = { fim: r.fim ?? [r.x, r.z], i: 1 }); achar([p.x, p.z], f.fim, (pts) => { if (pts) f.pts = pts; else { p.chegou = false; p.atras = null } }) }
+          if (p.atras && d > 0.5) {
+            const f = p.atras, a = f.pts?.[f.i], v = (r.velocidade ?? 1.15) + 1.1
+            if (f.pts && !a) p.atras = null
+            else if (a) { const ax = a[0] - p.x, az = a[1] - p.z, l = Math.hypot(ax, az), k = Math.min(1, (v * dt) / Math.max(l, 1e-4)); p.x += ax * k; p.z += az * k; p.quer = Math.atan2(ax, az); if (k === 1) f.i++; andando(p, v) } else p.g.tocar("em_pe")
+            p.sentado = false; p.base = undefined; p.alto = 0; p.g.falando = false; p.andando = true
+          } else { p.atras = null
           const passo = (r.velocidade ?? 0) + (d > 0.25 ? 1.1 : 0)
           if (d > 0.25) { const k = Math.min(1, (passo * dt) / d); p.x += dx * k; p.z += dz * k; p.quer = Math.atan2(dx, dz); andando(p, passo) }
           else { p.x = r.x; p.z = r.z; p.quer = r.giro; if (r.parado) p.g.tocar(r.clipe, { mistura: 0.35, velocidade: 1 }); else andando(p, r.velocidade) }
-          p.sentado = Boolean(r.sentado && d <= 0.25); p.base = r.base; p.alto = p.sentado ? r.alto : 0; p.g.falando = Boolean(r.fala); p.andando = !r.parado
+          p.sentado = Boolean(r.sentado && d <= 0.25); p.base = r.base; p.alto = p.sentado ? r.alto : 0; p.g.falando = Boolean(r.fala); p.andando = !r.parado }
         }
         p.giro += volta((p.quer ?? p.giro) - p.giro) * Math.min(1, dt * 8)
         const y = (p.sentado ? p.base ?? 0.13 : chaoEm(p.x, p.z, p.y)) + (p.alto ?? 0)
