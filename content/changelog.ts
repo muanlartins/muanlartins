@@ -48,6 +48,7 @@ export const PEOPLE = {
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
   o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
   nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
+  talveztales: { name: "TalvezTales", where: "twitch", login: "talveztales", url: "https://www.twitch.tv/talveztales" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -159,7 +160,9 @@ export const SHIPPED: Shipped[] = [
     title: "Jogos pelo celular",
     text: "Quiz, desenho, bomba das palavras, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
+    credits: [{ by: "talveztales", about: "O relógio do desenho, que cai a cada acerto, e a escolha do tema" }],
     news: [
+      { date: "2027-01-01", text: "No desenho, cada acerto tira 10 segundos do relógio e dá pra escolher o tema. No celular ficou mais fácil ver, desenhar e digitar, com mais tempo." },
       { date: "2026-12-31", text: "Dois jogos novos pra sala inteira: um desenha e o resto adivinha, no ateliê, e a bomba das palavras, no São João." },
       { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
     ],
