@@ -322,9 +322,7 @@ for g, c in ((40, "coral"), (82, "menta2"), (118, "coral"), (240, "menta2"), (30
     a = math.radians(g); x, z, _ = polar(9.2, a)
     grupo(lambda: banco(c), (x, z, 0.13), a + math.pi)
 por(correio, 9.4, 160, 0.13)
-# Lumi sits on the fountain's rim, Zosia sleeps on a bench by the cinema
-grupo(lambda: gata("rosa2"), (*polar(2.55, math.radians(30))[:2], 0.6), math.radians(24), 1.0)
-grupo(lambda: gata("escuro", deitada=True), (*polar(9.15, math.radians(82))[:2], 0.6), math.radians(82 + 215), 0.95)
+# Lumi, on the fountain's rim, and Zosia, asleep on the bench by the cinema, are the page's: bancada/gatas.js
 
 # ---------------------------------------------------------------- trees, bushes and flowers, off what's built
 OCUPADO = [(polar(r, math.radians(g))[0], polar(r, math.radians(g))[1], q) for r, g, q in

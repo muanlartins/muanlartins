@@ -2,7 +2,7 @@
 // characters (/personagens/) passed through and kept in memory. Only this machine reaches it.
 //   node scripts/mundo/bancada/servidor.mjs [port]
 import { createServer } from "node:http"
-import { readFile } from "node:fs/promises"
+import { readFile, readdir } from "node:fs/promises"
 import { extname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -19,6 +19,11 @@ createServer(async (req, res) => {
   const { pathname, search } = new URL(req.url, "http://x")
   const responder = (code, tipo, corpo) => res.writeHead(code, { "content-type": tipo, "cache-control": "no-store" }).end(corpo)
   try {
+    if (pathname === "/lives.json") { // the lives the cinema shows: what the site already has of each
+      const pasta = join(AQUI, "../../../content/lives"), dias = (await readdir(pasta)).filter((f) => /^\d{4}-\d\d-\d\d\w*\.json$/.test(f)).sort().reverse().slice(0, 16)
+      const lives = await Promise.all(dias.map(async (f) => { const j = JSON.parse(await readFile(join(pasta, f), "utf8")); return { dia: j.date, video: j.video, dura: j.length, titulo: j.youtube?.title ?? j.youtube?.titulo ?? j.summary?.pt?.split(/[.:]/)[0] ?? j.date } }))
+      return responder(200, TIPOS[".json"], JSON.stringify(lives.filter((l) => l.video)))
+    }
     if (pathname.startsWith("/personagens/")) {
       const nosso = await readFile(join(KIT, normalize(pathname).split("/").at(-1))).catch(() => null)
       if (nosso) return responder(200, TIPOS[extname(pathname)], nosso)
@@ -30,8 +35,8 @@ createServer(async (req, res) => {
       const g = guardados.get(chave)
       return responder(g.code, g.tipo, g.corpo)
     }
-    const raiz = pathname.startsWith("/bancada/") ? AQUI : pathname.startsWith("/assar/") ? join(AQUI, "../assar") : pathname.startsWith("/aincrad/") ? join(AQUI, "../aincrad") : pathname.startsWith("/modelos/") ? MODELOS : PUBLICO
-    const rel = normalize(decodeURIComponent(pathname.replace(/^\/(bancada|assar|aincrad|modelos)\//, "/")))
+    const raiz = pathname.startsWith("/bancada/") ? AQUI : pathname.startsWith("/assar/") ? join(AQUI, "../assar") : pathname.startsWith("/aincrad/") ? join(AQUI, "../aincrad") : pathname.startsWith("/modelos/") ? MODELOS : pathname.startsWith("/marca/") ? join(AQUI, "../../../brand/logo") : PUBLICO
+    const rel = normalize(decodeURIComponent(pathname.replace(/^\/(bancada|assar|aincrad|modelos|marca)\//, "/")))
     if (rel.includes("..")) return responder(403, "text/plain", "")
     responder(200, TIPOS[extname(rel)] ?? "application/octet-stream", await readFile(join(raiz, rel)))
   } catch {

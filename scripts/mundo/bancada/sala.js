@@ -7,8 +7,10 @@ import { HORAS, LUZ, c, criarCeu, criarMateriais, mapaDeLuz, tempo } from "./vis
 import { AREA, BASE_Y, CEL, PASSO_Y, criarChao } from "./chao.js"
 
 /** The hour as it comes indoors: softer, warmer, the lamps on a little even by day. */
-function porDentro(h) {
+function porDentro(h, meia = 0) {
   const e = h.escuro
+  // a room with no windows: always the same, lit by its own lamps
+  if (meia) return { ...h, luz: c("#ffe3cf").multiplyScalar(meia), sombra: c("#b9a6e0").multiplyScalar(meia), rim: h.rim.clone().multiplyScalar(0.7), lampadas: 1, nuvens: 0, brilho: 1.45 }
   return { ...h, luz: h.luz.clone().lerp(c("#ffe9cf"), 0.45), sombra: h.sombra.clone().lerp(c("#e6d3de"), 0.6 - e * 0.35).multiplyScalar(1 + 0.12 * (1 - e)), lampadas: 0.34 + 0.66 * Math.max(h.lampadas, e), nuvens: 0, brilho: Math.max(h.brilho, 1.2) }
 }
 const TELA = { w: 320, h: 180 }
@@ -30,9 +32,10 @@ function criarTela() {
   return { mat, passo(s) { const q = Math.floor(s * 12); if (q !== ja) { ja = q; desenhar(s) } } }
 }
 
-export function criarSala({ pintura, hora, w, d }) {
-  let H = porDentro(hora)
+export function criarSala({ pintura, hora, w, d, meiaLuz = 0 }) {
+  let H = porDentro(hora, meiaLuz)
   const cena = new THREE.Scene(), ceu = criarCeu({ H: hora, pintura }); cena.add(ceu)
+  if (meiaLuz) { ceu.visible = false; cena.background = c("#170c33") } // no windows: the dark all round
   const sol = new THREE.DirectionalLight(0xffffff, 1); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024)
   Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 }); sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.03
   sol.position.copy(LUZ).multiplyScalar(18); cena.add(sol, sol.target)
@@ -84,7 +87,7 @@ export function criarSala({ pintura, hora, w, d }) {
       })
     },
     luzes(l) { LM.uLmCor.value.dispose(); LM.uLmDir.value.dispose(); LM = mapaDeLuz(l); M.comuns.uLmCor.value = LM.uLmCor.value; M.comuns.uLmDir.value = LM.uLmDir.value },
-    acender(l, x, z, y = 0) { mancha.position.set(x, 0.035, z); mancha.visible = y < 0.3; LM.em(x, z, LAMP).multiplyScalar(H.lampadas * 0.5); l.uSombra.value.copy(S0).add(LAMP); l.uCorLuz.value.copy(L0).add(LAMP); l.uRim.value.copy(H.rim) },
+    acender(l, x, z, y = null) { if (y !== null) { mancha.position.set(x, 0.035, z); mancha.visible = y < 0.3 } LM.em(x, z, LAMP).multiplyScalar(H.lampadas * 0.5); l.uSombra.value.copy(S0).add(LAMP); l.uCorLuz.value.copy(L0).add(LAMP); l.uRim.value.copy(H.rim) },
     obstaculos(lista) {
       const i0 = Math.floor((-w / 2 - AREA.x0) / CEL) - 1, i1 = Math.ceil((w / 2 - AREA.x0) / CEL) + 1, j0 = Math.floor((-d / 2 - AREA.z0) / CEL) - 1, j1 = Math.ceil((d / 2 - AREA.z0) / CEL) + 1
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -94,7 +97,7 @@ export function criarSala({ pintura, hora, w, d }) {
         chao[j * ijk + i] = ok ? Math.round((0 - BASE_Y) / PASSO_Y) + 1 : 0
       }
     },
-    hora(h) { H = porDentro(h); M.hora(H); ceu.hora(h); aVista(h); daGente() },
+    hora(h) { H = porDentro(h, meiaLuz); M.hora(H); ceu.hora(h); aVista(h); daGente() },
     passo(camera, seg) {
       ceu.position.copy(camera.position); tela.passo(seg)
       for (const p of paredes) p.o.visible = camera.position.x * p.nx + camera.position.z * p.nz < p.longe - 0.1

@@ -1,5 +1,5 @@
 # What goes inside: the furniture, each piece apart, and the house's empty room (mundo/README.md).
-#   blender -b --factory-startup --python scripts/mundo/blender/moveis.py -- <out.glb> moveis|quarto [--rapido] [only,these]
+#   blender -b --factory-startup --python scripts/mundo/blender/moveis.py -- <out.glb> moveis|quarto|cinema|fliperama [--rapido] [only,these]
 # A piece stands at the origin with its front to +z. "tinta" is the part whose colour its owner picks (white here): it goes
 # as its own mesh. One empty a piece, named as in bancada/catalogo.js.
 import sys, os
@@ -305,7 +305,7 @@ if __name__ == "__main__" and "--" in sys.argv:
     so = [a for a in args[2:] if not a.startswith("--")]
     limpar(); em("moveis")
     guardados = []
-    tudo, alvos = (PECAS if oque == "moveis" else quarto()), []
+    tudo, alvos = (PECAS if oque == "moveis" else quarto() if oque == "quarto" else __import__("salas").SALAS[oque]()), []
     for nome, f in tudo.items():
         if so and nome not in so[0].split(","): continue
         pecas.GUARDADO.clear(); luzes = set(o for o in bpy.data.objects if o.type == "EMPTY")

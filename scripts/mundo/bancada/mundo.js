@@ -3,9 +3,13 @@
 import * as THREE from "three"
 import { HORAS, entreHoras } from "./visual.js"
 import { criarMenu } from "./menu.js"
+import { icone } from "./icones.js"
 import { criarSom } from "./som.js"
 import { criarControle } from "./controle.js"
 import { assentos } from "./rotina.js"
+import { criarGatas } from "./gatas.js"
+import { criarChegada } from "./chegada.js"
+import { criarCamera } from "./camera.js"
 import { TIPOS as BICHOS, carregarBichos, criarBicho } from "./bichos.js"
 
 const NOMES = ["bia_no_gol", "tavinho", "nanda.exe", "pedrosa", "lulu_77", "capivara", "joaozim", "marimar", "gui_drible", "sol_nascente", "zeca_tatu", "aninha", "rafa_boost", "duda_", "caju", "tinoco", "melzinha", "beto_trem", "ivy", "nico_mar", "pipoca", "jubileu", "lena_luz", "dom_pixel", "kiko", "vovo_gamer", "pitanga", "samba_br", "yuri_z", "flor_de_liz", "gabs", "tati_tap", "bento", "cacau", "ludo", "mirtilo"]
@@ -14,7 +18,7 @@ const daPraca = (g, r, olhar = g) => ({ pos: new THREE.Vector3(Math.sin(rad(g)) 
 
 // the street's last doors: how far each is from its house's middle, and where the houses round the circle stand (degrees)
 const PORTAS = [-0.42 * 1.22, 0], RODA = [[-62, 0], [-20.5, -0.85 * 1.22], [20.5, 0], [62, 0]]
-export async function ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela, aplicarHora, fotografar, qualidade, casa, q }) {
+export async function ligarMundo({ cena, camera, moradores, chao, acender, bairro, trem, tela, aplicarHora, fotografar, qualidade, casa, q, fazerInterior, novaLuz }) {
   const { gente } = moradores
   const naRua = (x, z, olhar) => ({ pos: bairro.localToWorld(new THREE.Vector3(x, 0, z)).setY(0.19), olhar: rad(olhar) + bairro.rotation.y })
   const LUGARES = {
@@ -79,6 +83,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     return { p: pos.clone().addScaledVector(f, 4.1).addScaledVector(direita, 0.2).setY(pos.y + 1.3), a: pos.clone().addScaledVector(direita, 1.25).setY(pos.y + 0.98), f: 36 }
   }
   const agoraCam = { p: new THREE.Vector3(), a: new THREE.Vector3(), f: 48 }
+  let gatas = null, chegada = null, filme = null, carinhos = 0
   let bicho = null, voo = null, aqui = "praca", agora = 0, abertoParaMim = false, viagem = null
   const por = (k) => { camera.position.copy(k.p); camera.lookAt(k.a); if (camera.fov !== k.f) { camera.fov = k.f; camera.updateProjectionMatrix() } }
   const voar = (ate, s, arco = 0, fim) => { voo = { de: { p: agoraCam.p.clone(), a: agoraCam.a.clone(), f: agoraCam.f }, ate, t: 0, s, arco, fim } }
@@ -87,7 +92,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   // ---------------------------------------------------------------- walking
   const ANDAR = 2.2, CORRER = 4.6, PULO = 3.4, PESO = 11.5 // the server lets nobody go faster (servidor/protocolo.js)
   Object.assign(eu, { vx: 0, vz: 0, vy: 0, ar: false, sentado: null, gesto: null, rumo: null })
-  const livre = () => !menu.aberto && !viagem
+  const livre = () => !filme && !chegada?.ativa && !menu.aberto && !viagem && !passando && janela.hidden
   const bancos = assentos().map((b) => ({ ...b, tipo: "sentar", texto: "Sentar" }))
   const raio = new THREE.Raycaster(), ponto = new THREE.Vector3()
   const controle = criarControle(tela, {
@@ -113,8 +118,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const marca = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.28, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.5, 1.6), transparent: true, depthWrite: false }))
   marca.visible = false; cena.add(marca)
   const alvoNoChao = (x, z) => { marca.position.set(x, (chao.altura(x, z) ?? 0) + 0.06, z); marca.visible = true }
-  const levantar = () => { const b = eu.sentado; if (!dentro) rede?.levantar(); eu.sentado = null; const [x, z] = chao.perto(b.x + Math.sin(b.giro) * 0.6, b.z + Math.cos(b.giro) * 0.6, 1.5) ?? [eu.x, eu.z]; eu.x = x; eu.z = z; eu.g.tocar("em_pe", { mistura: 0.4 }) }
-  const sentar = (b) => { if (!dentro) rede?.sentar(b); eu.sentado = b; eu.gesto = eu.rumo = null; eu.vx = eu.vz = 0; eu.quer = b.giro; eu.g.tocar(b.deita ? "deitado" : "sentado_quieto", { mistura: 0.45 }) }
+  const levantar = () => { const b = eu.sentado; if (!dentro?.casa) rede?.levantar(); eu.sentado = null; const [x, z] = chao.perto(b.x + Math.sin(b.giro) * 0.6, b.z + Math.cos(b.giro) * 0.6, 1.5) ?? [eu.x, eu.z]; eu.x = x; eu.z = z; eu.g.tocar("em_pe", { mistura: 0.4 }) }
+  const sentar = (b) => { if (!dentro?.casa) rede?.sentar(b); if (b.plateia) { controle.giro = b.giro; controle.queda = 0.13; controle.longe = 4.4 } eu.sentado = b; eu.gesto = eu.rumo = null; eu.vx = eu.vz = 0; eu.quer = b.giro; eu.g.tocar(b.deita ? "deitado" : "sentado_quieto", { mistura: 0.45 }) }
   // what can be done from here: a seat free, and whatever a place adds (`pontos`)
   const pontos = []
   function aoAlcance() {
@@ -123,7 +128,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     if (eu.sentado) return { texto: "Levantar", fazer: levantar }
     let melhor = null, m = 1.25
     if (dentro) {
-      for (const b of dentro.sala.assentos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.25) && d < m + 0.4) { m = d; melhor = { texto: b.texto, fazer: () => sentar(b) } } }
+      for (const b of dentro.sala.assentos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.25) && d < m + 0.4 && !gente.some((p) => p !== eu && p.dentro && !p.escondida && !p.foi && Math.hypot(p.x - b.x, p.z - b.z) < 0.4)) { m = d; melhor = { texto: b.texto, fazer: () => sentar(b) } } }
       for (const b of dentro.sala.pontos) { const d = Math.hypot(b.x - eu.x, b.z - eu.z); if (d < (b.r ?? 1.2) && d < m + 0.3) { m = d; melhor = b } }
       return melhor ?? afago()
     }
@@ -132,7 +137,8 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     if (!melhor) { const d = trem.daqui(eu.x, eu.z); if (d) return d.lugar ? { texto: "Embarcar", fazer: () => embarcar(d.lugar) } : Number.isFinite(d.espera) ? { texto: `O trem chega em ${Math.ceil(d.espera)} s` } : null }
     return melhor ?? afago()
   }
-  const afago = () => (bicho && !eu.v && Math.hypot(bicho.x - eu.x, bicho.z - eu.z) < 1.15 && bicho.acaoAtual !== "carinho" ? { texto: "Fazer carinho", fazer: () => { eu.quer = eu.giro = Math.atan2(bicho.x - eu.x, bicho.z - eu.z); bicho.carinho(); som.tocar("frase") } } : null)
+  const gataPerto = () => { const g = !dentro && !eu.v && gatas?.perto(eu.x, eu.z, 1.75); return g ? { texto: `Fazer carinho na ${g.b.nome}`, fazer: () => { eu.quer = eu.giro = Math.atan2(g.b.x - eu.x, g.b.z - eu.z); gatas.carinho(g); carinhos++; som.tocar("miau", g.id === "zosia" ? 0.78 : 1.12) } } : null }
+  const afago = () => gataPerto() ?? (bicho && !eu.v && Math.hypot(bicho.x - eu.x, bicho.z - eu.z) < 1.15 && bicho.acaoAtual !== "carinho" ? { texto: "Fazer carinho", fazer: () => { eu.quer = eu.giro = Math.atan2(bicho.x - eu.x, bicho.z - eu.z); bicho.carinho(); carinhos++; som.tocar("frase") } } : null)
   // the train: you sit in it and it carries you, the camera round you as you like
   const nomeDaParada = (i) => LUGARES[["estacao", "estacaoVizinhanca"][i]]
   const embarcar = (l) => { eu.lugar = l; trem.ocupado.add(trem.nome(l)); eu.rumo = eu.gesto = null; eu.vx = eu.vz = 0; eu.sobe = { x: eu.x, y: eu.y, z: eu.z, k: 0 }; eu.g.tocar("sentado_quieto", { mistura: 0.45 }); rede?.embarcar(l); controle.longe = Math.max(controle.longe, 6.2); som.tocar("escolher") }
@@ -208,20 +214,60 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   async function passar(troca) {
     if (passando) return; passando = true; som.tocar("abrir")
     pano.classList.add("cobre"); await espera(ajustes.movimento === "nao" ? 0.05 : 0.3)
-    troca(); await espera(0.12); pano.classList.remove("cobre"); passando = false
+    await troca(); await espera(0.12); pano.classList.remove("cobre"); passando = false
   }
   const emCena = (c) => { for (const o of [eu.raiz, marca, ...(bicho ? [bicho.raiz] : [])]) c.add(o); bicho?.juntar(); marca.visible = false; voo = null; eu.ar = false; visita = null }
-  const sairJa = () => { if (!dentro) return; casa.editar(false); const v = dentro.volta; dentro = null; chao = fora; emCena(cena); controle.longe = v.longe; eu.naLuz = [1e9, 0]; posto(v.pos, v.a); Object.assign(agoraCam, seguindo()); por(agoraCam); relogio() }
+  const sairJa = () => { if (!dentro) return; casa.editar(false); dentro.sair?.(); for (const p of gente) if (p.dentro) p.escondida = true; Object.assign(moradores.palco, { cena, acender }); const v = dentro.volta; dentro = null; chao = fora; emCena(cena); controle.longe = v.longe; eu.naLuz = [1e9, 0]; posto(v.pos, v.a); controle.giro = v.a + Math.PI + 0.3; if (v.aqui) aqui = v.aqui // out in front of the door, seen from the street
+    Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(LUGARES[aqui].nome, LUGARES[aqui].sub); relogio() }
   /** Into a house: yours with no name, or somebody's. */
   const entrar = (quem, semente, porta) => passar(() => {
     casa.entrar(quem, semente)
-    dentro = { sala: casa.sala, nome: quem ? `Casa de ${quem}` : "Sua casa", sub: quem ? "Pode entrar!" : "Lar, doce lar", volta: { pos: porta.pos, a: porta.olhar + Math.PI, longe: controle.longe } }
+    dentro = { casa: true, sala: casa.sala, passo: casa.passo, nome: quem ? `Casa de ${quem}` : "Sua casa", sub: quem ? "Pode entrar!" : "Lar, doce lar", volta: { aqui: "vizinhanca", pos: porta.pos, a: porta.olhar + Math.PI, longe: controle.longe } }
     chao = casa.sala.piso; casa.sala.hora(H); emCena(casa.sala.cena); eu.naLuz = [1e9, 0]
     const [x, z] = chao.perto(casa.porta.x, casa.porta.z - 0.5) ?? [0, 0]
     posto(new THREE.Vector3(x, 0, z), Math.PI - 0.35); controle.longe = 6.6; controle.queda = 0.5
     Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(dentro.nome, dentro.sub); relogio()
   })
+  const feitos = {}, PLATEIA = { cinema: 9, fliperama: 4 }
+  const adentrar = (id) => passar(async () => {
+    const novo = !feitos[id], I = (feitos[id] ??= await fazerInterior(id, { abrirTela }))
+    dentro = { ...I, filmar: I.passar, passo: I.passo, sair: () => I.sair(), interior: I, volta: { aqui: id, pos: LUGARES[id].pos, a: LUGARES[id].olhar + Math.PI, longe: controle.longe } }
+    Object.assign(moradores.palco, { cena: I.sala.cena, acender: I.sala.acender })
+    chao = I.sala.piso; I.sala.hora(H); emCena(I.sala.cena); eu.naLuz = [1e9, 0]
+    if (novo) I.sala.pontos.push({ x: I.porta.x, z: I.porta.z, r: 1.1, texto: "Sair", fazer: () => passar(() => { sairJa(); rede?.ir({ lugar: id }) }) })
+    const [x, z] = chao.perto(I.porta.x, I.porta.z - 0.9) ?? [0, 0]
+    posto(new THREE.Vector3(x, 0, z), Math.PI); controle.longe = I.longe; controle.queda = I.queda
+    Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(I.nome, I.sub); relogio()
+    for (const p of gente) if (p.dentro && p.em_ === id) { p.escondida = false; p.raiz.visible = true }
+    if (rede) rede.ir({ lugar: I.lugar }); else if (novo) await povoar(id, I)
+  })
+  /** With no server, some of the residents are in there too. */
+  async function povoar(id, I) {
+    const vagas = I.sala.assentos.map((b, i) => [b, Math.sin(i * 91.7 + id.length) * 1e4 % 1]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(([b]) => b)
+    await Promise.all(vagas.map(async (b, i) => {
+      const p = await moradores.nova("g" + ((i * 5 + 9) % 28)); Object.assign(p, { k: -3, em_: id, nome: NOMES[NOMES.length - 1 - i - (id === "cinema" ? 0 : 9)], sigma: [320, 1480, 90, 5100, 760, 40, 2200, 410, 9800][i], x: b.x, z: b.z, y: b.alto, giro: b.giro })
+      p.g.tocar(i % 3 ? "sentado_quieto" : id === "cinema" ? "sentado_comendo" : "sentado_falando"); moradores.assentar(p); gente.push(p)
+    }))
+  }
+  // ---------------------------------------------------------------- something to play or to pick from, over the picture
+  const janela = document.createElement("div"); janela.className = "janela"; janela.hidden = true; document.body.append(janela)
+  const fecharJanela = () => { if (janela.hidden) return; janela.hidden = true; janela.replaceChildren(); som.tocar("fechar"); focus() }
+  janela.addEventListener("click", (e) => { if (e.target === janela || e.target.closest(".fechar")) fecharJanela() })
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !janela.hidden) { e.preventDefault(); e.stopImmediatePropagation(); fecharJanela() } }, true)
+  function abrirJanela(titulo, corpo) {
+    janela.innerHTML = `<div class="folha cortado" role="dialog" aria-modal="true"><header><h2></h2><button class="fechar" aria-label="Fechar">${icone("fechar")}</button></header></div>`
+    janela.querySelector("h2").textContent = titulo; janela.firstChild.append(corpo); janela.hidden = false; janela.querySelector(".fechar").focus(); som.tocar("abrir")
+  }
+  const abrirTela = ({ nome, url, razao }) => { const f = document.createElement("iframe"); f.src = typeof url === "function" ? url() : url; f.title = nome; f.className = "jogo"; f.style.setProperty("--r", razao); f.allow = "autoplay"; abrirJanela(nome, f); f.onload = () => f.contentWindow?.focus() }
+  async function escolherLive() {
+    const g = document.createElement("div"); g.className = "cartazes"; abrirJanela("Em cartaz", g)
+    const lives = await fetch("/lives.json").then((r) => r.json()).catch(() => []), dia = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" })
+    if (!lives.length) g.textContent = "As lives não carregaram. Tenta de novo daqui a pouco."
+    for (const l of lives) { l.quando = `Live de ${dia.format(new Date(l.dia))}`; const b = document.createElement("button"); b.className = "cortado"; const i = new Image(); i.src = `https://i.ytimg.com/vi/${l.video}/mqdefault.jpg`; i.alt = ""; i.loading = "lazy"; const t = document.createElement("b"), s = document.createElement("small"); t.textContent = l.titulo; s.textContent = `${l.quando} · ${l.dura}`; b.append(i, t, s); b.onclick = () => { fecharJanela(); dentro?.interior?.passar(l) }; g.append(b) }
+  }
   if (casa) {
+    // the cinema and the arcade, each made the first time
+    for (const [id, x, z] of [["cinema", 138, 11.5], ["fliperama", 219, 11.3]]) { const l = daPraca(x, z); pontos.push({ x: l.pos.x, z: l.pos.z, r: 2.1, texto: `Entrar no ${LUGARES[id].nome}`, fazer: () => adentrar(id) }) }
     casa.sala.pontos.push({ x: casa.porta.x, z: casa.porta.z, r: 1.3, texto: "Sair", fazer: () => passar(sairJa) })
     casa.aoEditar = (sim) => {
       eu.raiz.visible = !sim; eu.rumo = null; if (eu.sentado) levantar()
@@ -311,7 +357,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     claro += Math.max(-dt * 3, Math.min(dt * 2, quer - claro)); if (claro < 0.001) claro = 0
     if (quer || claro) acender(eu.luz, eu.x, eu.z)
     if (claro) eu.luz.uSombra.value.lerp(BRANCO, claro * 0.55)
-    if (!dentro) for (const p of gente) if (p !== eu) p.raiz.visible = p.raiz.position.distanceTo(camera.position) > (claro ? 7.5 : 3.6) && !(visita && p !== visita && naFrente(p))
+    if (!dentro) for (const p of gente) if (p !== eu) p.raiz.visible = chegada?.ativa && p.raiz.position.distanceTo(eu.raiz.position) < 4 ? false : p.raiz.position.distanceTo(camera.position) > (claro ? 7.5 : 3.6) && !(visita && p !== visita && naFrente(p))
   }
   // ---------------------------------------------------------------- pets: yours, and some of the residents'
   function verBicho() {
@@ -322,6 +368,19 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   const darBicho = (p, tipo, pelo) => { const b = criarBicho(tipo, pelo, { luz: p.luz }); cena.add(b.raiz); acompanhantes.push({ p, b, x: p.x, z: p.z, v: 0 }) }
   carregarBichos().then(() => {
     verBicho()
+    gatas = criarGatas({ cena, chao: fora, acender, novaLuz })
+    if (q.has("camera")) { for (const o of [eu.raiz]) o.visible = false; virarLuz(); eu.raiz.visible = false; eu.fora = true; filme = criarCamera({ gente: gente.filter((p) => p !== eu), chao: fora, perto, quantos: () => { const n = gente.filter((p) => p !== eu && !p.foi && !p.escondida && !p.dentro).length; return `${n} ${n === 1 ? "pessoa" : "pessoas"} no mundo agora` } }) }
+    else if (q.has("chegada") || (!navigator.webdriver && !q.has("direto"))) {
+      let caiu = 0
+      eu.raiz.visible = false; if (bicho) bicho.raiz.visible = false
+      chegada = criarChegada({
+        eu, gatas, som, dePe, onde, calmo: ajustes.movimento === "nao", costas: seguindo, olhar: virarLuz,
+        conhece: () => { try { return !q.has("chegada") && localStorage.getItem("mundo:chegou") === "sim" } catch { return false } },
+        cair(s) { const l = LUGARES.praca; posto(l.pos, l.olhar); eu.raiz.visible = false; eu.caindo = { s, t: 0 }; feixe.position.copy(l.pos); caiu = s },
+        fezCarinho: () => carinhos > 0, emCasa: () => Boolean(dentro?.casa),
+        pronto() { void caiu; try { localStorage.setItem("mundo:chegou", "sim") } catch { /* it'll be met again */ } voar(agoraCam, 0.9); voo.para = seguindo },
+      })
+    }
     for (const [k, t, l] of [[3, "cachorro", "caramelo"], [6, "nuvelo", null], [11, "gato", "laranja"], [19, "dragao", null], [24, "gato", "cinza"]]) if (gente[k] && !gente[k].lugar && !gente[k].remoto) darBicho(gente[k], t, l ?? Object.keys(BICHOS[t].pelos)[k % 3])
     prontos = true
   })
@@ -330,7 +389,7 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     if (bicho) {
       if (eu.lugar) { const a = eu.giro; bicho.raiz.position.set(eu.x + Math.sin(a) * 0.5, eu.y - 0.4, eu.z + Math.cos(a) * 0.5); bicho.raiz.rotation.y = a + 0.5; if (bicho.acaoAtual !== "sentar") { bicho.andar(0); bicho.acao("sentar") } bicho.atualizar(dt); Object.assign(bicho, { x: eu.x, z: eu.z }) }
       else bicho.seguir(eu, chao, dt)
-      bicho.raiz.visible = eu.raiz.visible; bicho.nivel(0)
+      bicho.raiz.visible = eu.raiz.visible && !chegada?.ativa; bicho.nivel(0)
     }
     if (dentro) return
     for (const a of acompanhantes) {
@@ -346,13 +405,13 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     const meuBicho = mundo.bichos?.tipo ? `:${mundo.bichos.tipo}/${mundo.bichos.pelo}` : ""
     try {
       rede = await criarRede({
-        porta: Number(q.get("servidor")) || 8191, ficha: fantasma ? null : `dev:${eu.nome}${meuBicho}`, moradores, chao: fora, eu, trem,
-        aoMudar: () => { if (rede) contar(); for (const p of gente) if (p.remoto && !p.comBicho && prontos) { p.comBicho = true; const m = /^(\w+)\/(\w+)$/.exec(p.visual ?? ""); if (m && BICHOS[m[1]]?.pelos[m[2]]) darBicho(p, m[1], m[2]) } },
+        porta: Number(q.get("servidor")) || 8191, ficha: fantasma ? null : `dev:${eu.nome}${meuBicho}`, moradores, chao: () => chao, eu, trem,
+        aoMudar: () => { if (rede) contar(); for (const p of gente) if (p.remoto && !p.comBicho && prontos && !p.dentro) { p.comBicho = true; const m = /^(\w+)\/(\w+)$/.exec(p.visual ?? ""); if (m && BICHOS[m[1]]?.pelos[m[2]]) darBicho(p, m[1], m[2]) } },
         aoFalar: (p, texto) => menu.falar(gente.indexOf(p), texto),
         // the server put me somewhere, or said no
         aoSerPosto(m, motivo) {
-          if (!m) { if (eu.lugar) { trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null; eu.g.tocar("em_pe") } else if (eu.sentado && !dentro) { eu.sentado = null; eu.g.tocar("em_pe") } return menu.chegada(motivo === "ocupado" ? "Ocupado" : "Não deu", motivo === "ocupado" ? "Alguém sentou primeiro" : "Tenta de novo") }
-          if (dentro) return
+          if (!m) { if (eu.lugar) { trem.ocupado.delete(trem.nome(eu.lugar)); eu.lugar = null; eu.g.tocar("em_pe") } else if (eu.sentado && !dentro?.casa) { eu.sentado = null; eu.g.tocar("em_pe") } return menu.chegada(motivo === "ocupado" ? "Ocupado" : "Não deu", motivo === "ocupado" ? "Alguém sentou primeiro" : "Tenta de novo") }
+          if (dentro) { if (dentro.interior && motivo !== "correcao" && m.sala) { eu.x = m.x; eu.z = m.z } else if (dentro.interior) { eu.x = m.x; eu.z = m.z } return }
           if (viagem && !viagem.foi) { viagem.pos = new THREE.Vector3(m.x, 0, m.z); return }
           if (motivo === "entrada") posto(new THREE.Vector3(m.x, 0, m.z), m.giro)
           else { eu.x = m.x; eu.z = m.z; eu.y = fora.altura(m.x, m.z) ?? eu.y }
@@ -363,15 +422,20 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
   })
   let umSegundo = 1
   const botao = document.createElement("button"); botao.className = "decorar cortado"; botao.hidden = true; botao.innerHTML = "Decorar<kbd>C</kbd>"; document.querySelector("#tela").append(botao)
-  botao.addEventListener("click", () => { botao.blur(); casa.editar(true) })
+  botao.addEventListener("click", () => { botao.blur(); if (dentro?.casa) casa.editar(true); else if (dentro?.id === "cinema") escolherLive() })
   addEventListener("keydown", (e) => { if (e.code === "KeyC" && !e.repeat && !e.ctrlKey && !e.metaKey && !botao.hidden) botao.click() })
   /** Every frame, before the picture. */
   function passo(dt) {
     agora += dt
     moverEu(dt)
-    rede?.passo(dt, { calado: Boolean(viagem || eu.lugar || (eu.sentado && !dentro)), fora: dentro?.volta.pos })
+    rede?.passo(dt, { calado: Boolean(viagem || eu.lugar || (eu.sentado && !dentro?.casa)), fora: dentro?.casa ? dentro.volta.pos : null })
     if (dt) bichinhos(dt)
-    if (dentro) { eu.raiz.position.set(eu.x, eu.y, eu.z); eu.raiz.rotation.y = eu.giro; dentro.sala.acender(eu.luz, eu.x, eu.z, casa.editando ? 9 : eu.y) } else moradores.assentar(eu)
+    if (dt) gatas?.passo(dt, camera)
+    if (eu.caindo) { // the beam one comes down in
+      const c = eu.caindo; c.t += dt; feixe.visible = true; eu.raiz.visible = c.t > c.s; feixe.material.uniforms.k.value = Math.max(0, 1 - Math.abs(c.t - c.s) / 0.8); if (c.t > c.s + 0.9) { eu.caindo = null; feixe.visible = false; bicho?.juntar() }
+    } else if (chegada?.ativa && !eu.raiz.visible && !eu.caindo && camera.position.length() > 30) eu.raiz.visible = false
+    if (dentro) { if (dentro.interior) for (const p of gente) if (p.remoto && p.dentro) p.raiz.visible = true
+      eu.raiz.position.set(eu.x, eu.y, eu.z); eu.raiz.rotation.y = eu.giro; dentro.sala.acender(eu.luz, eu.x, eu.z, casa.editando ? 9 : eu.y) } else moradores.assentar(eu)
     if (viagem) {
       const v = viagem; v.t += dt
       const k = v.t / v.s, luz = (x) => Math.max(0, 1 - Math.abs(x) / 0.45)
@@ -382,7 +446,9 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
       if (v.t > v.s + 0.6) { feixe.visible = false; eu.raiz.visible = true; viagem = null; if (v.id) aqui = v.id; else aqui = Object.keys(LUGARES).find((id) => LUGARES[id].nome === v.sub) ?? aqui; menu.chegada(v.nome, v.sub); relogio(); v.chegou?.(); if (abertoParaMim) mundo.olharPraMim(true) }
     }
     feixe.material.uniforms.t.value = agora
-    if (voo) {
+    const cena_ = filme?.passo(dt) ?? chegada?.passo(dt)
+    if (cena_) { Object.assign(agoraCam, cena_); por(agoraCam); if (filme) eu.raiz.visible = false }
+    else if (voo) {
       voo.t += dt
       const k = macio(Math.min(1, voo.t / voo.s)); let { de, ate } = voo
       if (voo.para) ate = voo.para(0)
@@ -394,22 +460,23 @@ export async function ligarMundo({ cena, camera, moradores, chao, acender, bairr
     else if (visita && !menu.aberto && !viagem && (eu.v > 0.5 || controle.quieto < 0.1)) { visita = null; volver(0.7) }
     destacar(dt)
     if (mudando) { mudando.t += dt / 2.2; const k = Math.min(1, mudando.t); H = entreHoras(mudando.de, mudando.para, macio(k)); if (k === 1) { H = mudando.para; mudando = null; relogio() } aplicarHora(H); dentro?.sala.hora(H) }
-    if (dentro) casa.passo(camera, agora)
+    if (dentro) dentro.passo(camera, agora)
     if ((umSegundo += dt) > 1) { umSegundo = 0; relogio(); som.ambiente(dentro ? 0 : Math.max(0, 1 - Math.hypot(camera.position.x, camera.position.z) / 26), H.escuro) }
   }
   /** After the camera settled: what's written over heads. */
   function escrever() {
-    botao.hidden = !(dentro && casa.minha && !casa.editando && livre())
+    const acao = !dentro || !livre() ? null : dentro.casa ? (casa.minha && !casa.editando ? "Decorar" : null) : dentro.acao
+    botao.hidden = !acao; if (acao && acao !== botao.dataset.acao) { botao.dataset.acao = acao; botao.innerHTML = `${acao}<kbd>C</kbd>` }
     const a = aoAlcance(); menu.fazer(a?.texto ?? null, Boolean(a?.fazer))
     const ali = livre() && !dentro ? Object.entries(LUGARES).find(([id, l]) => id !== "casa" && Math.hypot(l.pos.x - eu.x, l.pos.z - eu.z) < 5) : null
     if (ali && ali[0] !== aqui) { aqui = ali[0]; relogio(); menu.chegada(ali[1].nome, ali[1].sub) }
-    const livres = ajustes.nomes === "sim" && !menu.aberto && !viagem
+    const livres = ajustes.nomes === "sim" && !menu.aberto && !viagem && !dentro?.interior?.filme
     gente.forEach((p, i) => {
       const d = p.raiz.position.distanceTo(camera.position), em = d < 22 ? naTela(p, p.altura + 0.16) : null
-      menu.nome(i, p, livres && !dentro && i && p.raiz.visible && d < 11 ? em : null); menu.balao(i, p.raiz.visible && (!dentro || !i) ? em : null)
+      menu.nome(i, p, livres && Boolean(dentro) === Boolean(p.dentro) && !p.foi && !p.escondida && i && p.raiz.visible && d < 11 ? em : null); menu.balao(i, p.raiz.visible && (!i || Boolean(dentro) === Boolean(p.dentro)) ? em : null)
     })
   }
   menu.aoFazer = fazer
-  const api = { passo, escrever, gente, get cena() { return dentro?.sala.cena ?? cena }, get dentro() { return dentro }, entrar: () => pontos.find((p) => p.texto === "Entrar em casa").fazer(), casa, menu, mundo, som, eu, controle, pontos, olhos: eu, parar: () => { voo = null }, get voando() { return Boolean(voo || viagem) }, get bicho() { return bicho } }
+  const api = { passo, escrever, gente, get cena() { return dentro?.sala.cena ?? cena }, get dentro() { return dentro }, adentrar, entrar: () => pontos.find((p) => p.texto === "Entrar em casa").fazer(), casa, menu, mundo, som, eu, controle, pontos, olhos: eu, parar: () => { voo = null }, get voando() { return Boolean(voo || viagem) }, get bicho() { return bicho }, get gatas() { return gatas }, get chegada() { return chegada } }
   return api
 }

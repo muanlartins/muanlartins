@@ -378,7 +378,7 @@ export function criarFinal(render, H) {
   const baixar = passe(`uniform sampler2D t; uniform vec2 px; uniform float primeiro; vec3 f(vec2 o){ vec3 k = texture2D(t, vUv + o * px).rgb; if (primeiro > 0.5) { float m = max(k.r, max(k.g, k.b)); k = k * (smoothstep(1.02, 1.5, m) * 0.9 + 0.016 * m * m); k = min(k, vec3(3.0)); } return k; }
     void main(){ vec3 k = f(vec2(0.0)) * 0.25; k += (f(vec2(1.0, 1.0)) + f(vec2(-1.0, 1.0)) + f(vec2(1.0, -1.0)) + f(vec2(-1.0))) * 0.125; k += (f(vec2(2.0, 0.0)) + f(vec2(-2.0, 0.0)) + f(vec2(0.0, 2.0)) + f(vec2(0.0, -2.0))) * 0.0625; gl_FragColor = vec4(k, 1.0); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, primeiro: { value: 0 } })
   const subir = passe(`uniform sampler2D t; uniform sampler2D u; uniform vec2 px; uniform float k; void main(){ vec3 s = texture2D(t, vUv).rgb * 4.0; s += (texture2D(t, vUv + px * vec2(1, 0)).rgb + texture2D(t, vUv - px * vec2(1, 0)).rgb + texture2D(t, vUv + px * vec2(0, 1)).rgb + texture2D(t, vUv - px * vec2(0, 1)).rgb) * 2.0; s += texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + px * vec2(1, -1)).rgb + texture2D(t, vUv + px * vec2(-1, 1)).rgb; gl_FragColor = vec4(texture2D(u, vUv).rgb + s / 16.0 * k, 1.0); }`, { t: { value: null }, u: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.85 } })
-  const fim = passe(`uniform sampler2D t; uniform sampler2D b; uniform float satura; uniform float bloom;
+  const fim = passe(`uniform sampler2D t; uniform sampler2D b; uniform float satura; uniform float bloom; uniform float furo;
     void main(){ vec3 k = texture2D(t, vUv).rgb + texture2D(b, vUv).rgb * bloom;
       float m = max(k.r, max(k.g, k.b)); // the lights roll off and keep their colour instead of clipping to white
       if (m > 0.88) { float d = 0.88 + 0.12 * (1.0 - exp(-(m - 0.88) / 0.16)); k = mix(k * d / m, vec3(d), 0.28 * smoothstep(1.3, 2.6, m)); }
@@ -386,11 +386,13 @@ export function criarFinal(render, H) {
       k = mix(k, k * k * (3.0 - 2.0 * k), 0.22); // a touch of contrast
       vec2 q = vUv - 0.5; k *= 1.0 - vec3(0.15, 0.11, 0.05) * smoothstep(0.45, 1.0, length(q) * 1.4);
       k += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-      gl_FragColor = vec4(k, 1.0); }`, { t: { value: cheio.texture }, b: { value: null }, satura: { value: H.satura }, bloom: { value: 0.62 } })
+      float a = mix(1.0, clamp(texture2D(t, vUv).a, 0.0, 1.0), furo); gl_FragColor = vec4(k * a, a); }`, { furo: { value: 0 }, t: { value: cheio.texture }, b: { value: null }, satura: { value: H.satura }, bloom: { value: 0.62 } })
   const rodar = (m, alvo) => { quadro.material = m; render.setRenderTarget(alvo); render.render(quadro, cam) }
   const info = { chamadas: 0, triangulos: 0 }
   return {
     info,
+    /** Where the scene wrote nothing (alpha 0), the page behind shows. */
+    furo(s) { fim.uniforms.furo.value = s ? 1 : 0 },
     hora(h) { fim.uniforms.satura.value = h.satura },
     tamanho(w, h) { cheio.setSize(w, h); let x = w, y = h; for (let i = 0; i < N; i++) { x = Math.max(1, x >> 1); y = Math.max(1, y >> 1); desce[i].setSize(x, y); if (i < N - 1) sobe[i].setSize(x, y) } },
     desenhar(cena, camera) {

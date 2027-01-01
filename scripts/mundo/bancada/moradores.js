@@ -17,16 +17,18 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   const rotina = criarRotina({ lugares: lugaresDoMundo({ chao, rua, giroDaRua }), achar })
   const passada = (c, escala) => (mov.clipes[c]?.passada ?? 0.5) * escala
 
+  // where people are being put: the islands, or the room one is in
+  const palco = { cena, acender, chao }
   async function nova(modelo) {
     const luz = novaLuz(), g = await criarPessoa(`/modelos/gente/${modelo}.mundo`, mov, { luz })
     const p = { g, luz, raiz: g.raiz, x: 0, z: 0, y: 0, giro: 0, altura: g.altura * 1.62, solto: 0, naLuz: [1e9, 0] }
-    cena.add(g.raiz)
+    palco.cena.add(g.raiz); p.dentro = palco.cena !== cena
     return p
   }
   /** Puts someone where their numbers say. */
   function assentar(p) {
     p.raiz.position.set(p.x, p.y, p.z); p.raiz.rotation.y = p.giro
-    if (Math.hypot(p.x - p.naLuz[0], p.z - p.naLuz[1]) > 0.3) { p.naLuz = [p.x, p.z]; acender(p.luz, p.x, p.z) }
+    if (Math.hypot(p.x - p.naLuz[0], p.z - p.naLuz[1]) > 0.3) { p.naLuz = [p.x, p.z]; palco.acender(p.luz, p.x, p.z) }
   }
   /** The clip for a speed, its feet on the ground. */
   function andando(p, v) {
@@ -51,10 +53,10 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   const MM = new THREE.Matrix4()
   const chaoEm = (x, z, y) => chao.altura(x, z) ?? y
   function viver(dt, { segundo: s, camera, olhos, so }) {
-    if (so) { so.g.atualizar(dt); so.g.nivel(0); so.g.contorno(true); return } // indoors: nobody else is seen
+    if (so) { for (const p of gente) if (p === so || (p.dentro && !p.foi && !p.escondida)) { p.g.atualizar(dt); p.g.nivel(0); p.g.contorno(true) } return } // indoors: nobody else is seen
     let m = 0
     for (const p of gente) {
-      if (p.foi || p.escondida) { p.raiz.visible = false; continue }
+      if (p.foi || p.escondida || p.dentro) { p.raiz.visible = false; continue }
       if (p.lugar) { const l = trem.assento(p.lugar); Object.assign(p, { x: l.x, y: l.y, z: l.z, giro: l.giro, sentado: false }); p.g.falando = p.k % 2 === 0 && Math.floor(s / 4) % 3 !== 0; if (p.preso > 0) p.preso -= dt; assentar(p) }
       else if (p.k >= 0 && !sozinhos) {
         const r = rotina.agora(p.k, s)
@@ -83,5 +85,5 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
     }
     manchas.count = m; manchas.instanceMatrix.needsUpdate = true
   }
-  return { gente, mov, viver, assentar, andando, achar, nova, passada }
+  return { gente, palco, mov, viver, assentar, andando, achar, nova, passada }
 }

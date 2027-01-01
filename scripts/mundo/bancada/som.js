@@ -46,6 +46,13 @@ export function criarSom({ contexto = null } = {}) {
     voltar: () => { nota(1174.7, 0, 0.25, 0.16); nota(880, 0.05, 0.4, 0.16) },
     fechar: () => [1318.5, 987.8, 659.3].forEach((f, i) => nota(f, i * 0.05, 0.6, 0.1)),
     viajar: () => { sopro(1.7, 260, 1500, 0.5); [523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, 0.1 + i * 0.12, 1.3, 0.09)) },
+    /** A short miaow: a voice that opens and closes. `k`: how high. */
+    miau: (k = 1) => {
+      const t = ac.currentTime, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = "sawtooth"; f.type = "bandpass"; f.Q.value = 2.2
+      o.frequency.setValueAtTime(430 * k, t); o.frequency.exponentialRampToValueAtTime(690 * k, t + 0.12); o.frequency.exponentialRampToValueAtTime(400 * k, t + 0.42)
+      f.frequency.setValueAtTime(800, t); f.frequency.exponentialRampToValueAtTime(2300, t + 0.14); f.frequency.exponentialRampToValueAtTime(900, t + 0.42)
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.44); o.connect(f).connect(g).connect(menu); o.start(t); o.stop(t + 0.46)
+    },
     frase: () => { nota(880, 0, 0.18, 0.17); nota(1318.5, 0.06, 0.25, 0.17) },
   }
   const passaro = () => {

@@ -1,6 +1,6 @@
 // Where one can be: the rooms, the places a trip can go to and the seats. Shared by the browser and Node, no imports.
 // Same axes as the page (bancada/ilha.html): metres, the plaza's middle at the origin, a turn of 0 looks to +z.
-// The plaza and the neighbourhood follow bancada/mundo.js and blender/*.py; the interiors are a guess until they exist.
+// The plaza and the neighbourhood follow bancada/mundo.js and blender/*.py; the cinema and the arcade, blender/salas.py; the workshop is a guess until it exists.
 
 const rad = (g) => (g * Math.PI) / 180
 const BAIRRO = { x: 65.3, z: 21.2, giro: rad(-18) }
@@ -17,13 +17,15 @@ const noBairro = (X, Z) => {
   return Math.abs(x / 34) ** 2.5 + Math.abs(z / 25) ** 2.5 <= 1
 }
 const naPonte = (x, z) => { const a = rad(72), longe = x * Math.sin(a) + z * Math.cos(a), lado = x * Math.cos(a) - z * Math.sin(a); return longe > 0 && longe < 40 && Math.abs(lado) < 2 }
+/** A room's floor, its middle at the origin. */
+const caixa = (w, d) => (x, z) => Math.abs(x) < w / 2 && Math.abs(z) < d / 2
 const roda = (r) => (x, z) => Math.hypot(x, z) <= r
 
 /** `vagas`: people with an account; `fantasmas`: theirs are counted apart. */
 export const SALAS = {
   centro: { nome: "Praça e Vizinhança", vagas: 100, fantasmas: 40, cabe: (x, z) => roda(24)(x, z) || naPonte(x, z) || noBairro(x, z) },
-  cinema: { nome: "Dentro do Cinema", vagas: 40, fantasmas: 20, cabe: roda(12) },
-  fliperama: { nome: "Dentro do Fliperama", vagas: 30, fantasmas: 15, cabe: roda(10) },
+  cinema: { nome: "Dentro do Cinema", vagas: 40, fantasmas: 20, cabe: caixa(12, 11) },
+  fliperama: { nome: "Dentro do Fliperama", vagas: 30, fantasmas: 15, cabe: caixa(11, 9) },
   oficina: { nome: "Dentro da Oficina", vagas: 20, fantasmas: 10, cabe: roda(10) },
 }
 
@@ -40,8 +42,8 @@ export const LUGARES = {
   correio: daPraca(160, 7.5),
   vizinhanca: naRua(-16, 0.4, 90),
   casa: naRua(-14.2, -4.9, 180),
-  "cinema-dentro": { sala: "cinema", x: 0, z: 9, giro: Math.PI },
-  "fliperama-dentro": { sala: "fliperama", x: 0, z: 7, giro: Math.PI },
+  "cinema-dentro": { sala: "cinema", x: 0, z: 4.1, giro: Math.PI },
+  "fliperama-dentro": { sala: "fliperama", x: 0, z: 3.2, giro: Math.PI },
   "oficina-dentro": { sala: "oficina", x: 0, z: 7, giro: Math.PI },
 }
 
@@ -51,7 +53,7 @@ export const ASSENTOS = [
     const b = daPraca(g, 9.2, g + 180)
     return { ...b, x: b.x + Math.cos(rad(g)) * lado, z: b.z - Math.sin(rad(g)) * lado }
   })),
-  ...[3, 0, -3].flatMap((z) => [-3.5, -2.1, -0.7, 0.7, 2.1, 3.5].map((x) => ({ sala: "cinema", x, z, giro: Math.PI }))),
+  ...[-1.9, -0.2, 1.5, 3.2].flatMap((z) => [-3.9, -2.8, -1.7, 1.7, 2.8, 3.9].map((x) => ({ sala: "cinema", x, z: z - 0.03, giro: Math.PI }))),
 ]
 /** The sky train: two trains of two carriages with four seats, numbered train by train (bancada/trem.js). */
 export const LUGARES_DO_TREM = 16

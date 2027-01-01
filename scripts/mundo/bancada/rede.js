@@ -23,7 +23,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     const feito = await moradores.nova(modeloDe(d.nome)).catch(() => null)
     if (!feito) return
     if (p.foi) return feito.g.descartar?.()
-    Object.assign(p, feito, { id: d.i, k: -2, nome: d.nome, sigma: 0, remoto: true, x: d.x, z: d.z, giro: d.giro, quer: d.giro, estado: d.estado, v: 0 }); p.y = chao.altura(p.x, p.z) ?? 0.13
+    Object.assign(p, feito, { id: d.i, k: -2, nome: d.nome, sigma: 0, remoto: true, x: d.x, z: d.z, giro: d.giro, quer: d.giro, estado: d.estado, v: 0 }); p.y = chao().altura(p.x, p.z) ?? 0.13
     p.de = p.ate = { x: d.x, z: d.z }; p.t = 1; p.dura = 1
     p.g.tocar("em_pe"); moradores.assentar(p); gente.push(p)
     if (d.a !== undefined) sentar(p, d.a)
@@ -34,7 +34,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
   function lugarDe(a) { const l = a - L.ASSENTOS.length; return l < 0 ? { banco: L.ASSENTOS[a] } : { trem: { t: l >> 3, c: (l >> 2) & 1, a: l & 3 } } }
   function sentar(p, a) { soltar(p); const q = lugarDe(a); if (q.trem) { p.lugar = q.trem; trem.ocupado.add(trem.nome(q.trem)) } else p.banco = q.banco; p.g?.tocar("sentado_quieto", { mistura: 0.4 }) }
   function soltar(p) { if (p.lugar) trem.ocupado.delete(trem.nome(p.lugar)); p.lugar = p.banco = null }
-  const pular = (p, m) => { soltar(p); Object.assign(p, { x: m.x, z: m.z, giro: m.giro, quer: m.giro, estado: P.PARADO, t: 1 }); p.de = p.ate = { x: m.x, z: m.z }; p.y = chao.altura(m.x, m.z) ?? p.y }
+  const pular = (p, m) => { soltar(p); Object.assign(p, { x: m.x, z: m.z, giro: m.giro, quer: m.giro, estado: P.PARADO, t: 1 }); p.de = p.ate = { x: m.x, z: m.z }; p.y = chao().altura(m.x, m.z) ?? p.y }
   function mexeu({ i, x, z, giro, estado }) {
     const p = pessoas.get(i); if (!p?.raiz) return p && Object.assign(p, { x, z, giro, estado })
     const agora = performance.now(), d = Math.min(1.2, Math.max(0.09, (agora - (p.em ?? agora - 100)) / 1000)); p.em = agora
@@ -47,7 +47,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
   // ---------------------------------------------------------------- the line
   const receber = {
     bemvindo(m) { hz = m.hz; r.eu = m.i; r.bloqueadas = m.bloqueados; tentativas = 0; mudar("dentro") },
-    sala(m) { for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
+    sala(m) { r.sala = m.sala; for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
     entrou: (m) => entrou(m.p), saiu: (m) => saiu(m.i),
     viajou(m) { const p = pessoas.get(m.i); if (p?.raiz) pular(p, m) },
     chegou(m) { epoca = m.epoca; aoSerPosto?.(m, "viagem") },
@@ -81,7 +81,7 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
     frase(texto) { const f = P.FRASES.findIndex((x) => x.texto === texto); if (f >= 0) pedir({ t: "frase", f }); return f >= 0 },
     gesto(clipe) { const g = P.GESTOS.findIndex((x) => x.clipe === clipe); if (g >= 0) pedir({ t: "gesto", g }) },
     ir(onde) { sentado = -1; pedir({ t: "ir", ...onde }) },
-    sentar(b) { const a = L.ASSENTOS.findIndex((s) => s.sala === "centro" && Math.hypot(s.x - b.x, s.z - b.z) < 0.35); if (a >= 0) pedir({ t: "sentar", a }) },
+    sentar(b) { const a = L.ASSENTOS.findIndex((s) => s.sala === r.sala && Math.hypot(s.x - b.x, s.z - b.z) < 0.35); if (a >= 0) pedir({ t: "sentar", a }) },
     embarcar: ({ t, c, a }) => pedir({ t: "embarcar", l: t * 8 + c * 4 + a }),
     levantar() { if (sentado >= 0) pedir({ t: "levantar" }) },
     tomado: (b) => [...pessoas.values()].some((p) => p.banco && Math.hypot(p.banco.x - b.x, p.banco.z - b.z) < 0.35),
@@ -97,14 +97,14 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
       for (const p of pessoas.values()) {
         if (!p.raiz || p.lugar) continue
         p.escondida = p.estado === P.DENTRO
-        if (p.banco) { const k = Math.min(1, dt * 6); p.x += (p.banco.x - p.x) * k; p.z += (p.banco.z - p.z) * k; p.giro += volta(p.banco.giro - p.giro) * k; p.y += (0.23 - p.y) * k; p.sentado = true; moradores.assentar(p); continue }
+        if (p.banco) { const k = Math.min(1, dt * 6); p.x += (p.banco.x - p.x) * k; p.z += (p.banco.z - p.z) * k; p.giro += volta(p.banco.giro - p.giro) * k; p.y += ((r.sala === "centro" ? 0.23 : 0.06) - p.y) * k; p.sentado = true; moradores.assentar(p); continue }
         p.sentado = false
         const X = p.x, Z = p.z; p.t = Math.min(1, p.t + dt / p.dura)
         // a turn in place of a jump, the feet following how far it really went
         const de = p.de, k = p.t; p.x = de.x + (p.ate.x - de.x) * k; p.z = de.z + (p.ate.z - de.z) * k
         const v = Math.hypot(p.x - X, p.z - Z) / Math.max(dt, 1e-3); p.v += (v - p.v) * Math.min(1, dt * 10)
         p.giro += volta(p.quer - p.giro) * Math.min(1, dt * 9)
-        p.y += ((chao.altura(p.x, p.z) ?? p.y) - p.y) * Math.min(1, dt * 14)
+        p.y += ((chao().altura(p.x, p.z) ?? p.y) - p.y) * Math.min(1, dt * 14)
         const clipe = clipeDe(p.estado)
         if (p.v > 0.3) moradores.andando(p, p.v)
         else if (clipe) { if (p.novo) p.g.tocar(clipe, { denovo: true }) }
