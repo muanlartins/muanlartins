@@ -5,13 +5,18 @@
 // Phases: "chamada" (artists sign up: { pronto: true }) → "palavra" (the artist picks one of three) → "desenho" (two
 // letters come by themselves: the screen's `sinal`) → "revelada" → "placar" → the next artist's "palavra", or "fim".
 // The word is the artist's alone until the round closes: not even the screen gets it, since those playing are watching it.
-import { sortearPalavras } from "./desenho-palavras.mjs"
+import { sortearPalavras, TEMAS } from "./desenho-palavras.mjs"
 import { classificar } from "./quiz.mjs"
 import { normalizar as nua } from "./bomba.mjs"
 
 export const ARTISTAS_MAX = 12
 export const TEMPO_PALAVRA = 15_000
 export const TEMPO_DESENHO = 80_000
+/** A finger on a small screen is slower than a mouse: who draws on a phone has this much more. */
+export const FOLGA_CELULAR = 20_000
+/** Each hit takes this off the clock (Tales, 2027-01-01), but never leaves less than the floor: whoever types slowly still has a go. */
+export const CORTE = 10_000
+export const PISO = 15_000
 const TOLERANCIA = 1_500
 export const PALPITE_MAX = 40
 
@@ -38,8 +43,19 @@ export function julgar(palavra, texto) {
 /** Whose drawing each round is: `ordem`, settled as it begins. */
 export const artistaDe = (jogo) => (jogo.ordem ?? jogo.artistas)[(jogo.rodada - 1) % (jogo.ordem ?? jogo.artistas).length] ?? null
 
-export function abrir({ id, inscritos = [] }, agora) {
-  return { id: String(id), nome: "desenho", tipo: "desenho", lutadores: [], respostas: {}, artistas: inscritos.slice(0, ARTISTAS_MAX), total: 0, rodada: 0, fase: "chamada", opcoes: null, palavra: null, dicas: [], pontos: {}, usadas: [], resultado: null, sinal: null, fecha: null, em: agora }
+/** What's left on the clock after a hit, and how much of it that took. */
+export function cortar(fecha, agora) {
+  const resta = fecha - agora
+  const corte = Math.max(0, resta - Math.max(PISO, resta - CORTE))
+  return { fecha: fecha - corte, corte }
+}
+const letrasDe = (texto) => [...texto].filter((c) => /\p{L}/u.test(c)).length
+/** How many letters a word gives: two, or fewer for a short one. */
+const dicasDe = (jogo) => Math.min(2, Math.floor(letrasDe(jogo.palavra?.texto ?? "") / 3))
+
+/** `celulares`: which of those who signed up are on a phone. `tema`: one of TEMAS, or a mix. */
+export function abrir({ id, inscritos = [], celulares = [], tema }, agora) {
+  return { id: String(id), nome: "desenho", tipo: "desenho", lutadores: [], respostas: {}, artistas: inscritos.slice(0, ARTISTAS_MAX), celulares, escolhido: Object.hasOwn(TEMAS, tema ?? "") ? tema : null, total: 0, rodada: 0, fase: "chamada", opcoes: null, palavra: null, dicas: [], pontos: {}, usadas: [], desenhadas: [], resultado: null, sinal: null, fecha: null, prazo: null, corte: 0, em: agora }
 }
 
 export function comecar(jogo, agora, sorte, recusar) {
@@ -52,17 +68,20 @@ export function comecar(jogo, agora, sorte, recusar) {
     ordem = artistas.length <= 3 ? [...artistas, ...artistas] : [...artistas]
     total = ordem.length
   } else if (jogo.rodada >= total) return { ...jogo, fase: "fim" } // (who was left to draw has been taken out)
-  const opcoes = sortearPalavras(jogo.usadas, sorte)
-  return { ...jogo, artistas, ordem, total, rodada: jogo.rodada + 1, fase: "palavra", opcoes, palavra: null, dicas: [], respostas: {}, resultado: null, sinal: null, fecha: agora + TEMPO_PALAVRA }
+  const opcoes = sortearPalavras(jogo, sorte)
+  return { ...jogo, artistas, ordem, total, rodada: jogo.rodada + 1, fase: "palavra", opcoes, palavra: null, dicas: [], respostas: {}, resultado: null, sinal: null, fecha: agora + TEMPO_PALAVRA, prazo: TEMPO_PALAVRA, corte: 0 }
 }
-const escolher = (jogo, i, agora) => ({ ...jogo, fase: "desenho", palavra: jogo.opcoes[i], usadas: [...jogo.usadas, ...jogo.opcoes.map((o) => o.texto)], opcoes: null, sinal: agora, fecha: agora + TEMPO_DESENHO })
+function escolher(jogo, i, agora) {
+  const prazo = TEMPO_DESENHO + (jogo.celulares.includes(artistaDe(jogo)) ? FOLGA_CELULAR : 0)
+  return { ...jogo, fase: "desenho", palavra: jogo.opcoes[i], usadas: [...jogo.usadas, ...jogo.opcoes.map((o) => o.texto)], desenhadas: [...jogo.desenhadas, jogo.opcoes[i].texto], opcoes: null, sinal: agora, fecha: agora + prazo, prazo }
+}
 
 /** One more letter for everyone, never the last ones left. */
 export function sinal(jogo, sorte, recusar) {
   if (jogo.fase !== "desenho") recusar("fase")
   const letras = [...jogo.palavra.texto].map((c, i) => [c, i]).filter(([c, i]) => /\p{L}/u.test(c) && !jogo.dicas.includes(i))
-  const cabem = Math.floor([...jogo.palavra.texto].filter((c) => /\p{L}/u.test(c)).length / 3)
-  if (jogo.dicas.length >= Math.min(2, cabem)) return jogo
+  // (refused, never the same game back: the screen would hear it as news and ask again at once, until the time was up)
+  if (jogo.dicas.length >= dicasDe(jogo)) recusar("dicas")
   return { ...jogo, dicas: [...jogo.dicas, letras[Math.floor(sorte() * letras.length)][1]] }
 }
 
@@ -71,7 +90,8 @@ export function responder(jogo, login, dado, agora, recusar) {
     if (jogo.fase !== "chamada") recusar("comecou")
     if (jogo.artistas.includes(login) === dado.pronto) return jogo
     if (dado.pronto && jogo.artistas.length >= ARTISTAS_MAX) recusar("lotada")
-    return { ...jogo, artistas: dado.pronto ? [...jogo.artistas, login] : jogo.artistas.filter((a) => a !== login) }
+    const sem = jogo.celulares.filter((a) => a !== login)
+    return { ...jogo, artistas: dado.pronto ? [...jogo.artistas, login] : jogo.artistas.filter((a) => a !== login), celulares: dado.pronto && dado.celular ? [...sem, login] : sem }
   }
   const artista = artistaDe(jogo)
   if (jogo.fase === "palavra") {
@@ -83,11 +103,11 @@ export function responder(jogo, login, dado, agora, recusar) {
   if (login === artista) recusar("vez")
   if (Object.hasOwn(jogo.respostas, login)) recusar("repetida")
   if (julgar(jogo.palavra.texto, dado.valor) !== "certo") recusar("errado")
-  // sooner is worth more, and so is being the first
-  const resta = Math.max(0, Math.min(1, (jogo.fecha - agora) / TEMPO_DESENHO))
+  // sooner is worth more (by the time gone: what the others' hits took off the clock costs nobody points), and so is being the first
+  const resta = Math.max(0, Math.min(1, 1 - (agora - jogo.sinal) / jogo.prazo))
   const n = Object.keys(jogo.respostas).length
   const ganho = 40 + Math.round(5 * resta) * 10 + ([20, 10][n] ?? 0)
-  return { ...jogo, respostas: { ...jogo.respostas, [login]: { ganho, tempo: agora - jogo.sinal } } }
+  return { ...jogo, ...cortar(jogo.fecha, agora), respostas: { ...jogo.respostas, [login]: { ganho, tempo: agora - jogo.sinal } } }
 }
 
 /** Closes the word's time (one is drawn) or the drawing's. `anular`: the round is worth nothing and the drawing goes. */
@@ -121,7 +141,7 @@ export function trocarLogin(jogo, de, para) {
   const saiu = { ...jogo, respostas: troca(jogo.respostas), pontos: troca(jogo.pontos), resultado: r && { ...r, ganhos: troca(r.ganhos) } }
   if (para) {
     const t = (a) => (a === de ? para : a)
-    return { ...saiu, artistas: jogo.artistas.map(t), ...(jogo.ordem && { ordem: jogo.ordem.map(t) }) }
+    return { ...saiu, artistas: jogo.artistas.map(t), ...(jogo.ordem && { ordem: jogo.ordem.map(t) }), celulares: jogo.celulares.map(t) }
   }
   return saiu
 }
@@ -152,7 +172,7 @@ export function tirar(jogo, login, agora, recusar) {
 export const mascara = (jogo) => (jogo.palavra ? [...jogo.palavra.texto].map((c, i) => (/\p{L}/u.test(c) && !jogo.dicas.includes(i) ? "_" : c)).join("") : null)
 function comum(jogo, agora) {
   const { id, nome, tipo, artistas, total, rodada, fase } = jogo
-  return { id, nome, tipo, lutadores: [], artistas, artista: rodada ? artistaDe(jogo) : null, total, rodada, fase, falta: jogo.fecha ? Math.max(0, jogo.fecha - agora) : null, fechaEm: jogo.fecha, mascara: mascara(jogo), tema: jogo.palavra?.tema ?? null, dicas: jogo.dicas.length, acertaram: Object.keys(jogo.respostas) }
+  return { id, nome, tipo, lutadores: [], artistas, artista: rodada ? artistaDe(jogo) : null, total, rodada, fase, falta: jogo.fecha ? Math.max(0, jogo.fecha - agora) : null, fechaEm: jogo.fecha, mascara: mascara(jogo), tema: jogo.palavra?.tema ?? null, escolhido: jogo.escolhido, prazo: jogo.prazo, corte: jogo.corte, maisDicas: fase === "desenho" && jogo.dicas.length < dicasDe(jogo), dicas: jogo.dicas.length, acertaram: Object.keys(jogo.respostas) }
 }
 const antesDaRodada = (jogo) => Object.fromEntries(Object.entries(jogo.pontos).map(([l, p]) => [l, p - (jogo.resultado?.ganhos[l] ?? 0)]).filter(([, p]) => p > 0))
 export const paraOPalco = (jogo, agora) => ({ ...comum(jogo, agora), resultado: jogo.resultado, ranking: classificar(jogo.pontos), desenharam: (jogo.ordem ?? jogo.artistas).slice(0, jogo.rodada) })

@@ -3,7 +3,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { existe, LETRAS, prazoDa, RODA_MAX } from "./bomba.mjs"
-import { artistaDe, julgar, mascara } from "./desenho.mjs"
+import { artistaDe, CORTE, cortar, FOLGA_CELULAR, julgar, mascara, PISO, TEMPO_DESENHO } from "./desenho.mjs"
+import { TEMAS } from "./desenho-palavras.mjs"
 import * as M from "./motor.mjs"
 import { criarSala, lojaNaMemoria } from "./sala.mjs"
 
@@ -46,7 +47,7 @@ test("bomb: a word passes it on; what doesn't count changes nothing", () => {
   assert.equal(j.rodada, era.rodada + 1)
   assert.equal(j.ultima.palavra, p)
   assert.equal(j.fecha, era.fecha - 10 + prazoDa(0), "a turn's time is whole, whatever the one before took")
-  assert.deepEqual([0, 3, 6, 40].map(prazoDa), [12_000, 9_000, 6_000, 6_000])
+  assert.deepEqual([0, 3, 6, 40].map((v) => prazoDa(v)), [12_000, 9_000, 6_000, 6_000])
   // the same word again, whoever says it
   const mesma = { ...j, silaba: era.silaba }
   assert.throws(() => r(mesma, daVez(mesma), { valor: p }), recusa("usada"))
@@ -153,10 +154,72 @@ test("drawing: nobody right, nobody's points; annulled, neither; few artists dra
 
 test("drawing: the letters given never tell a short word", () => {
   let j = { ...desenhando(), palavra: { texto: "rei", tema: "Gente" } }
-  for (let i = 0; i < 5; i++) j = M.sinal(j, 0, semente(i + 1))
+  j = M.sinal(j, 0, semente(1))
+  assert.equal(M.paraOPalco(j, 0).maisDicas, false)
+  assert.throws(() => M.sinal(j, 0, semente(2)), recusa("dicas"), "asked again, it changes nothing and tells nobody")
   assert.equal(mascara(j).replace(/[^_]/g, "").length, 2)
   j = { ...j, dicas: [], palavra: { texto: "pão de queijo", tema: "Comida" } }
   assert.equal(mascara(j), "___ __ ______")
+})
+
+test("drawing: each hit takes ten seconds off the clock, never under the floor, and costs the others no points", () => {
+  let j = desenhando(["ana", "bia", "caio", "duda", "edu"])
+  const outros = j.artistas.filter((a) => a !== artistaDe(j))
+  const acerta = (l, em) => (j = r(j, l, { valor: j.palavra.texto }, em))
+  const inicio = j.sinal
+  const fim = j.fecha
+  acerta(outros[0], inicio + 20_000)
+  assert.deepEqual([j.fecha, j.corte], [fim - CORTE, CORTE])
+  // 17 s left: only two go
+  acerta(outros[1], j.fecha - PISO - 2_000)
+  assert.deepEqual([j.fecha, j.corte], [fim - CORTE - 2_000, 2_000])
+  acerta(outros[2], j.fecha - 5_000)
+  assert.deepEqual([j.fecha, j.corte], [fim - CORTE - 2_000, 0])
+  assert.deepEqual(cortar(1_000, 1_800), { fecha: 1_000, corte: 0 }, "a guess on its way when the time ended")
+  const aos = (l, em) => r(desenhando(["ana", "bia", "caio", "duda", "edu"]), l, { valor: j.palavra.texto }, em).respostas[l].ganho
+  assert.equal(aos(outros[1], inicio + 40_000) - 10, r(r(desenhando(["ana", "bia", "caio", "duda", "edu"]), outros[0], { valor: j.palavra.texto }, inicio + 1_000), outros[1], { valor: j.palavra.texto }, inicio + 40_000).respostas[outros[1]].ganho, "only the first's bonus apart")
+})
+
+test("drawing: a theme picked for the game gives all its words; none is drawn twice", () => {
+  for (const tema of Object.keys(TEMAS)) {
+    const lista = TEMAS[tema].split(", ")
+    assert.equal(new Set(lista).size, lista.length, tema)
+    assert.ok(lista.every((p) => p.length <= 40), tema)
+    const sorte = semente(tema.length + 2)
+    let j = M.comecar(M.abrir({ id: "g", jogo: "desenho", tema, inscritos: Array.from({ length: 12 }, (_, i) => `p${i}`) }, 0), 0, sorte)
+    const feitas = []
+    for (;;) {
+      assert.equal(new Set(j.opcoes.map((o) => o.texto)).size, 3)
+      assert.ok(j.opcoes.every((o) => o.tema === tema && !feitas.includes(o.texto)))
+      j = M.fechar(j, 0, sorte)
+      feitas.push(j.palavra.texto)
+      j = M.mostrar(M.fechar(j, 0, sorte))
+      if (j.fase === "fim") break
+      j = M.comecar(j, 0, sorte)
+    }
+    assert.equal(feitas.length, 12)
+  }
+  const mistura = M.comecar(M.abrir({ id: "g", jogo: "desenho", tema: "constructor", inscritos: ["ana"] }, 0), 0, semente(1))
+  assert.equal(mistura.escolhido, null)
+  assert.equal(new Set(mistura.opcoes.map((o) => o.tema)).size, 3)
+})
+
+test("whoever plays on a phone has more time: to draw, and in each turn of the bomb", async () => {
+  const { sala, ultima, entrar } = montar(["ana"])
+  await entrar()
+  await sala.receber("tia", { t: "entrar", token: "tia", celular: true })
+  await sala.receber("tia", { t: "quero", sim: true })
+  await sala.receber("tv", { t: "acao", acao: "abrir", id: "g", jogo: "desenho", tema: "Fácil" })
+  await sala.receber("tv", { t: "acao", acao: "comecar", jogo: "g", rodada: 0 })
+  await sala.receber("tia", { t: "resposta", jogo: "g", rodada: 1, valor: 0 })
+  assert.deepEqual([ultima("tv", "jogo").jogo.falta, ultima("tv", "jogo").jogo.escolhido], [TEMPO_DESENHO + FOLGA_CELULAR, "Fácil"])
+  assert.ok(ultima("tv", "temas").lista.includes("Fácil"))
+  await sala.receber("tv", { t: "acao", acao: "abrir", id: "g", jogo: "bomba" })
+  for (const n of ["ana", "tia"]) await sala.receber(n, { t: "resposta", jogo: "g", rodada: 0, pronto: true })
+  await sala.receber("tv", { t: "acao", acao: "comecar", jogo: "g", rodada: 0 })
+  const { roda, vez, prazo } = ultima("tv", "jogo").jogo
+  assert.equal(prazo, prazoDa(0, roda[vez].login === "tia"))
+  assert.deepEqual([prazoDa(0, true), prazoDa(40, true)], [17_000, 11_000])
 })
 
 /** A room with its messages by connection. */

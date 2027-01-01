@@ -4,6 +4,8 @@
 .e-topo p { margin: 0; font-size: 27px; font-weight: 600; }
 .e-topo p b { color: var(--klein); }
 .e-topo .q-tempo { font-size: 92px; }
+.e-corte { position: absolute; right: 84px; top: 176px; padding: 2px 18px 6px; background: var(--ouro); color: var(--navy); font-size: 58px; line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; animation: e-corte 2.2s var(--ease) both; }
+@keyframes e-corte { 0% { opacity: 0; transform: translateY(-50px) scale(1.5); } 14%, 75% { opacity: 1; transform: translateY(10px); } 100% { opacity: 0; transform: translateY(46px); } }
 .e-letras { display: flex; flex-wrap: wrap; gap: 6px 9px; margin-top: 8px; }
 .e-letras span { display: grid; place-items: center; min-width: 46px; height: 62px; padding: 0 4px; border-bottom: 7px solid var(--klein); font-size: 52px; line-height: 1; font-weight: 700; text-transform: uppercase; }
 .e-letras.longa span { min-width: 34px; height: 52px; font-size: 40px; }

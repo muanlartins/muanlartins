@@ -20,12 +20,12 @@ export function criarGrito(hud) {
   }
 }
 
-/** The card that calls the phones in, with the QR: convidar(titulo), convidar(null) puts it away. */
+/** The card that calls the phones in, with the QR: convidar(titulo, extra), convidar(null) puts it away. */
 export function criarConvite(hud) {
   const chamada = el("div", "q-chamada cortado")
   hud.append(chamada)
-  return function convidar(titulo) {
-    if (titulo) chamada.replaceChildren(el("p", "t", titulo), Object.assign(new Image(), { src: "jogos/qr.svg", alt: "" }), el("p", "e", "muanlartins.com.br/jogar"))
+  return function convidar(titulo, extra) {
+    if (titulo) chamada.replaceChildren(el("p", "t", titulo), ...(extra ? [el("p", "e", extra)] : []), Object.assign(new Image(), { src: "jogos/qr.svg", alt: "" }), el("p", "e", "muanlartins.com.br/jogar"))
     mostrar(chamada, Boolean(titulo))
   }
 }

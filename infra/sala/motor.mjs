@@ -113,10 +113,10 @@ export function trocarLogin(jogo, de, para) {
 const lado = (jogo, login) => jogo.lutadores.indexOf(login)
 
 /** A new game: between two people, a quiz with its set (`conjunto`, from the table), or one people sign up for, with
- *  those who were already waiting to play (`inscritos`). */
-export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos }, agora) {
+ *  those who were already waiting to play (`inscritos`; `celulares`, which of them are on a phone) and, in the drawing, its `tema`. */
+export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, celulares, tema }, agora) {
   const regra = Object.hasOwn(JOGOS, nome) ? JOGOS[nome] : recusar("jogo")
-  if (temInscricao(nome)) return PROPRIOS[nome].abrir({ id, inscritos }, agora)
+  if (temInscricao(nome)) return PROPRIOS[nome].abrir({ id, inscritos, celulares, tema }, agora)
   if (regra.tipo === "quiz") {
     const c = limparConjunto(conjunto)
     if (c.erro) recusar("conjunto")

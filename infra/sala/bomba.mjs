@@ -10,8 +10,10 @@ import { gunzipSync } from "node:zlib"
 
 export const RODA_MAX = 14
 export const VIDAS_MAX = 3
-/** What each turn lasts, the same for everyone in a lap: a second less at each one. */
-export const prazoDa = (volta) => Math.max(6_000, 12_000 - 1_000 * volta)
+/** On a phone the keyboard has to open and thumbs are slower: each of their turns has this much more. */
+export const FOLGA_CELULAR = 5_000
+/** What each turn lasts, the same for everyone in a lap but for the phones' extra: a second less at each one. */
+export const prazoDa = (volta, celular = false) => Math.max(6_000, 12_000 - 1_000 * volta) + (celular ? FOLGA_CELULAR : 0)
 /** Using all of these gives a life back. */
 export const LETRAS = "abcdefgilmnoprstuv"
 export const PALAVRA_MAX = 24
@@ -48,10 +50,10 @@ function sortearSilaba(jogo, sorte) {
 const vivos = (jogo) => jogo.roda.filter((p) => p.vidas > 0)
 const acabou = (jogo) => vivos(jogo).length <= (jogo.roda.length > 1 ? 1 : 0)
 
-export function abrir({ id, inscritos = [] }, agora) {
-  return { id: String(id), nome: "bomba", tipo: "bomba", lutadores: [], respostas: {}, roda: inscritos.slice(0, RODA_MAX).map(novo), vez: -1, voltas: 0, rodada: 0, fase: "chamada", silaba: null, usadas: [], saidas: [], ultima: null, resultado: null, fecha: null, prazo: null, em: agora }
+export function abrir({ id, inscritos = [], celulares = [] }, agora) {
+  return { id: String(id), nome: "bomba", tipo: "bomba", lutadores: [], respostas: {}, roda: inscritos.slice(0, RODA_MAX).map((l) => novo(l, celulares.includes(l))), vez: -1, voltas: 0, rodada: 0, fase: "chamada", silaba: null, usadas: [], saidas: [], ultima: null, resultado: null, fecha: null, prazo: null, em: agora }
 }
-const novo = (login) => ({ login, vidas: VIDAS_MAX, letras: "", palavras: 0, maior: "" })
+const novo = (login, celular) => ({ login, celular: Boolean(celular), vidas: VIDAS_MAX, letras: "", palavras: 0, maior: "" })
 
 /** The first turn, or the next one after a bang. */
 export function comecar(jogo, agora, sorte, recusar) {
@@ -85,7 +87,7 @@ function passar(jogo, agora, sorte) {
   } while (jogo.roda[vez].vidas <= 0)
   const antes = { ...jogo, voltas }
   const x = sortearSilaba(antes, sorte)
-  const prazo = prazoDa(voltas)
+  const prazo = prazoDa(voltas, jogo.roda[vez].celular)
   return { ...antes, vez, rodada: jogo.rodada + 1, fase: "vez", silaba: { s: x.s, texto: x.texto }, exemplos: x.exemplos, saidas: [...jogo.saidas, x.s].slice(-40), prazo, fecha: agora + prazo, resultado: null }
 }
 
@@ -95,7 +97,7 @@ export function responder(jogo, login, dado, agora, sorte, recusar) {
     const esta = jogo.roda.some((p) => p.login === login)
     if (esta === dado.pronto) return jogo
     if (dado.pronto && jogo.roda.length >= RODA_MAX) recusar("lotada")
-    return { ...jogo, roda: dado.pronto ? [...jogo.roda, novo(login)] : jogo.roda.filter((p) => p.login !== login) }
+    return { ...jogo, roda: dado.pronto ? [...jogo.roda, novo(login, dado.celular)] : jogo.roda.filter((p) => p.login !== login) }
   }
   if (jogo.fase !== "vez") recusar("fechou")
   if (jogo.roda[jogo.vez].login !== login) recusar("vez")

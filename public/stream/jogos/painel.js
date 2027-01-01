@@ -3,7 +3,7 @@
 // (montarAbaJogos), which offers only the games whose scenes are ready (PRONTOS). It only knows what it's handed:
 // The players' list (Luan, 2027-01-01: "melhor controle em relação aos jogadores") has whoever is in the game on top, with
 // what can be done to each at that moment, then the rest of the room; under it, what was kept of the last game.
-// { novo(jogo, [a, b], { conjunto }), comecar(), encerrar(), anular() (skips a drawing, worth nothing), sozinho(sim), vincular(de, login), tirar(de) (out of the room), jogador(faz, login, para) (sala.js), baixar(login), perdoar(de), apagar(id, sim), cena(jogo) }; the returned function takes the room's state each time it changes.
+// { novo(jogo, [a, b], { conjunto, tema }), comecar(), encerrar(), anular() (skips a drawing, worth nothing), sozinho(sim), vincular(de, login), tirar(de) (out of the room), jogador(faz, login, para) (sala.js), baixar(login), perdoar(de), apagar(id, sim), cena(jogo) }; the returned function takes the room's state each time it changes.
 const JOGOS = [
   ["quiz", "Quiz"],
   ["jokenpo", "Pedra, papel e tesoura"],
@@ -27,6 +27,10 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     <div data-do-quiz>
       <h2>Perguntas <small><a href="https://muanlartins.com.br/jogar/quiz" target="_blank" rel="noreferrer">editar</a></small></h2>
       <select data-conjunto aria-label="Perguntas"></select>
+    </div>
+    <div data-do-desenho>
+      <h2>Tema</h2>
+      <select data-tema aria-label="Tema do desenho"></select>
     </div>
     <label data-passar><input type="checkbox" data-sozinho checked> Passar sozinho pra próxima rodada</label>
     <h2>Quem joga <small data-quantos></small></h2>
@@ -68,9 +72,11 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
   let querem = []
   let lista = null
   let conjuntos = ""
+  let temas = ""
   const quiz = () => $("jogo").value === "quiz"
   const conferir = () => {
     $("do-quiz").hidden = !quiz()
+    $("do-desenho").hidden = $("jogo").value !== "desenho" || !temas
     const daSala = DA_SALA.includes($("jogo").value)
     $("dos-dois").hidden = daSala
     $("passar").hidden = !["quiz", "desenho"].includes($("jogo").value)
@@ -97,7 +103,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     conferir()
   }
   $("anular").onclick = anular
-  $("chamar").onclick = () => (quiz() ? novo("quiz", [], { conjunto: $("conjunto").value }) : DA_SALA.includes($("jogo").value) ? novo($("jogo").value, []) : novo($("jogo").value, [$("a").value, $("b").value]))
+  $("chamar").onclick = () => (quiz() ? novo("quiz", [], { conjunto: $("conjunto").value }) : DA_SALA.includes($("jogo").value) ? novo($("jogo").value, [], $("jogo").value === "desenho" ? { tema: $("tema").value } : {}) : novo($("jogo").value, [$("a").value, $("b").value]))
   $("comecar").onclick = comecar
   let anonimos = ""
   $("anonimos").onclick = (ev) => {
@@ -226,6 +232,13 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
       $("conjunto").innerHTML = e.conjuntos.map((c) => `<option value="${esc(c.id)}">${esc(c.titulo)} (${c.perguntas})</option>`).join("") || '<option value="">Nenhum ainda</option>'
       if (e.conjuntos.some((c) => c.id === era)) $("conjunto").value = era
     }
+    const ts = (e.temas ?? []).join("|")
+    if (ts && ts !== temas) {
+      temas = ts
+      const era = $("tema").value
+      $("tema").innerHTML = `<option value="">Misturado</option>${e.temas.map((t) => `<option>${esc(t)}</option>`).join("")}`
+      if (e.temas.includes(era)) $("tema").value = era
+    }
     mostrarAnonimos(e.anonimos ?? [])
     mostrarGente(e)
     mostrarRegistro(e.registro)
@@ -271,7 +284,7 @@ export function montarAbaJogos(raiz) {
   const fechada = { ligada: false, gente: [], conjuntos: [], jogo: null }
   const mostrar = montarPainelJogos(raiz, {
     jogos: PRONTOS,
-    novo: (jogo, lutadores, { conjunto } = {}) => manda("novo", { jogo, lutadores, conjunto }),
+    novo: (jogo, lutadores, { conjunto, tema } = {}) => manda("novo", { jogo, lutadores, conjunto, tema }),
     comecar: () => manda("comecar"),
     encerrar: () => manda("encerrar"),
     anular: () => manda("anular"),
