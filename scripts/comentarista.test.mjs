@@ -1,7 +1,8 @@
 // node --test scripts/comentarista.test.mjs
 import assert from "node:assert/strict"
+import fs from "node:fs"
 import test from "node:test"
-import { contextoDoJogo } from "../public/stream/comentarista.js"
+import { contextoDoJogo, criarComentarista } from "../public/stream/comentarista.js"
 import { lerLinha } from "./comentarista/chat.mjs"
 import { Pessoas } from "./comentarista/pessoas.mjs"
 import * as U from "./comentarista/uso.mjs"
@@ -468,4 +469,36 @@ test("after a few turns the session is a new one, already open, told of the matc
   c.evento({ tipo: "gol", nome: "Duo", texto: "GOL de Ale." })
   await espera(300)
   assert.match(turnos[1].t, /\[Partida\] final[\s\S]*\[A partida até aqui\] GOL de Duo\.[\s\S]*\[Suas últimas falas\]\n- Que pintura/)
+})
+
+// 2027-01-01: the scene's `resumo` used `this`, threw each second inside receber()'s catch, and no match ever reached him.
+test("a cena do campeonato conta a partida, com o resumo e o contexto de verdade dela", async () => {
+  const pagina = fs.readFileSync(new URL("../public/stream/campeonato.html", import.meta.url), "utf8")
+  const opcoes = pagina.slice(pagina.indexOf(": criarComentarista({") + ": criarComentarista(".length)
+  const corpo = opcoes.slice(0, opcoes.indexOf("\n            })") + "\n            }".length)
+  const lados = { titulo: "Final", lados: [{ nome: "Azul" }, { nome: "Laranja" }] }
+  const jogador = { nome: "ana", time: 0, boost: 30 }
+  const mundo = {
+    COMENTARISTA: "http://galvao", audio: null, mestre: null, $: () => ({ querySelector: () => ({}) }), campeonatoNoAr: true, comTela: ["aovivo"], tela: "aovivo",
+    momentoNoAr: () => false, ladosDoJogo: () => lados, nomeDe: (_, j) => j.nome, loginDe: (_, j) => j.nome, relogio: String, bolaParada: false, pausada: () => false,
+    ultimo: { jogadores: [jogador], placar: [0, 0], tempo: 300 }, SIGMA_API: "http://sigma", partidaDoSorteio: () => null, rankDoLogin: () => null, contextoDoJogo: () => "contexto",
+  }
+  const antes = { fetch: globalThis.fetch, EventSource: globalThis.EventSource }
+  const enviados = []
+  globalThis.EventSource = class {}
+  globalThis.fetch = async (url, o) => {
+    if (!url.startsWith("http://galvao")) return { json: async () => ({ disputas: [] }) }
+    enviados.push(JSON.parse(o.body))
+    return { status: 200, json: async () => ({ conte: enviados.length === 1 }) }
+  }
+  try {
+    const c = criarComentarista(new Function(...Object.keys(mundo), `return (${corpo})`)(...Object.values(mundo)))
+    c.ligar()
+    await c.estado("p1", true)
+    assert.deepEqual(enviados.map((e) => e.tipo), ["estado", "jogo"])
+    assert.equal(enviados[0].pode, true)
+    assert.deepEqual(enviados[1].jogadores, ["ana"])
+  } finally {
+    Object.assign(globalThis, antes)
+  }
 })
