@@ -241,8 +241,8 @@ const EXPR = {
 export const POSES = {
   parado: ["parado", 0, "sorriso", 0.22],
   cima: ["comemora", 8 / 24, "grito", 0.12],
-  aceno: ["aceno", 6 / 24, "sorriso", 0.22],
-  palmas: ["palmas", 4 / 24, "grito", 0.12],
+  aceno: ["dar_tchau", 1.6, "sorriso", 0.22],
+  palmas: ["bater_palmas", 0.05, "grito", 0.12],
   triste: ["triste", 12 / 24, "triste", 0.3],
   pisca: ["parado", 0, "piscar", 0.22],
   // The stand's own life (arquibancada-vida.js, leila_m_30's idea, 2026-12-18): looking at a neighbour (olha, the

@@ -8,6 +8,8 @@
 // A phone:    http://localhost:3000/jogar?como=ana (any name; another tab, another name). `?como=` only works in dev.
 //
 // /personagens and /api go through to the site and the profile API (reading only), so the real characters show up.
+// The games that end are kept here too, in memory, by the Σ API's own rules (infra/sigma/jogos.mjs): POST /sigma/jogo…,
+// GET /sigma/jogos (for the site: NEXT_PUBLIC_SIGMA_API=http://localhost:8134/sigma NEXT_PUBLIC_PROFILE_API=http://localhost:8134/api), pictures at /fotos-jogos/.
 // Stays out of the Lambda's zip (local/).
 
 import { createHash } from "node:crypto"
@@ -17,11 +19,13 @@ import { createServer } from "node:http"
 import { homedir } from "node:os"
 import { extname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
+import * as Jogos from "../../sigma/jogos.mjs"
 import { criarSala, lojaNaMemoria } from "../sala.mjs"
 
 const PORTA = Number(process.env.PORTA || 8134)
 const PUBLICO = fileURLToPath(new URL("../../../public/", import.meta.url))
 const SITE = "https://muanlartins.com.br"
+const SIGMA = "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
 const PERFIL = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".glb": "model/gltf-binary", ".webp": "image/webp", ".png": "image/png", ".mp3": "audio/mpeg" }
 
@@ -61,13 +65,48 @@ async function passar(url, res) {
     r = { status: x.status, tipo: x.headers.get("content-type") ?? "application/octet-stream", corpo: Buffer.from(await x.arrayBuffer()) }
     if (x.ok) passados.set(url, r)
   }
-  res.writeHead(r.status, { "content-type": r.tipo })
+  res.writeHead(r.status, { "content-type": r.tipo, "access-control-allow-origin": "*" })
   res.end(r.corpo)
+}
+
+const jogos = new Map()
+const fotos = new Map()
+async function registrar(req, caminho) {
+  if (caminho === "/jogos") return { jogos: Jogos.publicos([...jogos.values()]) }
+  let corpo = ""
+  for await (const p of req) corpo += p
+  const c = JSON.parse(corpo)
+  if (caminho === "/jogo") {
+    const jogo = Jogos.limpar(c.jogo)
+    if (!jogo) return null
+    jogos.set(jogo.id, { em: new Date().toISOString(), ...jogos.get(jogo.id), jogo })
+    return { id: jogo.id }
+  }
+  const item = jogos.get(c.id)
+  if (!item) return null
+  if (caminho === "/jogo/apagar") return { id: c.id, apagado: (item.apagado = c.apagado !== false) }
+  const foto = Jogos.lerFoto(c.id, c.foto)
+  if (!foto) return null
+  fotos.set(foto.arquivo, foto)
+  item.foto = foto.arquivo
+  return { id: c.id, foto: `/${Jogos.PASTA}/${foto.arquivo}` }
 }
 
 const servidor = createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost")
   try {
+    if (url.pathname.startsWith("/sigma/jogo")) {
+      const r = req.method === "OPTIONS" ? {} : await registrar(req, url.pathname.slice(6))
+      res.writeHead(r ? 200 : 400, { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, x-chave" })
+      return res.end(JSON.stringify(r ?? {}))
+    }
+    // the site pointed here still reads everything else from the real one
+    if (url.pathname.startsWith("/sigma/") && req.method === "GET") return await passar(SIGMA + url.pathname.slice(6) + url.search, res)
+    const foto = fotos.get(url.pathname.split(`/${Jogos.PASTA}/`)[1])
+    if (foto) {
+      res.writeHead(200, { "content-type": foto.tipo })
+      return res.end(foto.corpo)
+    }
     if (url.pathname === "/") {
       res.writeHead(200, { "content-type": TIPOS[".html"] })
       return res.end(MESA)
