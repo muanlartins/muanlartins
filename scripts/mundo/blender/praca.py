@@ -259,6 +259,26 @@ def mural():
         fio([(x, z, y + 0.5), (x, z, y)], 0.012, "branco", 6)
         cx(0.2, 0.03, 0.3, (x, z, y - 0.3), Q.choice(["branco", "flor", "ceu", "rosa"]), 0.014, rot=Q.random() * 3)
 
+def portal_festa():
+    """The way to the party's house: a gate with the light on inside, balloons tied to it and its name in lights."""
+    cx(4.3, 2.0, 0.24, (0, 0.1, -0.08), "creme2", 0.08); cx(3.0, 0.7, 0.14, (0, 1.35, -0.08), "creme", 0.06)
+    for s in (-1, 1):
+        torno(curva([(0.42, 0), (0.42, 0.36), (0.29, 0.5), (0.27, 2.5), (0.4, 2.72), (0.4, 2.92)]), (s * 1.62, 0, 0.14), "rosa", 22)
+        for k in range(3): torno(curva([(0.3, 0), (0.335, 0.08), (0.3, 0.16)], 3), (s * 1.62, 0, 0.95 + k * 0.55), "branco", 22)
+        bola(0.3, (s * 1.62, 0, 3.3), "dourado", segs=18)
+        folhas([(s * 1.95, 0.15, 0.4, 0.42), (s * 2.1, -0.2, 0.3, 0.36)], "folha2", 60, 0.18, 3 + s)
+    cx(2.72, 0.16, 2.62, (0, -0.2, 0.14), "janela", 0.05, segs=2)
+    for s in (-1, 1): grupo(lambda: (cx(1.2, 0.1, 2.5, (-s * 0.6, 0, 0), "telha2|nada", 0.05, segs=2), cx(0.72, 0.13, 0.8, (-s * 0.6, 0, 1.4), "janela", 0.05, segs=2), cx(0.72, 0.13, 0.62, (-s * 0.6, 0, 0.35), "branco", 0.05, segs=2), bola(0.075, (-s * 1.05, 0.1, 1.15), "dourado", segs=12)), (s * 1.3, 0.02, 0.16), s * 1.15)
+    fio([(-1.62 + 3.24 * k / 16, 0, 2.95 + math.sin(math.pi * k / 16) * 1.0) for k in range(17)], 0.2, "rosa", 12)
+    for k in range(9): # bulbs along the arch
+        t = (k + 0.5) / 9; bola(0.1, (-1.62 + 3.24 * t, 0.2, 2.95 + math.sin(math.pi * t) * 1.0), "lampada", segs=10)
+    cx(2.5, 0.2, 0.76, (0, 0.14, 2.84), "navy", 0.14); letreiro("FESTA", 0.62, (0, 0.26, 3.22), "lampada", 0.06, 0.03)
+    for X, lista in ((-1.75, ((-0.35, 0.1, 1.15, "coral"), (0.22, 0.25, 1.5, "flor"), (-0.05, -0.2, 1.9, "ceu"))), (1.75, ((0.35, 0.1, 1.2, "menta2"), (-0.2, 0.25, 1.62, "rosa2"), (0.12, -0.2, 2.0, "dourado")))):
+        for dx, dz, dy, cor in lista:
+            y = 3.1 + dy; bola(0.34, (X + dx, dz, y), cor + "|nada", (1, 1.16, 1), 20); torno([(0.0, 0.05), (0.06, 0), (0.0, 0.06)], (X + dx, dz, y - 0.44), cor + "|nada", 10)
+            fio([(X + dx * (1 - u) ** 1.5, dz * (1 - u), y - 0.42 - u * (dy - 0.35)) for u in [k / 8 for k in range(9)]], 0.014, "branco", 6)
+    marca("luz", (0, 1.6, 1.5), tipo="luz", cor="#ffb45e", raio=5.2)
+
 # ---------------------------------------------------------------- where everything stands
 def por(f, r, graus, y=None, escala=1.0, giro=None):
     """A building at `r` from the middle, `graus` round (0: south), facing the square."""
@@ -272,7 +292,8 @@ por(fliperama, 14.4, 219)
 por(oficina, 15.6, 97, escala=0.95)
 por(placa_obra, 17.6, 245, escala=0.9)
 por(mural, 13.2, 44)
-for g, c in ((180, 0), (138, 0), (219, 0), (97, 0), (44, 0), (270, 0), (0, 0.0)): caminho(relevo, math.radians(g), 10.75, 12.2 if g not in (0,) else 22.5, semente=g, curva_=0.12 if g == 0 else 0)
+por(portal_festa, 13.6, 318)
+for g, c in ((180, 0), (138, 0), (219, 0), (97, 0), (44, 0), (270, 0), (318, 0), (0, 0.0)): caminho(relevo, math.radians(g), 10.75, 12.2 if g not in (0,) else 22.5, semente=g, curva_=0.12 if g == 0 else 0)
 
 # the bridge to the neighbourhood (bairro.py), leaving between the workshop and the works
 PONTE = math.radians(72)
@@ -326,7 +347,7 @@ por(correio, 9.4, 160, 0.13)
 
 # ---------------------------------------------------------------- trees, bushes and flowers, off what's built
 OCUPADO = [(polar(r, math.radians(g))[0], polar(r, math.radians(g))[1], q) for r, g, q in
-           ((14, 180, 2.3), (14.6, 138, 4.6), (14.4, 219, 3.8), (15.6, 97, 4.2), (17.6, 245, 3.2), (13.2, 44, 1.2))] + [(EST[0], z, 4.2) for z in (-4, -1, 2, 5, 7)]
+           ((14, 180, 2.3), (14.6, 138, 4.6), (14.4, 219, 3.8), (15.6, 97, 4.2), (17.6, 245, 3.2), (13.2, 44, 1.2), (13.6, 318, 2.9))] + [(EST[0], z, 4.2) for z in (-4, -1, 2, 5, 7)]
 def livre(x, z, folga):
     # the way to the bridge
     d = abs(x * math.sin(PONTE) + z * math.cos(PONTE)); de_lado = abs(x * math.cos(PONTE) - z * math.sin(PONTE))

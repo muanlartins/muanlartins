@@ -37,6 +37,7 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 | Mirante, a ilha de quem chegou no Diamante | pra ver ([ilhas.md](ilhas.md)) |
 | Entrada com a Zosia e a Lumi, e três tarefas pra começar | pra ver; os textos são rascunho |
 | Cinema, fliperama e oficina por dentro | pra ver |
+| Casa da Festa, a primeira cena da live que virou lugar | pra ver |
 | Casa com 39 móveis, decorar, visitar vizinho | pra ver |
 | Visitar a casa de quem está online, com porta que tranca | pra ver; precisa do servidor |
 | Bichinhos: gato, cachorro, nuvelo e dragãozinho | pra ver ([bichinhos.md](bichinhos.md)) |
@@ -95,6 +96,9 @@ no WSL; no Windows e no celular ainda não medi.
 - **Cinema:** a live é o player do YouTube atrás da imagem, com um furo na tela por onde ele aparece. Conta como
   visualização normal.
 - **Fliperama:** Duelo e Corrida são as páginas que o canal já tem. Nelas a pessoa assiste, não joga. A Torre se joga.
+- **Casa da Festa:** é a mesma casa da live (`public/stream/festa/casa_assada.js`), inteira, com as paredes que abaixam. O portão fica na praça. `bancada/festa.js`
+  acha o chão livre e os 56 assentos no próprio modelo, abre a vista entre a câmera e a pessoa, e acende as luzes à noite. Os GLBs saem da release
+  `personagens-festa-casa` e passam pelo `gltf-transform meshopt` pra `modelos/festa/` (67 MB viram 17, 11 na rede). Mudou a casa? Atualize `DA_FESTA` em `servidor/lugares.js`.
 - **Oficina:** o quadro lê `content/changelog.ts`.
 - **Decorar:** o que está montado não passa do total de Σ, e o rank abre o catálogo (`catalogo.js`). Trocar é de graça.
 

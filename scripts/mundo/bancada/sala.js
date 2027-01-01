@@ -97,6 +97,10 @@ export function criarSala({ pintura, hora, w, d, meiaLuz = 0 }) {
         chao[j * ijk + i] = ok ? Math.round((0 - BASE_Y) / PASSO_Y) + 1 : 0
       }
     },
+    /** The floor of a place with a shape of its own: `livre(x, z)` for each cell of the rectangle. */
+    marcarChao(x0, z0, x1, z1, livre) {
+      for (let j = Math.floor((z0 - AREA.z0) / CEL); j < (z1 - AREA.z0) / CEL; j++) for (let i = Math.floor((x0 - AREA.x0) / CEL); i < (x1 - AREA.x0) / CEL; i++) chao[j * ijk + i] = livre(AREA.x0 + (i + 0.5) * CEL, AREA.z0 + (j + 0.5) * CEL) ? Math.round((0 - BASE_Y) / PASSO_Y) + 1 : 0
+    },
     hora(h) { H = porDentro(h, meiaLuz); M.hora(H); ceu.hora(h); aVista(h); daGente() },
     passo(camera, seg) {
       ceu.position.copy(camera.position); tela.passo(seg)

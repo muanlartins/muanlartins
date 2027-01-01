@@ -31,6 +31,7 @@ export const SALAS = {
   cinema: { nome: "Dentro do Cinema", vagas: 40, fantasmas: 20, cabe: caixa(12, 11) },
   fliperama: { nome: "Dentro do Fliperama", vagas: 30, fantasmas: 15, cabe: caixa(11, 9) },
   oficina: { nome: "Dentro da Oficina", vagas: 20, fantasmas: 10, cabe: caixa(11, 9) },
+  festa: { nome: "Casa da Festa", vagas: 60, fantasmas: 20, cabe: (x, z) => x > -7 && x < 38 && z > -7 && z < 43 }, // the house's own axes (bancada/festa.js)
 }
 
 export const LUGARES = {
@@ -50,8 +51,21 @@ export const LUGARES = {
   casa: naRua(-14.2, -4.9, 180),
   "cinema-dentro": { sala: "cinema", x: 0, z: 4.1, giro: Math.PI },
   "fliperama-dentro": { sala: "fliperama", x: 0, z: 3.2, giro: Math.PI },
+  festa: daPraca(318, 10.9),
+  "festa-dentro": { sala: "festa", x: 15, z: -1.8, giro: 0 },
   "oficina-dentro": { sala: "oficina", x: 0, z: 3.2, giro: Math.PI },
 }
+
+/** The party's house, read off its model (bancada/festa.js, whose seats are found here by where they are): x, z, degrees, height. */
+const DA_FESTA = [
+  [3.26, 11.96, 90, 0.03], [3.26, 12.45, 90, 0.03], [4.04, 8.82, 107, 0.05], [5.02, 10.42, -180, 0.05], [5.8, 10.42, -180, 0.05], [6.58, 10.42, -180, 0.05], [8.57, 4.04, 104, 0.2], [8.82, 16.38, 103, 0.2],
+  [9.01, 11.52, 119, 0.03], [9.75, 12.7, -180, 0.02], [9.84, 15.44, -17, 0.2], [10.14, 16.78, -137, 0.2], [10.49, 11.52, -119, 0.03], [11.23, 4.04, -104, 0.2], [12.38, 7.61, 90, 0.03], [12.38, 8.1, 90, 0.03],
+  [17.37, 16.4, 90, 0.03], [18.25, 15.68, 0, 0.03], [18.25, 17.12, -180, 0.03], [19.11, 17.12, -180, 0.03], [19.12, 15.4, 23, 0.03], [19.97, 15.68, 0, 0.03], [19.97, 17.12, -180, 0.03], [20.83, 15.68, 0, 0.03],
+  [20.83, 17.12, -180, 0.03], [21, 10.35, 90, 0.03], [21, 11.1, 90, 0.03], [21, 11.85, 90, 0.03], [21.69, 15.68, 0, 0.03], [21.7, 9.65, 0, 0.03], [21.7, 12.55, -180, 0.03], [21.71, 17.43, 160, 0.03],
+  [22.4, 10.35, -90, 0.03], [22.4, 11.1, -90, 0.03], [22.4, 11.85, -90, 0.03], [22.55, 15.68, 0, 0.03], [22.55, 17.12, -180, 0.03], [23.43, 16.4, -90, 0.03], [24.33, 30.42, -180, 0.05], [24.97, 30.42, -180, 0.05],
+  [26.8, 8.27, -180, 0.25], [27.6, 8.27, -180, 0.25], [27.92, 15.45, 90, 0.25], [27.92, 16.3, 90, 0.25], [27.92, 17.15, 90, 0.25], [28.4, 8.27, -180, 0.25], [29.2, 8.27, -180, 0.25], [29.31, 36.92, -59, 0.03],
+  [29.41, 35.94, -133, 0.03], [29.67, 28.11, 76, 0.03], [30.14, 37.3, 10, 0.03], [30.21, 29.03, 166, 0.03], [30.31, 35.75, 158, 0.03], [30.59, 27.57, -14, 0.03], [30.75, 36.82, 67, 0.03], [31.13, 28.49, -104, 0.03],
+]
 
 /** Two people per bench. A seat travels by its place in this list, so it only grows at the end. */
 export const ASSENTOS = [
@@ -61,6 +75,7 @@ export const ASSENTOS = [
   })),
   ...[-1.9, -0.2, 1.5, 3.2].flatMap((z) => [-3.9, -2.8, -1.7, 1.7, 2.8, 3.9].map((x) => ({ sala: "cinema", x, z: z - 0.03, giro: Math.PI }))),
   ...[[-5.9, 2.6, 110, 0.1], [7.2, -4.6, -50, 0.1], [-3.4, -5.3, 42, 0.1], [-12.75, 13, 180, 1.28]].flatMap(([x, z, g, y]) => [-0.4, 0.4].map((lado) => ({ ...noAlto(x + Math.cos(rad(g)) * lado, z - Math.sin(rad(g)) * lado, g), y: MIRANTE.y + y }))),
+  ...DA_FESTA.map(([x, z, g, y]) => ({ sala: "festa", x, z, giro: rad(g), y })),
 ]
 /** The sky train: two trains of two carriages with four seats, numbered train by train (bancada/trem.js). */
 export const LUGARES_DO_TREM = 16

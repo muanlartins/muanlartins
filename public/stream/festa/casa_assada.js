@@ -98,8 +98,9 @@ const SEM_SOLIDO = /^(telhado|vidro|fio|agua|rede|balanco|boia|flamingo|rosquinh
 
 const V = new THREE.Vector3()
 
-export async function montarCasaAssada({ base = new URL("./casa/", import.meta.url).href, largura = 1920, altura = 1080, versao = "", aoProgresso = () => {} } = {}) {
+export async function montarCasaAssada({ base = new URL("./casa/", import.meta.url).href, largura = 1920, altura = 1080, versao = "", aoProgresso = () => {}, meshopt = null } = {}) {
   const loader = new GLTFLoader()
+  if (meshopt) loader.setMeshoptDecoder(meshopt) // the world's copies come packed (scripts/mundo/bancada/festa.js)
   // each room's share of the bytes it has (its size is known only once its download starts, so a room counts the same
   // as any other), a finished room whole
   const parte = Object.fromEntries(Object.keys(LOTES).map((nome) => [nome, 0]))
