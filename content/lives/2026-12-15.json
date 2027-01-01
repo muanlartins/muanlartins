@@ -1,7 +1,7 @@
 {
   "date": "2026-12-15",
   "game": "rocket-league",
-  "video": "",
+  "video": "j0n2lNtrTVo",
   "length": "5:05:32",
   "summary": {
     "pt": "O fim da MD10: 1 vitória e 2 derrotas no 2v2, de volta ao Diamante 3, e 3 vitórias em 4 partidas de 1v1. Na farra, três MD3 no 3v3, duas delas com o Luan em campo. Depois, a estreia da Oficina do Claudinho: quase duas horas construindo coisas do canal ao vivo, até a primeira prévia do Tribunal.",
@@ -18,148 +18,6 @@
       "emblema": false
     }
   },
-  "chapters": [
-    {
-      "at": "0:00",
-      "title": {
-        "pt": "Começo",
-        "en": "Start"
-      }
-    },
-    {
-      "at": "4:46",
-      "match": "9E271D0A11F1F8A9A4D5778A381B22F2"
-    },
-    {
-      "at": "16:07",
-      "match": "2A70EE6611F1F8AB9F7274BBDDB876BB"
-    },
-    {
-      "at": "23:47",
-      "match": "463002D011F1F8AC2F13C78FBB5F3690"
-    },
-    {
-      "at": "31:40",
-      "match": "5F2917C611F1F8ADD67AEEB878296A08"
-    },
-    {
-      "at": "39:20",
-      "title": {
-        "pt": "Não saio daqui sem um speedflip",
-        "en": "Not leaving without a speedflip"
-      }
-    },
-    {
-      "at": "57:48",
-      "match": "0722B75E11F1F8B1035AE5B1B9C3C4DE"
-    },
-    {
-      "at": "1:08:43",
-      "match": "8D90B65A11F1F8B24A3BC99221291C79"
-    },
-    {
-      "at": "1:19:37",
-      "match": "13E7FBF411F1F8B4A64B759CD39CEC1D"
-    },
-    {
-      "at": "1:27:11",
-      "title": {
-        "pt": "Conversa e o sorteio do 3v3",
-        "en": "Talk and drawing the 3v3"
-      }
-    },
-    {
-      "at": "1:39:28",
-      "title": {
-        "pt": "MD3: time Hartz x time Will",
-        "en": "Best of 3: Hartz's team vs Will's"
-      }
-    },
-    {
-      "at": "1:48:22",
-      "title": {
-        "pt": "Jogo 2: o double tap do mukkinhas",
-        "en": "Game 2: mukkinhas's double tap"
-      }
-    },
-    {
-      "at": "1:57:16",
-      "title": {
-        "pt": "Segundo sorteio",
-        "en": "The second draw"
-      }
-    },
-    {
-      "at": "2:00:06",
-      "title": {
-        "pt": "MD3 com o Luan em campo",
-        "en": "Best of 3 with Luan playing"
-      }
-    },
-    {
-      "at": "2:16:51",
-      "title": {
-        "pt": "O jogo decisivo",
-        "en": "The deciding game"
-      }
-    },
-    {
-      "at": "2:23:36",
-      "title": {
-        "pt": "Terceiro sorteio e o 7 a 1",
-        "en": "The third draw and the 7–1"
-      }
-    },
-    {
-      "at": "2:35:06",
-      "title": {
-        "pt": "A revanche do 7 a 1",
-        "en": "The rematch"
-      }
-    },
-    {
-      "at": "2:52:11",
-      "title": {
-        "pt": "A Oficina do Claudinho",
-        "en": "Claudinho's Workshop"
-      }
-    },
-    {
-      "at": "3:21:56",
-      "title": {
-        "pt": "A primeira prévia na vitrine",
-        "en": "The first preview in the shop window"
-      }
-    },
-    {
-      "at": "3:42:33",
-      "title": {
-        "pt": "Os sons da torcida",
-        "en": "The crowd's sounds"
-      }
-    },
-    {
-      "at": "4:07:53",
-      "title": {
-        "pt": "A ideia do Tribunal",
-        "en": "The idea of the Court"
-      }
-    },
-    {
-      "at": "4:36:43",
-      "title": {
-        "pt": "As estatísticas das ranqueadas",
-        "en": "The ranked stats"
-      }
-    },
-    {
-      "at": "4:59:58",
-      "title": {
-        "pt": "A prévia do Tribunal e a despedida",
-        "en": "The Court's preview and goodbye"
-      }
-    }
-  ],
   "edicao": [
     [
       4.0,
@@ -169,5 +27,30 @@
       13141.8,
       18330.3
     ]
+  ],
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "4:46", "match": "9E271D0A11F1F8A9A4D5778A381B22F2" },
+    { "at": "16:07", "match": "2A70EE6611F1F8AB9F7274BBDDB876BB" },
+    { "at": "23:47", "match": "463002D011F1F8AC2F13C78FBB5F3690" },
+    { "at": "31:40", "match": "5F2917C611F1F8ADD67AEEB878296A08" },
+    { "at": "39:20", "title": { "pt": "Não saio daqui sem um speedflip", "en": "Not leaving without a speedflip" } },
+    { "at": "57:48", "match": "0722B75E11F1F8B1035AE5B1B9C3C4DE" },
+    { "at": "1:08:43", "match": "8D90B65A11F1F8B24A3BC99221291C79" },
+    { "at": "1:19:37", "match": "13E7FBF411F1F8B4A64B759CD39CEC1D" },
+    { "at": "1:27:11", "title": { "pt": "Conversa e o sorteio do 3v3", "en": "Talk and drawing the 3v3" } },
+    { "at": "1:39:28", "title": { "pt": "MD3: time Hartz x time Will", "en": "Best of 3: Hartz's team vs Will's" } },
+    { "at": "1:48:22", "title": { "pt": "Jogo 2: o double tap do mukkinhas", "en": "Game 2: mukkinhas's double tap" } },
+    { "at": "1:57:16", "title": { "pt": "Segundo sorteio", "en": "The second draw" } },
+    { "at": "2:00:06", "title": { "pt": "MD3 com o Luan em campo", "en": "Best of 3 with Luan playing" } },
+    { "at": "2:16:51", "title": { "pt": "O jogo decisivo", "en": "The deciding game" } },
+    { "at": "2:23:36", "title": { "pt": "Terceiro sorteio e o 7 a 1", "en": "The third draw and the 7–1" } },
+    { "at": "2:35:06", "title": { "pt": "A revanche do 7 a 1", "en": "The rematch" } },
+    { "at": "2:52:11", "title": { "pt": "A Oficina do Claudinho", "en": "Claudinho's Workshop" } },
+    { "at": "3:21:56", "title": { "pt": "A primeira prévia na vitrine", "en": "The first preview in the shop window" } },
+    { "at": "3:42:33", "title": { "pt": "Os sons da torcida", "en": "The crowd's sounds" } },
+    { "at": "4:07:53", "title": { "pt": "A ideia do Tribunal", "en": "The idea of the Court" } },
+    { "at": "4:36:43", "title": { "pt": "As estatísticas das ranqueadas", "en": "The ranked stats" } },
+    { "at": "4:59:58", "title": { "pt": "A prévia do Tribunal e a despedida", "en": "The Court's preview and goodbye" } }
   ]
 }
