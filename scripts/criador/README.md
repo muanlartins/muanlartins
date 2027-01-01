@@ -292,6 +292,8 @@ A máscara pode esconder a expressão. O rosto por baixo continua editável e o 
 
 `MASCARAS` em `estilos.py` indica primeiro o encaixe da cobertura e depois os dos detalhes. O catálogo registra os IDs das peças para reconhecer também os códigos K1 já salvos. Ao conferir uma máscara, teste com e sem as peças, compare o rosto neutro, a piscada e o grito e rode a prova de corpo. Para novos personagens, prefira o rosto da casa. Reserve novas máscaras para releituras muito diferentes aprovadas pelo Luan.
 
+Em 01/01/2027, o Patrick Estrela passou a usar uma máscara removível a pedido do Luan. A ponta inclinada e os olhos ficam na peça `mascara-de-estrela`. O sorriso, a língua e as sardas ficam em `sorriso-de-estrela`. Exporte as duas juntas com `adereco.py` ao editar o perfil de `aderecos/_estrela.py`. A `bermuda-florida` de `pecas.py` recorta as flores no próprio tecido para acompanhar a barriga e as pernas. Mantenha as peças anteriores disponíveis para os códigos K1 salvos.
+
 ## Adding things
 
 **Regra do Luan para todo o elenco, desde 18/12/2026.** Faça uma releitura no corpo Klein Toon Chibi. Mantenha o rosto expressivo e as mãos, o quadril e as pernas articulados. Não substitua o corpo nem a cabeça com fantasias integrais. Não fixe uma pose na receita. Teste as ações comuns no kit gerado com `node scripts/criador/conferir-corpos.mjs <kit>` e confira os encaixes nas provas visuais.

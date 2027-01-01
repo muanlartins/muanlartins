@@ -68,6 +68,7 @@ MASCARAS = {
         "rocket": ("chapeu", "oculos"),
         "30f93a09eb": ("face", "oculos"),  # Sr. Su keeps his hat.
         "perry": ("orelhas", "face"),
+        "patrick-estrela": ("chapeu", "face"),
         "plankton": ("chapeu",),
         "torrada-coroada": ("face", "oculos"),
     },
