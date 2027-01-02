@@ -603,6 +603,18 @@ Luan, 2026-12-25, on the podium's second version: "queremos algo bem feito. Volu
 gente fez a sala, com modelos customizados de Blender". Any 3D scene of the channel starts from the Festa's standard, in
 its first version:
 
+  **Between games everyone waits in an arcade** (Luan, 2027-01-01: "um "Lobby" dos jogos pra que não caia sempre no
+  primeiro jogo… pro pessoal poder escolher também"; `jogos/fliperama.js`, the scene named `lobby` in `jogos.html`): a
+  machine per game with the game itself on its screen, and the vote is the crowd: whoever picks a game on `/jogar`
+  (`components/site/jogar/votacao.tsx`) has their character walk to its machine. The rules are `infra/sala/lobby.mjs`,
+  pure: each one's vote is on their own connection, one a person, and it's spent when a game is called (`vez`). The
+  Sala dock's Jogos tab closes it (15 s, then the most voted is called by itself, a tie drawn; a duel calls the first two
+  of the line, then whoever voted for it, and with fewer than two waits for Luan to pick), calls any game without a
+  vote, and takes games out of the day's. The game just played sits one vote out, and the quiz is in it only with a
+  set picked. The machine is one model (`scripts/jogos/blender/fliperama.py`, a loose piece) repeated and tinted by the
+  page, so a new game gets its own by being in `JOGOS`: give it a line in `jogos/fliperama/maquinas.js` (its
+  colours), its film (`node scripts/jogos/telas.mjs <game>`, the sheet on the screen and the still on the phone's card)
+  and its line in `content/jogar.ts` (`nextGame.about`).
 - **The set is modelled in Blender** from code (`scripts/festa/blender/`: real measures, bevels, mouldings, cloth), never
   boxes and cylinders put together in three.js with flat colours.
 - **The light is baked** in Cycles and graded into the toon's look (`base.py`, `graduar.py`); what must change on the

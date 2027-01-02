@@ -199,6 +199,7 @@ export const SHIPPED: Shipped[] = [
       { date: "2027-01-02", text: "Pista da maldade: eu corro uma pista de obstáculos e cada um de vocês deixa mais uma armadilha por rodada." },
       { date: "2027-01-02", text: "STOP na redação do jornal, com voto nas respostas, e Último de Pé: três provas seguidas (batatinha frita 1, 2, 3, biscoito e ponte de vidro) até sobrar um." },
       { date: "2027-01-02", text: "Damas na praça: dois jogam com tampinhas de garrafa e a sala escolhe pra quem torcer." },
+      { date: "2027-01-01", text: "Entre um jogo e outro, a live fica num fliperama com uma máquina de cada jogo: vocês votam no próximo pelo celular e o seu personagem vai até a máquina escolhida." },
       { date: "2027-01-01", text: "Cada jogo que termina fica no Museu e no perfil de quem jogou, com a foto do pódio, e a bomba das palavras ganhou o pódio dela." },
       { date: "2027-01-01", text: "No desenho, cada acerto tira 10 segundos do relógio e dá pra escolher o tema. No celular ficou mais fácil ver, desenhar e digitar, com mais tempo." },
       { date: "2026-12-31", text: "Dois jogos novos pra sala inteira: um desenha e o resto adivinha, no ateliê, e a bomba das palavras, no São João." },
