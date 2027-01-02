@@ -271,6 +271,7 @@ export interface TrapRunGame {
   fecha: number | null
 }
 export type Game = TrapRunGame | Duel | QuizGame | BombGame | DrawGame | StopGame | UltimoDePeGame | DraughtsGame
+export type GameName = Game["nome"]
 
 /** What whoever holds the bomb is typing, or the word that didn't count (`erro`). */
 export interface Typing {
@@ -304,6 +305,20 @@ export interface QuizSet {
   perguntas: QuizQuestion[]
 }
 
+/** The vote for the next game, with none on (infra/sala/lobby.mjs). */
+export interface Vote {
+  vez: number
+  opcoes: GameName[]
+  /** Just played: it sits this vote out. */
+  descansa: GameName | null
+  conta: Partial<Record<GameName, number>>
+  meu: GameName | null
+  /** When it closes, once the live is counting down, on performance.now()'s clock. */
+  fecha: number | null
+  /** It's over: the live is showing who won. */
+  fechou: boolean
+}
+
 export interface RoomState {
   link: "ligando" | "ligada" | "caiu" | "sem-login"
   /** Why someone with only a name was turned away ("sem-login" too). */
@@ -319,6 +334,7 @@ export interface RoomState {
   /** Whether you said you'd only watch: the room's games leave you out. */
   assiste: boolean
   jogo: Game | null
+  votacao: Vote | null
   digita: Typing | null
   /** The drawing's wrong guesses, the latest last. */
   palpites: Guess[]
@@ -331,7 +347,7 @@ export interface RoomState {
   salvo: { id: string } | { erro: string; pergunta?: number } | null
 }
 
-const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, gente: [], querem: [], quero: false, assiste: false, jogo: null, digita: null, palpites: [], onde: null, negada: null, conjuntos: null, salvo: null }
+const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, gente: [], querem: [], quero: false, assiste: false, jogo: null, votacao: null, digita: null, palpites: [], onde: null, negada: null, conjuntos: null, salvo: null }
 const ASSISTE = "jogar:assiste"
 const PING = 4 * 60_000 // API Gateway drops a socket quiet for 10 minutes
 
@@ -365,6 +381,9 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
   const telas = new Set<(l: Stroke[] | Stroke) => void>()
   let palpite = 0
   const tomates = new Set<(login: string, x: number) => void>()
+  // your vote, sent again on a new connection while it's the same vote
+  let voto: { jogo: GameName; vez: number } | null = null
+  let votei = false
 
   let jogoId: string | null = null
   // since when you've been asking to play: a new connection asks again, from the same place in the line
@@ -389,6 +408,7 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
       if (m.t === "voce") {
         tries = 0
         levantada = false
+        votei = false
         set({ link: "ligada", login: m.login })
         if (desde !== null) pedir()
       } else if (m.t === "sala") {
@@ -413,6 +433,10 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
         set({ onde: m.onde })
       } else if (m.t === "tomate") {
         tomates.forEach((f) => f(m.login, m.x))
+      } else if (m.t === "lobby") {
+        set({ votacao: { vez: m.vez, opcoes: m.opcoes, descansa: m.descansa, conta: m.conta, meu: m.meu, fechou: m.fechou, fecha: acerto.fecha(m) } })
+        if (voto?.vez === m.vez && !m.meu && !votei && !m.fechou && m.opcoes.includes(voto!.jogo)) s.send(JSON.stringify({ t: "voto", ...voto }))
+        votei = true
       } else if (m.t === "pong") {
         acerto.pong(m)
       } else if (m.t === "digita") {
@@ -507,6 +531,16 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
       sessionStorage.setItem(ASSISTE, sim ? "1" : "0")
       set({ assiste })
       if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: "assisto", sim }))
+    },
+    /** Votes for the next game; another one changes it. */
+    vote(jogo: GameName) {
+      const v = state.votacao
+      if (!v || v.fechou || v.meu === jogo || socket?.readyState !== WebSocket.OPEN) return
+      voto = { jogo, vez: v.vez }
+      const conta = { ...v.conta, [jogo]: (v.conta[jogo] ?? 0) + 1 }
+      if (v.meu) conta[v.meu] = Math.max(0, (conta[v.meu] ?? 1) - 1)
+      set({ votacao: { ...v, conta, meu: jogo } })
+      socket.send(JSON.stringify({ t: "voto", ...voto }))
     },
     /** Asks to be called to play, or gives up. */
     want(sim: boolean) {

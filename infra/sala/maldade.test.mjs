@@ -17,6 +17,13 @@ const correndo = (nomes) => M.fechar(armando(nomes), 0, semente(5))
 const soma = (o) => Object.values(o).reduce((a, b) => a + b, 0)
 const livre = (j, tipo) => montar(j.roteiro).lugares.find((l) => serve(l, tipo) && !j.armadilhas.some((a) => a.lugar === l.id))
 
+test("called by the arcade's vote, it's Luan who runs when he's in the room, and somebody is picked when he isn't", () => {
+  const voto = (inscritos) => M.abrir({ id: "g", jogo: "maldade", inscritos, lutadores: [] }, 0)
+  const j = voto(["ana", "muanlartins", "bia"])
+  assert.deepEqual([j.corre, j.turma.map((p) => p.login)], ["muanlartins", ["ana", "bia"]])
+  assert.equal(voto(["ana", "bia"]).corre, null)
+  assert.throws(() => M.comecar(voto(["ana", "bia"]), 0, semente(7)), M.Recusa)
+})
 test("whoever is on the page is in, the runner is the one picked, and may be changed before it starts", () => {
   let j = abrir()
   assert.deepEqual([j.corre, j.turma.map((p) => p.login)], ["luan", NOMES])

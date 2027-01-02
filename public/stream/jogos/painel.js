@@ -3,7 +3,7 @@
 // (montarAbaJogos), which offers only the games whose scenes are ready (PRONTOS). It only knows what it's handed:
 // The players' list (Luan, 2027-01-01: "melhor controle em relação aos jogadores") has whoever is in the game on top, with
 // what can be done to each at that moment, then the rest of the room; under it, what was kept of the last game.
-// { novo(jogo, [a, b], { conjunto, tema, minutos, vidas }), comecar(), encerrar(), anular() (skips a drawing, worth nothing), sozinho(sim), vincular(de, login), tirar(de) (out of the room), jogador(faz, login, para) (sala.js), baixar(login), perdoar(de), apagar(id, sim), cena(jogo) }; the returned function takes the room's state each time it changes.
+// { novo(jogo, [a, b], { conjunto, tema, minutos, vidas }), comecar(), encerrar(), anular() (skips a drawing, worth nothing), sozinho(sim), vincular(de, login), tirar(de) (out of the room), jogador(faz, login, para) (sala.js), baixar(login), perdoar(de), apagar(id, sim), votacao(faz, { jogo, conjunto }) (the vote in the arcade, infra/sala/lobby.mjs), cena(jogo) }; the returned function takes the room's state each time it changes.
 const JOGOS = [
   ["quiz", "Quiz"],
   ["jokenpo", "Pedra, papel e tesoura"],
@@ -26,11 +26,19 @@ const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Esco
 const faseDe = (j) => FASES[`${j.nome}:${j.fase}`] ?? FASES[j.fase]
 const CAIU = { batatinha: "na batatinha", biscoito: "no biscoito", vidro: "no vidro" }
 const VINCULO = { saiu: "Essa pessoa já saiu da sala.", login: "Esse login da Twitch não é válido.", ocupado: "Esse login já está na sala ou no jogo.", jogando: "Encerra o duelo antes de trocar quem está nele." }
-export const nomeDoJogo = (id) => JOGOS.find(([k]) => k === id)?.[1] ?? id
+export const nomeDoJogo = (id) => (id === "lobby" ? "Fliperama" : null) ?? JOGOS.find(([k]) => k === id)?.[1] ?? id
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 
-export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () => {}, sozinho = () => {}, vincular = () => {}, tirar = () => {}, jogador = () => {}, julgar = () => {}, baixar = () => {}, perdoar = () => {}, apagar = () => {}, cena = () => {}, jogos = JOGOS.map(([id]) => id) }) {
+export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () => {}, sozinho = () => {}, vincular = () => {}, tirar = () => {}, jogador = () => {}, julgar = () => {}, baixar = () => {}, perdoar = () => {}, apagar = () => {}, votacao = () => {}, cena = () => {}, jogos = JOGOS.map(([id]) => id) }) {
   raiz.innerHTML = `
+    <div data-votacao hidden>
+      <h2>Votação <small data-votos></small></h2>
+      <p data-vencedor role="status"></p>
+      <button type="button" data-fechar></button>
+      <select data-quiz-voto aria-label="Perguntas do quiz na votação"></select>
+      <ul class="jg-l" data-opcoes></ul>
+    </div>
+    <button type="button" data-fliperama hidden>Voltar pro fliperama</button>
     <h2>Jogo</h2>
     <select data-jogo aria-label="Jogo">${JOGOS.filter(([id]) => jogos.includes(id)).map(([id, nome]) => `<option value="${id}">${nome}</option>`).join("")}</select>
     <div data-do-quiz>
@@ -73,6 +81,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
       <button type="button" data-apagar></button>
     </div>
     <style>
+      [data-votacao] > button, [data-votacao] > select { display: block; width: 100%; margin: 0 0 8px; }
       .jg-l { list-style: none; margin: 0 0 8px; padding: 0; }
       .jg-l li { display: grid; gap: 5px; padding: 7px 0; border-top: 1px solid rgb(133 167 255 / 0.3); }
       .jg-l b { overflow-wrap: anywhere; } .jg-l small { font-weight: 400; opacity: 0.85; } .jg-l small.caiu { color: #ffd166; opacity: 1; }
@@ -127,6 +136,58 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     conferir()
   }
   $("anular").onclick = anular
+  // ---------- the vote for the next game, in the arcade ----------
+  let lobby = null
+  let votada = ""
+  let perguntas = ""
+  /** A duel's two: whoever asked to play, then whoever voted for it. */
+  const doisPara = (id) => [...new Set([...querem, ...Object.keys(lobby?.votos ?? {}).filter((l) => lobby.votos[l] === id)])].filter((l) => gente.includes(l)).slice(0, 2)
+  function chamar(id) {
+    const dois = DA_SALA.includes(id) ? [] : doisPara(id)
+    if (id === "quiz" ? lobby?.conjunto : DA_SALA.includes(id) || dois.length === 2) return novo(id, dois, id === "quiz" ? { conjunto: lobby.conjunto } : {})
+    // what's missing is picked below: the questions, or who plays
+    $("jogo").value = id
+    conferir()
+    ;[$("a").value, $("b").value] = [dois[0] ?? "", ""]
+    $(id === "quiz" ? "conjunto" : dois.length ? "b" : "a").focus()
+  }
+  $("fliperama").onclick = () => cena("lobby")
+  $("fechar").onclick = () => votacao(lobby?.fecha || lobby?.vencedor ? "abrir" : "fechar")
+  $("quiz-voto").onchange = () => votacao("quiz", { conjunto: $("quiz-voto").value || null })
+  $("opcoes").onclick = (ev) => {
+    const b = ev.target.closest("button")
+    if (!b) return
+    const id = b.closest("[data-id]").dataset.id
+    if (b.dataset.faz === "chamar") chamar(id)
+    else votacao(b.dataset.faz, { jogo: id })
+  }
+  function mostrarVotacao(e) {
+    lobby = e.lobby
+    $("votacao").hidden = Boolean(e.jogo) || !lobby
+    $("fliperama").hidden = Boolean(e.jogo) || !e.cena || e.cena === "lobby" || Boolean(e.montando)
+    if (!lobby) return
+    const cs = JSON.stringify([e.conjuntos, lobby.conjunto])
+    if (cs !== perguntas) {
+      perguntas = cs
+      $("quiz-voto").innerHTML = `<option value="">Quiz fora da votação</option>${e.conjuntos.map((c) => `<option value="${esc(c.id)}">Quiz: ${esc(c.titulo)}</option>`).join("")}`
+      $("quiz-voto").value = lobby.conjunto ?? ""
+    }
+    const conta = {}
+    for (const j of Object.values(lobby.votos)) conta[j] = (conta[j] ?? 0) + 1
+    const total = Object.keys(lobby.votos).length
+    const falta = lobby.vencedor && !DA_SALA.includes(lobby.vencedor) && lobby.duelo?.length !== 2
+    $("votos").textContent = `${total} de ${e.gente.length}`
+    $("vencedor").textContent = lobby.vencedor ? `Deu ${nomeDoJogo(lobby.vencedor)}${lobby.empate ? ", no sorteio do empate" : ""}.${falta ? " Falta gente na fila: escolhe os dois aí embaixo." : ""}` : lobby.fecha ? "Contagem de 15 segundos na tela." : ""
+    $("fechar").textContent = lobby.vencedor ? "Votar de novo" : lobby.fecha ? "Parar a contagem" : "Fechar votação"
+    $("fechar").disabled = !lobby.fecha && !lobby.vencedor && !total
+    const linhas = jogos.filter((id) => id !== "quiz" || lobby.conjunto).map((id) => [id, conta[id] ?? 0, lobby.fora.includes(id) ? "fora" : lobby.ultimo === id ? "ultimo" : ""])
+    const chave = JSON.stringify(linhas)
+    if (chave === votada) return
+    votada = chave
+    $("opcoes").innerHTML = linhas
+      .map(([id, n, fora]) => `<li data-id="${id}"><span><b>${nomeDoJogo(id)}</b> <small>${fora === "fora" ? "fora da votação" : fora ? "acabou de rolar" : `${n} ${n === 1 ? "voto" : "votos"}`}</small></span><div><button type="button" data-faz="chamar">Chamar agora</button><button type="button" data-faz="${fora ? "poe" : "tira"}">${fora ? "Pôr na votação" : "Tirar da votação"}</button></div></li>`)
+      .join("")
+  }
   $("chamar").onclick = () => (quiz() ? novo("quiz", [], { conjunto: $("conjunto").value }) : $("jogo").value === "maldade" ? novo("maldade", [$("corre").value], { vidas: Number($("vidas").value) }) : DA_SALA.includes($("jogo").value) ? novo($("jogo").value, [], $("jogo").value === "desenho" ? { tema: $("tema").value } : {}) : novo($("jogo").value, [$("a").value, $("b").value], $("jogo").value === "damas" ? { minutos: Number($("minutos").value) } : {}))
   $("comecar").onclick = comecar
   let anonimos = ""
@@ -303,6 +364,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
       $("tema").innerHTML = `<option value="">Misturado</option>${e.temas.map((t) => `<option>${esc(t)}</option>`).join("")}`
       if (e.temas.includes(era)) $("tema").value = era
     }
+    mostrarVotacao(e)
     mostrarAnonimos(e.anonimos ?? [])
     mostrarGente(e)
     mostrarRespostas(j)
@@ -362,6 +424,7 @@ export function montarAbaJogos(raiz) {
     baixar: (login) => manda("baixar", { login }),
     perdoar: (de) => manda("perdoar", { de }),
     apagar: (id, sim) => manda("apagar", { id, sim }),
+    votacao: (faz, mais) => manda("votacao", { faz, ...mais }),
     cena: (jogo) => manda("cena", { jogo }),
   })
   const ver = () => {

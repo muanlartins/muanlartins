@@ -33,8 +33,9 @@ const novo = (login) => ({ login, mortes: 0, passes: 0, postas: 0 })
 const naTurma = (jogo, login) => jogo.turma.some((p) => p.login === login)
 const trocar = (jogo, login, muda) => jogo.turma.map((p) => (p.login === login ? { ...p, ...muda(p) } : p))
 
+// (called by the arcade's vote nobody is picked to run: Luan, when he's in the room)
 export function abrir({ id, inscritos = [], lutadores = [], vidas }, agora) {
-  const corre = lutadores[0] ? String(lutadores[0]).toLowerCase() : null
+  const corre = lutadores[0] ? String(lutadores[0]).toLowerCase() : inscritos.includes("muanlartins") ? "muanlartins" : null
   const n = VIDAS.includes(vidas) ? vidas : 10
   return { id: String(id), nome: "maldade", tipo: "maldade", lutadores: [], respostas: {}, corre, pronto: false, turma: inscritos.filter((l) => l !== corre).slice(0, TURMA_MAX).map(novo), roteiro: null, armadilhas: [], rodada: 0, fase: "chamada", faltam: {}, comeco: n, vidas: n, vida: 0, resta: TEMPO, sala: 0, venceu: null, podio: null, fecha: null, em: agora }
 }
