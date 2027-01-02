@@ -30,7 +30,7 @@ const rosto = (olhos, boca, marcas = []) => ({ olhos, iris: "simples", sobrancel
 /** The box's own 3D props (scripts/camarote/aderecos/), worn for their pictures only: a look's `veste` (personagem.js). */
 const PECAS = new URL("./camarote/pecas.json", import.meta.url).href
 export const COM_OCULOS = { de: PECAS, pecas: { oculos: { id: "oculos-escuros", cores: ["#15171f", "#161c2e", "#8fa6d8"] } } }
-export const COM_BINOCULO = { de: PECAS, pecas: { mao: { id: "binoculo", cores: ["#f0b83c", "#123a9c", "#f7f1e4"] }, mao2: undefined } }
+export const COM_BINOCULO = { de: PECAS, pecas: { mao: { id: "binoculo", cores: ["#f0b83c", "#123a9c", "#f7f1e4"] }, mao2: null } }
 /** The guard (a dark suit, and the shades of COM_OCULOS) and the waiter. */
 export const SEGURANCA = codigoDe({
   v: 1, pele: "#8d5a3a", corpo: corpo(0, 1), rosto: rosto("sereno", "reta"),

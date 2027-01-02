@@ -312,7 +312,11 @@ async function carregarReceita(ref, veste = null) {
   const padrao = ref.startsWith("KP:")
   const receita = padrao ? R.receitaPadrao(ref.slice(3), kit.catalogo) : R.receitaDoCodigo(ref)
   if (!receita) return null
-  if (veste) Object.assign(receita.pecas, structuredClone(veste.pecas))
+  // (a slot given as null is emptied: the hands that hold the prop let go of what they had)
+  for (const [slot, peca] of Object.entries(veste?.pecas ?? {})) {
+    if (peca) receita.pecas[slot] = structuredClone(peca)
+    else delete receita.pecas[slot]
+  }
   if (!padrao) await K.completarCatalogo?.(kit, receita)
   const preparada = await K.prepararReceita(kit, receita)
   // a ready-made character (elenco.js's PRONTOS) takes the team's colour on its shirt, as the plain default does
