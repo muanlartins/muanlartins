@@ -339,7 +339,7 @@ export const channel = {
   museu: {
     title: { pt: "Museu", en: "Museum" },
     description: {
-      pt: "Os campeonatos da torcida com os números de cada um, os títulos, o ranking e os lances que entraram pra história do canal.",
+      pt: "Os campeonatos da torcida com os números de cada um, os jogos da live com a foto do pódio, os títulos, o ranking e os lances que entraram pra história do canal.",
       en: "The crowd's tournaments with everyone's numbers, the titles, the ranking and the plays that made the channel's history.",
     },
   },
