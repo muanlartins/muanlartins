@@ -79,7 +79,7 @@
     {
       "id": "galvao",
       "titulo": "Com o Galvão",
-      "texto": "Ele comenta as partidas e conversa com quem chama. É uma voz de IA, uma imitação de brincadeira.",
+      "texto": "Ele assiste às partidas e responde quem chama. É uma voz de IA, uma imitação de brincadeira.",
       "nota": "Ele responde na ordem, e espera eu parar de falar. Ele lembra de quem conversa com ele. Pra ele apagar o que sabe de você, manda “Galvão, me esquece”.",
       "comandos": [
         { "comando": "!galvao", "apelidos": ["!galvão"], "uso": "!galvao e o que você quer dizer, ou escreve “Galvão” na mensagem", "texto": "O Galvão, a voz de IA da live, lê a sua mensagem e responde em voz alta quando chegar a sua vez. Nas partidas e na conversa entre elas.", "dica": "escreve Galvão na mensagem e ele te responde por voz", "painel": false }

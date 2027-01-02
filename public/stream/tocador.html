@@ -149,9 +149,18 @@
           galvaoFalando = null
         })
       }
-      if (COMENTARISTA !== "0")
-        new EventSource(`${COMENTARISTA}/falas`).onmessage = ({ data }) => {
+      if (COMENTARISTA !== "0") {
+        // Everything he sends goes on to his cards in the call (voz.js's ouvirGalvao), which open no connection of their
+        // own: a browser holds six to the same address, and the scenes already take most of them.
+        const cartoes = new BroadcastChannel("galvao")
+        const fonte = new EventSource(`${COMENTARISTA}/falas`)
+        let retrato = { fase: "dormindo", aqui: false }
+        fonte.onerror = () => cartoes.postMessage((retrato = { fase: "dormindo", aqui: false }))
+        setInterval(() => cartoes.postMessage(retrato), 2000)
+        fonte.onmessage = ({ data }) => {
           const d = JSON.parse(data)
+          if ("aqui" in d) retrato = d
+          cartoes.postMessage(d)
           if (d.calar) {
             vezDoGalvao++
             // Luan started talking: gone in a breath, without the click of a cut
@@ -159,6 +168,7 @@
             galvaoFalando?.fonte.stop(ctx.currentTime + 0.12)
           } else if (d.texto && d.modo === "partidas") falaDoGalvao(d)
         }
+      }
       if (window.Gol?.PARTITURAS[GOL]) addEventListener("click", () => musicaDoGol(GOL))
     </script>
   </body>

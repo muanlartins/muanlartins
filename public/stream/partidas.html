@@ -1422,8 +1422,8 @@
           .catch(() => null)
       /** An online match he plays against someone, with him to be heard on it. */
       function minha() {
-        if (!galvao || galvao.partidas === "nao" || !match?.playlist || match.playlist === 6 || !match.players.length) return false
-        if (galvao.soNaLive && !onAir(state.sessions.at(-1))) return false
+        if (!galvao || !galvao.ligado || !match?.playlist || match.playlist === 6 || !match.players.length) return false
+        if (!onAir(state.sessions.at(-1))) return false
         const eu = me()
         return !!eu && Object.values(match.roster).some((p) => p.TeamNum !== eu.TeamNum)
       }
@@ -1471,7 +1471,7 @@
           // A training, with nobody against him, is no match either: !galvao went unanswered there.
           const sozinho = !privada() && new Set(Object.values(match?.roster ?? {}).map((p) => p.TeamNum)).size < 2
           const semPartida = !match?.players.length || finished.has(match.guid) || sozinho
-          if (galvao && semPartida && galvao.papo !== "nao" && (onAir(state.sessions.at(-1)) || galvao.soNaLive === false)) {
+          if (galvao?.ligado && semPartida && onAir(state.sessions.at(-1))) {
             cenaDoGalvao = (await request("GetCurrentProgramScene"))?.sceneName ?? null
             return void aoGalvao({ tipo: "papo", cena: cenaDoGalvao })
           }
@@ -1514,7 +1514,7 @@
       let olhando = false
       async function olhar() {
         if (olhando || !galvao || !obsReady || !match || finished.has(match.guid)) return
-        const fonte = privada() ? galvao.campeonato !== "nao" && "Campeonato" : minha() && GAME_SCENES.includes(cenaDoGalvao) && "Rocket League"
+        const fonte = privada() ? galvao.ligado && "Campeonato" : minha() && GAME_SCENES.includes(cenaDoGalvao) && "Rocket League"
         if (!fonte) return
         olhando = true
         try {
