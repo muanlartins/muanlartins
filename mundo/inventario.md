@@ -12,6 +12,7 @@ publicado continua abrindo, porque link antigo não pode quebrar.
 | `/canal/agenda` | torre do relógio |
 | `/canal/comandos` | menu, Ajuda |
 | `/canal/sigma` | a fonte do Σ |
+| `/canal/museu`, campeonatos e jogos | museu, na ilha do estádio |
 | `/canal/minijogos`, `/jogar`, `/jogar/quiz` | Fliperama |
 | `/canal/backstage` | Oficina |
 | `/canal/roadmap` | o terreno em obra |
@@ -21,7 +22,6 @@ publicado continua abrindo, porque link antigo não pode quebrar.
 | `/torcedor/<login>` | a casa de cada um |
 | `/retrospectiva` | sua casa: o álbum |
 | `/conteudo/rocket-league`, fundamentos, ranqueada | ilha do estádio |
-| `/conteudo/rocket-league/museu` | museu, na ilha do estádio |
 | `/rlr/` | Sala de Análise, na ilha do estádio |
 | `/conteudo/diversos/celeste` | ilha da montanha |
 | `/conteudo/diversos/terraria` | ilha da floresta |
@@ -33,6 +33,8 @@ publicado continua abrindo, porque link antigo não pode quebrar.
 
 ## Cenas da live
 
+Cena por cena, com painéis, comandos e a ordem: [live.md](live.md), que vale sobre esta tabela.
+
 | Cena | No mundo | O que falta |
 |---|---|---|
 | Jogo | telão do estádio | a captura continua no OBS |
@@ -40,9 +42,10 @@ publicado continua abrindo, porque link antigo não pode quebrar.
 | Campeonato, Sorteio | estádio | lugar novo; pódio e gramado do árbitro já são de Blender |
 | Análise | ilha do estádio | já é de Blender |
 | Ringue | ginásio, na ilha do estádio | a arena já é de Blender |
-| Jogos | Fliperama | os quatro cenários já são de Blender |
+| Jogos do celular | Fliperama | os cenários já são de Blender; são nove jogos desde 2027-01-02 |
+| Xadrez | uma mesa na praça | a praça do Xadrez já é de Blender |
 | Festa | uma casa do bairro | já é de Blender; pesa 68 MB, precisa emagrecer |
-| Cinema | Cinema | refazer no Blender |
+| Cinema | Cinema | feito, com o painel de hoje; falta a torcida de verdade |
 | Teatro | ao lado do Cinema | refazer no Blender |
 | Tribunal | prédio próprio | refazer no Blender |
 | Terapia | consultório no bairro | refazer no Blender |

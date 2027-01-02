@@ -10,11 +10,15 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 - [Bichinhos](bichinhos.md): quem são, como se mexem e como fazer outro.
 - [A torre](aincrad.md): os andares e o combate, com um protótipo pra jogar.
 - [As próximas sessões](sessoes.md): como o trabalho se divide daqui, e o que cada parte precisa.
+- [A live dentro do mundo](live.md): cada cena, painel e comando de hoje, o lugar dele aqui e a ordem dos passos.
 - [Menu](menu.md): o menu rápido, o que já faz e o que falta.
 
 ## O que está decidido
 
-- **É surpresa.** Tudo fica local até ficar pronto: nada de push, PR, roadmap ou menção em público.
+- **Deixou de ser segredo** (Luan, 2027-01-02: ele já contou). O que vale agora: **o site e a live de hoje não mudam** até o mundo estar completo, e
+  a virada é uma só. Nada de roadmap, link ou release antes disso.
+- **Toda cena da live vira um lugar do mundo** e o site inteiro também. Os painéis de hoje mandam nos lugares; redesenhar fica pro fim ([live.md](live.md)).
+- Visitar o mundo na live é mostrar o navegador, com a câmera ligada, como em qualquer jogo.
 - Um bairro pequeno e denso que cresce, em ilhas no céu ligadas por um trem. Viajar não tem tela de carregamento.
 - Várias ilhas de moradia, as mais privilegiadas conforme o rank de Σ. Os ranks crescem junto com a torcida.
 - Servidor de preço fixo, na região mais barata (`us-east-1`). Nunca pagar por mensagem.
@@ -22,7 +26,8 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 - Mora no mundo quem entrou uma vez com a Twitch e segue o canal (Luan, 2027-01-01). O resto é um fantasminha que observa.
   Quem é banido na Twitch fica fora. Só o Luan expulsa, e as denúncias chegam no Discord.
 - Quem volta em menos de 10 minutos aparece onde parou. Depois disso, acorda na própria cama.
-- Na primeira versão, só mensagens prontas. Voz, texto livre, móveis e bichos ganham sessões próprias.
+- Chat próprio de texto e de voz, com canal global e de perto (Luan, 2027-01-02), numa sessão só dele. Até lá, só mensagens prontas. Ninguém é teleportado
+  porque falou no chat da Twitch.
 - Cenário colorido e pintado. O azul Klein é só do que é mágico.
 - Canal, conteúdo, pessoal e profissional deixam de ser divisões. Tudo tem um lugar no mundo e um atalho no menu.
 - O Pix também abre ilha. Depois de Lenda, cada degrau é um andar de uma torre no céu, que ganha a própria sessão.
@@ -44,7 +49,8 @@ câmera. Este é o ponto de partida de quem for mexer nele. Decisões do Luan, 2
 | Visitar a casa de quem está online, com porta que tranca | pra ver; precisa do servidor |
 | Bichinhos: gato, cachorro, nuvelo e dragãozinho | pra ver ([bichinhos.md](bichinhos.md)) |
 | Várias pessoas juntas, visitante sem corpo | funciona no servidor desta máquina |
-| Câmera pra live | pra ver, ainda fora do OBS |
+| Câmera que passeia | pra ver |
+| Cinema na live, com o painel de hoje, e a mesma sessão pra quem está no mundo | pra ver; ainda não aberto no OBS ([live.md](live.md)) |
 | Torre e combate | proposta com um andar jogável ([aincrad.md](aincrad.md)) |
 | Entrar com a Twitch de verdade | pronto (`?twitch`); testado com uma Twitch simulada, falta a conta do Luan |
 | Casa, bicho, ilha e lugar salvos na conta | pronto |
@@ -142,7 +148,10 @@ site, pra quem não aguenta. Aparelho de teste: Galaxy S24 Ultra; o mais fraco a
 - **Lugar fechado** é uma cena própria (`sala.js`), com luz e chão próprios. A parede entre você e a câmera some, como numa
   casa de boneca. Só carrega quando alguém entra.
 - **Cinema:** a live é o player do YouTube atrás da imagem, com um furo na tela por onde ele aparece. Conta como
-  visualização normal.
+  visualização normal. Com uma sessão no ar (`bancada/cinema.js`), quem manda é o painel da live; as lives gravadas são só pra quando não há sessão.
+- **Cena da live:** `&cena=cinema` é a página do OBS (`bancada/televisao.js`). O servidor repassa a sessão por `/admin/cinema`, e `servidor/cinema.js`
+  diz o que pode sair do PC do Luan.
+- **O piso de cada sala** fica 1,2 cm acima do chão da ilha (`ACIMA`, em `sala.js`). Na mesma altura, o chão claro aparecia por cima.
 - **Fliperama:** Duelo e Corrida são as páginas que o canal já tem. Nelas a pessoa assiste, não joga. A Torre se joga.
 - **Casa da Festa:** é a mesma casa da live (`public/stream/festa/casa_assada.js`), inteira, com as paredes que abaixam. O portão fica na praça. `bancada/festa.js`
   acha o chão livre e os 56 assentos no próprio modelo, abre a vista entre a câmera e a pessoa, e acende as luzes à noite. Os GLBs saem da release
@@ -164,7 +173,8 @@ site, pra quem não aguenta. Aparelho de teste: Galaxy S24 Ultra; o mais fraco a
 | `bancada/bichos.js`, `trem.js`, `moradores.js`, `rotina.js` | bichinhos, trem, moradores |
 | `bancada/rede.js`, `servidor/` | as outras pessoas ([como funciona](../scripts/mundo/servidor/README.md)) |
 | `bancada/conta.js` | entrar com a Twitch, do mesmo jeito que o site |
-| `bancada/camera.js` | a câmera pra live |
+| `bancada/camera.js` | a câmera que passeia |
+| `bancada/televisao.js`, `cinema.js`, `servidor/cinema.js` | o mundo na live, e a sessão do Cinema |
 | `bancada/visual.js`, `texturas/` | luz, pintura, céu, grama, bloom |
 | `blender/`, `assar/` | os modelos, e o que se tira deles |
 | `aincrad/` | a torre |
@@ -182,6 +192,7 @@ MUNDO_PASTA=memoria node scripts/mundo/servidor/servidor.mjs    # só pra ter ma
 | `&servidor&ficha=ana` · `&servidor` | entra como `ana` · como visitante |
 | `&twitch` | entra com a Twitch de verdade; só na porta 3000 (`servidor.mjs 3000`), que a Twitch conhece |
 | `&camera` · `&hora=noite` · `&hora=real` | a câmera da live · a hora do dia |
+| `&cena=cinema` | o Cinema como a live mostra, comandado pela aba Cinema de `/stream/sala-painel.html` no mesmo endereço |
 | `&gente=8` · `&grama=0.3` · `&dpr=1` | pra aparelho fraco |
 
 Pra refazer os modelos, que ficam fora do git, em `~/.local/share/muanlartins/mundo/modelos`:

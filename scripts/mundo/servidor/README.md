@@ -142,6 +142,10 @@ curl -X POST -H "x-mundo-admin: $MUNDO_ADMIN_CHAVE" -d '{"i": 12, "horas": 24}' 
 
 Também há `GET /admin/pessoas` e `GET /admin/estado`, com a mesma chave. `expulsar` aceita `conta` no lugar de `i`.
 
+`POST /admin/cinema` diz o que passa no cinema: `{sessao, etapa, conteudo, agito}`, repetido a cada 20 s pela página da live, ou `null` pra encerrar. Todo mundo
+recebe `{t:"cinema", sessao}`, e quem chega depois recebe junto da `sala`. Sem notícia por um minuto, a sessão acaba. Só canal da Twitch e vídeo do YouTube
+passam; o resto vira "a live do canal" (`cinema.js`). É a única rota de admin que um navegador pode chamar, e só dos endereços de `MUNDO_ORIGENS`.
+
 ## Trocar quem diz quem é
 
 `criarServidor({ identificar })` recebe `async (ficha) => ({ conta, nome, visual })`, `null` se a ficha não vale, e um erro
