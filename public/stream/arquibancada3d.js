@@ -1243,8 +1243,8 @@ export function criarArquibancada(tela, opcoes = {}) {
   const alivioDe = (f) => ALIVIO[Math.floor(acasoDe(f.ordemBomba + 31) * ALIVIO.length)]
   const festaDe = (f) => FESTA[Math.floor(acasoDe(f.ordemBomba + 47) * FESTA.length)]
   const temNota = (f) => f.ordemBomba % 5 === 2
-  /** When this one is up again after it. */
-  const voltaDe = (f) => BOMBA.volta - 250 + acasoDe(f.ordemBomba + 3) * 950
+  /** When this one is up again after it: in Jogo, as the camera leaves the stand; elsewhere, once the dust is gone. */
+  const voltaDe = (f) => (evento.zoom ? BOMBA.volta - 250 : BOMBA.abre + 1500) + acasoDe(f.ordemBomba + 3) * 950
   function bombardear(m, x, t, f, k) {
     f.ordemBomba ??= Math.round(x / 40) // (came in after it started)
     const a = acasoDe(f.ordemBomba)
@@ -1265,9 +1265,9 @@ export function criarArquibancada(tela, opcoes = {}) {
       const abaixo = mola(t, some, some + 300)
       // up to look, each when they dare; down at a beep that startles them; up again
       const espia = BOMBA.deita + 150 + b * 1300
-      const susto = a < 0.45 ? BOMBA.conta + (1 + Math.floor(b * 2)) * BOMBA.passo : Infinity
+      const susto = a < 0.45 ? BOMBA.conta + (1 + Math.floor(b * 2)) * BOMBA.passo : 1e9
       const olha = rampa(t, espia, espia + 420) * (1 - rampa(t, susto, susto + 110) * (1 - rampa(t, susto + 420, susto + 800)))
-      const alivio = BOMBA.zero + 330 + a * 380
+      const alivio = BOMBA.zero + 180 + a * 380
       const fora = rampa(t, alivio, alivio + 260)
       m.dy = fundo * 0.47 * abaixo * (1 - 0.52 * olha) * (1 - fora)
       if (fora > 0.1) {
@@ -1302,7 +1302,7 @@ export function criarArquibancada(tela, opcoes = {}) {
   /** After the fans, over them: the smoke off their heads and the marks. */
   function depoisDaBomba(agora, k) {
     const t = agora - evento.em
-    if (t < BOMBA.volta - 300 || t > BOMBA.fim) return
+    if (t < BOMBA.abre || t > BOMBA.fim) return
     for (const f of sentados) {
       if (!f.alvo || f.saiu != null || !fotosDe(f)) continue
       const sai = voltaDe(f)
@@ -2371,7 +2371,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     },
     confete: () => soltarConfete(),
     /** The Bomba (bomba/tempo.js): `desde` its clock's zero, epoch ms; `cancelar` ends it. */
-    bomba({ desde, cancelar = false } = {}) {
+    bomba({ desde, cena, cancelar = false } = {}) {
       if (cancelar) {
         if (evento?.tipo === "bomba") evento = null
         return
@@ -2379,7 +2379,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       const t = Date.now() - desde
       if (!(t < BOMBA.fim)) return
       const agora = performance.now()
-      evento = { tipo: "bomba", em: agora - t, ms: BOMBA.fim, placa: null, x0: null }
+      evento = { tipo: "bomba", em: agora - t, ms: BOMBA.fim, placa: null, x0: null, zoom: cena === "Jogo" }
       for (const f of todas.values()) f.mov = null
       if (foco) foco.ate = Math.min(foco.ate, agora + 360)
       agito("bomba", agora)

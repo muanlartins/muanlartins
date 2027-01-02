@@ -164,28 +164,30 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
         gl_FragColor = vec4(col * k, k);
       }`)
 
-    // Its light on him: he goes dark against it, his edge towards the fire burning.
-    const luz = camada(/* glsl */ `
+    // Its light on him: he goes dark against it, warm on its side, his edge towards it burning. Two passes over whatever
+    // the camera shows (a filter's robe too): one multiplies, one adds.
+    const LUZ = /* glsl */ `
       uniform vec4 uOnde;
       void main() {
-        float ele = eleEm(vUv);
+        float ele = eleEm(vUv) * uCeu;
         if (ele < 0.01) discard;
-        vec3 cam = semAzul(texture2D(uCam, camUv(vUv)).rgb);
         vec2 f = vec2(uOnde.x, uOnde.y + uOnde.w * 0.12), v = (f - vUv) * vec2(uAspect, 1.0);
+    `
+    const tom = camada(LUZ + /* glsl */ `
+        float lado = clamp(0.5 + dot(vUv - uRosto.xy, normalize(v)) * 2.2, 0.0, 1.0);
+        gl_FragColor = vec4(mix(vec3(1.0), mix(vec3(0.66, 0.53, 0.54), vec3(1.0, 0.78, 0.60), lado * (0.35 + 0.65 * uFogo)), ele), 1.0);
+      }`, { blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })
+    const brilho = camada(LUZ + /* glsl */ `
+        vec3 cam = semAzul(texture2D(uCam, camUv(vUv)).rgb);
         vec2 para = normalize(v) / vec2(uAspect, 1.0);
         float l = lum(cam), longe = 1.0 / (1.0 + dot(v, v) * 1.2);
         // the burning edge: him here, and not a little further towards the fire
         float fina = 1.0 - eleEm(vUv + para * 0.0075), larga = 1.0 - maskAt(vUv + para * 0.035, 2.0);
         float vira = 1.0 - smoothstep(0.25, 1.0, maskAt(vUv + para * 0.10, 3.4));
-        // (graded, not painted: his picture stays under it, and his skin keeps its own colour)
-        float lado = clamp(0.5 + dot(vUv - uRosto.xy, normalize(v)) * 2.2, 0.0, 1.0);
-        vec3 col = cam * mix(vec3(0.66, 0.53, 0.54), vec3(1.20, 0.86, 0.64), lado * (0.35 + 0.65 * uFogo));
         vec3 fogo = mix(vec3(1.0, 0.34, 0.08), vec3(1.0, 0.74, 0.42), uFogo);
-        col += fogo * (cam * 1.9 + 0.05) * (vira * 0.75 + larga * 0.55) * (0.30 + uFogo) * longe;
-        col += fogo * fina * (0.35 + 0.75 * uFogo) * (0.5 + l);
-        float k = ele * max(uCeu, 0.0);
-        gl_FragColor = vec4(min(col, 1.0) * k, k);
-      }`)
+        vec3 col = fogo * (cam * 1.9 + 0.05) * (vira * 0.75 + larga * 0.55) * (0.30 + uFogo) * longe + fogo * fina * (0.35 + 0.75 * uFogo) * (0.5 + l);
+        gl_FragColor = vec4(min(col, 1.0) * ele, 0.0);
+      }`, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })
 
     // His hair on end: from his head's outline out, strands made of the camera's own picture of his hair, drawn out.
     // (how far out his hair goes at each angle, measured first into a strip of 96: read by every pixel of every strand)
@@ -336,8 +338,8 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
     const fumaca = quad(new THREE.MeshBasicMaterial({ map: telaTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }))
     carregarFumaca()
     // (built in the background from the siren on, seconds before they show: a shader built as it draws freezes every page)
-    for (const c of [horizonte, luz, contorno, cabelo, cinza, sombra, fumaca]) renderer.compileAsync(c, camera).catch(() => {})
-    return { u, horizonte, luz, contorno, tira, cabelo, cinza, sombra, cena, camera, bomba, visor, visorTex, tela, g: tela.getContext("2d"), telaTex, fumaca, get material() { return material } }
+    for (const c of [horizonte, tom, brilho, contorno, cabelo, cinza, sombra, fumaca]) renderer.compileAsync(c, camera).catch(() => {})
+    return { u, horizonte, tom, brilho, contorno, tira, cabelo, cinza, sombra, cena, camera, bomba, visor, visorTex, tela, g: tela.getContext("2d"), telaTex, fumaca, get material() { return material } }
   }
 
   // ---------- The counter: seven segments ----------
@@ -378,7 +380,7 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
   function moverBomba(dt) {
     const { bomba, u } = pecas
     const comp = Math.min(3.5 * rosto.w, 330) / 2 // half its length, in pixels: one unit of the model
-    const [cx, cy] = noRosto(0, -1.34) // the top of his hair
+    const [cx, cy] = noRosto(0, -1.26) // a little into the top of his hair, its weight on it
     const pousada = T.toca + 560
     let x, y, giro, rola
     if (t < T.toca) {
@@ -585,7 +587,10 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
     },
     sobre(renderer, ortho) {
       if (!visivel) return
-      if (horizonteOn()) renderer.render(pecas.luz, ortho)
+      if (horizonteOn()) {
+        renderer.render(pecas.tom, ortho)
+        renderer.render(pecas.brilho, ortho)
+      }
       if (sujo()) renderer.render(pecas.cinza, ortho)
     },
     livre(renderer, ortho) {

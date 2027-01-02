@@ -31,7 +31,7 @@ export const T = {
   explode: 7900,
   poeira: 11000, // the dust wall leaves the horizon
   coberto: 11850, // it covers everything
-  abre: 12900, // it starts to open: him with the hair and the ash
+  abre: 12650, // it starts to open: him with the hair and the ash
   volta: 17000, // the camera back to its frame
   placas: 17900, // the stand's marks
   limpa: 20400, // the ash falls off

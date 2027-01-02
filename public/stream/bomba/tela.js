@@ -20,6 +20,7 @@ export function parar() {
   atual.som?.parar()
   cancelAnimationFrame(atual.quadro)
   atual.poeira.fechar()
+  atual.abertura.fechar()
   atual.cogumelo?.fechar()
   atual.tela.remove()
   atual = null
@@ -33,8 +34,9 @@ export function tocar(pedido, audio) {
   tela.height = H
   tela.style.cssText = `position:absolute;inset:0;width:${W}px;height:${H}px;pointer-events:none`
   document.querySelector(".stage").append(tela)
-  const a = (atual = { tela, g: tela.getContext("2d"), quadro: 0, som: null, poeira: filme("midia/poeira.bin"), cogumelo: pedido.caixa ? null : filme("midia/cogumelo.bin") })
+  const a = (atual = { tela, g: tela.getContext("2d"), quadro: 0, som: null, poeira: filme("midia/poeira.bin"), abertura: filme("midia/poeira.bin"), cogumelo: pedido.caixa ? null : filme("midia/cogumelo.bin") })
   a.poeira.carregar()
+  a.abertura.carregar() // (the same film at another place: each keeps only the pictures about to show)
   a.cogumelo?.carregar()
   if (audio) {
     audio.ctx.resume()
@@ -65,17 +67,21 @@ function pintar(g, f, s, alfa = 1) {
   return true
 }
 
-// The dust's own film: it covers the camera 0.75 s in, and starts to open 1.95 s in. Here it waits covered as long as
-// the clock says, rolling slowly.
-const COBRE = 0.85
-const ABRE = 1.85
-function segundosDaPoeira(t) {
-  if (t < T.coberto) return 0.1 + ((t - T.poeira) / (T.coberto - T.poeira)) * (COBRE - 0.1) - 0.1
-  if (t < T.abre) return COBRE - 0.1 + ((t - T.coberto) / (T.abre - T.coberto)) * (ABRE - COBRE)
-  return ABRE - 0.1 + ((t - T.abre) / 1000) * 1.55
+// The dust's own film: it has covered the camera 0.85 s in, and starts to open 1.85 s in. Between the two its camera is
+// inside the dust, a blur: here it stays on the last billows, rolling slowly, and melts into the opening.
+const COBRE = 0.75
+const ABRE = 1.75
+const NA_POEIRA = 0.2
+function poeiraEm(g, f, abertura, t, some) {
+  if (t > T.coberto && t < T.abre) abertura.em(ABRE)
+  if (t < T.coberto) return pintar(g, f, ((t - T.poeira) / (T.coberto - T.poeira)) * COBRE, some)
+  const rola = COBRE + suave(t, T.coberto - 400, T.abre + 400) * NA_POEIRA
+  const troca = suave(t, T.abre - 250, T.abre + 250)
+  if (troca < 1 && !pintar(g, f, rola, some)) return false
+  return troca <= 0 || pintar(g, abertura, ABRE + (Math.max(0, t - T.abre) / 1000) * 1.55, some * troca)
 }
 
-export function desenhar(g, t, { poeira, cogumelo }) {
+export function desenhar(g, t, { poeira, abertura, cogumelo }) {
   if (t < 0) return
   if (t < T.explode) alerta(g, t)
   if (cogumelo && t >= T.explode && t < T.abre) {
@@ -89,9 +95,8 @@ export function desenhar(g, t, { poeira, cogumelo }) {
     pintar(g, cogumelo, s * 1.16)
   }
   if (t >= T.poeira) {
-    const s = segundosDaPoeira(t)
     const some = 1 - suave(t, T.abre + 750, T.abre + 1900)
-    const ok = some > 0 && pintar(g, poeira, s, some)
+    const ok = some > 0 && poeiraEm(g, poeira, abertura, t, some)
     // (its pictures late or missing: the screen still goes dark for the camera's change)
     if (!ok && some > 0) {
       g.fillStyle = `rgba(70,38,28,${suave(t, T.poeira + 300, T.coberto) * (1 - suave(t, T.abre, T.abre + 900))})`
@@ -102,9 +107,9 @@ export function desenhar(g, t, { poeira, cogumelo }) {
     if (dentro > 0) {
       const v = g.createRadialGradient(W * 0.66, H * 0.42, 60, W * 0.6, H * 0.5, 1150)
       const q = 1 - suave(t, T.coberto, T.abre)
-      v.addColorStop(0, `rgba(255,140,50,${0.5 * q * dentro})`)
-      v.addColorStop(0.5, `rgba(90,35,18,${0.25 * dentro})`)
-      v.addColorStop(1, `rgba(14,8,10,${0.7 * dentro})`)
+      v.addColorStop(0, `rgba(255,140,50,${0.42 * q * dentro})`)
+      v.addColorStop(0.5, `rgba(90,35,18,${0.12 * dentro})`)
+      v.addColorStop(1, `rgba(14,8,10,${0.5 * dentro})`)
       g.fillStyle = v
       g.fillRect(0, 0, W, H)
     }
