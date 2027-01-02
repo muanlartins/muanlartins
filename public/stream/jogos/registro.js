@@ -28,6 +28,10 @@ export function resultado(j) {
     // whoever is standing, in order; the others have no place, only how many trials they got through
     const de = new Map(j.corrida.map((p) => [p.login, p]))
     gente = [...j.podio.map((login, i) => ({ login, lugar: i + 1, provas: j.provas.length })), ...j.resto.map((login) => ({ login, lugar: null, provas: Math.max(0, j.provas.indexOf(de.get(login)?.fora?.prova)) }))]
+  } else if (j.nome === "maldade") {
+    // the runner has the rounds they got through; the others, who their traps got and who their assists were for
+    gente = j.podio.map(({ login, lugar, passou, mortes, passes }) => ({ login, lugar, ...(passou === undefined ? { mortes, passes } : { passou }) }))
+    base.total = j.total
   } else if (j.nome === "quiz") {
     gente = porLugar(j.ranking, (l) => ({ certas: j.certas?.[l] ?? 0 }))
     Object.assign(base, { titulo: j.titulo, total: j.total })

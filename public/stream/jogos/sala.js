@@ -7,11 +7,11 @@ export const SALA = "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
 /**
  * `aoMudar(estado)` at each piece of news: { ligada, recusada, gente, jogo } (jogo.fecha on performance.now()'s clock).
- * `aoOuvir(m)`: what passes by without changing the game (letters typed, strokes, wrong guesses); `estado.tracos` keeps
+ * `aoOuvir(m)`: what passes by without changing the game (letters typed, strokes, wrong guesses, the runner's tape); `estado.tracos` keeps
  * the drawing so far, for a scene that comes up in the middle of it.
  */
 export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
-  const estado = { ligada: false, recusada: false, gente: [], querem: [], anonimos: [], tirados: [], vinculo: null, jogo: null, conjuntos: [], temas: [], tracos: null }
+  const estado = { ligada: false, recusada: false, gente: [], querem: [], anonimos: [], tirados: [], vinculo: null, jogo: null, lobby: null, conjuntos: [], temas: [], tracos: null }
   let s = null
   let tentou = 0
   const abrir = () => {
@@ -29,13 +29,14 @@ export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
         estado.ligada = true
         if (m.jogo && m.jogo.id !== estado.jogo?.id) acerto.pedir()
         estado.jogo = m.jogo && { ...m.jogo, fecha: acerto.fecha(m.jogo) }
-      } else if (m.t === "pong") return acerto.pong(m)
+      } else if (m.t === "lobby") estado.lobby = { ...m, fecha: acerto.fecha(m) }
+      else if (m.t === "pong") return acerto.pong(m)
       else if (m.t === "traco" || m.t === "tracos") {
         const deste = estado.tracos?.jogo === m.jogo && estado.tracos.rodada === m.rodada
         if (m.t === "tracos" || !deste) estado.tracos = { jogo: m.jogo, rodada: m.rodada, lotes: m.t === "tracos" ? m.lotes : [m.lote] }
         else estado.tracos.lotes.push(m.lote)
         return aoOuvir(m)
-      } else if (m.t === "digita" || m.t === "palpite" || m.t === "passo") return aoOuvir(m)
+      } else if (m.t === "digita" || m.t === "palpite" || m.t === "passo" || m.t === "corre") return aoOuvir(m)
       else if (m.t === "presentes") Object.assign(estado, { gente: m.gente, querem: m.querem ?? [], anonimos: m.anonimos ?? [] })
       else if (m.t === "tirados") estado.tirados = m.lista
       else if (m.t === "vinculo") estado.vinculo = { de: m.de, para: m.para, erro: m.erro, em: Date.now() }
@@ -65,6 +66,8 @@ export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
     },
     /** Who's in the game on now: "por", "tirar", "vida", "pular" (the bomb's turn) or "trocar" one of the two called for `para`. */
     jogador: (faz, login, para) => s.readyState === 1 && estado.jogo && s.send(JSON.stringify({ t: "jogador", jogo: estado.jogo.id, faz, login, para })),
+    /** The vote for the next game: "fechar" (the countdown), "abrir" (calls it off), "apurar", "tira" | "poe" a `jogo`, "quiz" with its `conjunto`. */
+    votacao: (faz, dados = {}) => s.readyState === 1 && s.send(JSON.stringify({ t: "votacao", faz, ...dados })),
     /** Lowers a raised hand; lets someone put out of the room come back. */
     baixar: (login) => s.readyState === 1 && s.send(JSON.stringify({ t: "baixar", login })),
     perdoar: (de) => s.readyState === 1 && s.send(JSON.stringify({ t: "perdoar", de })),

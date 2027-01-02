@@ -72,3 +72,14 @@ test("the owner's quiz sets are kept and erased", async () => {
   await evento("$default", "dono", { t: "apagar", id: "q" })
   assert.deepEqual(ultimo("dono").lista, [])
 })
+
+test("a vote for the next game is kept with its connection", async () => {
+  for (const l of ["caio", "duda"]) await evento("$default", l, { t: "entrar", token: `tk-${l}` })
+  const lobby = (id) => caixas.get(id).findLast((m) => m.t === "lobby")
+  const { vez } = lobby("caio")
+  await evento("$default", "caio", { t: "voto", jogo: "bomba", vez })
+  await evento("$default", "duda", { t: "voto", jogo: "bomba", vez })
+  assert.deepEqual(lobby("tv").votos, { caio: "bomba", duda: "bomba" })
+  await evento("$default", "tv", { t: "votacao", faz: "fechar" })
+  assert.ok(itens.get("sala|lobby").lobby.fecha)
+})

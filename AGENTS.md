@@ -576,6 +576,16 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   sync leaves alone. The dock's "Tirar do site" hides one (and undoes it). The site shows them in the Museu's Jogos room
   (`/canal/museu#jogos`, `components/site/jogos/`, `lib/jogos.ts`) and each viewer's "Jogos da live" showcase. The bomb's
   podium is a set of its own, `arraial_podio` (`scripts/jogos/blender/`).
+  **Pista da maldade** (`maldade`; Exp0nja's idea, Luan, 2027-01-02: a game of him against all the viewers, or of anyone
+  the dock's "Quem corre" picks): someone runs six rooms of an obstacle track, up to 20 viewers leave 12 more traps in it
+  each of the 4 rounds from their phones, throw tomatoes, and whoever's trap gets the runner is shown celebrating. Lives
+  are the dock's (5 to 20, two more a round passed), 80 s a round. The room (`infra/sala/maldade.mjs`) keeps the track, the
+  lives and the score; **the runner's own browser plays the run** (`/jogar` holds `maldade.html?corre` in an iframe, by
+  `postMessage`), so the live's delay never costs a jump, and sends a tape of it every 0.1 s (`maldade/fita.js`) that the
+  live's scene plays again with the same rules (`maldade/regras.js`, linked as `infra/sala/maldade-regras.mjs`; the robot
+  that proves each track can still be passed is `robo.js`). A piece of the tape is numbered by the clock, so a page
+  reloaded mid-life is picked up where it is. `maldade.html` alone plays it on a laptop (`?robo=certo|torto` runs by
+  itself). Tests: `infra/sala/maldade.test.mjs`, `scripts/jogos-maldade.test.mjs`.
   **STOP and Último de Pé** (Luan, 2027-01-01; tests in `infra/sala/turma.test.mjs`). **Being on `/jogar` is being in**
   ("já não tem a abertura de inscrições só da pessoa estar na página?"): calling a game for the whole room takes everybody
   with the page open, who asked to play first; "Só assistir" opts out. `stop` (`stop.mjs`, its category bank
@@ -606,6 +616,18 @@ Luan, 2026-12-25, on the podium's second version: "queremos algo bem feito. Volu
 gente fez a sala, com modelos customizados de Blender". Any 3D scene of the channel starts from the Festa's standard, in
 its first version:
 
+  **Between games everyone waits in an arcade** (Luan, 2027-01-01: "um "Lobby" dos jogos pra que não caia sempre no
+  primeiro jogo… pro pessoal poder escolher também"; `jogos/fliperama.js`, the scene named `lobby` in `jogos.html`): a
+  machine per game with the game itself on its screen, and the vote is the crowd: whoever picks a game on `/jogar`
+  (`components/site/jogar/votacao.tsx`) has their character walk to its machine. The rules are `infra/sala/lobby.mjs`,
+  pure: each one's vote is on their own connection, one a person, and it's spent when a game is called (`vez`). The
+  Sala dock's Jogos tab closes it (15 s, then the most voted is called by itself, a tie drawn; a duel calls the first two
+  of the line, then whoever voted for it, and with fewer than two waits for Luan to pick), calls any game without a
+  vote, and takes games out of the day's. The game just played sits one vote out, and the quiz is in it only with a
+  set picked. The machine is one model (`scripts/jogos/blender/fliperama.py`, a loose piece) repeated and tinted by the
+  page, so a new game gets its own by being in `JOGOS`: give it a line in `jogos/fliperama/maquinas.js` (its
+  colours), its film (`node scripts/jogos/telas.mjs <game>`, the sheet on the screen and the still on the phone's card)
+  and its line in `content/jogar.ts` (`nextGame.about`).
 - **The set is modelled in Blender** from code (`scripts/festa/blender/`: real measures, bevels, mouldings, cloth), never
   boxes and cylinders put together in three.js with flat colours.
 - **The light is baked** in Cycles and graded into the toon's look (`base.py`, `graduar.py`); what must change on the

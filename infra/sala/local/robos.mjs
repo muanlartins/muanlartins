@@ -1,11 +1,13 @@
 // People for trying the games alone: they join the local room (servidor.mjs) under real viewers' logins and play.
 //   node infra/sala/local/robos.mjs [how many] [--sala ws://localhost:8134] [--certeza 0.55]
+//   With no game on they vote for the next one (--vota 0.8 of them, over --demora 30000 ms).
 //   In Último de Pé one in eight is caught at each song, and as many break the biscuit (--cai 0.12).
 //   In the bomb they fail one turn in five (--erra 0.2); in the drawing they scribble, and guess by the theme and the letters.
 // In the dance the first of the two misses less (--mira 0.95,0.8). They don't know the answers: in a quiz each picks an option at random, in a number a guess up to 100.
 import { readFileSync } from "node:fs"
 import { duracaoDe, musicaDe, notasDe, SOBRA } from "../danca-notas.mjs"
 import { jogar, lances } from "../damas-regras.mjs"
+import { montar, serve, TIPOS } from "../maldade-regras.mjs"
 import { TEMAS } from "../desenho-palavras.mjs"
 
 const args = process.argv.slice(2)
@@ -123,12 +125,25 @@ for (const login of LOGINS.slice(0, quantos)) {
   let lembra = [] // the bridge, as this one remembers it
   let agora = null
   let chutes = 0
+  let onde = null // the runner on the track
+  let lobby = null
+  let votou = 0
   s.onopen = () => s.send(JSON.stringify({ t: "entrar", token: `local:${login}` }))
   s.onclose = () => console.log("saiu", login)
   s.onmessage = ({ data }) => {
-    const { t, jogo: j } = JSON.parse(data)
+    const m = JSON.parse(data)
+    const { t, jogo: j } = m
+    if (t === "lobby") lobby = m
+    if (t === "onde") onde = m.onde
+    if (t === "jogo") agora = j
+    if (lobby && lobby.vez !== votou && !agora && (votou = lobby.vez) && Math.random() < Number(opt("--vota", 0.8))) {
+      const { vez, opcoes } = lobby
+      // (the first two games are the favourites; a few change their minds)
+      const voto = (ms) => setTimeout(() => !agora && s.send(JSON.stringify({ t: "voto", vez, jogo: opcoes[Math.floor(Math.random() ** 1.5 * opcoes.length)] })), ms)
+      voto(acaso(1500, Number(opt("--demora", 30_000))))
+      if (Math.random() < 0.2) voto(acaso(30_000, 50_000))
+    }
     if (t !== "jogo") return
-    agora = j
     if (!j) return clearInterval(chutes)
     const vez = `${j.id}:${j.rodada}:${j.fase}:${j.cat ?? ""}:${j.nome === "damas" && j.eu >= 0 ? j.n : ""}`
     if (vez === feito) return
@@ -136,7 +151,7 @@ for (const login of LOGINS.slice(0, quantos)) {
     const manda = (r, ms) => setTimeout(() => s.send(JSON.stringify({ t: "resposta", jogo: j.id, rodada: j.rodada, ...r })), ms)
     const depois = (m, ms) => setTimeout(() => agora?.rodada === j.rodada && s.send(JSON.stringify({ jogo: j.id, rodada: j.rodada, ...m })), ms)
     clearInterval(chutes)
-    if (j.fase === "chamada" && (["bomba", "stop", "ultimodepe"].includes(j.nome) || (j.nome === "desenho" && Math.random() < 0.6))) manda({ pronto: true }, acaso(300, 2500))
+    if (j.fase === "chamada" && (["bomba", "stop", "ultimodepe", "maldade"].includes(j.nome) || (j.nome === "desenho" && Math.random() < 0.6))) manda({ pronto: true }, acaso(300, 2500))
     if (j.nome === "bomba" && j.fase === "vez" && j.vez === j.eu) falar(j, (r, ms) => depois({ t: "resposta", ...r }, ms), (texto, ms) => depois({ t: "digita", texto }, ms))
     if (j.nome === "desenho" && j.fase === "palavra" && j.souArtista) manda({ valor: Math.floor(acaso(0, 3)) }, acaso(1500, 4000))
     if (j.nome === "desenho" && j.fase === "desenho" && j.souArtista) rabiscar((lote, ms) => depois({ t: "traco", lote }, ms))
@@ -158,6 +173,13 @@ for (const login of LOGINS.slice(0, quantos)) {
     if (j.nome === "ultimodepe" && j.fase === "vez" && (j.vez === login || (j.corrida[j.eu]?.fora !== null && Math.random() < 0.7))) depois({ t: "resposta", lado: lembra[j.ponte.feitas.length] ?? (Math.random() < 0.5 ? 0 : 1) }, j.vez === login ? acaso(2500, 7000) : acaso(700, 2400))
     if (j.nome === "stop" && j.fase === "escrevendo" && j.jogo) escrever(j, (r, ms) => depois({ t: "resposta", ...r }, ms))
     if (j.nome === "stop" && j.fase === "correcao") for (const x of j.itens) if (!x.donos.includes(login) && Math.random() < (x.texto.length % 3 ? 0.1 : 0.7)) manda({ cat: j.cat, contra: x.chave, sim: true }, acaso(1000, 9000))
+    if (j.nome === "maldade" && j.fase === "armando")
+      for (let n = j.faltam[login] ?? 0; n > 0; n--) {
+        const tipo = Object.keys(TIPOS)[Math.floor(acaso(0, 6))]
+        const livres = montar(j.roteiro).lugares.filter((l) => serve(l, tipo) && !j.armadilhas.some((a) => a.lugar === l.id))
+        if (livres.length) depois({ t: "resposta", lugar: livres[Math.floor(acaso(0, livres.length))].id, tipo, lado: Math.random() < 0.5 ? 1 : -1 }, acaso(2000, 16_000))
+      }
+    if (j.nome === "maldade" && j.fase === "correndo" && !j.corro) chutes = setInterval(() => (agora?.fase === "correndo" && agora.rodada === j.rodada ? onde && s.send(JSON.stringify({ t: "tomate", jogo: j.id, rodada: j.rodada, x: onde[0] + acaso(-1, 4) })) : clearInterval(chutes)), acaso(25_000, 50_000))
     if (j.nome === "quiz" && j.fase === "escolha") {
       const ms = acaso(1200, Number(opt("--ate", 7000)))
       manda({ valor: j.pergunta.tipo === "numero" ? Math.round(acaso(1, 100)) : Math.floor(acaso(0, j.pergunta.opcoes.length)), tempo: ms }, ms)

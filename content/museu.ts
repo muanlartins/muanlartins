@@ -166,10 +166,15 @@ export const MUSEU = {
     votos: (n: number) => `${n} ${n === 1 ? "voto" : "votos"}`,
     unicas: (n: number) => `${n} ${n === 1 ? "resposta única" : "respostas únicas"}`,
     paradas: (n: number) => `gritou STOP ${n === 1 ? "1 vez" : `${n} vezes`}`,
+    // TODO(Luan): rascunho
+    passou: (n: number, total: number) => `correu: passou ${n} de ${total} rodadas`,
+    mortes: (n: number) => `pegou ${n === 1 ? "1 vez" : `${n} vezes`}`,
+    passes: (n: number) => `${n} ${n === 1 ? "assistência" : "assistências"}`,
     /** Último de Pé, by how many trials they got through. */
     caiu: ["caiu na batatinha frita", "caiu no biscoito", "caiu na ponte de vidro"],
     dePe: "ficou de pé",
     nobody: "Ninguém ficou de pé",
+    crowd: "A torcida",
   },
   titulos: {
     label: "Sala de troféus",
