@@ -21,7 +21,7 @@ export async function criarFesta(k, { pintura, hora, alinhar, mundo, pessoas = (
   const uAcesa = { value: 0 } // how dark it is out, so how lit in here
   const sala = criarSala({ pintura, hora, w: 8, d: 8, mundo })
   const [OX, OY, OZ] = mundo.origem, longe = new THREE.Object3D(), noChao = `- vec3(${[OX, OY, OZ].map((v) => v.toFixed(3)).join(", ")})`
-  const casa = await montarCasaAssada({ base: "/modelos/festa/", meshopt: MeshoptDecoder, largura: innerWidth, altura: innerHeight })
+  const casa = await montarCasaAssada({ base: "/modelos/festa-leve/", meshopt: MeshoptDecoder, largura: innerWidth, altura: innerHeight })
   soDentro(casa.grupo, { x0: -8, z0: -7.6, x1: 38.4, z1: 43.4 })
   const portas = trocarPortas(casa, casa.corte.tinta)
   const tons = noMundo(casa.grupo, alinhar)
@@ -45,6 +45,7 @@ export async function criarFesta(k, { pintura, hora, alinhar, mundo, pessoas = (
     float c = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); gl_FragColor.rgb = mix(gl_FragColor.rgb * vec3(0.98, 0.9, 1.22) + vec3(0.02, 0.0, 0.05), gl_FragColor.rgb * vec3(1.04, 1.0, 0.95), smoothstep(0.2, 0.85, c)); }
   if (uAcesa > 0.0) { float l = 0.0; for (int i = 0; i < ${LUZES.length}; i++) { vec3 d = vTubo - uLuzes[i].xyz; d.y *= 0.6; l += exp(-dot(d, d) / (uLuzes[i].w * uLuzes[i].w) * 2.2); } gl_FragColor.rgb *= 1.0 + vec3(1.15, 0.78, 0.2) * min(l, 1.15) * uAcesa; if (vTubo.y > 1.9 && vTubo.z > ${(32.5 + OZ).toFixed(1)} && vTubo.z < ${(41.2 + OZ).toFixed(1)} && vTubo.x > ${(3 + OX).toFixed(1)} && vTubo.x < ${(23 + OX).toFixed(1)} && min(gl_FragColor.r, gl_FragColor.g) > 0.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(2.4, 1.75, 0.95), uAcesa); }`,
   } })
+  const riscos = []; let riscada = true; casa.grupo.traverse((o) => o.isMesh && o.material === casa.corte.tinta && riscos.push(o))
   sala.cena.add(casa.grupo)
   const tom = new THREE.Color(1, 1, 1)
   /** Its light is baked by day: dusk and night are a tint over it. */
@@ -92,6 +93,7 @@ export async function criarFesta(k, { pintura, hora, alinhar, mundo, pessoas = (
     ...k, id: "festa", sala, porta: { x: ENTRADA.x, z: ENTRADA.z }, entrada: { x: ENTRADA.x, z: ENTRADA.z + 0.6, giro: 0 }, filme: null, gente,
     passar() {}, sair() {},
     passo(camera, seg, eu) {
+      { const perto = Math.hypot(camera.position.x - OX - 15, camera.position.z - OZ - 18) < 46; if (perto !== riscada) { riscada = perto; for (const o of riscos) o.visible = perto } } // from afar the ink is under a pixel: half the house for nothing
       sala.passo(camera, seg)
       if (eu) onde.set(eu.x, 1, eu.z); else { camera.getWorldDirection(olhar); onde.copy(camera.position).addScaledVector(olhar, 6) }
       { const s = Math.min(0.1, Math.max(0, seg - (this.antes ?? seg))), l = []; for (const p of pessoas()) if (!p.foi && !p.lugar) { const x = p.x - OX, z = p.z - OZ; if (x > -8 && x < 39 && z > -3 && z < 44) l.push({ x, z }) } portas.passo(s, l, eu && aoPorta) }

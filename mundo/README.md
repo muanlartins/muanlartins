@@ -95,6 +95,20 @@ no WSL; no Windows e no celular ainda não medi.
 imagem por vez e manda os números pro servidor de teste, em `~/.local/share/muanlartins/mundo/medidas`. Depois, jogando, manda uma linha a
 cada 5 segundos (é onde se vê se esquenta). `&medir=jogo` só observa. O celular chega no servidor de teste pelo Tailscale, nunca pela internet.
 
+**No Galaxy S24 Ultra** (2027-01-01, imagem "Alta", antes dos cortes): 60 quadros por segundo em cinco lugares e 56 na Festa; jogando, caía
+pra 42 a 50 na Festa e na praça. Baixar a resolução quase não muda nada: **quem pesa no celular é o triângulo**. Por isso:
+
+| Milhões de triângulos por quadro | Antes | Depois |
+|---|---|---|
+| Praça · Vizinhança · Mirante | 2,8 · 2,4 · 3,3 | 1,7 · 1,5 · 1,5 |
+| Escola · Festa | 3,6 · 4,5 | 2,0 · 2,1 |
+| Memória da página | 497 a 561 MB | 326 a 347 MB |
+
+- Cada ilha é dividida em pedaços de 20 m ao carregar (`bancada/fatias.js`), e só se desenha o que aparece ou faz sombra.
+- Praça, Vizinhança e Mirante também têm versão leve de longe (`GRANDES`, em `ilha.html`; `blender/longe.sh`). A inteira vem a 24 m da beira.
+- A casa da Festa do mundo é `modelos/festa-leve/` (`blender/festa-leve.sh`), com metade dos triângulos; a da live não muda.
+- **Limite pras outras sessões:** nenhum lugar passa de 2 milhões de triângulos por quadro (`__medir()` diz). Peça nova grande entra em pedaços.
+
 **Decidido pro celular** (Luan, 2027-01-01): o mundo inteiro, mais simples; deitado; recomendar Wi-Fi; e um modo "light", com o essencial do
 site, pra quem não aguenta. Aparelho de teste: Galaxy S24 Ultra; o mais fraco ao alcance é um A54.
 

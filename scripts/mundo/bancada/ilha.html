@@ -23,6 +23,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { ALTO } from "./chao.js"
 import { criarCenas } from "./cenas.js"
+import { fatiar } from "./fatias.js"
 import { ILHAS, LUGARES as ONDE, lugarEm } from "../servidor/lugares.js"
 import { HORAS, LUZ, c, carregarPintura, criarAr, criarCeu, criarFinal, criarMateriais, mapaDeLuz, plantar, relogio, tempo } from "./visual.js"
 
@@ -77,7 +78,7 @@ ilha.add(praca, bairro, mirante); ilha.updateMatrixWorld(true)
 function alinhar(geo) {
   for (const nome of ["position", "normal", "color"]) {
     const a = geo.attributes[nome]
-    if (!a || (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute)) continue
+    if (!a || (!a.isInterleavedBufferAttribute && (a.array instanceof Float32Array || a.itemSize === 4))) continue
     const k = a.itemSize, v = new Float32Array(a.count * k)
     for (let i = 0; i < a.count; i++) for (let j = 0; j < k; j++) v[i * k + j] = a.getComponent(i, j)
     if (nome === "color") geo.setAttribute(nome, new THREE.BufferAttribute(Uint8Array.from(v, (x) => Math.round(x * 255)), k, true))
@@ -99,29 +100,29 @@ __carga(0.45, "Pondo os trilhos")
 praca.add(modeloPraca); praca.updateMatrixWorld(true)
 const LM = mapaDeLuz(luzesDe(praca))
 const M = criarMateriais({ H, pintura, luzes: LM, pinta: Number(q.get("pinta") ?? 1) })
-let SIGMA = null, CRISTAL = null
+const SIGMAS = [], CRISTAIS = [], INTEIRAS = q.has("inteiras") || !sufixo // whole islands, for what's drawn from them
 /** An island's model in its clothes; the Σ and the crystal turn about their own stands (the compressed file keeps a place in the mesh itself). */
-function vestirIlha(raiz, giro) {
-  const mats = M.de(giro), malhas = []
-  raiz.traverse((o) => {
-    if (!o.isMesh) return
+function vestirIlha(raiz, giro, n) {
+  const mats = M.de(giro), malhas = [], vieram = []
+  raiz.traverse((o) => o.isMesh && vieram.push(o))
+  for (const o of vieram.flatMap((m) => fatiar(m, { soltar: !INTEIRAS }))) {
     const nome = o.name.replace(/^m_/, "")
-    alinhar(o.geometry); malhas.push(o)
+    malhas.push(o)
     o.material = mats[nome] ?? mats.solido
     o.receiveShadow = ["solido", "pedra", "agua"].includes(nome)
     o.castShadow = ["solido", "vento", "sigma"].includes(nome)
-  })
+  }
   const magico = malhas.find((o) => o.name.replace(/^m_/, "") === "sigma")
   if (!magico) return malhas
   const eixo = new THREE.Group(); raiz.add(eixo)
-  if (raiz === praca) { eixo.add(magico); SIGMA = eixo } else { eixo.position.set(1.5, 0, -0.4); raiz.updateMatrixWorld(true); eixo.attach(magico); CRISTAL = eixo }
+  if (n === "praca") { eixo.add(magico); SIGMAS.push(eixo) } else { eixo.position.set(1.5, 0, -0.4); raiz.updateMatrixWorld(true); eixo.attach(magico); CRISTAIS.push(eixo) }
   return malhas
 }
-vestirIlha(praca, 0)
+vestirIlha(praca, 0, "praca")
 cena.add(ilha)
 const vestirTrem = (o) => { const mats = M.de(0); o.traverse((m) => { if (!m.isMesh) return; const n = m.name.replace(/^m_/, ""); alinhar(m.geometry); m.material = mats[n] ?? mats.solido; m.castShadow = m.receiveShadow = n === "solido" }) }
 const { criarTrem } = await import("./trem.js")
-const trilho = await ler("trilho"); vestirTrem(trilho); cena.add(trilho)
+const trilho = await ler("trilho"); { const l = []; trilho.traverse((o) => o.isMesh && l.push(o)); for (const o of l) fatiar(o, { lado: 30, soltar: !INTEIRAS }) } vestirTrem(trilho); cena.add(trilho)
 const trem = await criarTrem({ cena, ler, url: "/modelos/trilho.json", vestir: vestirTrem, mats: M.de(0) })
 /** The second of the world's day: the same for everybody; a fixed one for pictures. */
 let segundo = Number(q.get("s") ?? (navigator.webdriver ? 1000 : (Date.now() / 1000) % 864000))
@@ -215,16 +216,32 @@ async function trazer(n, raiz, giro, { leve = false, quieta = false } = {}) {
   const nome = leve && sufixo ? n + "-longe" : n, pegar = () => leve && sufixo ? leitor.loadAsync(`/modelos/${nome}.glb`).then((g) => g.scene) : ler(n)
   const modelo = await pegar().catch(() => new Promise((r) => setTimeout(r, 4000)).then(() => ler(n))), y = raiz.position.y
   raiz.add(modelo); raiz.updateMatrixWorld(true); if (!LUZES_DE.has(n)) { LUZES_DE.add(n); LM.somar(luzesDe(raiz)) }
-  const malhas = vestirIlha(raiz, giro); if (leve) for (const m of malhas) m.castShadow = false
-  if (quieta) { for (let i = 0; i < malhas.length; i++) await folego(); await gramar(n, raiz); faltam.delete(n); return }
-  const longe = camera.position.distanceTo(raiz.position) > 34 && !jogo?.dentro && !navigator.webdriver
+  const malhas = vestirIlha(raiz, giro, n); if (leve) for (const m of malhas) m.castShadow = false
+  if (quieta) { for (let i = 0; i < malhas.length; i += 4) await folego(); await gramar(n, raiz); faltam.delete(n); return }
+  const longe = camera.position.distanceTo(raiz.getWorldPosition(new THREE.Vector3())) > 34 && !jogo?.dentro && !navigator.webdriver
   // a mesh a frame: the card takes each whole the first time it's drawn
   for (const m of malhas) m.visible = false
   if (longe) raiz.position.y = y - 22
-  for (const m of malhas) { m.visible = true; await folego() }
+  for (let i = 0; i < malhas.length; i++) { malhas[i].visible = true; if (i % 4 === 3 || i === malhas.length - 1) await folego() }
   for (let k = 0, de = performance.now(); longe && k < 1; ) { k = Math.min(1, (performance.now() - de) / 2600); raiz.position.y = y - 22 * (1 - k) ** 3; await folego() }
   raiz.position.y = y; raiz.updateMatrixWorld(true)
   if (!leve) await gramar(n, raiz); faltam.delete(n)
+}
+// The three big islands, as the places' (cenas.js): a light version from afar, the whole one while somebody is near. The
+// square comes whole, and its light version last. `raio`: from its middle to its edge.
+const GRANDES = [["praca", praca, 0, 27], ["bairro", bairro, GIRO, 34], ["mirante", mirante, 0, 28]].map(([n, raiz, giro, raio]) => ({ n, raiz, giro, raio, leve: new THREE.Group(), cheio: new THREE.Group(), pronta: n === "praca", temLeve: false }))
+for (const g of GRANDES) { if (g.pronta) g.cheio.add(...praca.children); g.raiz.add(g.leve, g.cheio) }
+ilha.updateMatrixWorld(true)
+const CHEGA = 24, SAI = 34
+const inteirar = (g) => (g.pedido ??= trazer(g.n, g.cheio, g.giro, { quieta: true }).then(() => { g.pronta = true }).catch((e) => { console.warn(g.n, e.message); g.cheio.clear(); setTimeout(() => (g.pedido = null), 8000) }))
+const aliviar = (g) => trazer(g.n, g.leve, g.giro, { leve: true }).then(() => { g.temLeve = true })
+function grandes(eu) {
+  for (const g of GRANDES) {
+    const p = g.raiz.position, d = Math.min(Math.hypot(camera.position.x - p.x, camera.position.z - p.z), eu ? Math.hypot(eu.x - p.x, eu.z - p.z) : 1e9) - g.raio
+    if (!g.pronta && g.temLeve && d < CHEGA) inteirar(g)
+    const inteira = g.pronta && (!g.temLeve || d < (g.cheio.visible && !g.leve.visible ? SAI : CHEGA))
+    g.cheio.visible = inteira; g.leve.visible = !inteira
+  }
 }
 /** Everything of a room sent to the card before it's seen, a bit a frame: its shaders, its pictures, its shapes. */
 async function aquecer(grupo) {
@@ -240,7 +257,7 @@ async function aquecer(grupo) {
 // a place's room, built when somebody comes near it
 const INTERIORES = (await import("./interiores.js"))
 const criarLugar = async (nome, mundo) => nome === "festa" ? (await import("./festa.js")).criarFesta(INTERIORES.INTERIORES.festa, { pessoas: () => gente, aoPorta: (p, abre) => jogo?.aoPorta?.(p, abre), pintura, hora: H, alinhar, mundo }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio(INTERIORES.INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores?.mov ?? (await (await import("./gente.js")).carregarMovimentos("/modelos/movimentos.mundo")), novaLuz: luzDaGente, mundo }) : INTERIORES.criarInterior(nome, { ler, pintura, hora: H, alinhar, final, mundo, abrirTela: (...a) => jogo?.abrirTela(...a), verRoadmap: () => jogo?.verRoadmap(), som: () => jogo?.som })
-cenas = criarCenas({ inteiras: q.has("inteiras") || !sufixo, cena, trazer: (n, raiz, modo) => trazer(n, raiz, 0, modo), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
+cenas = criarCenas({ inteiras: INTEIRAS, cena, trazer: (n, raiz, modo) => trazer(n, raiz, 0, modo), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
 window.__cenas = cenas; window.__final = { final, render }
 window.__plano = (nome) => { mirar(nome); quadro(0) }
 window.__olho = (p, a) => { camera.position.set(...p); camera.lookAt(...a); camera.updateMatrixWorld(); final.desenhar(jogo?.cena ?? cena, camera) } // a look from anywhere, the world standing still
@@ -259,10 +276,10 @@ function quadro(dt = 1 / 30) {
   camera.updateMatrixWorld()
   moradores?.viver(dt, { segundo, camera, olhos: jogo?.olhos, so: jogo?.dentro ? jogo.eu : null, falta: faltam.size ? falta : null })
   // the Σ floats and sways towards whoever looks, never its back
-  if (SIGMA) { SIGMA.rotation.y = Math.sin(t * 0.45) * 0.3; SIGMA.position.y = Math.sin(t * 0.9) * 0.08 }
-  if (CRISTAL) { CRISTAL.rotation.y = t * 0.25; CRISTAL.position.y = Math.sin(t * 0.8) * 0.1 }
+  for (const o of SIGMAS) { o.rotation.y = Math.sin(t * 0.45) * 0.3; o.position.y = Math.sin(t * 0.9) * 0.08 }
+  for (const o of CRISTAIS) { o.rotation.y = t * 0.25; o.position.y = Math.sin(t * 0.8) * 0.1 }
   alvo.copy(camera.position).add(camera.getWorldDirection(P).multiplyScalar(18))
-  seguirSol()
+  seguirSol(); grandes(jogo && !jogo.semCorpo && !jogo.dentro ? jogo.eu : null)
   for (const g of gramas) { const u = g.userData; g.visible = Math.hypot(camera.position.x - u.meio.x, camera.position.z - u.meio.z) - u.raio < 78 } // past that every blade is already flat
   final.desenhar(jogo?.cena ?? cena, camera)
   jogo?.escrever()
@@ -327,13 +344,15 @@ if (q.has("medir") && jogo) {
   criarMedicao({ quadro: (dt) => { quadro(dt) }, render, final, botoes, jogo, q, deitar, abriu: () => abriu, pronto: async () => { while (!window.__pronto) await new Promise((r) => setTimeout(r, 200)) }, info: () => ({ desenhos: final.info.chamadas, triangulos: final.info.triangulos, pixels: [render.domElement.width, render.domElement.height] }) })
 } else if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); else if (!faltam.size) jogo.mundo.sentir((n - antes) / 1000); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
 await moradores?.vestirTodos()
-await Promise.all([trazer("bairro", bairro, GIRO), trazer("mirante", mirante, 0), cenas.chegar(jogo?.eu)])
+const [, oBairro, oMirante] = GRANDES, trazerGrande = (g) => (INTEIRAS ? inteirar(g) : aliviar(g))
+await Promise.all([trazerGrande(oBairro), trazerGrande(oMirante), cenas.chegar(jogo?.eu)])
 // the castle of floors, far in the sky behind everything (aincrad/blender/castelo.py): last to come, and no shadow
 {
   const castelo = await ler("aincrad-castelo"), mats = M.de(0); castelo.position.set(-82, 44, -245)
   castelo.traverse((o) => { if (o.isMesh) { alinhar(o.geometry); o.material = mats[o.name.replace(/^m_/, "")] ?? mats.solido; o.visible = false } }); cena.add(castelo)
   for (const o of [...castelo.children].flatMap((f) => { const l = []; f.traverse((m) => m.isMesh && l.push(m)); return l })) { o.visible = true; await folego() }
 }
+if (!INTEIRAS) await aliviar(GRANDES[0])
 ar.fumar(fumacas); jogo?.mundo.mapear()
 window.__pronto = true
 </script>
