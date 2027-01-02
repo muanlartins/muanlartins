@@ -354,7 +354,7 @@ export interface Gift {
   visto: boolean
   antes: string | null
 }
-async function gift(method: "PUT" | "DELETE", token: string, login: string, personagem?: string) {
+async function gift(method: "GET" | "PUT" | "DELETE", token: string, login: string, personagem?: string) {
   const response = await fetch(`${PROFILE_API}/canal/torcedor/${login.toLowerCase()}`, {
     method,
     headers: { authorization: `Bearer ${token}`, ...(personagem ? { "content-type": "application/json" } : {}) },
@@ -367,6 +367,8 @@ async function gift(method: "PUT" | "DELETE", token: string, login: string, pers
   if (!response.ok) throw new Error(String(response.status))
   return (await response.json()) as { login: string; aparencia: SavedFan | null; presente: Gift | null }
 }
+/** The channel reads someone's fan as it's saved now (/cartoes may be 30 s old), to copy their character. */
+export const savedCharacter = (token: string, login: string) => gift("GET", token, login)
 /** The channel gives someone a roster character or a K1 recipe: their fan's other choices stay. */
 export const giveCharacter = (token: string, login: string, personagem: string) => gift("PUT", token, login, personagem)
 /** The channel undoes it: back to the character they had, unless they've changed it since. */

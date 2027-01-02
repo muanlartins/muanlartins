@@ -576,7 +576,8 @@ import map), the site bundles them with npm's three.js (`lib/torcedor3d.ts`, the
   (Quaternius's Universal Animation Library) are retargeted onto the mannequin in Blender by
   `scripts/criador/transferir.py` from `movimentos.json`, checked from three sides with `ver_movimento.py`; the
   procedure, for Claude and Codex alike, is `scripts/criador/ANIMACOES.md`. `scripts/torcedor/migrar_personagens.py` plans the writes (only the specials) and
-  `dar_personagem.py` gives anyone a character (the channel's `PUT /canal/torcedor/<login>`). The keyboard's box
+  `dar_personagem.py` gives anyone a character (the channel's `PUT /canal/torcedor/<login>`). On the site the channel does it
+  from the person's page: "Dar personagem" (a model, a code, or a copy of what another login wears) and "Copiar código". The keyboard's box
   draws the channel's character (below) and the Torcedor filter anyone's (above), both by `exibido`.
 - **The creator** (since 2026-12-10; Luan: one model of our own, "personalização prefixadas em diversos pontos, como
   são as personalizações de RPGs", plus free elements, and a plain default for whoever makes nothing, "sem graça" but
