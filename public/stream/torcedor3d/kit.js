@@ -188,6 +188,8 @@ function vestirPeca(raiz, gltf, ossos) {
 /** The recipe's face options, found in the catalogue: their shapes summed, what they hide, what they draw. */
 function opcoesDoRosto(kit, rosto) {
   const morfos = {}, ocultar = [], desenho = [], corpo = []
+  const luminosa = kit.catalogo.rosto?.iris?.some(i => i.id === rosto.iris && i.luminosa)
+  if (luminosa) ocultar.push("EyeHighlight", "EyeExtra")
   const escolhidas = [...CAMADAS_DO_ROSTO.map((k) => [k, rosto[k]]), ...rosto.marcas.map((m) => ["marcas", m])]
   for (const [k, id] of escolhidas) {
     const op = (kit.catalogo.rosto?.[k] ?? []).find((o) => o.id === id)
@@ -197,7 +199,7 @@ function opcoesDoRosto(kit, rosto) {
     desenho.push(...(op.desenho ?? []))
     if (op.corpo) corpo.push(...(op.desenho ?? []))
   }
-  return { morfos, ocultar, desenho, corpo }
+  return { morfos, ocultar, desenho, corpo, luminosa }
 }
 
 const ESPELHO = { bochechaL: "bochechaR", bochechaR: "bochechaL", olhoL: "olhoR", olhoR: "olhoL", olhoBaixoL: "olhoBaixoR", olhoBaixoR: "olhoBaixoL" }
@@ -1449,6 +1451,12 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
     if (o.isMesh && rosto.ocultar.some((n) => (o.material?.name ?? "").includes(n))) o.visible = false
   })
   const pintado = pintar(raiz, cfg, (nome, mapa, fator, o) => {
+    // Tint the eye surface itself so a luminous iris follows blinks and changes of expression.
+    if (rosto.luminosa && /EyeWhite|EyeIris/.test(nome)) {
+      o.userData.tipo = 3
+      if (nome.includes("EyeIris")) return { mapa: null, fator: fator.multiplyScalar(0.66) }
+      return { mapa, fator: fator.multiplyScalar(0.43) }
+    }
     if (nome.includes("Face_00_SKIN") && mapa?.image && rosto.desenho.length && kit.info.uv)
       return { mapa: peleDesenhada(kit, mapa, rosto.desenho), fator }
     if (nome.includes("Body_00_SKIN") && mapa?.image && rosto.corpo.length && kit.info.uv)
