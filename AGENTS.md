@@ -195,6 +195,13 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   (`obs.py`'s `VOICE`), every voice a set of its 16 parameters in `public/stream/vozes.js`, picked in the Filtros dock
   ("Voz no microfone") or brought by the camera filter on (John's Gigante, the Elfo's, Papai Noel's, the Grinch's).
   The `obs` skill has how it reaches OBS; `scripts/vozes/amostras.mjs` renders the voices over a live's mic track.
+- **The stand's VIP box** ("Camarote", 2027-01-01; viewer Duolingo's idea; Luan: it goes to the most Σ, "esse é todo o
+  propósito do Sigma"): in the game band (`torcida.html`, never its copies in Conversa and Campeonato; `?camarote=0` for
+  none), the three with the most Σ of whoever is in, by the 10-minute checkpoint, sit in the middle, the first at the
+  centre, on a sofa behind a velvet rope, with more room, a light on each and, in a crowded row, up to 1.7× the others'
+  size. The channel stands beside it, the rest outwards by Σ. Under five viewers there is no box. Our goal flares its
+  lights and drops gold paper on it; the vendor's own rounds go there first. Drawn by `arquibancada3d.js` (`camarote`,
+  `vip` in `dispor`'s list): a fan's size is `f.k`, never `arranjo.k`, since the box's differ.
 - **The stand's life** (leila_m_30's idea, 2026-12-18; Luan: more life and naturalness than sitting and cheering,
   "não virar bagunça", never pulling the eye off the game): wherever `arquibancada3d.js` draws a stand (the game band,
   its copies in Conversa and Campeonato, Começando and Já volto), the fans live between the moments, its pictures and

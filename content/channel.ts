@@ -269,8 +269,8 @@ export const channel = {
       stand: {
         term: { pt: "Lugar na arquibancada", en: "A place in the stand" },
         text: {
-          pt: "Quem tem mais Σ fica mais no meio. São 36 lugares: com mais gente no chat, eles ficam com quem tem mais Σ.",
-          en: "Whoever has more Σ stands closer to the middle. There are 36 places: with more people in the chat, they go to whoever has the most Σ.",
+          pt: "Os três com mais Σ na live sentam no camarote, no meio da arquibancada. Os outros ficam mais perto dele quanto mais Σ têm. São 36 lugares: com mais gente no chat, eles ficam com quem tem mais Σ.",
+          en: "The three with the most Σ on the live sit in the VIP box, in the middle of the stand. Everyone else stands closer to it the more Σ they have. There are 36 places: with more people in the chat, they go to whoever has the most Σ.",
         },
       },
       ranking: {
