@@ -58,7 +58,7 @@ const loja = {
       throw e
     }
   },
-  conexoes: async () => (await todos("con#")).map(({ sk, papel, login, aparelho, nome, celular, quer }) => ({ id: sk.slice(4), papel, login, aparelho, nome, celular, quer })),
+  conexoes: async () => (await todos("con#")).map(({ sk, papel, login, aparelho, nome, celular, quer, assiste }) => ({ id: sk.slice(4), papel, login, aparelho, nome, celular, quer, assiste })),
   // (the table takes its time to drop what expired)
   anonimos: async () => (await todos("anon#")).filter((i) => i.expira > segundos()).map((i) => i.anonimo),
   // a name alone lasts the day; one linked to a login, two months
