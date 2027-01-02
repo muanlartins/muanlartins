@@ -25,6 +25,9 @@ function feitos(j: JogoGuardado, p: Participante) {
     p.votos !== undefined && T.votos(p.votos),
     Boolean(p.unicas) && T.unicas(p.unicas!),
     Boolean(p.paradas) && T.paradas(p.paradas!),
+    p.passou !== undefined && T.passou(p.passou, j.total ?? p.passou),
+    Boolean(p.mortes) && T.mortes(p.mortes!),
+    Boolean(p.passes) && T.passes(p.passes!),
     p.provas !== undefined && (p.lugar ? T.dePe : T.caiu[p.provas]),
   ]
     .filter(Boolean)
@@ -33,7 +36,7 @@ function feitos(j: JogoGuardado, p: Participante) {
 
 const ganhou = (j: JogoGuardado) => {
   const v = vencedores(j)
-  return v.length ? v.map(nomeDe).join(", ") : j.jogo === "ultimodepe" ? T.nobody : T.draw
+  return v.length ? v.map(nomeDe).join(", ") : j.jogo === "maldade" ? T.crowd : j.jogo === "ultimodepe" ? T.nobody : T.draw
 }
 
 /** A kept game as its picture with who won under it; it opens the whole game. `mine` adds someone's own place. */

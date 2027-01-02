@@ -25,6 +25,10 @@ export interface Participante {
   paradas?: number
   /** Último de Pé's: how many of the three trials they got through. */
   provas?: number
+  /** The Pista da maldade's: how many times their traps got the runner, their assists, and the rounds the runner got through. */
+  mortes?: number
+  passes?: number
+  passou?: number
   /** The bomb's: their longest word. */
   maior?: string
 }

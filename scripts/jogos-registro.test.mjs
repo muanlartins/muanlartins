@@ -93,3 +93,11 @@ test("ultimodepe: who is standing has a place, who fell has how many trials they
   }
   assert.deepEqual(fim(j).gente.map((p) => [p.login, p.lugar, p.provas]), [["ana", 1, 3], ["bia", null, 2], ["caio", null, 1], ["duda", null, 0]])
 })
+
+test("maldade: the runner has the rounds they got through, the others who they got and helped get", () => {
+  let j = M.abrir({ id: "jogo-8", jogo: "maldade", inscritos: ["luan", "ana", "bia", "caio"], lutadores: ["luan"], vidas: 5 }, 0)
+  j = M.fechar(M.comecar(j, 0), 0)
+  for (const morte of [{ dono: "bia", ajuda: "caio" }, { dono: "bia" }, { dono: "ana" }, { dono: null }, { dono: "bia" }]) j = r(j, "luan", { morte, vida: j.vida, resta: 50_000 }, 0)
+  const k = fim(M.mostrar(j))
+  assert.deepEqual(k.gente.map((p) => [p.login, p.lugar, p.mortes, p.passes, p.passou]), [["bia", 1, 3, 0, undefined], ["ana", 2, 1, 0, undefined], ["caio", 3, 0, 1, undefined], ["luan", null, undefined, undefined, 0]])
+})

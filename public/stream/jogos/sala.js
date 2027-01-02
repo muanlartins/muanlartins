@@ -7,7 +7,7 @@ export const SALA = "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
 /**
  * `aoMudar(estado)` at each piece of news: { ligada, recusada, gente, jogo } (jogo.fecha on performance.now()'s clock).
- * `aoOuvir(m)`: what passes by without changing the game (letters typed, strokes, wrong guesses); `estado.tracos` keeps
+ * `aoOuvir(m)`: what passes by without changing the game (letters typed, strokes, wrong guesses, the runner's tape); `estado.tracos` keeps
  * the drawing so far, for a scene that comes up in the middle of it.
  */
 export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
@@ -35,7 +35,7 @@ export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
         if (m.t === "tracos" || !deste) estado.tracos = { jogo: m.jogo, rodada: m.rodada, lotes: m.t === "tracos" ? m.lotes : [m.lote] }
         else estado.tracos.lotes.push(m.lote)
         return aoOuvir(m)
-      } else if (m.t === "digita" || m.t === "palpite" || m.t === "passo") return aoOuvir(m)
+      } else if (m.t === "digita" || m.t === "palpite" || m.t === "passo" || m.t === "corre") return aoOuvir(m)
       else if (m.t === "presentes") Object.assign(estado, { gente: m.gente, querem: m.querem ?? [], anonimos: m.anonimos ?? [] })
       else if (m.t === "tirados") estado.tirados = m.lista
       else if (m.t === "vinculo") estado.vinculo = { de: m.de, para: m.para, erro: m.erro, em: Date.now() }

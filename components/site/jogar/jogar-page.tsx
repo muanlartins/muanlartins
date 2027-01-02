@@ -7,6 +7,7 @@ import { DamasScreen } from "@/components/site/jogar/damas-screen"
 import { DancaJogo, DancaPronto } from "@/components/site/jogar/danca-screen"
 import { DesenhoScreen } from "@/components/site/jogar/desenho-screen"
 import { MAOS } from "@/components/site/jogar/maos"
+import { CorredorScreen, MaldadeScreen } from "@/components/site/jogar/maldade-screen"
 import { QuizScreen } from "@/components/site/jogar/quiz-screen"
 import { UltimoDePeScreen } from "@/components/site/jogar/ultimodepe-screen"
 import { StopScreen } from "@/components/site/jogar/stop-screen"
@@ -148,6 +149,9 @@ function Sala({ quem, onSignedOut, onChangeName }: { quem: string | Guest; onSig
   useTelaAcesa(s.aberta)
   useSomLiberado()
 
+  // whoever runs plays on their own page: a connection that drops, or the live's screen reloading, doesn't stop them
+  if (s.jogo?.tipo === "maldade" && s.jogo.corro && room) return <CorredorScreen key={s.jogo.id} jogo={s.jogo} room={room} />
+  if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "maldade" && room) return <MaldadeScreen key={s.jogo.id} jogo={s.jogo} room={room} onde={s.onde} negada={s.negada} />
   if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "quiz" && room) return <QuizScreen key={s.jogo.id} jogo={s.jogo} answer={room.answer} />
   if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "bomba" && room) return <BombaScreen key={s.jogo.id} jogo={s.jogo} room={room} login={s.login} digita={s.digita} />
   if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "desenho" && room) return <DesenhoScreen key={s.jogo.id} jogo={s.jogo} room={room} login={s.login} palpites={s.palpites} />
