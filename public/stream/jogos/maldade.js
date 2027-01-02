@@ -505,7 +505,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
       const p = torcida.posar(m.dono, m.ajuda?.dono)
       const dois = m.ajuda ? 0.35 : 0
       c.corte([p.x + 0.5, p.y + 1.5, p.z + 3.5 + dois], [p.x, p.y + 0.88, p.z], 33)
-      c.desliza([p.x + 0.15, p.y + 1.4, p.z + 2.6 + dois], [p.x, p.y + 0.9, p.z], 33, 1.6, "sai")
+      c.desliza([p.x + 0.15, p.y + 1.4, p.z + 2.3 + dois], [p.x, p.y + 0.96, p.z], 33, 1.6, "sai")
       await ateApertar(m.ajuda ? 2.3 : 1.7)
     } else await ateApertar(1.0, 0.3)
     mostrar(culpa, false)
@@ -789,7 +789,8 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     sons?.correr()
     gritar("Vai!", "", 800)
   }
-  async function partida() {
+  /** A new track, nobody's traps, all the lives. */
+  function zerar() {
     pista = montar(sortear())
     for (const p of postas.values()) p.g.removeFromParent(), p.e.remove()
     postas.clear()
@@ -798,6 +799,10 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     passes = new Map()
     vidas = VIDAS
     resta = TEMPO
+    rodada = 1
+    atualizarPe()
+  }
+  async function partida() {
     for (rodada = 1; rodada <= rodadas; rodada++) {
       const acabou = new Promise((ok) => (resolver = ok))
       atualizarPe()
@@ -852,6 +857,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     for (;;) {
       estado = "abertura"
       modo = "segue"
+      zerar()
       j = nascer()
       ele.raiz.visible = true
       torcida.juntar(4)
