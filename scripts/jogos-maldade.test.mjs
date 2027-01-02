@@ -81,8 +81,8 @@ test("every trap can really get him: on the floor by it or in a jump from there,
           correr(p, j, parado, 2.5)
           pega = Boolean(j.morto)
           for (let t = 0; t < 2.4 && !pega; t += 0.05)
-            for (const sobe of [0.5, 1, 1.4]) {
-              const k = { ...nascer(), x: cx + 0.5, y: y + 1 + sobe }
+            for (const [lado, sobe] of [[0, 0.5], [0, 1], [0, 1.4], [1, 0.5], [1, 1], [1, 1.4], [-1, 0.5], [-1, 1], [-1, 1.4]]) {
+              const k = { ...nascer(), x: cx + 0.5 + lado, y: y + 1 + sobe }
               passo(p, k, parado, t)
               pega ||= Boolean(k.morto)
             }
