@@ -141,6 +141,21 @@ test("the agenda: only the channel saves it, everyone reads it, with the next li
   assert.equal(chat.body, "Próxima live amanhã às 21h (horário de Brasília): VALORANT, Aprendendo Valorant.")
 })
 
+test("the agenda's past: a save files the days gone by away, and no later one loses or changes them", async () => {
+  const { itens, chamar } = montar()
+  const ontem = { lives: [{ start: "14:00", end: "18:00", game: "celeste", title: "Madeline" }] }
+  const celeste = { name: "Celeste", category: "492535", title: "Celeste" }
+  itens.set("#agenda", { login: "#agenda", agenda: { ...AGENDA, dates: { "2020-01-02": ontem }, games: { celeste } } })
+  const esperado = { dates: { "2020-01-02": ontem }, games: { celeste } }
+  // Before any save, and after two (Celeste no longer among the agenda's games).
+  assert.deepEqual((await chamar("GET", "/agenda/passado")).body, esperado)
+  const mexido = { ...AGENDA, dates: { ...AGENDA.dates, "2020-01-02": { note: "outra coisa", lives: [] } } }
+  for (let n = 0; n < 2; n++) await chamar("PUT", "/agenda", { token: "canal", corpo: mexido })
+  assert.deepEqual((await chamar("GET", "/agenda/passado")).body, esperado)
+  assert.deepEqual(Object.keys((await chamar("GET", "/agenda")).body.agenda.dates), [AMANHA, "2099-01-03"])
+  assert.equal((await chamar("PUT", "/agenda/passado", { token: "canal", corpo: {} })).status, 405)
+})
+
 test("Celeste's learning: only the channel sets it, everyone reads it, null is automatic again", async () => {
   const { chamar } = montar()
   assert.deepEqual((await chamar("GET", "/celeste")).body, { aprendizado: {}, em: null })
