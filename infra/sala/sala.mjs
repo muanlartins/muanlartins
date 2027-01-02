@@ -22,9 +22,11 @@
 // (public/stream/jogos/desenho/tracos.js has its shape), kept in the table for who arrives or comes back · { t: "passo", jogo,
 // rodada, anda } a finger down or up in Último de Pé, only to the screen, which walks their character (on the biscuit, with
 // `onde` along the shape the needle is and how much is cut, `corte`). { t: "assisto", sim } only watching, or here to play.
+// In the Pista da maldade: { t: "corre", jogo, rodada, lote, onde? } what the runner pressed since the last one, for the screen
+// to play the same run, and now and then where they are, for the phones · { t: "tomate", jogo, rodada, x } thrown by a viewer.
 // The screen's in STOP: { t: "julgar", jogo, cat, chave, sim | esconder } (stop.mjs).
 // Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente, querem, anonimos: [{ nome, login }] } to the screen · { t: "sala", gente, querem } to the phones (`querem`: who asked to play, the first to ask first) · { t: "tirados", lista } who is out for the day, to the screen · { t: "vinculo", de, para, erro? } to the screen ·
-// { t: "passo", login, anda } ·
+// { t: "passo", login, anda } · { t: "corre", lote } to the screen · { t: "onde", onde } to the phones · { t: "tomate", login, x } to the runner ·
 // { t: "digita", login, texto, erro? } (`erro`: the word didn't count) · { t: "traco", rodada, lote } ·
 // { t: "tracos", rodada, lotes } the whole drawing, to who arrives · { t: "palpite", login, texto, perto? } a wrong guess
 // (`perto`: one letter away; then without its text) · { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "temas", lista } the drawing's themes, to the screen · { t: "erro", codigo } · { t: "pong" }.
@@ -173,7 +175,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     sinal: (j) => Motor.sinal(j, agora(), sorte),
     anular: (j) => Motor.anular(j, agora()),
     fechar: (j) => Motor.fechar(j, agora(), sorte),
-    mostrar: (j) => Motor.mostrar(j),
+    mostrar: (j) => Motor.mostrar(j, agora()),
     encerrar: () => null,
   }
 
@@ -193,6 +195,18 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       if (j.fase !== "anda" && j.fase !== "parada" && j.fase !== "recorta") return true
       if (!j.corrida?.some((p) => p.login === eu.login && p.fora === null)) return true
       await todos(cs.filter((c) => c.papel === "palco"), { t: "passo", login: eu.login, anda: m.anda === true, ...(j.fase === "recorta" && Object.fromEntries(["onde", "corte"].map((k) => [k, Math.min(1, Math.max(0, Number(m[k]) || 0))]))) })
+      return true
+    }
+    if (m.t === "corre") {
+      if (!Motor.corre(j, eu.login)) return true
+      if (!m.lote || JSON.stringify(m.lote).length > TRACO_MAX) throw new Motor.Recusa("mensagem")
+      const onde = Array.isArray(m.onde) && m.onde.length <= 3 && m.onde.every(Number.isFinite) ? m.onde : null
+      await Promise.all([todos(cs.filter((c) => c.papel === "palco"), { t: "corre", lote: m.lote }), onde && todos(outros.filter((c) => c.papel === "jogador" && Motor.atira(j, c.login)), { t: "onde", onde })])
+      return true
+    }
+    if (m.t === "tomate") {
+      if (!Motor.atira(j, eu.login) || !Number.isFinite(m.x)) return true
+      await todos(cs.filter((c) => c.login === j.corre), { t: "tomate", login: eu.login, x: m.x })
       return true
     }
     if (m.t === "traco") {
@@ -225,7 +239,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     const cs = await loja.conexoes()
     const eu = cs.find((c) => c.id === id)
     if (!eu) return enviar(id, { t: "erro", codigo: "fora" })
-    if (["digita", "traco", "passo"].includes(m?.t) && eu.papel === "jogador") return void (await deCaminho(eu, m, cs))
+    if (["digita", "traco", "passo", "corre", "tomate"].includes(m?.t) && eu.papel === "jogador") return void (await deCaminho(eu, m, cs))
     if (m?.t === "resposta" && eu.papel === "jogador") {
       if (typeof m.valor === "string" && m.palpite && (await deCaminho(eu, m, cs))) return
       const { antes, jogo } = await mudar((j) => Motor.responder(j, eu.login, { ...m, celular: eu.celular === true }, agora(), sorte)).catch(async (e) => {

@@ -3,10 +3,11 @@
 // rest of the scene, and this is a game of reflexes. The close shots show the real ones (aoVivo).
 const LADO = 320 // the card's pixels
 const METROS = 3.0 // what fits in it
-export function criarRetratos(c, n) {
+export function criarRetratos(c, n, { porQuadro = 3 } = {}) {
   const { THREE, render } = c
-  const cols = Math.ceil(n / 2) || 1
-  const folha = new THREE.WebGLRenderTarget(cols * LADO, 2 * LADO, { type: THREE.HalfFloatType, samples: 4 })
+  const filas = Math.max(2, Math.ceil(n / 8))
+  const cols = Math.ceil(n / filas) || 1
+  const folha = new THREE.WebGLRenderTarget(cols * LADO, filas * LADO, { type: THREE.HalfFloatType, samples: 4 })
   folha.scissorTest = true
   const estudio = new THREE.Scene()
   const luz = new THREE.DirectionalLight("#ffffff", 1)
@@ -43,7 +44,7 @@ export function criarRetratos(c, n) {
       a.raiz.visible = vivos
       const g = new THREE.PlaneGeometry(METROS, METROS).translate(0, METROS * 0.34, 0)
       const uv = g.attributes.uv
-      for (let k = 0; k < 4; k++) uv.setXY(k, ((i % cols) + uv.getX(k)) / cols, (Math.floor(i / cols) + uv.getY(k)) / 2)
+      for (let k = 0; k < 4; k++) uv.setXY(k, ((i % cols) + uv.getX(k)) / cols, (Math.floor(i / cols) + uv.getY(k)) / filas)
       const cartao = new THREE.Mesh(g, material)
       cartao.visible = !vivos
       c.cena.add(cartao)
@@ -78,7 +79,7 @@ export function criarRetratos(c, n) {
         r.cartao.position.copy(r.a.pos)
         r.cartao.renderOrder = 10 + r.a.pos.z // who is behind, first
       }
-      for (let k = 0; k < Math.min(3, todos.length); k++) tirar(todos[vez++ % todos.length])
+      for (let k = 0; k < Math.min(porQuadro, todos.length); k++) tirar(todos[vez++ % todos.length])
       for (const r of todos) r.a.raiz.visible = false
       render.setRenderTarget(alvo)
       render.setClearColor(cor, alfa)

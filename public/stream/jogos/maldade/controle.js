@@ -2,7 +2,9 @@
 // kept until someone reads them, so none is lost between two frames.
 const PULA = ["Space", "ArrowUp", "KeyW", "KeyZ"]
 const ARRANCA = ["KeyX", "ShiftLeft", "ShiftRight", "KeyK"]
+// ler.botao("esquerda" | "direita" | "pula" | "arranca", down) is a finger on the page's own buttons.
 export function criarControle() {
+  const dedos = new Set()
   const teclas = new Set()
   let pulou = false
   let arrancou = false
@@ -21,8 +23,8 @@ export function criarControle() {
   addEventListener("blur", () => teclas.clear())
   addEventListener("pointerdown", () => (algo = clicou = true))
   let antes = { a: false, x: false }
-  return function ler() {
-    let dx = (teclas.has("ArrowRight") || teclas.has("KeyD") ? 1 : 0) - (teclas.has("ArrowLeft") || teclas.has("KeyA") ? 1 : 0)
+  function ler() {
+    let dx = (teclas.has("ArrowRight") || teclas.has("KeyD") || dedos.has("direita") ? 1 : 0) - (teclas.has("ArrowLeft") || teclas.has("KeyA") || dedos.has("esquerda") ? 1 : 0)
     let a = false
     let x = false
     for (const g of navigator.getGamepads?.() ?? []) {
@@ -39,8 +41,17 @@ export function criarControle() {
     if (a && !antes.a) pulou = algo = true
     if (x && !antes.x) arrancou = algo = true
     antes = { a, x }
-    const r = { dx, pulo: a || PULA.some((t) => teclas.has(t)), pulou, arrancou, algo, clicou }
+    const r = { dx, pulo: a || dedos.has("pula") || PULA.some((t) => teclas.has(t)), pulou, arrancou, algo, clicou }
     pulou = arrancou = algo = clicou = false
     return r
   }
+  ler.botao = (nome, sim) => {
+    if (sim && !dedos.has(nome)) {
+      algo = true
+      if (nome === "pula") pulou = true
+      if (nome === "arranca") arrancou = true
+    }
+    sim ? dedos.add(nome) : dedos.delete(nome)
+  }
+  return ler
 }

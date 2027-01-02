@@ -1,34 +1,49 @@
-// The Pista da maldade on the screen (stream/maldade.html): the track built from the baked pieces over the rules
-// (maldade/regras.js), one of them running it (him, or whoever he names the martyr), the viewers free on the balcony
-// (maldade/torcida.js), and each death shown as its author's, with the assist of whose spring or tomato sent him there.
-// For now the viewers are robots who leave their traps and throw at random; the room's phones come later.
+// The Pista da maldade: the track built from the baked pieces over the rules (maldade/regras.js), one of them running it
+// (Luan, or whoever he names the martyr), the viewers free on the balcony (maldade/torcida.js), and each death shown as
+// its author's, with the assist of whose spring or tomato sent them there. The same track has three parts (`papel`):
+//
+// - "solo" (stream/maldade.html): the page alone, its viewers robots who leave traps and throw at random;
+// - "corre" (stream/maldade.html?corre, inside /jogar): the runner's own page, in one of the live's games. The run is
+//   played here, with no network in between; what was pressed goes out as a tape (maldade/fita.js), and how it went;
+// - "tela" (stream/jogos.html, by `montar`): the live. It plays the runner's tape with the same rules, moments later,
+//   and is the game's clock, as every scene is.
 import { criarCena3d, limitar, sorte, um } from "./cena3d.js"
 import { abrirSom } from "./som.js"
-import { criarGrito, el, mostrar } from "./tela.js"
+import { criarConvite, criarGrito, el, mostrar } from "./tela.js"
 import { criarControle } from "./maldade/controle.js"
-import { ALTO, CEDE, DE_CIMA, LARGO, PASSO, TIPOS, VOO, angulo, arco, bala, espinho, montar, nascer, passo, pisoEm, por, serra, serve, sortear } from "./maldade/regras.js"
-import { caminho, passa } from "./maldade/robo.js"
+import { criarGravador, criarLeitor } from "./maldade/fita.js"
+import * as Regras from "./maldade/regras.js"
+import { criarRobo } from "./maldade/robo.js"
 import { criarLuzes } from "./maldade/luzes.js"
 import { criarRetratos } from "./maldade/retratos.js"
 import { sonsDaPista } from "./maldade/som.js"
 import { TAMANHO, criarTorcida } from "./maldade/torcida.js"
 
+const { ALTO, CEDE, LARGO, PASSO, TIPOS, VOO, angulo, arco, bala, espinho, montar: montarPista, nascer, passo, pisoEm, serra, sortear } = Regras
+const { caminho, completar } = criarRobo(Regras)
 const LOGINS = ["exp0nja", "leila_m_30", "o_jkxss", "mukkinhas", "neilahm", "duolinggoo", "hartzws", "lucca_3098", "lufe", "jpmartins_1", "camiscf", "tiago_dantty", "woody_fdp", "spike32001"]
 const VIGA = 7.42 // the beam's underside
 const CORACAO = '<svg viewBox="0 0 26 30"><path fill="#b53031" d="M4 2h6l3 4 3-4h6l4 5v8L13 29 0 15V7z"/></svg>'
 
-export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VIDAS = 10, rodadas = 4, tempo: TEMPO = 80, volume = 1, robo = null }) {
-  const c = criarCena3d({ canvas, api })
+const MAX = 20 // on the balcony
+const DESCANSA = 9 // seconds from one's tomato to their next, by the runner's page (their phone says 10)
+const LARGA = [[9.6, 4.3, 12.8], [9.6, 3.95, 0], 32] // the balcony and whoever is going to run
+const PARADO = { dx: 0, pulo: false, pulou: false, arrancou: false }
+
+async function criarPista({ c, hud, papel = "solo", eu = "muanlartins", quantos = 12, vidas: VIDAS = 10, rodadas = 4, tempo = 80, robo = null, ler = () => PARADO, mandar = () => {}, foto = null, atraso = 0, leve = false }) {
+  const tela = papel === "tela"
+  const corre = papel === "corre"
+  const solo = papel === "solo"
+  let TEMPO = tempo
   const { THREE } = c
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   const set = await c.cenario("maldade")
-  const ler = criarControle()
   const novo = (nome, x = 0, y = 0, z = 0) => {
     const m = set.soltos[nome].clone()
     m.position.set(x, y, z)
     return m
   }
-  let pista = montar(sortear())
+  let pista = montarPista(sortear())
   const SALAS = pista.roteiro.length
   // what's behind the run steps back into the dark, so nothing there reads as a trap; the balcony keeps its light
   for (const nome of ["modulo_fundo_a", "modulo_fundo_b"])
@@ -58,13 +73,11 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
   // ---------- the sound: from the first touch on ----------
   let som = null
   let sons = null
-  const acordar = async () => {
-    if (som) return void som.ctx.resume()
-    som = await abrirSom({ volume })
-    sons = sonsDaPista(som)
-    estado === "correndo" ? sons.correr() : sons.armar()
+  function comSom(s) {
+    som = s
+    sons = s && sonsDaPista(s)
+    estado === "correndo" ? sons?.correr() : sons?.armar()
   }
-  for (const e of ["pointerdown", "keydown"]) addEventListener(e, () => acordar().catch((e) => console.warn("Pista: sem som", e)), { once: !robo })
 
   // ---------- the blocks ----------
   let blocos = null
@@ -241,8 +254,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
   })
 
   // ---------- the viewers, free on their balcony ----------
-  const todos = [eu, ...LOGINS.filter((l) => l !== eu)].slice(0, Math.min(quantos, 14) + 1)
-  const retratos = criarRetratos(c, todos.length)
+  const retratos = criarRetratos(c, MAX, { porQuadro: leve ? 1 : 3 })
   const torcida = criarTorcida({ c, retratos, largo: pista.largo })
   const donos = () => [...torcida.todos.keys()]
 
@@ -258,31 +270,64 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
   let passes = new Map() // viewer → their assists
   let resta = TEMPO
   let tomates = []
-  const prontos = new Map((await Promise.all(todos.map((l) => c.pessoa(l)))).filter(Boolean).map((a) => [a.login, a]))
-  const ordem = [...prontos.keys()]
-  let ele = null
+  // nobody yet: everything the run does to its runner has someone to do it to
+  const ninguem = { login: "", raiz: new THREE.Object3D(), pos: V(0, 0, 0), giro: 0, altura: 1 }
+  for (const f of ["cara", "tocar", "olha"]) ninguem[f] = () => ninguem
+  let ele = ninguem
   let giraZ = 0
   let pose = ""
   const mola = { k: 1, v: 0 } // his body's give: he stretches as he jumps, squashes as he lands
-  /** `login` runs; whoever did goes up with the rest. */
-  function nomear(login) {
-    if (ele?.login === login) return
-    const vaga = torcida.tirar(login)?.i ?? ordem.length - 1
-    if (ele) {
+  const vagas = new Set(Array.from({ length: MAX }, (_, i) => i))
+  function subir(a) {
+    const [i] = vagas
+    if (i === undefined) return void (a.raiz.visible = false)
+    vagas.delete(i)
+    torcida.por(a, i)
+  }
+  function descer(login) {
+    const p = torcida.tirar(login)
+    if (p) vagas.add(p.i), (p.a.raiz.visible = false)
+  }
+  /** `a` runs (null: nobody); whoever did goes up with the rest. */
+  function nomear(a) {
+    a ??= ninguem
+    if (ele === a) return
+    descer(a.login)
+    if (ele !== ninguem) {
       ele.raiz.rotation.set(0, 0, 0)
       ele.raiz.rotation.order = "XYZ"
       ele.solto = false
-      torcida.por(ele, vaga)
+      subir(ele)
     }
-    ele = prontos.get(login)
+    ele = a
     ele.raiz.rotation.order = "ZYX"
     ele.raiz.scale.setScalar(1)
     ele.raiz.visible = true
     ele.cara("confiante")
     pose = ""
   }
-  ordem.slice(1).forEach((l, i) => torcida.por(prontos.get(l), i))
-  nomear(ordem[0])
+  let chamando = Promise.resolve()
+  let pedida = ""
+  /** These on the balcony and `quem` to run, one change at a time; whoever isn't here any more goes. */
+  function gente(logins, quem) {
+    const sobem = [...new Set(logins)].filter((l) => l !== quem).slice(0, MAX)
+    const chave = [quem, ...sobem].join()
+    if (chave === pedida) return chamando
+    pedida = chave
+    return (chamando = chamando.then(async () => {
+      if (pedida !== chave) return // (they've changed again)
+      const [corredor] = await Promise.all([quem ? c.pessoa(quem) : null, ...sobem.map((l) => c.pessoa(l))])
+      if (acabou) return
+      nomear(corredor)
+      for (const l of [...torcida.todos.keys()]) if (!sobem.includes(l)) descer(l), c.sair(l)
+      for (const l of sobem) {
+        const a = await c.pessoa(l)
+        if (a && a !== ele && !torcida.todos.has(l)) subir(a)
+      }
+    }))
+  }
+  let acabou = false // the scene is gone
+  let fluxo = 0 // what goes on by itself stops when this moves: another game, or none
   const posar = (nome, o) => pose !== nome && ((pose = nome), ele.tocar(nome, o))
   const pe = () => V(j.x, j.y + 0.05, 0.1)
   function vestirPose(dt) {
@@ -331,11 +376,21 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     else if (chamar && (escolhe ? m.pulou || m.clicou : m.algo || m.pulou)) chamar(), (chamar = null)
     eixo = m.dx
     if (estado === "correndo") maos = { ...m, pulou: m.pulou || maos.pulou, arrancou: m.arrancou || maos.arrancou }
-    sobra = Math.min(sobra + dt, 0.1)
+    sobra = Math.min(sobra + dt * ritmo(), 0.1)
+    let atraso1 = dt
     while (sobra >= PASSO) {
       sobra -= PASSO
       if (estado === "correndo") {
-        const e = robo ? maosDoRobo() : maos
+        let e = robo ? maosDoRobo() : maos
+        if (tela) {
+          e = daFita(atraso1)
+          atraso1 = 0
+          if (!e) {
+            sobra = 0
+            break
+          }
+        }
+        if (corre) gravador.passo(j, e, t, resta, tomates)
         const ev = passo(pista, j, e, t, 0, tomates)
         resta -= PASSO
         maos = { ...maos, pulou: false, arrancou: false }
@@ -345,18 +400,89 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
       t += PASSO
     }
     for (const p of postas.values()) p.quadro(t, dt)
+    if (corre) gravar(dt)
+    if (tela) ouvirFita()
     if (estado === "correndo" || estado === "armando" || estado === "abertura") vestirPose(dt)
-    torcida.quadro(dt, { x: modo === "passeia" ? c.cam.alvo.x : j.x, y: j.y, vx: estado === "correndo" ? j.vx : modo === "passeia" ? 8 : 0, armadilhas: estado === "correndo" ? pista.armadilhas : [] })
+    torcida.quadro(dt, { x: modo === "passeia" || (!solo && estado === "abertura") ? c.cam.alvo.x : j.x, y: j.y, vx: estado === "correndo" ? j.vx : modo === "passeia" ? 8 : 0, armadilhas: estado === "correndo" ? pista.armadilhas : [] })
     luzes.quadro(dt)
     arcos()
     relogio()
-    atirarSozinhos(dt)
+    if (solo) atirarSozinhos()
     porUmTriz()
     desenharTomates(dt)
     retratos.quadro(dt)
     sol.position.set(c.cam.alvo.x + 1, 11, 3)
     sol.target.position.set(c.cam.alvo.x, 1, 0)
   })
+  // ---------- the tape: out of the runner's page, and into the live's ----------
+  const gravador = criarGravador()
+  let leitor = criarLeitor()
+  let vida = 0 // which one this is, over the whole game
+  let desdeLote = 0
+  let lotes = 0
+  const mandarLote = (fim) => {
+    const lote = gravador.tirar()
+    if (lote) mandar({ lote, ...((fim || lotes++ % 3 === 0) && { onde: [Math.round(j.x * 100) / 100, Math.round(j.y * 100) / 100, Math.ceil(resta)] }) })
+  }
+  function gravar(dt) {
+    if (estado !== "correndo" || (desdeLote += dt) < 0.1) return
+    desdeLote = 0
+    mandarLote()
+  }
+  // how it went, said again until the room has heard it
+  const contar = [] // { vida, … }
+  const contarUm = () => contar[0] && mandar({ resposta: contar[0] })
+  function dizer(o) {
+    mandarLote(true)
+    contar.push({ ...o, vida: vida++, resta: Math.max(0, Math.round(resta * 1000)), sala: j.sala })
+    if (contar.length === 1) contarUm()
+  }
+  let semFita = 0
+  let enchendo = true
+  const ritmo = () => {
+    if (!tela || estado !== "correndo") return 1
+    const q = leitor.tem(vida)
+    return q > 2 ? 1.7 : q > 0.7 ? 1.12 : 1
+  }
+  function daFita(dt) {
+    if (enchendo && leitor.tem(vida) < 0.3 && semFita < 1.2) return (semFita += dt), null
+    const q = leitor.proximo(dt)
+    if (!q) return (semFita += dt), (enchendo = true), null
+    enchendo = false
+    semFita = 0
+    if (q.lote) {
+      Object.assign(j, structuredClone(q.lote.s))
+      t = q.lote.t
+      resta = q.lote.r
+      for (const o of q.lote.o ?? []) {
+        if (vistos.has(o.id)) continue
+        vistos.add(o.id)
+        tomates.push({ ...o, de: torcida.mao(o.dono, o.x) })
+        torcida.atirar(o.dono, o.x)
+        sons?.joga()
+      }
+    }
+    return q.e
+  }
+  const vistos = new Set()
+  let quandoChegar = null // { v, ok }: who waits for that life to begin
+  const fitaDe = (v) => new Promise((ok) => (quandoChegar = { v, ok }))
+  function ouvirFita() {
+    if (quandoChegar && (leitor.tem(quandoChegar.v) > 0.25 || leitor.depois() > quandoChegar.v && leitor.depois() < Infinity)) quandoChegar.ok(), (quandoChegar = null)
+    if (estado !== "correndo" || semFita < 1) return
+    // a piece that never came: on to the next life, or to how the round ended
+    const v = leitor.depois()
+    if (v < Infinity) {
+      semFita = 0
+      vida = v
+      leitor.vida(v)
+      contasDaSala()
+      renascer(j.sala)
+    } else if (g && g.fase !== "correndo" && semFita > 2.5) {
+      contasDaSala()
+      g.fase === "passou" ? chegar() : encerrar(g.venceu)
+    }
+  }
   const centro = (x) => limitar(x, 6.4, pista.largo - 6.4)
   let camX = centro(0)
   let camY = 0
@@ -408,6 +534,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
 
   // ---------- the page ----------
   const gritar = criarGrito(hud)
+  const convidar = tela ? criarConvite(hud) : () => {}
   const topo = el("div", "m-topo cortado")
   const culpa = el("div", "m-culpa cortado")
   const carta = el("div", "m-carta cortado")
@@ -449,12 +576,15 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
   /** `s` seconds, or less if he presses (after `minimo`). */
   const ateApertar = async (s, minimo = 0.4) => {
     await dormir(minimo)
-    await Promise.race([dormir(s - minimo), apertou()])
+    await Promise.race([dormir(s - minimo), apertou(), ...(tela ? [fitaDe(vida)] : [])])
     chamar = null
   }
   async function morrer() {
     estado = "morte"
     const m = j.morto
+    const meu = fluxo
+    if (corre) dizer({ morte: { dono: m.dono ?? null, ajuda: m.ajuda?.dono ?? null } })
+    else if (tela) leitor.vida(++vida)
     vidas--
     if (m.dono) contas.set(m.dono, (contas.get(m.dono) ?? 0) + 1)
     if (m.ajuda) passes.set(m.ajuda.dono, (passes.get(m.ajuda.dono) ?? 0) + 1)
@@ -495,6 +625,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     const dono = m.dono && torcida.todos.has(m.dono)
     som?.[m.dono ? "rugido" : "oh"]?.(...(m.dono ? [2.6, 0.5] : [0.7]))
     await dormir(m.como === "queda" ? 0.35 : 0.6)
+    if (meu !== fluxo) return
     torcida.reagir("festa")
     const tipo = m.como === "queda" ? m.por : m.como
     culpa.replaceChildren(el("p", "", tipo ? `${NOME(tipo)} de` : "Ninguém empurrou"), el("b", "", m.dono ?? "Caiu sozinho"), ...(m.ajuda ? [el("p", "m-ajuda", `Assistência de ${m.ajuda.dono}, com ${m.ajuda.tipo === "mola" ? "a mola" : "um tomate"}`)] : []))
@@ -508,6 +639,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
       c.desliza([p.x + 0.15, p.y + 1.4, p.z + 2.3 + dois], [p.x, p.y + 0.96, p.z], 33, 1.6, "sai")
       await ateApertar(m.ajuda ? 2.3 : 1.7)
     } else await ateApertar(1.0, 0.3)
+    if (meu !== fluxo) return
     mostrar(culpa, false)
     if (vidas <= 0) return encerrar(false)
     renascer(j.sala)
@@ -528,12 +660,17 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     frente = 1.5
     maos = { dx: 0, pulo: false, pulou: false, arrancou: false }
     estado = "correndo"
+    enchendo = true
+    semFita = 0
+    if (corre) gravador.vida(vida)
     planejar()
   }
   let resolver = null
   /** The clock ran out: the crowd's. */
   async function esgotar() {
     estado = "morte"
+    const meu = fluxo
+    if (corre) dizer({ tempo: true })
     resta = 0
     tomates = []
     som?.errado()
@@ -545,7 +682,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     pose = ""
     torcida.reagir("festa")
     await dormir(2)
-    encerrar(false, "O tempo acabou.")
+    if (meu === fluxo) encerrar(false, "O tempo acabou.")
   }
 
   // ---------- what comes from above ----------
@@ -607,9 +744,11 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
   async function jogarTomate(login, x) {
     const y = pisoEm(pista, x, j.y + 1)
     if (y === null || x < 1 || x > pista.largo - 3) return false
-    const de = await torcida.atirar(login, x)
+    if (corre && (cansados.get(login) ?? -99) > c.relogio.t - DESCANSA) return false
+    cansados.set(login, c.relogio.t)
+    const de = (await torcida.atirar(login, x)) ?? (solo ? null : torcida.mao(login, x))
     if (!de || estado !== "correndo") return false
-    const o = { id: ids++, dono: login, x, y, t, de }
+    const o = { id: `${vida}.${ids++}`, dono: login, x, y, t, de }
     tomates.push(o)
     sons?.joga()
     return true
@@ -618,10 +757,9 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
   function atirarSozinhos() {
     if (estado !== "correndo" || t < proximo) return
     proximo = t + sorte(4.5, 8)
-    const livres = donos().filter((l) => (cansados.get(l) ?? -99) < t - 15)
+    const livres = donos().filter((l) => (cansados.get(l) ?? -99) < c.relogio.t - 15)
     const quem = um(livres.length ? livres : donos())
     if (!quem) return
-    cansados.set(quem, t)
     jogarTomate(quem, j.x + j.vx * sorte(0.5, 1.5) + sorte(-0.4, 0.6))
   }
   const tomate = () => {
@@ -682,6 +820,8 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
   }
   async function chegar() {
     estado = "chegou"
+    const meu = fluxo
+    if (corre) dizer({ chegou: true })
     pose = ""
     ele.solto = false
     ele.giro = 0.2
@@ -693,31 +833,63 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     ele.raiz.scale.setScalar(1)
     c.confete({ x: j.x - 2, y: 5, z: 1, w: 12, n: 260 })
     torcida.reagir("pena")
-    if (rodada >= rodadas) return await dormir(2.6), encerrar(true)
+    if (rodada >= rodadas) return await dormir(2.6), meu === fluxo && encerrar(true)
     vidas += 2
     atualizarPe()
     gritar("Passou!", "", 1500)
+    if (!solo) return await dormir(3), meu === fluxo && mostrada()
     await ateApertar(2.6, 1)
     resolver()
   }
   function encerrar(venceu, porque = null) {
     estado = "fim"
     tomates = []
-    modo = "segue"
-    retratos.aoVivo(false)
     sons?.armar()
-    const l = el("ol")
-    placar().slice(0, 5).forEach(([n, k, p]) => {
-      const li = el("li", "", n)
-      li.append(el("b", "", conta(k, p)))
-      l.append(li)
-    })
-    carta.replaceChildren(el("h1", "", venceu ? `${ele.login} passou` : "A torcida venceu"), el("p", "", venceu ? (vidas === 1 ? "Sobrou 1 vida." : `Sobraram ${vidas} vidas.`) : `${porque ? `${porque} ` : ""}Parou na rodada ${rodada}, sala ${j.sala + 1} de ${SALAS}.`), ...(placar().length ? [el("p", "", "Quem mais pegou"), l] : []), el("p", "", "Aperte para continuar"))
-    mostrar(carta, true)
     torcida.reagir(venceu ? "pena" : "festa")
     if (!venceu) som?.delirio(6, 0.6), luzes.animo(1)
+    motivo = porque
+    if (!solo) return void retratar(venceu)
+    modo = "segue"
+    retratos.aoVivo(false)
+    resultado(venceu, placar(), "Aperte para continuar")
     resolver(true)
   }
+  let motivo = null
+  function resultado(venceu, l, embaixo) {
+    const lista = el("ol")
+    l.slice(0, 5).forEach(([n, k, p]) => {
+      const li = el("li", "", n)
+      li.append(el("b", "", conta(k, p)))
+      lista.append(li)
+    })
+    carta.replaceChildren(el("h1", "", venceu ? `${ele.login || g?.corre} passou` : "A torcida venceu"), el("p", "", venceu ? (vidas === 1 ? "Sobrou 1 vida." : `Sobraram ${vidas} vidas.`) : `${motivo ? `${motivo} ` : ""}Parou na rodada ${rodada}, sala ${j.sala + 1} de ${SALAS}.`), ...(l.length ? [el("p", "", "Quem mais pegou"), lista] : []), ...(embaixo ? [el("p", "", embaixo)] : []))
+    mostrar(carta, true)
+  }
+  /** The end's picture: the runner who got through, or the two who got them most, at the rail. */
+  async function retratar(venceu) {
+    const meu = fluxo
+    modo = "corte"
+    if (venceu) {
+      retratos.aoVivo(false)
+      ele.giro = 0
+      const { x, y } = ele.pos
+      c.corte([x + 0.3, y + 1.6, 5.6], [x, y + 1.25, 0], 30)
+      c.desliza([x, y + 1.3, 4.3], [x, y + 0.95, 0], 30, 2.2, "sai")
+      posados = [{ a: ele, login: ele.login, lugar: 1 }]
+    } else {
+      const [um1, dois] = placar().map(([n]) => n).filter((n) => torcida.todos.has(n))
+      const p = torcida.posar(um1 ?? donos()[0], dois ?? null)
+      retratos.aoVivo(true)
+      if (p) {
+        c.corte([p.x + 0.6, p.y + 1.7, p.z + 5], [p.x, p.y + 0.9, p.z], 34)
+        c.desliza([p.x, p.y + 1.5, p.z + 3.4], [p.x, p.y + 0.95, p.z], 34, 2.2, "sai")
+      }
+      posados = [...torcida.todos.values()].map(({ a }) => ({ a: { raiz: a.raiz, pos: a.pos, altura: a.altura * TAMANHO }, login: a.login }))
+    }
+    await dormir(3.2 + atraso)
+    if (meu === fluxo) mostrada()
+  }
+  let posados = null
 
   // ---------- a round ----------
   async function armar() {
@@ -728,41 +900,13 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     sons?.armar()
     topo.textContent = `Rodada ${rodada}: cada um deixa a sua armadilha`
     mostrar(topo, true)
-    // one each, spread over the track, refused wherever they'd close it
-    const novas = []
-    const livres = pista.lugares.filter((l) => !pista.armadilhas.some((a) => a.lugar === l.id)).sort(() => Math.random() - 0.5)
-    const fila = donos().sort(() => Math.random() - 0.5)
-    const poe = (com, l) => {
-      pista = com
-      livres.splice(livres.indexOf(l), 1)
-      const a = pista.armadilhas.at(-1)
-      a.rodada = rodada
-      novas.push(a)
-    }
-    /** A spring that passes him to somebody else's trap, if one of a few places has it. */
-    const passe = (dono) => {
-      for (const l of livres.filter((l) => serve(l, "mola")).sort(() => Math.random() - 0.5).slice(0, 14))
-        for (const lado of [1, -1]) {
-          const com = por(pista, { lugar: l.id, tipo: "mola", dono, fase: 0, lado })
-          if (arco(com, com.armadilhas.at(-1)).parceiros.some((b) => b.dono !== dono) && passa(com, l.sala)) return poe(com, l), true
-        }
-      return false
-    }
-    for (const [vez, dono] of fila.entries()) {
-      // the last ones to choose see what's there already: some of them play the assist
-      if (vez >= fila.length / 2 && Math.random() < 0.4 && passe(dono)) continue
-      // the emptiest stretches first
-      const quantas = (s) => pista.armadilhas.filter((a) => a.sala === s).length
-      livres.sort((a, b) => quantas(a.sala) - quantas(b.sala))
-      for (let i = 0; i < livres.length; i++) {
-        const l = livres[i]
-        const tipos = Object.keys(TIPOS).filter((k) => k !== "mola" && serve(l, k))
-        const com = por(pista, { lugar: l.id, tipo: um(tipos), dono, fase: Math.floor(Math.random() * 24) / 10 })
-        if (!passa(com, l.sala)) continue
-        poe(com, l)
-        break
-      }
-    }
+    pista = completar(pista, donos(), { rodada })
+    await passear()
+  }
+  /** The camera goes by the round's new traps, each coming up with whose it is, and the run begins. */
+  async function passear() {
+    const meu = fluxo
+    const novas = pista.armadilhas.filter((a) => !postas.has(a.lugar))
     novas.sort((a, b) => a.x - b.x)
     modo = "passeia"
     torcida.juntar(5)
@@ -778,9 +922,10 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
       while (i < novas.length && novas[i].x < x + 3) mostrarArmadilha(novas[i], { i: i++ })
     }, { suave: "linear" })
     await dormir(0.5)
-    await Promise.race([passeio, apertou()])
+    await Promise.race([passeio, apertou(), ...(tela ? [fitaDe(vida)] : [])])
     chamar = null
     pulou = true
+    if (meu !== fluxo) return
     while (i < novas.length) mostrarArmadilha(novas[i++], { ja: true })
     ligarMolas()
     mostrar(topo, false)
@@ -790,8 +935,8 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     gritar("Vai!", "", 800)
   }
   /** A new track, nobody's traps, all the lives. */
-  function zerar() {
-    pista = montar(sortear())
+  function zerar(roteiro = sortear()) {
+    pista = montarPista(roteiro)
     for (const p of postas.values()) p.g.removeFromParent(), p.e.remove()
     postas.clear()
     construir()
@@ -815,7 +960,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
   const placas = new Map()
   c.depois(() => {
     const postos = []
-    const some = modo !== "segue" || estado === "abertura" || estado === "fim"
+    const some = modo !== "segue" && estado !== "abertura" ? true : estado === "fim" || (solo && estado === "abertura")
     // those at the rail first: a name never covers another
     const lista = some ? [] : [...torcida.todos.values()].sort((a, b) => b.a.pos.z - a.a.pos.z)
     for (const p of placas.values()) p.posta = false
@@ -836,17 +981,199 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     for (const p of placas.values()) p.e.style.opacity = p.posta ? 1 : 0
   })
 
-  // everyone drawn once before the curtain goes up, near and far: the card's first time with each is a stall
-  filmar(camX)
-  for (const p of torcida.todos.values()) p.a.atualizar(0, 0)
-  for (let i = 0; i < Math.ceil(todos.length / 3); i++) retratos.quadro(0)
-  retratos.aoVivo(true)
-  for (const k of [0, 1, 2]) {
-    c.camera.position.set(6 + k, 7, 3)
-    c.camera.lookAt(6 + k, 5.5, -4.5)
-    c.render.render(c.cena, c.camera)
+  // ---------- one of the live's games ----------
+  let g = null // the room's word, the latest
+  let visto = ""
+  let prontaPraMostrar = false
+  let fecho = null
+  const sala_ = el("div", "m-sala cortado") // who still has a trap to leave, and the seconds
+  if (!solo) hud.append(sala_)
+  const mostrarPe = (sim) => (pe_.hidden = !sim)
+  function contasDaSala() {
+    contas = new Map(g.turma.filter((p) => p.mortes).map((p) => [p.login, p.mortes]))
+    passes = new Map(g.turma.filter((p) => p.passes).map((p) => [p.login, p.passes]))
+    vidas = g.vidas
+    atualizarPe()
   }
-  retratos.aoVivo(false)
+  /** What was on the screen has ended: the live tells the room, and everyone goes on. */
+  function mostrada() {
+    prontaPraMostrar = true
+    if (tela && g && ["passou", "acabou"].includes(g.fase)) mandar({ acao: "mostrar" })
+  }
+  /** The track as it was before this round. */
+  function aprontar() {
+    if (pista.roteiro.join() !== g.roteiro.join() || [...postas.keys()].some((l) => !g.armadilhas.some((a) => a.lugar === l))) zerar(g.roteiro)
+    rodada = g.rodada
+    TEMPO = g.tempo / 1000
+    resta = TEMPO
+    for (const a of g.armadilhas) if (a.rodada < rodada && !postas.has(a.lugar)) (pista = { ...pista, armadilhas: [...pista.armadilhas, a] }), mostrarArmadilha(a, { ja: true })
+    construir()
+    ligarMolas()
+    contasDaSala()
+    convidar(null)
+    mostrar(carta, false)
+    mostrar(culpa, false)
+    mostrarPe(true)
+    retratos.aoVivo(false)
+    luzes.animo(0)
+    posados = null
+    motivo = null
+    prontaPraMostrar = false
+  }
+  /** While they choose: up and down the track. */
+  function esperarArmadilhas() {
+    aprontar()
+    estado = "armando"
+    j = nascer()
+    ele.raiz.visible = true
+    ele.raiz.rotation.z = 0
+    ele.cara("neutro")
+    sons?.armar()
+    modo = "passeia"
+    topo.textContent = tela ? `Rodada ${rodada}: deixem as armadilhas no celular` : "A torcida está escolhendo as armadilhas"
+    mostrar(topo, true)
+    torcida.juntar(5)
+    const de = centro(0)
+    const ate = centro(pista.largo)
+    filmar(de)
+    c.anima(44, (_, k) => filmar(de + (ate - de) * (0.5 - 0.5 * Math.cos(k * Math.PI * 2))), { suave: "linear" })
+  }
+  function porFaltam() {
+    const faltam = Object.keys(g.faltam)
+    const s = g.fecha ? Math.max(0, Math.ceil((g.fecha - performance.now()) / 1000)) : null
+    sala_.replaceChildren(el("b", "", s === null ? "" : String(s)), el("span", "", faltam.length ? `Faltam ${faltam.slice(0, 6).join(", ")}${faltam.length > 6 ? ` e mais ${faltam.length - 6}` : ""}` : "Todo mundo deixou a sua"))
+  }
+  const relogioDaSala = setInterval(() => g?.fase === "armando" && estado === "armando" && porFaltam(), 250)
+  async function correrRodada() {
+    const meu = fluxo
+    aprontar()
+    estado = "armando"
+    j = nascer()
+    ele.raiz.visible = true
+    c.fase()
+    vida = Math.max(g.vida, contar.length ? vida : 0)
+    leitor.vida(vida)
+    pista = { ...montarPista(g.roteiro), armadilhas: g.armadilhas }
+    topo.textContent = `Rodada ${rodada}: olha o que deixaram`
+    mostrar(topo, true)
+    await chamando
+    if (meu === fluxo) await passear()
+  }
+  function daSala(jogo) {
+    const outro = jogo?.id !== g?.id
+    g = jogo
+    if (outro) {
+      fluxo++
+      visto = ""
+      vida = 0
+      leitor = criarLeitor()
+      vistos.clear()
+      contar.length = 0
+    }
+    if (!jogo) return
+    while (contar.length && contar[0].vida < jogo.vida) contar.shift()
+    gente(jogo.turma.map((p) => p.login), jogo.corre)
+    const agora = `${jogo.rodada}:${jogo.fase}`
+    const mudou = agora !== visto
+    visto = agora
+    clearTimeout(fecho)
+    if (tela && jogo.fase === "armando") fecho = setTimeout(() => mandar({ acao: "fechar" }), Math.max(0, jogo.fecha - performance.now()) + 500)
+    mostrar(sala_, jogo.fase === "armando")
+    if (jogo.fase === "chamada") {
+      if (mudou) recepcao()
+      if (tela) convidar("Pista da maldade", jogo.corre ? `${jogo.corre} contra todo mundo` : "Falta escolher quem corre")
+      else cartaDoCorredor()
+      return
+    }
+    if (jogo.fase === "armando") {
+      if (mudou) fluxo++, esperarArmadilhas()
+      porFaltam()
+    } else if (jogo.fase === "correndo") {
+      if (mudou) fluxo++, correrRodada()
+      else if (contar.length) contarUm()
+    } else if (jogo.fase === "fim") {
+      if (mudou) acabar()
+    } else if (prontaPraMostrar) mostrada()
+    else if (mudou && !["correndo", "morte", "chegou", "fim", "armando"].includes(estado)) setTimeout(() => g === jogo && mostrada(), 2500) // (the page came up after it)
+  }
+  const repetir = setInterval(contarUm, 2500)
+  function recepcao() {
+    zerar()
+    estado = "abertura"
+    modo = "corte"
+    j = { ...nascer(), x: 10.5, olha: 1 }
+    c.corte(...LARGA)
+    retratos.aoVivo(false)
+    for (const e of [carta, topo, culpa]) mostrar(e, false)
+    mostrarPe(false)
+    sons?.armar()
+  }
+  let pronto = false
+  async function cartaDoCorredor() {
+    carta.replaceChildren(el("h1", "", "Você vai correr"), el("p", "", "Cada rodada, cada um da torcida deixa mais uma armadilha. São quatro rodadas."), el("p", "", leve ? "Setas pra correr, e os botões da direita pra pular e arrancar." : "Setas ou direcional para correr, espaço ou A para pular, X ou RT para arrancar."), el("p", "m-rotulo", g.pronto ? "Pronto! Já vai começar" : leve ? "Toca aqui quando estiver pronto" : "Clica aqui quando estiver pronto"))
+    mostrar(carta, true)
+    if (g.pronto || pronto) return
+    pronto = true
+    await apertou()
+    pronto = false
+    if (g?.fase === "chamada") mandar({ resposta: { pronto: true } })
+  }
+  async function acabar() {
+    const meu = fluxo
+    vidas = g.vidas
+    rodada = g.rodada
+    if (posados && foto) {
+      const lugar = new Map(g.podio.map((p) => [p.login, p.lugar]))
+      await foto({ gente: posados.map((p) => ({ ...p, lugar: lugar.get(p.login) <= 3 && (g.venceu || contas.has(p.login)) ? lugar.get(p.login) : null })).sort((a, b) => (a.lugar ?? 9) - (b.lugar ?? 9)), pose: false })
+      await dormir(0.8)
+      if (meu !== fluxo) return
+    }
+    j.sala = g.sala
+    resultado(g.venceu, g.podio.filter((p) => p.mortes || p.passes).map((p) => [p.login, p.mortes, p.passes]))
+  }
+
+  const pista_ = {
+    c, postas, torcida, comSom, daSala, jogarTomate,
+    /** A piece of the run (the live). */
+    fita: (l) => leitor.receber(l),
+    /** No game: whoever is in the room, up there. */
+    vazio(logins) {
+      if (g || visto !== "vazio") daSala(null), (visto = "vazio"), clearTimeout(fecho), mostrar(sala_, false), recepcao(), convidar("Entra pra jogar")
+      gente(logins, null)
+    },
+    descartar() {
+      acabou = true
+      fluxo++
+      clearTimeout(fecho)
+      clearInterval(repetir)
+      clearInterval(relogioDaSala)
+      som?.pararLaco()
+      hud.replaceChildren()
+    },
+    nomear: (login) => c.pessoa(login).then(nomear),
+    dentro: () => ({ j, pista }),
+    ver: () => ({ estado, modo, rodada, vidas, vida, resta, quem: ele.login, tomates: tomates.length, sala: j.sala, x: j.x, y: j.y, fps: c.medida.fps, armadilhas: pista.armadilhas.length, postas: postas.size, contas: placar(), fita: leitor.tem(vida) }),
+  }
+  // everyone drawn once before the curtain goes up, near and far: the card's first time with each is a stall
+  async function aquecer() {
+    await chamando
+    filmar(camX)
+    for (const p of torcida.todos.values()) p.a.atualizar(0, 0)
+    for (let i = 0; i < Math.ceil(MAX / (leve ? 1 : 3)); i++) retratos.quadro(0)
+    retratos.aoVivo(true)
+    for (const k of [0, 1, 2]) {
+      c.camera.position.set(6 + k, 7, 3)
+      c.camera.lookAt(6 + k, 5.5, -4.5)
+      c.render.render(c.cena, c.camera)
+    }
+    retratos.aoVivo(false)
+  }
+  if (!solo) return Object.assign(pista_, { aquecer })
+
+  // ---------- the page alone ----------
+  const ordem = [eu, ...LOGINS.filter((l) => l !== eu)].slice(0, Math.min(quantos, LOGINS.length) + 1)
+  await gente(ordem, eu)
+  await aquecer()
   c.ligar()
   function cartaDeQuem() {
     const quem = el("div", "m-quem")
@@ -864,7 +1191,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
       cartaDeQuem()
       mostrar(carta, true)
       escolhe = (d) => {
-        nomear(ordem[(ordem.indexOf(ele.login) + d + ordem.length) % ordem.length])
+        nomear(c.atores().find((a) => a.login === ordem[(ordem.indexOf(ele.login) + d + ordem.length) % ordem.length]) ?? ele)
         cartaDeQuem()
         sons?.armou(2)
       }
@@ -877,9 +1204,40 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
       else await dormir(2)
     }
   })()
+  return pista_
+}
+
+/** The track on a page of its own: alone, or as the runner's ("corre"). */
+export async function abrirPista({ canvas, hud, api, volume = 1, leve = false, ...o }) {
+  const c = criarCena3d({ canvas, api })
+  const ler = criarControle()
+  const p = await criarPista({ c, hud, ler, leve, ...o })
+  let som = null
+  const acordar = async () => {
+    if (som) return void (await som).ctx.resume()
+    som = abrirSom({ volume })
+    p.comSom(await som)
+  }
+  for (const e of ["pointerdown", "keydown"]) addEventListener(e, () => acordar().catch((e) => console.warn("Pista: sem som", e)))
+  if (o.papel === "corre") c.ligar()
+  return Object.assign(p, { ler })
+}
+
+// ---------- the live's scene (jogos.html) ----------
+export async function montar({ c, foto, som, hud, sala, atraso }) {
+  const p = await criarPista({ c, hud, papel: "tela", atraso, foto, mandar: (m) => m.acao && sala.acao(m.acao) })
+  p.comSom(som)
+  let jogo = null
+  p.vazio(sala.estado.gente)
+  await p.aquecer()
   return {
-    c, postas, torcida, nomear, jogarTomate,
-    dentro: () => ({ j, pista }),
-    ver: () => ({ estado, modo, rodada, vidas, resta, quem: ele.login, tomates: tomates.length, sala: j.sala, x: j.x, y: j.y, fps: c.medida.fps, armadilhas: pista.armadilhas.length, contas: placar() }),
+    soConta: true,
+    lobby: () => LARGA,
+    mudou: (j) => ((jogo = j), p.daSala(j)),
+    vazio: () => ((jogo = null), p.vazio(sala.estado.gente)),
+    gente: (l) => jogo || p.vazio(l),
+    recado: (m) => m.t === "corre" && m.jogo === jogo?.id && p.fita(m.lote),
+    descartar: p.descartar,
+    pista: p,
   }
 }

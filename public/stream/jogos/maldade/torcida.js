@@ -94,6 +94,8 @@ export function criarTorcida({ c, retratos, largo }) {
       a.quadrilDele ??= a.quadril
       a.quadril = a.quadrilDele * TAMANHO
       a.luz = 1
+      // (nobody sees their shadow up there; whoever goes down to run has one again)
+      a.raiz.traverse((o) => o.castShadow && (o.userData.faz = true))
       c.semSombra(a)
       a.pos.set(sorte(1, 12), CHAO, sorte(FUNDO, GRADE))
       const p = { a, i, x: a.pos.x, z: a.pos.z, anda: false, ate: 0, vida: 0, quer: null, par: null, depois: null, presa: false, passo: sorte(0.86, 1.3) }
@@ -108,6 +110,8 @@ export function criarTorcida({ c, retratos, largo }) {
       if (!p) return null
       todos.delete(login)
       retratos.tirar(p.i)
+      p.a.semSombra = false
+      p.a.raiz.traverse((o) => (o.castShadow = Boolean(o.userData.faz)))
       p.a.raiz.scale.setScalar(1)
       p.a.quadril = p.a.quadrilDele
       p.a.olha(null)
@@ -176,6 +180,12 @@ export function criarTorcida({ c, retratos, largo }) {
         tocar(o, um(REACOES.festa), 9)
       }
       return { x, y: CHAO, z: GRADE }
+    },
+    /** Where `login`'s hand is now, about: a thing already thrown leaves from it. */
+    mao(login, x) {
+      const p = todos.get(login)
+      const perto = p && Math.abs(p.a.pos.x - x) < 9
+      return perto ? V(p.a.pos.x + 0.25, CHAO + 1.25, p.a.pos.z + 0.3) : V(limitar(x + sorte(-2, 2), 0.4, largo - 0.4), CHAO + 1.25, GRADE)
     },
     /** Winds up and throws; → the moment's point over the rail it leaves from, or null if they can't now. */
     async atirar(login, x) {

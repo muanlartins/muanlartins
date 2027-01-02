@@ -8,7 +8,8 @@
 // - "ritmo": the two play the same song's notes on their phones and the room counts the score itself, while the crowd
 //   votes for its favourite, who may be the other one (the dance battle; danca-notas.mjs has the songs);
 // - "quiz": everyone answers a question (quiz.mjs), read first ("leitura"), then open ("escolha");
-// - "bomba" (bomba.mjs), "desenho" (desenho.mjs), "stop" (stop.mjs) and "ultimodepe" (ultimodepe.mjs): whoever is on the page is in from
+// - "bomba" (bomba.mjs), "desenho" (desenho.mjs), "stop" (stop.mjs), "ultimodepe" (ultimodepe.mjs) and "maldade" (maldade.mjs, where one
+//   of them, picked on the dock, runs against the others): whoever is on the page is in from
 //   the call, unless they say they only want to watch; each has its own phases, told in its file, and this only hands
 //   them over;
 // - "damas" (damas.mjs): two are called, as in a duel, and the game then has its own phases.
@@ -26,6 +27,7 @@ import { CONTAGEM, duracaoDe, musicaDe, notasDe, SOBRA, somar } from "./danca-no
 import * as Bomba from "./bomba.mjs"
 import * as Damas from "./damas.mjs"
 import * as Desenho from "./desenho.mjs"
+import * as Maldade from "./maldade.mjs"
 import * as UltimoDePe from "./ultimodepe.mjs"
 import * as Stop from "./stop.mjs"
 import { classificar, limparConjunto, pontuar } from "./quiz.mjs"
@@ -50,9 +52,10 @@ export const JOGOS = {
   desenho: { tipo: "desenho" },
   stop: { tipo: "stop" },
   ultimodepe: { tipo: "ultimodepe" },
+  maldade: { tipo: "maldade" },
   damas: { tipo: "damas", ate: 1, dupla: true },
 }
-const PROPRIOS = { bomba: Bomba, desenho: Desenho, stop: Stop, ultimodepe: UltimoDePe, damas: Damas }
+const PROPRIOS = { bomba: Bomba, desenho: Desenho, stop: Stop, ultimodepe: UltimoDePe, maldade: Maldade, damas: Damas }
 const proprio = (jogo) => PROPRIOS[jogo?.tipo]
 /** Whether the whole room is in it from the call. */
 export const temInscricao = (nome) => Object.hasOwn(PROPRIOS, nome) && !JOGOS[nome].dupla
@@ -85,7 +88,7 @@ const estaNoJogoDosDois = (jogo, login) => Boolean(jogo) && (jogo.lutadores.incl
 
 /**
  * What the stream does to someone in the game (the Sala dock): "por" in the ring or among the artists, "tirar" of it,
- * "vida" one more in the bomb, "pular" the bomb's turn, "trocar" one of the two called, before it starts, for `para`.
+ * "corre" the one who runs the Pista da maldade, "vida" one more in the bomb, "pular" the bomb's turn, "trocar" one of the two called, before it starts, for `para`.
  */
 export function mexer(jogo, { faz, login, para, celular }, agora, sorte = Math.random) {
   if (!jogo) recusar("fase")
@@ -95,6 +98,7 @@ export function mexer(jogo, { faz, login, para, celular }, agora, sorte = Math.r
     return jogo.fase === "chamada" && temInscricao(jogo.nome) ? { ...sem, tirados: [...new Set([...(jogo.tirados ?? []), login])] } : sem
   }
   if (faz === "por" && temInscricao(jogo.nome)) return proprio(jogo).por(jogo.tirados ? { ...jogo, tirados: jogo.tirados.filter((l) => l !== login) } : jogo, login, recusar, celular)
+  if (faz === "corre" && jogo.tipo === "maldade") return LOGIN.test(login) || ANONIMO.test(login) ? Maldade.escolher(jogo, login, recusar) : recusar("lutadores")
   if (faz === "vida" && jogo.tipo === "ultimodepe") return UltimoDePe.por(jogo, login, recusar)
   if (faz === "vida" && jogo.tipo === "bomba") return Bomba.vida(jogo, login, recusar)
   if (faz === "pular" && jogo.tipo === "bomba") return Bomba.pular(jogo, agora, sorte, recusar)
@@ -129,10 +133,11 @@ export function trocarLogin(jogo, de, para) {
 const lado = (jogo, login) => jogo.lutadores.indexOf(login)
 
 /** A new game: between two people, a quiz with its set (`conjunto`, from the table), or one people sign up for, with
- *  those who are here to play (`inscritos`; `celulares`, which of them are on a phone) and, in the drawing, its `tema`. */
-export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, celulares, tema, minutos }, agora) {
+ *  those who are here to play (`inscritos`; `celulares`, which of them are on a phone), in the drawing its `tema`, and in
+ *  the Pista da maldade who runs (`lutadores`, one) and with how many lives (`vidas`). */
+export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, celulares, tema, minutos, vidas }, agora) {
   const regra = Object.hasOwn(JOGOS, nome) ? JOGOS[nome] : recusar("jogo")
-  if (temInscricao(nome)) return PROPRIOS[nome].abrir({ id, inscritos, celulares, tema }, agora)
+  if (temInscricao(nome)) return PROPRIOS[nome].abrir({ id, inscritos, celulares, tema, lutadores: (Array.isArray(lutadores) ? lutadores : []).filter((l) => LOGIN.test(l) || ANONIMO.test(l)), vidas }, agora)
   if (regra.tipo === "quiz") {
     const c = limparConjunto(conjunto)
     if (c.erro) recusar("conjunto")
@@ -301,8 +306,8 @@ export const julgar = (jogo, dado) => (jogo?.tipo === "stop" ? Stop.julgar(jogo,
 export const anular = (jogo, agora) => (jogo?.tipo === "desenho" ? Desenho.fechar(jogo, agora, null, recusar, true) : recusar("fase"))
 
 /** The screen has shown the round: the phones may know it. A tied dance ends too: nobody dances twice for a tie. */
-export function mostrar(jogo) {
-  if (proprio(jogo)) return proprio(jogo).mostrar(jogo, recusar)
+export function mostrar(jogo, agora) {
+  if (proprio(jogo)) return proprio(jogo).mostrar(jogo, recusar, agora)
   if (jogo?.fase !== "revelada") recusar("fase")
   if (jogo.tipo === "quiz") return { ...jogo, fase: jogo.rodada >= jogo.perguntas.length ? "fim" : "placar" }
   const acabou = jogo.pontos.some((p) => p >= jogo.ate) || jogo.tipo === "ritmo"
@@ -372,6 +377,10 @@ export function chegar(jogo, login, celular) {
     throw e
   }
 }
+/** Whether `login` throws things at the runner now, and whether they are the runner. */
+export const atira = (jogo, login) => jogo?.tipo === "maldade" && Maldade.atira(jogo, login)
+export const corre = (jogo, login) => jogo?.tipo === "maldade" && jogo.fase === "correndo" && jogo.corre === login
+
 /** Whether an answer that didn't change the phase is only between these and the screen: login → its phone hears of it. */
 export function soEntre(jogo, login) {
   if (jogo.tipo === "ultimodepe" && jogo.fase !== "chamada") return (quem) => UltimoDePe.interessa(jogo, login, quem)

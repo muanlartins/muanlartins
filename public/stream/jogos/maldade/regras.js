@@ -151,10 +151,10 @@ export function montar(roteiro = ROTEIRO) {
 }
 export const serve = (lugar, tipo) => TIPOS[tipo].lugar.includes(lugar.tipo)
 /** The track with one more trap (the same one if it doesn't fit there). `fase`: where in the cycle it starts; `lado`: which way a spring throws. */
-export function por(pista, { lugar, tipo, dono, fase = 0, lado = -1 }) {
+export function por(pista, { lugar, tipo, dono, fase = 0, lado = -1, rodada }) {
   const l = pista.lugares.find((l) => l.id === lugar)
   if (!l || !serve(l, tipo) || pista.armadilhas.some((a) => a.lugar === lugar)) return pista
-  return { ...pista, armadilhas: [...pista.armadilhas, { lugar, tipo, dono, fase, sala: l.sala, x: l.x + 0.5, y: l.y, lado: l.tipo === "l" ? -1 : Math.sign(lado) || -1 }] }
+  return { ...pista, armadilhas: [...pista.armadilhas, { lugar, tipo, dono, fase, sala: l.sala, x: l.x + 0.5, y: l.y, lado: l.tipo === "l" ? -1 : Math.sign(lado) || -1, ...(rodada !== undefined && { rodada }) }] }
 }
 
 // ---------- where each trap is at a moment ----------

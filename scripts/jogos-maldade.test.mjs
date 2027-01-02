@@ -2,7 +2,11 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { LARGO, ALTO, PASSO, SALAS, TIPOS, VOO, arco, montar, pisoEm, por, serve, sortear, nascer, passo } from "../public/stream/jogos/maldade/regras.js"
-import { caminho, passa } from "../public/stream/jogos/maldade/robo.js"
+import * as Regras from "../public/stream/jogos/maldade/regras.js"
+import { criarGravador, criarLeitor } from "../public/stream/jogos/maldade/fita.js"
+import { criarRobo } from "../public/stream/jogos/maldade/robo.js"
+
+const { caminho, passa, completar } = criarRobo(Regras)
 
 const parado = { dx: 0, pulo: false, pulou: false, arrancou: false }
 const correr = (p, j, e, seg, t = 0) => {
@@ -148,4 +152,65 @@ test("the floor seen from above", () => {
   const p = montar()
   assert.equal(pisoEm(p, 1.5), 1)
   assert.equal(pisoEm(p, 5.5), null)
+})
+
+/** The robot's run through room 0, step by step: f(j, e, t) before each one. → how it ended. */
+function correrComo(pista, f) {
+  const plano = caminho(pista, 0)
+  const j = nascer()
+  let t = 3.7
+  plano.forEach((m) => {
+    for (let i = 0; i < 12 && !j.morto; i++, t += PASSO) {
+      const e = { dx: m.dx, pulo: m.b === "pula" || m.b === "segura", pulou: m.b === "pula" && !i, arrancou: m.b === "arranca" && !i }
+      f(j, e, t)
+      passo(pista, j, e, t)
+    }
+  })
+  return { j, t }
+}
+const tocar = (pista, leitor) => {
+  const j = nascer()
+  let t = 0
+  for (let vazios = 0; vazios < 200; ) {
+    const q = leitor.proximo(PASSO)
+    if (!q) {
+      vazios++
+      continue
+    }
+    if (q.lote) Object.assign(j, structuredClone(q.lote.s)), (t = q.lote.t)
+    passo(pista, j, q.e, t)
+    t += PASSO
+  }
+  return { j, t }
+}
+test("the tape plays the very same run, its pieces shuffled, and goes on over a lost one", () => {
+  const pista = completar(montar(), ["ana", "bia", "caio", "duda", "ana", "bia"], { rodada: 1 })
+  const g = criarGravador()
+  const lotes = []
+  let n = 0
+  g.vida(4)
+  const fim = correrComo(pista, (j, e, t) => {
+    g.passo(j, e, t, 50, [])
+    if (++n % 12 === 0) lotes.push(JSON.parse(JSON.stringify(g.tirar())))
+  })
+  const resto = g.tirar()
+  if (resto) lotes.push(resto)
+  assert.ok(lotes.length >= 10 && lotes.every((l) => JSON.stringify(l).length < 1500))
+  for (const perdidos of [[], [5]]) {
+    const leitor = criarLeitor()
+    leitor.vida(4)
+    for (const l of lotes.filter((l) => !perdidos.includes(l.i)).sort(() => Math.random() - 0.5)) leitor.receber(l)
+    leitor.receber({ ...lotes[0], v: 3 })
+    const r = tocar(pista, leitor)
+    assert.ok(Math.abs(r.j.x - fim.j.x) < 1e-9 && Math.abs(r.j.y - fim.j.y) < 1e-9 && Math.abs(r.t - fim.t) < 1e-9, perdidos.join())
+  }
+})
+test("the next life is known as soon as something of it comes", () => {
+  const leitor = criarLeitor()
+  leitor.vida(1)
+  assert.equal(leitor.depois(), Infinity)
+  leitor.receber({ v: 2, i: 0, t: 0, s: nascer(), e: [2, 12], r: 40 })
+  assert.equal(leitor.depois(), 2)
+  assert.ok(Math.abs(leitor.tem(2) - 0.1) < 1e-9)
+  assert.equal(leitor.proximo(PASSO), null)
 })
