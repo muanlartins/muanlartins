@@ -54,7 +54,7 @@ import {
 } from "./arquibancada-vida.js"
 import { SEQUENCIAS, posesDe, quadroDe } from "./torcedor3d/sequencias.js"
 import { T as BOMBA, suave as rampa, mola, acaso as acasoDe } from "./bomba/tempo.js"
-import { fio } from "./bomba/arte.js"
+import { baforada, carregarFumaca } from "./bomba/arte.js"
 
 const POSES = ["parado", "cima", "aceno", "palmas", "triste", "pisca"]
 // A made-to-measure character also looks at its neighbours (whoever talks at the rail, a vendor passing): those two
@@ -1230,57 +1230,101 @@ export function criarArquibancada(tela, opcoes = {}) {
   }
 
   // The whole stand's moment, `x` along it.
-  // The Bomba (bomba/tempo.js). With the siren they bite their nails and look about; as it comes down each ducks behind
-  // the riser, only the eyes out; it doesn't go off, and they peek; the blast sends them under. They come back singed,
-  // one after the other, smoke off their heads, and a few hold up a mark for it.
-  const NOTAS = ["10", "9,5", "10", "8", "10", "DE NOVO!", "9,9"]
-  const temNota = (f) => f.ordemBomba % 4 === 1
+  // The Bomba (bomba/tempo.js): everyone is someone, by where they sit (`papel`), and does things at their own moment.
+  // With the siren some bite their nails, some hold their heads, some look for where it comes from, one films it with
+  // the phone, two argue, one thinks it's great. It falls and they go under the riser, the slow ones late; it doesn't go
+  // off, and heads come up one at a time; at 00 and nothing they laugh and clap it, and it goes. Afterwards they come up
+  // ashen and smoking, look at each other, cough, and it ends as a party, with marks.
+  const PAPEIS = ["nervoso", "olhando", "maos_na_cabeca", "telefone", "nega", "olhando", "joia", "nervoso", "conversaD", "conversaE", "maos_na_cabeca", "olhando"]
+  const ALIVIO = ["riD", "palmas", "riE", "joia", "pula", "palmas"]
+  const FESTA = ["palmas", "pula", "riD", "danca", "palmas", "joia", "riE", "acena"]
+  const NOTAS = ["10", "9,5", "10", "8", "DE NOVO!", "10", "9,9"]
+  const papelDe = (f) => PAPEIS[f.ordemBomba % PAPEIS.length]
+  const alivioDe = (f) => ALIVIO[Math.floor(acasoDe(f.ordemBomba + 31) * ALIVIO.length)]
+  const festaDe = (f) => FESTA[Math.floor(acasoDe(f.ordemBomba + 47) * FESTA.length)]
+  const temNota = (f) => f.ordemBomba % 5 === 2
+  /** When this one is up again after it. */
+  const voltaDe = (f) => BOMBA.volta - 250 + acasoDe(f.ordemBomba + 3) * 950
   function bombardear(m, x, t, f, k) {
-    const at = f.atraso
     f.ordemBomba ??= Math.round(x / 40) // (came in after it started)
+    const a = acasoDe(f.ordemBomba)
+    const b = acasoDe(f.ordemBomba + 13)
+    const ms = (desde) => Math.max(0, t - desde) * (0.88 + 0.24 * b)
     const fundo = 4.9 * k // all of them under the riser's line
-    if (t < BOMBA.cai + at * 0.5) {
-      if (t > 250 + at && f.ordemBomba % 3 === 0) {
-        filmeEm(m, f, "nervoso", (t - 250 - at) / 350)
-        m.espelho = true
-      } else m.pose = Math.floor((t + x * 7) / 620) % 2 ? "olhaE" : "olhaD"
+    const some = BOMBA.cai + 60 + a * 480
+    if (t < some) {
+      const em = 180 + a * 1300
+      if (t > em && filme(m, f, papelDe(f), ms(em))) {
+        // (frightened ones tremble)
+        if (!menos && ["nervoso", "maos_na_cabeca"].includes(papelDe(f))) m.dx = Math.sin(t / 31 + x) * 0.9 * rampa(t, em, em + 500)
+      } else m.pose = Math.floor((t + b * 900) / (480 + 300 * a)) % 2 ? "olhaE" : "olhaD"
       return
     }
-    if (t < BOMBA.explode) {
-      const abaixa = rampa(t, BOMBA.cai + at * 0.5, BOMBA.cai + at * 0.5 + 260)
-      const espia = rampa(t, BOMBA.toca + 330 + at, BOMBA.toca + 560 + at) * (1 - rampa(t, BOMBA.explode - 200, BOMBA.explode - 60))
-      if (!filmeEm(m, f, "maos_na_cabeca", 1)) m.pose = "triste"
-      if (espia > 0.3) m.pose = f.ordemBomba % 2 ? "olhaD" : "olhaE"
-      m.dy = k * (2.15 * abaixa - 1.15 * espia)
-      if (!menos && espia < 0.3) m.dx = Math.sin(t / 28 + x) * 1.3
+    if (t < BOMBA.explode + 60) {
+      if (!filme(m, f, "maos_na_cabeca", ms(some))) m.pose = "triste"
+      const abaixo = mola(t, some, some + 300)
+      // up to look, each when they dare; down at a beep that startles them; up again
+      const espia = BOMBA.deita + 150 + b * 1300
+      const susto = a < 0.45 ? BOMBA.conta + (1 + Math.floor(b * 2)) * BOMBA.passo : Infinity
+      const olha = rampa(t, espia, espia + 420) * (1 - rampa(t, susto, susto + 110) * (1 - rampa(t, susto + 420, susto + 800)))
+      const alivio = BOMBA.zero + 330 + a * 380
+      const fora = rampa(t, alivio, alivio + 260)
+      m.dy = fundo * 0.47 * abaixo * (1 - 0.52 * olha) * (1 - fora)
+      if (fora > 0.1) {
+        if (!filme(m, f, alivioDe(f), ms(alivio))) m.pose = "palmas"
+      } else if (olha > 0.4) m.pose = Math.floor((t + a * 2000) / 700) % 3 ? (b < 0.5 ? "olhaD" : "olhaE") : "pisca"
+      if (!menos && fora < 0.1) m.dx = Math.sin(t / 28 + x) * 1.2
       return
     }
-    const sai = BOMBA.volta + 250 + at * 2.2
-    const sobe = mola(t, sai, sai + 420)
-    m.dy = fundo * (1 - sobe)
-    const limpo = rampa(t, BOMBA.limpa, BOMBA.limpa + 500)
+    const sai = voltaDe(f)
+    m.dy = fundo * (1 - mola(t, sai, sai + 480))
+    const limpa = BOMBA.limpa + a * 380
+    const limpo = rampa(t, limpa, limpa + 420)
     // ashen, not darker: the colour gone out of them, skin and all
     m.cinza = 1 - limpo
-    if (limpo > 0 && limpo < 1 && !menos) m.dx = Math.sin(t / 22) * 2.4 * Math.sin(limpo * Math.PI)
+    if (limpo > 0 && limpo < 1) {
+      if (!menos) m.dx = Math.sin(t / 21) * 2.6 * Math.sin(limpo * Math.PI)
+      return
+    }
+    const festa = sai + 1150 + b * 500
     if (temNota(f) && t > BOMBA.placas - 250 && t < BOMBA.limpa) m.pose = "cima"
-    else if (t > sai + 350 && t < sai + 480) m.pose = "pisca"
-    else if (t > sai + 700 && t < sai + 830) m.pose = "pisca"
-    else if (t > BOMBA.placas + 500 && t < BOMBA.limpa) filme(m, f, "palmas", t * f.ritmo)
+    else if (t > festa && t < BOMBA.fim - 200) {
+      if (!filme(m, f, festaDe(f), ms(festa))) m.pose = "palmas"
+    } else if (t > sai + 420) {
+      // dazed: a blink, a look at the one beside, a cough
+      const d = t - sai - 420
+      if (d < 130 || (d > 260 && d < 380)) m.pose = "pisca"
+      else if (d > 480) m.pose = b < 0.5 ? "olhaD" : "olhaE"
+      const tosse = d - 520
+      if (!menos && tosse > 0 && tosse < 420) m.dy += Math.abs(Math.sin((tosse / 210) * Math.PI)) * 0.22 * k
+    }
   }
   /** After the fans, over them: the smoke off their heads and the marks. */
   function depoisDaBomba(agora, k) {
     const t = agora - evento.em
-    if (t < BOMBA.volta || t > BOMBA.fim) return
+    if (t < BOMBA.volta - 300 || t > BOMBA.fim) return
     for (const f of sentados) {
       if (!f.alvo || f.saiu != null || !fotosDe(f)) continue
-      const sai = BOMBA.volta + 450 + f.atraso * 2.2
-      const forca = rampa(t, sai, sai + 300) * (1 - rampa(t, BOMBA.limpa - 200, BOMBA.limpa + 300))
-      if (forca > 0 && !menos) fio(g, f.x + (acasoDe(f.ordemBomba) - 0.5) * k, f.pe - 3.9 * k, 1.9 * k, 0.24 * k, t, f.ordemBomba * 2, forca)
+      const sai = voltaDe(f)
+      // smoke off the head, a puff after another, each drifting its way; a cloud as they come up, and one as the ash goes
+      if (!menos) {
+        const lado = acasoDe(f.ordemBomba + 9) - 0.5
+        for (let n = 0; n < 9; n++) {
+          const em = sai + 200 + n * (300 + 70 * acasoDe(f.ordemBomba + n * 7))
+          if (em > BOMBA.limpa) break
+          const d = (t - em) / 1250
+          if (d > 0 && d < 1) baforada(g, f.x + (lado * 0.9 + (acasoDe(n * 3 + f.ordemBomba) - 0.5) * 0.9 + lado * d * 1.6) * k, f.pe - (4.0 + 2.1 * d) * k, (0.55 + 1.25 * Math.sqrt(d)) * k, d, 0.62 - n * 0.05, n * 2.1 + lado)
+        }
+        for (const [em, v, tam] of [[sai - 60, 900, 2.6], [BOMBA.limpa + acasoDe(f.ordemBomba) * 380 + 80, 800, 2.9]]) {
+          const d = (t - em) / v
+          if (d > 0 && d < 1) baforada(g, f.x + lado * d * k, f.pe - (1.6 + 0.9 * d) * k, (1.1 + tam * Math.sqrt(d) * 0.6) * k, d, 0.72, lado * 5)
+        }
+      }
       if (!temNota(f)) continue
       const em = BOMBA.placas + acasoDe(f.ordemBomba + 5) * 420
       const sobe = mola(t, em, em + 320) * (1 - rampa(t, BOMBA.limpa - 250, BOMBA.limpa))
       if (t < em || sobe <= 0) continue
-      const nota = NOTAS[Math.floor(f.ordemBomba / 4) % NOTAS.length]
+      const nota = NOTAS[Math.floor(f.ordemBomba / 5) % NOTAS.length]
       const larg = nota.length > 4 ? 4.3 * k : 2.5 * k
       const alt = 1.6 * k
       g.save()
@@ -1685,7 +1729,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     const ey = h / foto.H
     g.save()
     if (m.alpha < 1) g.globalAlpha = Math.max(0, m.alpha)
-    if (m.cinza > 0.01) g.filter = `grayscale(${(0.92 * m.cinza).toFixed(2)}) brightness(${(1 - 0.16 * m.cinza).toFixed(2)}) contrast(${(1 - 0.18 * m.cinza).toFixed(2)})`
+    if (m.cinza > 0.01) g.filter = `saturate(${(1 - 0.66 * m.cinza).toFixed(2)}) contrast(${(1 - 0.24 * m.cinza).toFixed(2)}) brightness(${(1 + 0.06 * m.cinza).toFixed(2)})`
     else if (m.sombra) g.filter = "brightness(.65)"
     else if (m.luz < 0.99) g.filter = `brightness(${m.luz.toFixed(2)})`
     // At the size it was baked for and not turning: on whole screen pixels, one per picture pixel. The breath moves
@@ -2339,10 +2383,11 @@ export function criarArquibancada(tela, opcoes = {}) {
       for (const f of todas.values()) f.mov = null
       if (foco) foco.ate = Math.min(foco.ate, agora + 360)
       agito("bomba", agora)
+      carregarFumaca()
       const fila = sentados.filter((f) => f.alvo).sort((a, b) => a.x - b.x)
       fila.forEach((f, i) => {
         f.ordemBomba = i
-        if (temVida(f)) quererSeqs(f, i % 3 ? ["maos_na_cabeca"] : ["nervoso", "maos_na_cabeca"])
+        if (temVida(f)) quererSeqs(f, [papelDe(f), "maos_na_cabeca", festaDe(f), alivioDe(f)])
       })
     },
     elfos: {

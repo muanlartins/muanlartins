@@ -80,7 +80,7 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
       v.gain.value = fala.volume ?? 1
       f.connect(v).connect(saida())
       mostrar({ ...fala, dura: buffer.duration })
-      tocando = f
+      tocando = { f, v, c }
       f.start()
       await new Promise((ok) => {
         f.onended = ok
@@ -92,9 +92,12 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
 
   function calar() {
     vez++
-    try {
-      tocando?.stop()
-    } catch {}
+    // Luan started talking: gone in a breath, without the click of a cut
+    if (tocando) {
+      const { f, v, c } = tocando
+      v.gain.setTargetAtTime(0, c.currentTime, 0.03)
+      f.stop(c.currentTime + 0.12)
+    }
     caixa.classList.remove("on")
   }
   return {

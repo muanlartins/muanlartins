@@ -118,3 +118,39 @@ def trelica(nome, a, b, material, lado=0.26, passo=0.42, r=0.018):
         for j in range(4):
             e, f = (q[j], q[(j + 1) % 4]) if (i + j) % 2 else (q[(j + 1) % 4], q[j])
             tubo(nome, [tuple(p + e), tuple(p2 + f)], r * 0.6, material, 4)
+
+
+def cano(nome, pontos, raio, material, verts=10):
+    """base.tubo without the curve: that one evaluates the whole scene at each tube, minutes in a set with a thousand."""
+    ps = [P(*p) for p in pontos]
+    vs, fs = [], []
+    u = None
+    for i, p in enumerate(ps):
+        d = (ps[min(i + 1, len(ps) - 1)] - ps[max(i - 1, 0)]).normalized()
+        if u is None:
+            u = d.orthogonal().normalized()
+        u = (u - d * u.dot(d)).normalized()
+        w = d.cross(u)
+        vs += [p + (u * math.cos(a) + w * math.sin(a)) * raio for a in [2 * math.pi * k / verts for k in range(verts)]]
+    n = len(ps)
+    for j in range(n - 1):
+        fs += [(j * verts + k, j * verts + (k + 1) % verts, (j + 1) * verts + (k + 1) % verts, (j + 1) * verts + k) for k in range(verts)]
+    fs += [tuple(reversed(range(verts))), tuple((n - 1) * verts + k for k in range(verts))]
+    me = bpy.data.meshes.new(nome)
+    me.from_pydata([tuple(v) for v in vs], [], fs)
+    o = base.objeto(nome, me)
+    for f in me.polygons:
+        f.use_smooth = len(f.vertices) == 4
+    return base.pintar(o, material)
+
+
+def sigma(nome, altura, prof, pos, material, rot=0.0):
+    """The channel's Σ standing up, facing +z (the letters' font hasn't got one), its foot at pos. In convex pieces: one
+    outline this hollow comes out with its faces turned, and bakes dark."""
+    x, z, y = pos
+    for k, pts in enumerate((
+        [(-0.36, 0), (0.38, 0), (0.38, 0.15), (-0.36, 0.15)], [(0.24, 0.1), (0.38, 0.1), (0.38, 0.24), (0.24, 0.24)],
+        [(-0.36, 0.85), (0.38, 0.85), (0.38, 1), (-0.36, 1)], [(0.24, 0.76), (0.38, 0.76), (0.38, 0.9), (0.24, 0.9)],
+        [(-0.36, 0.13), (-0.11, 0.13), (0.16, 0.5), (-0.08, 0.5)], [(-0.08, 0.5), (0.16, 0.5), (-0.11, 0.87), (-0.36, 0.87)],
+    )):
+        base.contorno_plano(nome, [(a * altura, b * altura) for a, b in pts], prof, (x, z + 0.0005 * k, y), material, rot=rot, rx=math.pi / 2)

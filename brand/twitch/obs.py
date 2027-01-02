@@ -126,6 +126,9 @@ SOURCE_RECORD_AV1 = {"encoder": "nvenc_av1", "profile": "main"}
 # Where OBS records, the recordings HD since 2026-12-11 (scripts/windows.py has why): the profile's RecFilePath and these
 # Source Record filters (the game's, its Lances, the camera's).
 VIDEOS = "D:\\Videos"
+# The games' own file and its plays' clips go to C:'s SSD since 2027-01-01 (scripts/windows.py's JOGO has why); the
+# stream's recording and the camera stay on the HD.
+JOGO = "C:\\Users\\muanl\\Videos\\Live-hoje"
 
 
 # The game also goes to a file of its own while recording, without camera or overlays (the Source Record plugin), for
@@ -136,7 +139,7 @@ def capture(name, window=None, replay=SEM_REPLAY):
     return source("game_capture", name, {**what, "capture_cursor": False, "allow_transparency": False, "capture_audio": True},
                   mixers=EVERYWHERE | TRACK_GAME, filters=[
         source("source_record_filter", "Gravar jogo", {
-            "record_mode": 3, "path": VIDEOS, "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss jogo",
+            "record_mode": 3, "path": JOGO, "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss jogo",
             "rec_format": "mkv", "rate_control": "CQP", "cqp": 22, "keyint_sec": 2,
             "different_audio": False, **SOURCE_RECORD_AV1, **ENCODER_LEVE, **replay}),
     ])
@@ -483,6 +486,9 @@ pix_in_draw = (pix, {"pos": (64, 244), "crop": PIX_BAND, "bounds": (640, 181)})
 # boost, whom the camera follows, the goals, the end); his camera and its filters (the Narrador filter) at the bottom
 # left, which the page frames at 480×270. The alerts and the Pix band come under the scorebug, over the game, as they
 # do in the game scene.
+# The camera stays UNDER the page (2027-01-01: Luan had raised it by hand, the screens' stinger and the podium going over
+# it): the captions, the AI commentator's plate and the call's cards sit on it, and the frame's cut corners cover its
+# square ones. So whatever fills the screen in a page over the camera must leave its hole clear (a clip-path).
 championship = browser("Overlay · Campeonato", "campeonato.html")
 in_championship = {"pos": (40, 770), "bounds": (480, 270)}
 GAME_FULL = {"pos": (0, 0), "bounds": (1920, 1080), "scale_filter": "area"}
@@ -1143,15 +1149,15 @@ def replay_buffer_off():
 
 
 def record_paths(live):
-    """The Source Record filters already in OBS ("Gravar jogo", "Gravar câmera") record in VIDEOS: merge only adds what's
-    missing, so a filter made when they wrote to C:\\Users\\muanl\\Videos keeps that path (2026-12-11). Returns them."""
+    """The Source Record filters already in OBS record where they should, "Gravar jogo" in JOGO and "Gravar câmera" in
+    VIDEOS: merge only adds what's missing, so a filter keeps the path it was made with. Returns what it moved."""
     moved = []
     for src in live["sources"]:
         for f in src.get("filters", []):
-            path = f.get("settings", {}).get("path", "")
-            if f.get("id") == "source_record_filter" and path.lower().startswith("c:\\users\\muanl\\videos"):
-                f["settings"]["path"] = VIDEOS + path[len("C:\\Users\\muanl\\Videos"):]
-                moved.append(f"{src['name']} · {f['name']}")
+            certa = JOGO if f.get("name") == "Gravar jogo" else VIDEOS
+            if f.get("id") == "source_record_filter" and f.get("settings", {}).get("path", "") != certa:
+                f.setdefault("settings", {})["path"] = certa
+                moved.append(f"{certa}: {src['name']} · {f['name']}")
     return moved
 
 
@@ -1242,7 +1248,7 @@ def apply(dry=False):
         raise SystemExit("Atalhos que o OBS já usa:\n" + "\n".join(taken) + "\nTroque as teclas em obs.py e rode de novo.")
     if dry:
         live = json.loads(LIVE.read_text(encoding="utf-8"))
-        added = merge(live, collection) + [f"gravação em {VIDEOS}: {name}" for name in record_paths(live)]
+        added = merge(live, collection) + [f"gravação em {name}" for name in record_paths(live)]
         print("\n".join(added) or "nada novo na coleção")
         print("(nada foi escrito: --dry-run)")
         return
@@ -1254,7 +1260,7 @@ def apply(dry=False):
     shutil.copy(OBS / "user.ini", OBS / f"user.ini.antes-{stamp}")
     live = json.loads(LIVE.read_text(encoding="utf-8"))
     added = merge(live, collection)
-    added += [f"gravação em {VIDEOS}: {name}" for name in record_paths(live)]
+    added += [f"gravação em {name}" for name in record_paths(live)]
     LIVE.write_text(json.dumps(live, ensure_ascii=False, indent=4), encoding="utf-8")
     sons = Path("/mnt/c/Users/muanl/Documents/muanlartins-obs/sons")
     sons.mkdir(parents=True, exist_ok=True)

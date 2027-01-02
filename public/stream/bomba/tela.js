@@ -1,10 +1,13 @@
 // The Bomba on the whole screen (see tempo.js): chuva.html, the source on top of every scene, loads this when the dock
-// drops one. Its canvas is made for it and taken away after, so between bombs it costs nothing.
+// drops one: the siren's warning, the one flash, the dust wall that takes the whole screen and opens in rags
+// (midia/poeira.bin, rendered ahead), the ash in the air after it. In a scene without his camera the explosion itself is
+// here too. Its canvas is made for it and taken away after, so between bombs it costs nothing.
 //
 //   tocar({ id, desde, caixa }, { ctx, saida })   ctx/saida: the page's audio
 //   parar()
 import { T, suave, acaso } from "./tempo.js"
-import { bomba, cogumelo, cortinaDeFumaca, NAVY, PAPEL, OURO } from "./arte.js"
+import { NAVY, PAPEL, OURO } from "./arte.js"
+import { filme } from "./quadros.js"
 import { tocarBomba } from "./som.js"
 
 const W = 1920
@@ -16,6 +19,8 @@ export function parar() {
   if (!atual) return
   atual.som?.parar()
   cancelAnimationFrame(atual.quadro)
+  atual.poeira.fechar()
+  atual.cogumelo?.fechar()
   atual.tela.remove()
   atual = null
 }
@@ -28,7 +33,9 @@ export function tocar(pedido, audio) {
   tela.height = H
   tela.style.cssText = `position:absolute;inset:0;width:${W}px;height:${H}px;pointer-events:none`
   document.querySelector(".stage").append(tela)
-  const a = (atual = { tela, g: tela.getContext("2d"), caixa: pedido.caixa ?? { x: 660, y: 300, w: 600, h: 480 }, quadro: 0, som: null })
+  const a = (atual = { tela, g: tela.getContext("2d"), quadro: 0, som: null, poeira: filme("midia/poeira.bin"), cogumelo: pedido.caixa ? null : filme("midia/cogumelo.bin") })
+  a.poeira.carregar()
+  a.cogumelo?.carregar()
   if (audio) {
     audio.ctx.resume()
     a.som = tocarBomba(audio.ctx, audio.saida, audio.ctx.currentTime + (pedido.desde - Date.now()) / 1000)
@@ -38,32 +45,74 @@ export function tocar(pedido, audio) {
     const t = Date.now() - pedido.desde
     if (t > T.fim) return parar()
     a.g.clearRect(0, 0, W, H)
-    desenhar(a.g, t, a.caixa)
+    desenhar(a.g, t, a)
     a.quadro = requestAnimationFrame(passo)
   }
   passo()
 }
 
-export function desenhar(g, t, caixa) {
+/** A film's picture at `s` seconds over the whole screen, between two of its pictures. */
+function pintar(g, f, s, alfa = 1) {
+  const q = f.em(s)
+  if (!q || alfa <= 0) return false
+  g.globalAlpha = alfa
+  g.drawImage(q.a, 0, 0, W, H)
+  if (q.b !== q.a && q.k > 0.02) {
+    g.globalAlpha = alfa * q.k
+    g.drawImage(q.b, 0, 0, W, H)
+  }
+  g.globalAlpha = 1
+  return true
+}
+
+// The dust's own film: it covers the camera 0.75 s in, and starts to open 1.95 s in. Here it waits covered as long as
+// the clock says, rolling slowly.
+const COBRE = 0.85
+const ABRE = 1.85
+function segundosDaPoeira(t) {
+  if (t < T.coberto) return 0.1 + ((t - T.poeira) / (T.coberto - T.poeira)) * (COBRE - 0.1) - 0.1
+  if (t < T.abre) return COBRE - 0.1 + ((t - T.coberto) / (T.abre - T.coberto)) * (ABRE - COBRE)
+  return ABRE - 0.1 + ((t - T.abre) / 1000) * 1.55
+}
+
+export function desenhar(g, t, { poeira, cogumelo }) {
   if (t < 0) return
   if (t < T.explode) alerta(g, t)
-  if (t >= T.cai && t < T.explode) queda(g, t, caixa)
-  if (t >= T.explode + 100 && t < T.corte) {
+  if (cogumelo && t >= T.explode && t < T.abre) {
     const s = (t - T.explode) / 1000
-    const treme = 26 * Math.exp(-s * 2)
-    g.save()
-    g.translate(Math.sin(t / 21) * treme, Math.cos(t / 17) * treme)
-    cogumelo(g, s)
-    g.restore()
+    const ceu = g.createRadialGradient(W / 2, H * 0.6, 80, W / 2, H * 0.6, 1250)
+    const f = Math.exp(-s * 0.5)
+    ceu.addColorStop(0, `rgb(${Math.round(120 + 130 * f)},${Math.round(44 + 80 * f)},${Math.round(20 + 24 * f)})`)
+    ceu.addColorStop(1, "rgb(20,10,24)")
+    g.fillStyle = ceu
+    g.fillRect(0, 0, W, H)
+    pintar(g, cogumelo, s * 1.16)
   }
-  if (t >= T.fumaca && t < T.abre + 1100) {
-    const sai = t > T.abre
-    cortinaDeFumaca(g, sai ? 1 - suave(t, T.abre, T.abre + 1100) : suave(t, T.fumaca, T.corte - 60), t / 1000, sai)
+  if (t >= T.poeira) {
+    const s = segundosDaPoeira(t)
+    const some = 1 - suave(t, T.abre + 750, T.abre + 1900)
+    const ok = some > 0 && pintar(g, poeira, s, some)
+    // (its pictures late or missing: the screen still goes dark for the camera's change)
+    if (!ok && some > 0) {
+      g.fillStyle = `rgba(70,38,28,${suave(t, T.poeira + 300, T.coberto) * (1 - suave(t, T.abre, T.abre + 900))})`
+      g.fillRect(0, 0, W, H)
+    }
+    // the fire's glow dying in the dust, then only its dark
+    const dentro = suave(t, T.coberto - 250, T.coberto) * (1 - suave(t, T.abre, T.abre + 500))
+    if (dentro > 0) {
+      const v = g.createRadialGradient(W * 0.66, H * 0.42, 60, W * 0.6, H * 0.5, 1150)
+      const q = 1 - suave(t, T.coberto, T.abre)
+      v.addColorStop(0, `rgba(255,140,50,${0.5 * q * dentro})`)
+      v.addColorStop(0.5, `rgba(90,35,18,${0.25 * dentro})`)
+      v.addColorStop(1, `rgba(14,8,10,${0.7 * dentro})`)
+      g.fillStyle = v
+      g.fillRect(0, 0, W, H)
+    }
   }
   // One flash, up fast and down slow, never a second one (whoever is sensitive to flashing lights).
-  const claro = t < T.explode ? 0 : Math.min(1, (t - T.explode) / 110) * (1 - suave(t, T.explode + 260, T.explode + 1300))
+  const claro = t < T.explode ? 0 : Math.min(1, (t - T.explode) / 110) * (1 - suave(t, T.explode + 240, T.explode + 1500))
   if (claro > 0) {
-    g.fillStyle = `rgba(255,246,222,${claro})`
+    g.fillStyle = `rgba(255,246,226,${claro})`
     g.fillRect(0, 0, W, H)
   }
   if (t > T.abre) cinzas(g, t)
@@ -73,13 +122,13 @@ export function desenhar(g, t, caixa) {
 function alerta(g, t) {
   const k = suave(t, 0, 350) * (1 - suave(t, T.explode - 90, T.explode))
   const pulsa = 0.5 - 0.5 * Math.cos((t / 1500) * Math.PI * 2)
-  const some = t > T.toca ? 0.35 : 1
+  const some = 1 - 0.6 * suave(t, T.cai, T.toca)
   const v = g.createRadialGradient(W / 2, H / 2, 520, W / 2, H / 2, 1120)
   v.addColorStop(0, "rgba(224,49,49,0)")
   v.addColorStop(1, `rgba(224,49,49,${k * some * (0.3 + 0.5 * pulsa)})`)
   g.fillStyle = v
   g.fillRect(0, 0, W, H)
-  const y = -96 + 96 * suave(t, 100, 520) - 110 * suave(t, T.toca - 500, T.toca - 150)
+  const y = -96 + 96 * suave(t, 100, 520) - 110 * suave(t, T.cai - 500, T.cai - 100)
   if (y <= -96) return
   g.save()
   g.fillStyle = OURO
@@ -112,107 +161,6 @@ function alerta(g, t) {
   g.fillText("ALERTA NUCLEAR", 960, y + 51)
 }
 
-/** Where the bomb stops: its nose on the top of his head, and how long it is. */
-function alvo(c) {
-  const y = Math.max(190, c.y + c.h * 0.31)
-  // (never longer than the room over it, so its tail stays on the screen)
-  return { x: c.x + c.w / 2, y, h: Math.min(330, Math.max(190, c.h * 0.62), y * 0.97) }
-}
-function queda(g, t, caixa) {
-  const p = alvo(caixa)
-  const u = Math.min(1, (t - T.cai) / (T.toca - T.cai))
-  // the mark on him, closing as it comes
-  if (u < 1) {
-    const r = p.h * (1.15 - 0.72 * u)
-    g.save()
-    g.translate(p.x, p.y + p.h * 0.28)
-    g.rotate(u * 1.6)
-    g.globalAlpha = suave(u, 0, 0.15)
-    for (const [cor, larg] of [[NAVY, 13], ["#ff5a5a", 7]]) {
-      g.strokeStyle = cor
-      g.lineWidth = larg
-      for (let i = 0; i < 4; i++) {
-        g.beginPath()
-        g.arc(0, 0, r, i * (Math.PI / 2) + 0.22, (i + 1) * (Math.PI / 2) - 0.22)
-        g.stroke()
-        g.beginPath()
-        g.moveTo(Math.cos((i * Math.PI) / 2) * r * 0.78, Math.sin((i * Math.PI) / 2) * r * 0.78)
-        g.lineTo(Math.cos((i * Math.PI) / 2) * r * 1.2, Math.sin((i * Math.PI) / 2) * r * 1.2)
-        g.stroke()
-      }
-    }
-    g.restore()
-  }
-  const depois = (t - T.toca) / 1000
-  let y = -40 + (p.y + 40) * u * u
-  let gira = Math.sin(t / 150) * 0.07 * (1 - u)
-  let sx = 1 - 0.06 * u
-  let sy = 1 + 0.1 * u
-  if (depois >= 0) {
-    // it bounces once on his head and stays there, leaning
-    const pulo = depois < 0.42 ? Math.sin((depois / 0.42) * Math.PI) : 0
-    y = p.y - pulo * p.h * 0.28
-    gira = 0.3 * suave(depois, 0, 0.42) + Math.sin(depois * 17) * 0.16 * Math.exp(-depois * 4)
-    const amassa = depois < 0.42 ? Math.exp(-depois * 22) : Math.exp(-(depois - 0.42) * 16) * 0.5
-    sx = 1 + 0.34 * amassa
-    sy = 1 - 0.32 * amassa
-    // and at the end it swells
-    const incha = suave(t, T.tique, T.explode)
-    sx *= 1 + 0.26 * incha
-    sy *= 1 + 0.14 * incha
-    gira += Math.sin(t / 13) * 0.05 * incha
-  }
-  // the lines of its fall
-  if (u < 1) {
-    g.strokeStyle = PAPEL
-    g.lineWidth = 6
-    g.lineCap = "round"
-    for (let i = 0; i < 5; i++) {
-      const x = p.x + (i - 2) * p.h * 0.17
-      const de = y - p.h * (1.1 + 0.25 * acaso(i + Math.floor(t / 60)))
-      g.globalAlpha = 0.75 * u
-      g.beginPath()
-      g.moveTo(x, de)
-      g.lineTo(x, de - p.h * (0.3 + 0.5 * u))
-      g.stroke()
-    }
-    g.globalAlpha = 1
-  }
-  const pisca = [T.tique, T.tique + 300].reduce((m, em) => Math.max(m, t < em ? 0 : 1 - (t - em) / 260), 0)
-  g.save()
-  g.translate(p.x, y)
-  g.rotate(gira)
-  g.scale(sx, sy)
-  bomba(g, p.h, Math.max(0, pisca))
-  g.restore()
-  // the clang
-  if (depois >= 0 && depois < 0.75) {
-    const k = suave(depois, 0, 0.1)
-    g.save()
-    g.translate(p.x + p.h * 0.62, p.y - p.h * 0.1)
-    g.rotate(0.14)
-    g.scale(k, k)
-    g.globalAlpha = 1 - suave(depois, 0.6, 0.75)
-    g.beginPath()
-    for (let i = 0; i < 22; i++) {
-      const r = p.h * (i % 2 ? 0.25 : 0.4 + 0.05 * acaso(i))
-      g.lineTo(Math.cos((i * Math.PI) / 11) * r * 1.25, Math.sin((i * Math.PI) / 11) * r)
-    }
-    g.closePath()
-    g.fillStyle = PAPEL
-    g.fill()
-    g.strokeStyle = NAVY
-    g.lineWidth = 5
-    g.stroke()
-    g.fillStyle = NAVY
-    g.font = `700 ${Math.round(p.h * 0.2)}px ${FONTE}`
-    g.textAlign = "center"
-    g.textBaseline = "middle"
-    g.fillText("POC", 0, 2)
-    g.restore()
-  }
-}
-
 // The ash coming down after it, near and far, until the soot is gone.
 function cinzas(g, t) {
   const k = suave(t, T.abre, T.abre + 900) * (1 - suave(t, T.limpa - 600, T.fim - 200))
@@ -221,18 +169,18 @@ function cinzas(g, t) {
     const perto = 0.4 + 0.9 * acaso(i + 20)
     const y = ((acaso(i) * 1200 + s * (70 + 80 * perto)) % 1200) - 60
     const x = acaso(i + 60) * W + Math.sin(s * (0.7 + acaso(i + 5)) + i) * 40 * perto
+    // flakes: small, soft, turning as they fall; the few near ones out of focus; here and there a spark
+    const longe = i % 11 !== 0
+    const faisca = i % 13 === 0
+    const r = longe ? 1.4 + 2.2 * perto : 9 + 9 * acaso(i + 90)
     g.save()
     g.translate(x, y)
     g.rotate(s * (acaso(i + 8) - 0.5) * 4 + i)
-    g.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(s * 1.7 + i)))
-    g.globalAlpha = k * (0.5 + 0.4 * acaso(i + 31))
-    g.fillStyle = i % 9 === 0 ? "#ff9a3a" : i % 2 ? "#8d8f9c" : "#4a4a58"
-    const r = 7 * perto
+    g.scale(1, 0.3 + 0.7 * Math.abs(Math.sin(s * 1.7 + i)))
+    g.globalAlpha = k * (longe ? 0.35 + 0.45 * acaso(i + 31) : 0.1)
+    g.fillStyle = faisca ? "#ffab54" : i % 3 ? "#b9b2ad" : "#77706d"
     g.beginPath()
-    g.moveTo(-r, -r * 0.4)
-    g.lineTo(r * 0.3, -r)
-    g.lineTo(r, r * 0.5)
-    g.lineTo(-r * 0.4, r)
+    g.ellipse(0, 0, r, r * (0.5 + 0.4 * acaso(i + 44)), 0, 0, Math.PI * 2)
     g.fill()
     g.restore()
   }

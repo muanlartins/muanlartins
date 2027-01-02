@@ -143,7 +143,7 @@ function gatas(stage, { lugares, chao, demo = false, base = "gatas/" } = {}) {
   addEventListener("storage", (ev) => {
     if (ev.key === "bomba:agora" && ev.newValue) {
       const { desde, cancelar } = JSON.parse(ev.newValue)
-      const falta = desde + 4400 - Date.now() // (tempo.js's T.toca)
+      const falta = desde + 3250 - Date.now() // (tempo.js's T.toca)
       if (!cancelar && falta > 0)
         setTimeout(() => {
           zosia?.reagir([["susto", 1000, 40], ["tampa", 11500], ["susto", 1400], ["sentada", 1200]])

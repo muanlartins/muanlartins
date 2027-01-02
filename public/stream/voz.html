@@ -10,7 +10,9 @@
       "um overlay customizado sobre quem está falando no discord pra aparecer na live"), from scripts/voz/voz.mjs
       through voz.js: a card per person (Luan left out: he's on the camera), their character as a bust, its mouth
       opening as loud as their voice, the card lit while they talk, their name under it, a crossed mic when their mic
-      is off. The others turn their heads to whoever talks. Nobody in the call but him: nothing on screen.
+      is off. Galvão, the AI commentator, is one more in the row while he can be heard (voz.js's ouvirGalvao, 2027-01-01):
+      his card says what he's doing before any voice comes: lit when he heard his name, three dots while he thinks, a
+      raised hand when his answer waits for Luan to stop talking. ?galvao=1 shows them all, ?galvao=<phase> one. The others turn their heads to whoever talks. Nobody in the call but Luan: nothing on screen.
       ?lugar=jogo (default) puts the row in the game's top left corner (clear of Rocket League's scoreboard and feed),
       ?lugar=conversa between the duel's box and the stand (where the end-of-match card squeezes to its left: `voz:conversa`
       in the sources' shared storage); ?x=&y= anywhere. ?max= cards (default 5: past it, the ones
@@ -174,6 +176,73 @@
         width: 16px;
         height: 16px;
       }
+      /* Galvão: what he's doing, in the place of his name until the voice comes */
+      .cartao .fase {
+        position: absolute;
+        left: 2px;
+        right: 2px;
+        bottom: 2px;
+        height: 36px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: var(--paper);
+        color: var(--klein);
+        font-size: 18px;
+        font-weight: 700;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+        z-index: 3;
+      }
+      .cartao:is([data-fase="atento"], [data-fase="pensando"], [data-fase="querendo"]) {
+        background: var(--paper);
+      }
+      .cartao[data-fase="atento"] .fase.atento,
+      .cartao[data-fase="pensando"] .fase.pensando,
+      .cartao[data-fase="querendo"] .fase.querendo {
+        display: flex;
+      }
+      .cartao[data-fase="querendo"] .fase {
+        background: var(--amarelo);
+        color: var(--navy);
+      }
+      /* only him: there's no call, and the title says what he is */
+      .call.so-galvao .faixa-titulo svg,
+      .call.so-galvao #canal {
+        display: none;
+      }
+      .call.so-galvao .faixa-titulo {
+        padding-right: 0;
+        clip-path: none;
+      }
+      .call.so-galvao .faixa-titulo b {
+        letter-spacing: 0.04em;
+      }
+      .cartao .fase svg {
+        width: 18px;
+        height: 18px;
+      }
+      .cartao .fase i {
+        width: 9px;
+        height: 9px;
+        background: var(--klein);
+        border-radius: 50%;
+        animation: pensa 0.9s infinite;
+      }
+      .cartao .fase i:nth-child(2) {
+        animation-delay: 0.15s;
+      }
+      .cartao .fase i:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      @keyframes pensa {
+        30% {
+          transform: translateY(-6px);
+        }
+        60% {
+          transform: none;
+        }
+      }
       .cartao.mais {
         display: flex;
         align-items: center;
@@ -200,7 +269,7 @@
         <div class="faixa-titulo">
           <b
             ><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 3a19.6 19.6 0 0 0-4.9 1.4C.6 9 -.3 13.5.1 18a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z" /></svg
-            >NA CALL</b
+            ><span id="titulo">NA CALL</span></b
           ><span id="canal"></span>
         </div>
         <canvas id="bustos"></canvas>
@@ -210,7 +279,7 @@
     <script type="module">
       import * as THREE from "three"
       import { criarDesenho } from "./torcedor3d/personagem.js"
-      import { ouvirCall, lerAparencias, personagem, quemDesenhar, criarBoca } from "./voz.js"
+      import { ouvirCall, lerAparencias, personagem, quemDesenhar, criarBoca, ouvirGalvao } from "./voz.js"
 
       const LUGARES = { jogo: [344, 34], conversa: [1210, 706] }
       const [X0, Y0] = LUGARES[params.get("lugar")] ?? LUGARES.jogo
@@ -250,6 +319,11 @@
 
       // ---- the people ----
       const call = ouvirCall()
+      const galvao = ouvirGalvao()
+      // he comes first: his card stays where it is whoever comes and goes
+      const naCall = () => [...(galvao.membro ? [galvao.membro] : []), ...call.membros.filter((m) => COMIGO || !m.anfitriao)]
+      const nivelDe = (id) => (id === "galvao" ? galvao.nivel() : call.nivel(id))
+      const falandoDe = (id) => (id === "galvao" ? galvao.fase === "falando" : call.falando(id))
       const gente = new Map() // id → { m, v, cartao, boca, carregado, x, alvoX, S, base, piscaEm, entrou }
       const ultimaVez = new Map() // id → when they last talked (for who gets a card past MAX)
       let mais = null
@@ -271,6 +345,11 @@
         c.className = "cartao"
         c.innerHTML = `<div class="barras"><i></i><i></i><i></i></div><div class="mudo"><svg viewBox="0 0 24 24" fill="none" stroke="#f4f5f7" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7M19 11a7 7 0 0 1-1.2 3.9M5 11a7 7 0 0 0 11.6 5.3M12 18v3M3 3l18 18"/></svg></div><div class="nome"></div>`
         c.querySelector(".nome").textContent = m.nome
+        if (m.id === "galvao")
+          c.insertAdjacentHTML(
+            "beforeend",
+            `<div class="fase atento">Ouvindo</div><div class="fase pensando"><i></i><i></i><i></i></div><div class="fase querendo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12V5.5a1.5 1.5 0 0 1 3 0V11V3.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V12V7.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-2.300-4a1.600 1.600 0 0 1 2.700-1.700L7 14"/></svg>Opa!</div>`,
+          )
         el.append(c)
         requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add("dentro")))
         return c
@@ -310,10 +389,10 @@
 
       // Who gets a card: everyone but Luan, in the order they came; past MAX, those who talked last, and "+N".
       function arrumar() {
-        const todos = call.membros.filter((m) => COMIGO || !m.anfitriao)
+        const todos = naCall()
         let vistos = todos
         if (todos.length > MAX) {
-          const recentes = [...todos].sort((a, b) => (ultimaVez.get(b.id) ?? 0) - (ultimaVez.get(a.id) ?? 0)).slice(0, MAX - 1)
+          const recentes = [...todos].sort((a, b) => (b.id === "galvao") - (a.id === "galvao") || (ultimaVez.get(b.id) ?? 0) - (ultimaVez.get(a.id) ?? 0)).slice(0, MAX - 1)
           vistos = todos.filter((m) => recentes.includes(m))
         }
         for (const id of [...gente.keys()]) if (!vistos.some((m) => m.id === id)) sumir(id)
@@ -335,6 +414,7 @@
           p.cartao.style.left = `${p.x}px`
           p.cartao.querySelector(".nome").textContent = m.nome
           p.cartao.classList.toggle("mudo-on", m.mudo || m.surdo)
+          if (m.id === "galvao") p.cartao.dataset.fase = galvao.fase
         })
         const sobram = todos.length - vistos.length
         if (sobram > 0) {
@@ -352,6 +432,9 @@
           mais = null
         }
         el.classList.toggle("visivel", vistos.length > 0)
+        const soEle = vistos.length === 1 && vistos[0].id === "galvao"
+        el.classList.toggle("so-galvao", soEle)
+        document.getElementById("titulo").textContent = soEle ? "VOZ DE IA" : "NA CALL"
         mostrados = vistos.length + (sobram > 0 ? 1 : 0)
         avisar()
         if (DENTRO) parent.postMessage({ voz: "cartoes", n: vistos.length + (sobram > 0 ? 1 : 0) }, location.origin)
@@ -363,6 +446,7 @@
       call.aoMudar((membros) => {
         fila = fila.then(() => lerAparencias(membros.map((m) => m.login))).then(arrumar)
       })
+      galvao.aoMudar(() => (fila = fila.then(arrumar)))
       // whoever the profile API didn't answer for, asked again
       setInterval(() => {
         fila = fila.then(() => lerAparencias(call.membros.map((m) => m.login))).then((novo) => novo && arrumar())
@@ -385,8 +469,8 @@
         antes = agora
         call.passo(dt)
         // past MAX, the cards follow who talks (at most every 3 s, so they don't shuffle)
-        for (const m of call.membros) if (call.falando(m.id)) ultimaVez.set(m.id, agora)
-        if (call.membros.length > MAX && agora > reordenarEm) {
+        for (const m of naCall()) if (falandoDe(m.id)) ultimaVez.set(m.id, agora)
+        if (naCall().length > MAX && agora > reordenarEm) {
           reordenarEm = agora + 3000
           arrumar()
         }
@@ -394,13 +478,13 @@
         // who's talking most, for the others' heads
         let quem = null, maior = 0.08
         for (const p of gente.values()) {
-          const n = call.nivel(p.m.id)
+          const n = nivelDe(p.m.id)
           if (n > maior) [quem, maior] = [p, n]
         }
         const t = agora / 1000
         for (const p of gente.values()) {
-          const n = call.nivel(p.m.id)
-          const fala = call.falando(p.m.id) && !p.m.mudo
+          const n = nivelDe(p.m.id)
+          const fala = falandoDe(p.m.id) && !p.m.mudo
           p.cartao.classList.toggle("fala", fala)
           const barras = p.cartao.querySelectorAll(".barras i")
           barras.forEach((b, i) => (b.style.transform = `scaleY(${Math.max(0.15, Math.min(1, n * (1.2 - i * 0.25) + Math.sin(t * 17 + i * 2) * 0.12 * n))})`))
@@ -414,7 +498,7 @@
           const aceno = fala ? -0.04 + Math.sin(t * 6.5 + p.x) * 0.06 * Math.min(1, n * 1.5) : 0.05
           v.olhar(p.giro, aceno)
           if (agora > p.piscaEm + 130) p.piscaEm = agora + 2200 + Math.random() * 3300
-          v.emocao(agora > p.piscaEm && agora < p.piscaEm + 130 ? "pisca" : fala && n > 0.75 ? "alegre" : "normal")
+          v.emocao(agora > p.piscaEm && agora < p.piscaEm + 130 ? "pisca" : p.m.id === "galvao" ? (galvao.fase === "ouvindo" || fala ? "alegre" : "normal") : fala && n > 0.75 ? "alegre" : "normal")
           // a lift while talking, and the card's own lift
           v.raiz.position.set(p.x + W / 2 + p.base.dx, p.base.y + (fala ? 5 : 0) + n * 3, 0)
           v.atualizar(t)

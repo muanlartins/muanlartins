@@ -24,6 +24,16 @@ test("bomb: the last one standing first, the first one out last", () => {
   assert.deepEqual(k.gente.slice(1).map((p) => p.login), saiu)
 })
 
+test("draughts: who won and what each took, and a draw", () => {
+  const meio = (casas) => ({ ...M.comecar(M.abrir({ id: "jogo-6", jogo: "damas", lutadores: ["ana", "bia"] }, 0), 0, () => 0), casas })
+  const por = (o) => Array.from({ length: 64 }, (_, i) => o[i] ?? ".").join("")
+  const j = r(meio(por({ 0: "a", 9: "b" })), "ana", { caminho: [0, 18], n: 0 })
+  assert.equal(resultado(M.paraOPalco(j, 0)), null)
+  assert.deepEqual(fim(M.mostrar(j)).gente, [{ login: "ana", lugar: 1, tomadas: 12 }, { login: "bia", lugar: 2, tomadas: 11 }])
+  const k = fim({ ...j, fase: "fim", resultado: { vencedor: null, motivo: "lances" } })
+  assert.deepEqual([k.empate, k.gente.map((p) => p.lugar)], [true, [1, 1]])
+})
+
 test("drawing: points and who only drew", () => {
   let j = M.comecar(M.abrir({ id: "jogo-2", jogo: "desenho", inscritos: ["ana", "bia", "caio", "duda"] }, 0), 0)
   while (j.fase !== "fim") {
@@ -52,4 +62,34 @@ test("quiz: everyone who answered; duels: the winner, or a tie", () => {
   j = M.comecar(M.abrir({ id: "jogo-5", jogo: "danca", lutadores: ["ana", "bia"] }, 0), 0)
   const k = fim(M.mostrar(M.fechar(j, 1e6)))
   assert.deepEqual([k.empate, k.gente.map((p) => p.lugar)], [true, [1, 1]])
+})
+
+test("STOP: the points, the answers only theirs and who shouted", () => {
+  let j = M.comecar(M.abrir({ id: "jogo-6", jogo: "stop", inscritos: ["ana", "bia", "caio"] }, 0), 0)
+  while (j.fase !== "fim") {
+    if (j.fase === "letra") {
+      j = M.sinal(j, 0)
+      const l = j.letra.toLowerCase()
+      j = r(j, "ana", { respostas: [1, 2, 3, 4, 5].map((n) => `${l}a${n}`) })
+      j = r(j, "bia", { respostas: [1, 2, 3, 4, 5].map((n) => `${l}${n === 1 ? "a1" : `b${n}`}`), stop: true })
+      j = M.fechar(j, 200)
+    } else j = j.fase === "correcao" ? M.fechar(j, 300) : M.comecar(j, 400)
+  }
+  const k = fim(j)
+  assert.deepEqual(k.gente.map((p) => [p.login, p.lugar, p.pontos, p.unicas, p.paradas]), [["ana", 1, 180, 16, 0], ["bia", 1, 180, 16, 4]])
+  assert.equal(k.total, 4)
+})
+
+test("ultimodepe: who is standing has a place, who fell has how many trials they got through", () => {
+  const PASSO = { chamada: "comecar", prova: "comecar", tiros: "comecar", quebras: "comecar", balanco: "comecar", pulo: "comecar", anda: "fechar", parada: "fechar", recorta: "fechar", decora: "fechar", vez: "fechar" }
+  let j = M.abrir({ id: "jogo-7", jogo: "ultimodepe", inscritos: ["ana", "bia", "caio", "duda"] }, 0)
+  const de = (l) => j.corrida.find((p) => p.login === l)
+  for (let t = 0; j.fase !== "fim"; t += 70_000) {
+    // duda moves under the doll's eyes, caio breaks the biscuit, bia jumps onto the false pane
+    if (j.fase === "anda") for (const p of j.corrida.filter((p) => !p.fora && p.chegou === null)) j = r(j, p.login, { andou: j.canto.dura, ...(p.login === "duda" && { mexeu: true }) }, j.fecha)
+    if (j.fase === "recorta") for (const l of ["caio", "ana", "bia"]) if (!de(l).fora) j = r(j, l, l === "caio" ? { corte: 0.2, trincas: 3 } : { corte: 1, trincas: 0 }, j.fecha - (l === "ana" ? 9000 : 0))
+    if (j.fase === "vez") j = r(j, M.paraOPalco(j, t).vez, { lado: 1 - j.ponte.certo[j.ponte.feitas.length] }, t)
+    j = M[PASSO[j.fase]](j, t)
+  }
+  assert.deepEqual(fim(j).gente.map((p) => [p.login, p.lugar, p.provas]), [["ana", 1, 3], ["bia", null, 2], ["caio", null, 1], ["duda", null, 0]])
 })

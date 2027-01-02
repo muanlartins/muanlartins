@@ -2,6 +2,8 @@
 // page): `resultado(j)` reads who played and how it went from the state the room sends the screen; `criarRegistro` sends
 // it, once per change, and the podium's picture (foto.js) once per game.
 
+import { donoDe } from "./damas/regras.js"
+
 const porLugar = (ranking, mais = () => ({})) => ranking.map((x) => ({ login: x.login, lugar: x.lugar, pontos: x.pontos, ...mais(x.login) }))
 
 /** The record of a finished game, or null: fewer than two people, or nobody did a thing. */
@@ -18,9 +20,23 @@ export function resultado(j) {
     gente = [...porLugar(j.ranking, (l) => ({ desenhos: vez(l) })), ...[...new Set(j.desenharam ?? j.artistas)].filter((l) => !pontuou.has(l)).map((login) => ({ login, lugar: null, pontos: 0, desenhos: vez(login) }))]
     base.total = j.total
     if (!j.ranking.length) return null
+  } else if (j.nome === "stop") {
+    if (!j.ranking.length) return null
+    gente = porLugar(j.ranking, (l) => ({ unicas: j.unicas?.[l] ?? 0, paradas: j.paradas?.[l] ?? 0 }))
+    base.total = j.total
+  } else if (j.nome === "ultimodepe") {
+    // whoever is standing, in order; the others have no place, only how many trials they got through
+    const de = new Map(j.corrida.map((p) => [p.login, p]))
+    gente = [...j.podio.map((login, i) => ({ login, lugar: i + 1, provas: j.provas.length })), ...j.resto.map((login) => ({ login, lugar: null, provas: Math.max(0, j.provas.indexOf(de.get(login)?.fora?.prova)) }))]
   } else if (j.nome === "quiz") {
     gente = porLugar(j.ranking, (l) => ({ certas: j.certas?.[l] ?? 0 }))
     Object.assign(base, { titulo: j.titulo, total: j.total })
+  } else if (j.nome === "damas") {
+    // who won it, and how many pieces each took
+    const v = j.resultado.vencedor
+    gente = j.lutadores.map((login, k) => ({ login, lugar: v === null || v === k ? 1 : 2, tomadas: 12 - [...j.casas].filter((x) => donoDe(x) === 1 - k).length }))
+    gente.sort((a, b) => a.lugar - b.lugar)
+    if (v === null) base.empate = true
   } else {
     // a duel: the rounds each won; in the dance, its points and who the crowd liked
     const placar = j.resultado?.placar
@@ -74,7 +90,7 @@ export function criarRegistro({ api, chave, aoMudar = () => {} }) {
       if (agora === visto) return
       visto = agora
       const mesmo = estado.atual?.id === r.id ? estado.atual : { foto: false, apagado: false }
-      por({ ...mesmo, id: r.id, jogo: r.jogo, campeao: r.empate ? null : r.gente[0].login, salvo: false, erro: false })
+      por({ ...mesmo, id: r.id, jogo: r.jogo, campeao: r.empate || r.gente[0].lugar !== 1 ? null : r.gente[0].login, ninguem: r.gente[0].lugar !== 1, salvo: false, erro: false })
       guardando = mandar("/jogo", { jogo: r }).then((ok) => (estado.atual?.id === r.id && por({ salvo: Boolean(ok), erro: !ok }), Boolean(ok)))
     },
     /** Waits for the record to be in, then puts the picture with it. */

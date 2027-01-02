@@ -79,11 +79,13 @@ vec2 parede(vec3 p, float fino) {
 // A puff of smoke: uT 0 to 1 is its whole life
 vec2 baforada(vec3 p, float fino) {
   vec3 a = p + vec3(1.7, -uT * .9, .4);
-  vec4 n = textureLod(uN, a * .16 + .4, 0.), m = textureLod(uN, a * .35 + n.r * .1, 0.);
-  float raio = mix(.42, 1.28, 1. - exp(-uT * 2.6));
-  float e = length(p) - raio + 1.05 - (n.g * .6 + m.g * .34 + m.b * .16) * 1.75 + uT * uT * .85;
-  if (fino > .5) { vec4 f = textureLod(uN, a * .85 + n.r * .1, 0.); e -= (f.g - .45) * .3 + (f.b - .45) * .14; }
-  return vec2(sat(-e * 4.) * mix(1., .25, uT), 0.);
+  a += (textureLod(uN, a * .12 + .6, 0.).r - .5) * 1.6;
+  vec4 n = textureLod(uN, a * .22 + .4, 0.), m = textureLod(uN, a * .47 + n.r * .2, 0.);
+  float raio = mix(.35, 1.32, 1. - exp(-uT * 2.4));
+  float nuv = n.r * .55 + n.g * .30 + m.g * .22 + m.r * .3;
+  if (fino > .5) { vec4 f = textureLod(uN, a * 1.05 + n.r * .2, 0.); nuv += (f.g - .45) * .22 + (f.r - .5) * .25 + (f.b - .45) * .1; }
+  float e = length(p) / raio - 1. + (.72 - nuv) * (1.5 + uT);
+  return vec2(sat(-e * 1.5) * mix(1., .22, uT) * (1. - smoothstep(1.15, 1.52, length(p))), 0.);
 }
 vec2 campo(vec3 p, float fino) { return uCena == 0 ? mapa(p, fino) : uCena == 1 ? parede(p, fino) : baforada(p, fino); }
 
@@ -92,7 +94,7 @@ void main() {
   tempo(uT);
   vec3 ro, rd; float fim, sig;
   if (uCena == 0) { ro = vec3(0, 1.1, -13.5); vec3 al = vec3(0, 2.95, 0), f = normalize(al - ro), r = normalize(cross(vec3(0, 1, 0), f)), u = cross(f, r); rd = normalize(f * 1.3 + uv.x * r + uv.y * u); fim = 20.; sig = 7.5; }
-  else if (uCena == 2) { ro = vec3(0, 0, -6.); rd = normalize(vec3(uv, 2.5)); fim = 8.; sig = 3.6; }
+  else if (uCena == 2) { ro = vec3(0, 0, -6.); rd = normalize(vec3(uv, 1.9)); fim = 8.; sig = 3.6; }
   else { ro = vec3(0, 1.6, 0); rd = normalize(vec3(uv, 1.1)); fim = 44.; sig = .95; }
   float t = uCena == 0 ? 6.5 : uCena == 2 ? 4. : .4; float T = 1.; vec3 L = vec3(0);
   float dt = (fim - t) / float(uPassos); t += dt * ruido(gl_FragCoord.xy);

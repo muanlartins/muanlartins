@@ -1,71 +1,44 @@
-// The Bomba on his camera (see tempo.js): a layer of filtros.html over whatever filter is on, or none, as Santa's
-// sleigh (treno.js). The picture jolts as the bomb lands and shakes with the blast; then the box is full of smoke with
-// two cartoon eyes blinking where his are; the smoke is blown off and he's there with his hair on end, smoking, and
-// patches of ash on his face and shirt (drawn patches, his face showing between them, never a darkened face); at the
-// end a shake takes it all off.
+// The Bomba on his camera (see tempo.js), over whatever filter is on, or none. Remade on 2027-01-02: Luan found the first
+// one, drawn flat over him, badly made. Here it happens in the camera's own space:
 //
-// Three drawings on him: behind him (the hair: the body mask hides it where he is), on him (the soot: only where he is)
-// and over everything (the smoke, the eyes). They follow his face by the page's landmarks; without a face they keep the
-// last place, or the middle of the box.
+//   - the bomb (midia/bomba.glb, modelled and baked by scripts/bomba/bomba.py) falls nose first onto his head, knocks it
+//     down, tips over and stays there, balanced: it rocks with his head (leaning rolls it, a quick move throws it), its
+//     counter going 03, 02, 01, 00… and nothing;
+//   - the explosion (midia/cogumelo.bin) rises on the horizon behind him, a little to one side of his head; he's cut out
+//     of his background and lit by it, dark against the glare with a burning edge;
+//   - once the dust (tela.js) opens: his own hair blown up (the camera's picture of it drawn out into strands), ash on
+//     him that follows his face, clean where his glasses were, smoke off his hair and out of his ears, and out of his
+//     mouth whenever he opens it.
 //
-//   criarBombaNaCamera({ THREE, uniforms, GLSL_COMMON, VERT, quad, toScreen, W, H, sacudir, deslocar })
+// Its layers, in the page's order: atras (behind him: the horizon, the hair), sobre (on him: the light, the ash), livre
+// (over everything: the bomb, the smoke). They follow his face by the page's landmarks; without a face they keep the last
+// place, or the middle of the box.
+//
+//   criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, renderer, uniforms, GLSL_COMMON, VERT, quad, toScreen, sacudir, deslocar })
 //     tocar({ id, desde }), parar()
-//     quer(now)     { camera, mascara, rosto }: what it needs of the page now
+//     quer()        { camera, mascara, rosto }: what it needs of the page now
 //     visivel       something of it shows (the page must draw the camera under it)
 //     atualizar(faceLm, now, recorte)   once a frame (recorte: he's cut out, in a scene's room)
 //     atras(renderer, ortho), sobre(renderer, ortho), livre(renderer, ortho)
-import { T, suave, mola, acaso } from "./tempo.js"
-import { bolas, fio, NAVY, PAPEL } from "./arte.js"
+import { T, suave, acaso } from "./tempo.js"
+import { filme } from "./quadros.js"
+import { baforada, carregarFumaca } from "./arte.js"
 
-const L = 960
+const L = 960 // the layers' own pixels (y down for the landmarks, up for three.js)
 const A = 540
+const midia = (n) => new URL(`midia/${n}`, import.meta.url).href
 
-export function criarBombaNaCamera({ THREE, uniforms, GLSL_COMMON, VERT, quad, toScreen, sacudir, deslocar }) {
+export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, renderer, uniforms, GLSL_COMMON, VERT, quad, toScreen, sacudir, deslocar }) {
   let pedido = null
   let t = -1
   let visivel = false
   let tremeu = false
-  // where his face is: centre of the eyes' line, half width, half height, turn, the two eyes
-  const rosto = { x: L / 2, y: A * 0.42, w: 92, h: 122, a: 0, olhos: [[L / 2 - 38, A * 0.42], [L / 2 + 38, A * 0.42]] }
+  let recortado = false
+  let ultimo = 0
+  // where his face is: the middle of the eyes, half width, half height, its turn; the eyes, the ears, the mouth
+  const rosto = { x: L / 2, y: A * 0.42, w: 84, h: 116, a: 0, vx: 0, olhos: [[L / 2 - 36, A * 0.42], [L / 2 + 36, A * 0.42]], orelhas: [[L / 2 - 84, A * 0.44], [L / 2 + 84, A * 0.44]], boca: [L / 2, A * 0.58], aberta: 0 }
 
-  function camada(ondeEle) {
-    const tela = document.createElement("canvas")
-    tela.width = L
-    tela.height = A
-    const tex = new THREE.CanvasTexture(tela)
-    tex.colorSpace = THREE.NoColorSpace
-    tex.minFilter = tex.magFilter = THREE.LinearFilter
-    tex.generateMipmaps = false
-    const cena = quad(
-      new THREE.ShaderMaterial({
-        uniforms: { uCam: uniforms.uCam, uMask: uniforms.uMask, uCover: uniforms.uCover, uAspect: uniforms.uAspect, uMaskShift: uniforms.uMaskShift, uArte: { value: tex } },
-        vertexShader: VERT,
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-        fragmentShader: /* glsl */ `
-          ${GLSL_COMMON}
-          uniform sampler2D uArte;
-          uniform vec2 uMaskShift;
-          void main() {
-            vec4 c = texture2D(uArte, vUv);
-            float corpo = smoothstep(0.35, 0.7, max(maskAt(vUv, 0.0), maskAt(vUv - uMaskShift, 0.0)));
-            gl_FragColor = vec4(c.rgb, c.a * ${{ fora: "(1.0 - corpo)", dentro: "corpo", tudo: "1.0" }[ondeEle]});
-          }`,
-      }),
-    )
-    return { g: tela.getContext("2d"), tex, cena, sujo: false }
-  }
-  let camadas = null // made on the first bomb
-  const limpar = (c) => {
-    if (c.sujo) {
-      c.g.clearRect(0, 0, L, A)
-      c.tex.needsUpdate = true
-    }
-    c.sujo = false
-  }
-
-  function medirRosto(lm) {
+  function medirRosto(lm, dt) {
     if (!lm) return
     const P = (i) => {
       const [x, y] = toScreen(lm[i].x, lm[i].y)
@@ -75,208 +48,462 @@ export function criarBombaNaCamera({ THREE, uniforms, GLSL_COMMON, VERT, quad, t
     const olhos = [meio(P(33), P(133)), meio(P(362), P(263))].sort((a, b) => a[0] - b[0])
     const topo = P(10)
     const queixo = P(152)
-    const e = P(234)
-    const d = P(454)
+    const orelhas = [P(234), P(454)].sort((a, b) => a[0] - b[0])
     const c = meio(...olhos)
-    Object.assign(rosto, { x: c[0], y: c[1], w: Math.hypot(e[0] - d[0], e[1] - d[1]) / 2, h: Math.hypot(topo[0] - queixo[0], topo[1] - queixo[1]) / 2, olhos })
-    // (upright is 0: the chin under the forehead)
+    const [cima, baixo] = [P(13), P(14)]
+    const h = Math.hypot(topo[0] - queixo[0], topo[1] - queixo[1]) / 2
+    rosto.vx += ((dt > 0 ? (c[0] - rosto.x) / dt : 0) - rosto.vx) * 0.35
+    Object.assign(rosto, { x: c[0], y: c[1], w: Math.hypot(orelhas[0][0] - orelhas[1][0], orelhas[0][1] - orelhas[1][1]) / 2, h, olhos, orelhas, boca: meio(cima, baixo), aberta: Math.hypot(cima[0] - baixo[0], cima[1] - baixo[1]) / h })
     rosto.a = -Math.atan2(queixo[0] - topo[0], queixo[1] - topo[1])
   }
-  const noRosto = (g, f) => {
-    g.save()
-    g.translate(rosto.x, rosto.y)
-    g.rotate(rosto.a)
-    f()
-    g.restore()
+  // A place in his face's halves (0, 0 between the eyes, y down), on the box.
+  const noRosto = (x, y) => {
+    const X = x * rosto.w
+    const Y = y * rosto.h
+    return [rosto.x + X * Math.cos(rosto.a) - Y * Math.sin(rosto.a), rosto.y + X * Math.sin(rosto.a) + Y * Math.cos(rosto.a)]
   }
 
-  // The hair blown up and back: locks out of the head, each its own length, still quivering.
-  function cabelo(g) {
-    const k = mola(t, T.sopro - 200, T.sopro + 260) * (1 - suave(t, T.limpa, T.limpa + 380))
-    if (k <= 0) return
-    const { w, h } = rosto
-    noRosto(g, () => {
-      g.translate(0, -h * 0.35)
-      g.lineJoin = "round"
-      for (const fundo of [true, false]) {
-        const N = fundo ? 15 : 12
-        for (let i = 0; i < N; i++) {
-          const a = -Math.PI / 2 + ((i + 0.5) / N - 0.5) * (fundo ? 3.7 : 3.2)
-          const c = (fundo ? 1.55 + 0.55 * acaso(i + 3) : 1.25 + 0.45 * acaso(i + 33)) * h * k * (0.82 + 0.18 * Math.abs(Math.sin(a)))
-          const torto = (acaso(i + 70) - 0.5) * 0.5 + Math.sin(t / 90 + i * 2) * 0.025
-          const larg = 0.19
-          const q = w * 0.85
-          g.beginPath()
-          g.moveTo(Math.cos(a - larg) * q, Math.sin(a - larg) * q)
-          g.quadraticCurveTo(Math.cos(a - larg * 0.5) * c * 0.7, Math.sin(a - larg * 0.5) * c * 0.7, Math.cos(a + torto * 0.5) * c, Math.sin(a + torto * 0.5) * c)
-          g.quadraticCurveTo(Math.cos(a + larg * 0.9) * c * 0.66, Math.sin(a + larg * 0.9) * c * 0.66, Math.cos(a + larg) * q, Math.sin(a + larg) * q)
-          g.closePath()
-          g.fillStyle = fundo ? "#1c1b27" : "#35313c"
-          g.fill()
-          g.lineWidth = 2.5
-          g.strokeStyle = "#111019"
-          g.stroke()
-          // a tip still burning, dying out
-          const brasa = 1 - suave(t, T.sopro + 300 + 1500 * acaso(i), T.sopro + 900 + 1700 * acaso(i))
-          if (!fundo && brasa > 0) {
-            g.globalAlpha = brasa
-            g.fillStyle = i % 2 ? "#ff9a3a" : "#ffd23f"
-            g.beginPath()
-            g.arc(Math.cos(a + torto * 0.5) * c, Math.sin(a + torto * 0.5) * c, w * 0.045, 0, Math.PI * 2)
-            g.fill()
-            g.globalAlpha = 1
+  // ---------- What's made on the first bomb ----------
+  const cogumelo = filme("midia/cogumelo.bin")
+  let pecas = null
+  function fazer() {
+    const textura = () => {
+      const x = new THREE.Texture()
+      x.colorSpace = THREE.NoColorSpace
+      x.generateMipmaps = false
+      x.minFilter = x.magFilter = THREE.LinearFilter
+      x.flipY = false
+      x.premultiplyAlpha = false
+      return x
+    }
+    const proprios = {
+      uT: { value: 0 },
+      uRosto: { value: new THREE.Vector4(0.5, 0.58, 0.09, 0.21) }, // centre, half width, half height, in the box's heights
+      uGiro: { value: new THREE.Vector2(0, 1) }, // his head's up
+      uFilmeA: { value: textura() },
+      uFilmeB: { value: textura() },
+      uFilmeK: { value: 0 },
+      uFilmeOk: { value: 0 },
+      uOnde: { value: new THREE.Vector4(0.7, 0.5, 1, 1) }, // the film's middle and size in the box
+      uFogo: { value: 0 }, // the explosion's light
+      uCeu: { value: 0 }, // how much of his background is the horizon
+      uClarao: { value: 0 },
+      uCabelo: { value: 0 },
+      uCinza: { value: 0 },
+      uCai: { value: 0 },
+      uCaixa: { value: 0 }, // 1: in a scene's room, the horizon fades at the box's edges
+    }
+    const u = { ...uniforms, ...proprios }
+    const COMUM = /* glsl */ `
+      ${GLSL_COMMON}
+      uniform sampler2D uPlate; uniform vec3 uPlateFix; uniform float uPlateOk, uMascaraOk; uniform vec2 uMaskShift;
+      uniform float uT, uFogo, uCeu, uClarao, uCabelo, uCinza, uCai, uCaixa; uniform vec4 uRosto; uniform vec2 uGiro;
+      float azul(vec3 c) { return c.b - max(c.r, c.g); }
+      // (the page's noise is a lattice's, its squares showing on something as wide as a shirt: this one is a gradient's,
+      // each octave turned)
+      vec2 grad(vec2 i) { vec3 p = fract(vec3(i.xyx) * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.xx + p.yz) * p.zy) * 2.0 - 1.0; }
+      float gn(vec2 p) {
+        vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+        return mix(mix(dot(grad(i), f), dot(grad(i + vec2(1, 0)), f - vec2(1, 0)), u.x), mix(dot(grad(i + vec2(0, 1)), f - vec2(0, 1)), dot(grad(i + 1.0), f - 1.0), u.x), u.y);
+      }
+      float nuvem(vec2 p) { float s = 0.0, a = 0.62; mat2 m = mat2(1.6, 1.2, -1.2, 1.6); for (int i = 0; i < 5; i++) { s += a * gn(p); p = m * p + 7.3; a *= 0.52; } return 0.5 + s * 0.85; }
+      // How much of a pixel is him (filtros.html's recorte: the blue behind him keyed, near his mask)
+      float eleEm(vec2 uv) {
+        vec2 v = camUv(uv), px = vec2(1.0 / 1280.0, 1.0 / 720.0);
+        vec3 cam = texture2D(uCam, v).rgb;
+        float az = azul(cam) * 0.5 + 0.125 * (azul(texture2D(uCam, v + vec2(px.x, 0.0)).rgb) + azul(texture2D(uCam, v - vec2(px.x, 0.0)).rgb)
+          + azul(texture2D(uCam, v + vec2(0.0, px.y)).rgb) + azul(texture2D(uCam, v - vec2(0.0, px.y)).rgb));
+        float ele = 1.0 - smoothstep(0.05, 0.15, az);
+        float fundo = (1.0 - smoothstep(0.08, 0.2, distance(cam, texture2D(uPlate, v).rgb + uPlateFix))) * uPlateOk;
+        float mascara = max(maskAt(uv, 1.0), maskAt(uv - uMaskShift, 1.0));
+        float chave = max(ele * (1.0 - fundo), smoothstep(0.75, 0.95, mascara) * (1.0 - fundo)) * smoothstep(0.015, 0.1, maskAt(uv, 4.0));
+        // (without the channel's blue behind him, the mask alone)
+        return mix(smoothstep(0.35, 0.65, mascara), chave, uPlateOk);
+      }
+      // his own colours, without the blue his background leaves on his edges
+      vec3 semAzul(vec3 c) { c.b -= max(0.0, c.b - max(c.r, c.g) - 0.02); return c; }
+      // a point in his face's halves (x right, y up)
+      vec2 naCara(vec2 uv) { vec2 d = (uv - uRosto.xy) * vec2(uAspect, 1.0); return vec2(dot(d, vec2(uGiro.y, -uGiro.x)) / uRosto.z, dot(d, uGiro) / uRosto.w); }
+      vec2 daCara(vec2 q) { vec2 d = q * uRosto.zw; return uRosto.xy + (vec2(uGiro.y, -uGiro.x) * d.x + uGiro * d.y) / vec2(uAspect, 1.0); }
+    `
+    const camada = (fragmentShader, extra = {}) => quad(new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, fragmentShader: COMUM + fragmentShader, ...extra }))
+
+    // The horizon behind him: a sky lit from where the fire is, the ground, the cloud, the shock ring going out.
+    const horizonte = camada(/* glsl */ `
+      uniform sampler2D uFilmeA, uFilmeB; uniform float uFilmeK, uFilmeOk; uniform vec4 uOnde;
+      void main() {
+        float fora = (1.0 - eleEm(vUv)) * uCeu;
+        if (fora < 0.004) discard;
+        float chao = uOnde.y - uOnde.w * 0.285;
+        vec2 f = vec2(uOnde.x, uOnde.y + uOnde.w * 0.1);
+        vec2 d = (vUv - f) * vec2(uAspect, 1.0);
+        float perto = exp(-dot(d, d) * mix(1.4, 3.2, 1.0 - uFogo));
+        float alt = clamp((vUv.y - chao) / (1.0 - chao), 0.0, 1.0);
+        vec3 ceu = mix(vec3(0.36, 0.13, 0.10), vec3(0.055, 0.035, 0.10), pow(alt, 0.65));
+        ceu += vec3(1.0, 0.42, 0.10) * perto * (0.16 + 0.85 * uFogo) + vec3(0.55, 0.16, 0.05) * exp(-alt * 5.0) * (0.25 + 0.55 * uFogo);
+        // thin clouds, blown outwards, lit from below
+        float nuvens = nuvem(vec2(vUv.x * 3.2 - (vUv.x - f.x) * uT * 0.25, vUv.y * 9.0 + 2.0));
+        ceu += vec3(0.5, 0.17, 0.06) * smoothstep(0.45, 0.85, nuvens) * alt * (0.25 + uFogo) * 0.55;
+        // the ground: far, flat, catching the light
+        float fundo = clamp((chao - vUv.y) / max(chao, 0.01), 0.0, 1.0);
+        float pedras = nuvem(vec2((vUv.x - f.x) * 14.0 / (0.15 + fundo), 3.0 / (0.06 + fundo)));
+        vec3 terra = vec3(0.10, 0.045, 0.035) * (0.5 + pedras) + vec3(1.0, 0.36, 0.08) * exp(-d.x * d.x * 5.0) * (0.10 + 0.5 * uFogo) * (0.35 + pedras) * exp(-fundo * 2.5);
+        vec3 col = mix(ceu, terra, smoothstep(0.0, 0.006, chao - vUv.y));
+        // the shock ring over the sky
+        float rs = uT * 0.62, anel = length((vUv - f) * vec2(uAspect, 1.0)) - rs;
+        col += vec3(1.0, 0.8, 0.6) * exp(-anel * anel * 900.0) * 0.32 * exp(-uT * 1.5);
+        vec2 q = (vUv - uOnde.xy) / uOnde.zw + 0.5;
+        if (uFilmeOk > 0.0 && q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+          q.y = 1.0 - q.y;
+          vec4 a = texture2D(uFilmeA, q), b = texture2D(uFilmeB, q);
+          vec4 c = mix(a, b, uFilmeK);
+          col = col * (1.0 - c.a) + c.rgb;
+        }
+        float borda = mix(1.0, smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x) * smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.8, vUv.y), uCaixa);
+        float k = fora * borda;
+        gl_FragColor = vec4(col * k, k);
+      }`)
+
+    // Its light on him: he goes dark against it, his edge towards the fire burning.
+    const luz = camada(/* glsl */ `
+      uniform vec4 uOnde;
+      void main() {
+        float ele = eleEm(vUv);
+        if (ele < 0.01) discard;
+        vec3 cam = semAzul(texture2D(uCam, camUv(vUv)).rgb);
+        vec2 f = vec2(uOnde.x, uOnde.y + uOnde.w * 0.12), v = (f - vUv) * vec2(uAspect, 1.0);
+        vec2 para = normalize(v) / vec2(uAspect, 1.0);
+        float l = lum(cam), longe = 1.0 / (1.0 + dot(v, v) * 1.2);
+        // the burning edge: him here, and not a little further towards the fire
+        float fina = 1.0 - eleEm(vUv + para * 0.0075), larga = 1.0 - maskAt(vUv + para * 0.035, 2.0);
+        float vira = 1.0 - smoothstep(0.25, 1.0, maskAt(vUv + para * 0.10, 3.4));
+        // (graded, not painted: his picture stays under it, and his skin keeps its own colour)
+        float lado = clamp(0.5 + dot(vUv - uRosto.xy, normalize(v)) * 2.2, 0.0, 1.0);
+        vec3 col = cam * mix(vec3(0.66, 0.53, 0.54), vec3(1.20, 0.86, 0.64), lado * (0.35 + 0.65 * uFogo));
+        vec3 fogo = mix(vec3(1.0, 0.34, 0.08), vec3(1.0, 0.74, 0.42), uFogo);
+        col += fogo * (cam * 1.9 + 0.05) * (vira * 0.75 + larga * 0.55) * (0.30 + uFogo) * longe;
+        col += fogo * fina * (0.35 + 0.75 * uFogo) * (0.5 + l);
+        float k = ele * max(uCeu, 0.0);
+        gl_FragColor = vec4(min(col, 1.0) * k, k);
+      }`)
+
+    // His hair on end: from his head's outline out, strands made of the camera's own picture of his hair, drawn out.
+    // (how far out his hair goes at each angle, measured first into a strip of 96: read by every pixel of every strand)
+    const LEQUE = 1.3
+    const contorno = camada(/* glsl */ `
+      void main() {
+        float ang = (vUv.x * 2.0 - 1.0) * ${LEQUE.toFixed(2)};
+        vec2 dir = vec2(sin(ang), cos(ang)) * vec2(uRosto.w / uRosto.z, 1.0);
+        // (from inside out, and no further than his hair goes: the channel's name behind him isn't hair)
+        float r = 1.0;
+        for (int i = 0; i < 24; i++) { if (eleEm(daCara(dir * (r + 0.04))) < 0.5) break; r += 0.04; }
+        gl_FragColor = vec4(min(r, 1.9) * 0.5, 0.0, 0.0, 1.0);
+      }`, { transparent: false, blending: THREE.NoBlending })
+    const tira = new THREE.WebGLRenderTarget(96, 1, { depthBuffer: false, type: THREE.HalfFloatType })
+    u.uTira = { value: tira.texture }
+    const cabelo = camada(/* glsl */ `
+      uniform sampler2D uTira;
+      float raioDe(float ang) { float x = ang / ${LEQUE.toFixed(2)} * 0.5 + 0.5; return 2.0 * min(min(texture2D(uTira, vec2(x - 0.02, 0.5)).r, texture2D(uTira, vec2(x + 0.02, 0.5)).r), texture2D(uTira, vec2(x, 0.5)).r); }
+      void main() {
+        vec2 q = naCara(vUv); q.x *= uRosto.z / uRosto.w; // in half heights, both ways
+        float r = length(q), ang = atan(q.x, q.y);
+        if (abs(ang) > 1.55 || r < 0.8 || r > 3.4) discard;
+        vec4 col = vec4(0.0);
+        float dentro = eleEm(vUv);
+        for (int c = 0; c < 6; c++) {
+          float fc = float(c), passo = 0.105 - fc * 0.009, base = floor(ang / passo + fc * 0.37);
+          for (int j = -3; j <= 3; j++) {
+            float id = base + float(j), h = hash(id * 3.7 + fc * 41.0), h2 = hash(id * 9.1 + fc * 17.0 + 5.0), h3 = hash(id * 5.3 + fc * 29.0 + 2.0);
+            float a0 = (id + 0.5 - fc * 0.37 + (h3 - 0.5) * 0.8) * passo;
+            if (abs(a0) > 1.16) continue;
+            float ro = raioDe(a0) - 0.07;
+            // tufts: neighbours reach about as far, one now and then much further
+            float tufo = 0.5 + 0.5 * sin(a0 * 11.0 + fc * 1.3 + 2.0 * sin(a0 * 5.0));
+            float comp = (0.26 + 0.34 * tufo + 0.26 * h + 0.34 * step(0.88, h2) * h3) * uCabelo * mix(0.5, 1.0, smoothstep(1.2, 0.5, abs(a0)));
+            float s = (r - ro) / max(comp, 0.001);
+            if (s < 0.0 || s > 1.0) continue;
+            // each its own way: a lean, the kink his hair has, a quiver
+            float cx = a0 + (h - 0.5) * 0.20 * s + (h2 - 0.5) * 0.16 * s * s + 0.020 * sin(s * (5.0 + 5.0 * h3) + h * 6.3) * s + 0.010 * s * sin(uTime * (6.0 + 5.0 * h) + id);
+            float meia = (0.046 + 0.026 * h3) * pow(1.0 - s, 0.72) * mix(1.5, 0.75, min(1.0, s * 1.8)) / max(r * 0.62, 0.6);
+            float d = (ang - cx) / max(meia, 0.0005);
+            float fio = fwidth(ang) / max(meia, 0.0005);
+            float k = 1.0 - smoothstep(1.0 - fio, 1.0 + fio * 0.6, abs(d));
+            if (k <= 0.0 || fio > 6.0) continue;
+            // its colour: his hair just inside the outline there, and round like a lock, lit from above
+            float ri = ro - 0.04 - 0.20 * s * (0.5 + 0.5 * h2);
+            vec3 cam = semAzul(texture2D(uCam, camUv(daCara(vec2(sin(a0 + d * 0.02), cos(a0 + d * 0.02)) * vec2(uRosto.w / uRosto.z, 1.0) * ri))).rgb);
+            cam = mix(cam, vec3(0.075, 0.06, 0.058), 0.45);
+            cam *= min(1.0, 0.13 / max(lum(cam), 0.001)); // (the head turned, it may be his forehead there)
+            float brilho = 0.60 + 0.16 * fc * 0.6 + 0.9 * exp(-pow((d + 0.35) * 2.2, 2.0)) * (1.0 - s * 0.6) + 0.35 * (hash(floor(d * 3.0) + id) - 0.5);
+            vec3 cc = cam * brilho + vec3(0.012);
+            // singed tips, grey with ash, some still glowing for a while
+            cc = mix(cc, vec3(0.42, 0.40, 0.395), smoothstep(0.35, 1.0, s) * (0.25 + 0.4 * h) * uCinza);
+            float brasa = smoothstep(0.72, 0.95, s) * step(0.72, h3) * (1.0 - smoothstep(0.5, 3.0, uT - 5.2 - h * 1.8));
+            cc = mix(cc, vec3(1.0, 0.36, 0.06) * (1.0 + 0.3 * sin(uTime * 9.0 + id)), brasa);
+            col = vec4(cc * k, k) + col * (1.0 - k);
           }
         }
-      }
-    })
+        col *= 1.0 - smoothstep(0.55, 0.95, dentro);
+        if (col.a < 0.004) discard;
+        gl_FragColor = col;
+      }`)
+
+    // The ash on him: a dusting that keeps his picture's light and shade under it, worn in streaks, thicker on top of
+    // things, smudged in a few places, clean round the eyes where his glasses were; at the end it slides off.
+    const cinza = camada(/* glsl */ `
+      void main() {
+        float ele = eleEm(vUv);
+        if (ele < 0.01) discard;
+        vec2 q = naCara(vUv);
+        vec3 cam = semAzul(texture2D(uCam, camUv(vUv)).rgb);
+        float l = lum(cam);
+        float n1 = nuvem(q * 1.1 + 3.0), n2 = nuvem(q * 3.4 + 11.0), n3 = nuvem(q * 17.0 + 5.0), n4 = gn(q * 60.0);
+        float risco = nuvem(vec2(q.x * 6.0 + q.y * 0.9, q.y * 0.8) + 20.0);
+        float cara = smoothstep(1.35, 1.0, length(q * vec2(0.95, 0.82) + vec2(0.0, 0.28)));
+        float po = 0.60 + 1.1 * (n1 - 0.5) + 0.8 * (n2 - 0.5) + 0.55 * (n3 - 0.5) + 0.12 * n4 - 0.30 * smoothstep(0.56, 0.72, risco);
+        // dust settles on what faces up: brighter places catch more
+        po += 0.16 * smoothstep(0.35, 0.75, l);
+        // two clean circles where the glasses kept it off, with the dust piled at their rim
+        vec2 o = vec2(abs(q.x) - 0.43, q.y * uRosto.w / uRosto.z + 0.04);
+        float oculos = length(o * vec2(1.0, 0.98)) + 0.03 * (n2 - 0.5);
+        float limpo = smoothstep(0.41, 0.36, oculos);
+        po += 0.38 * smoothstep(0.11, 0.0, abs(oculos - 0.455)) * cara;
+        // the mouth rubbed clean
+        float boca = smoothstep(0.30, 0.16, length((q - vec2(0.0, -0.80)) * vec2(0.8, 1.5)) + 0.1 * (n2 - 0.5));
+        float k = clamp(po, 0.06, 0.90) * (1.0 - limpo * 0.97) * (1.0 - boca * 0.75);
+        vec3 col = vec3(0.76, 0.735, 0.72) * (0.22 + 1.02 * l);
+        // smudges of soot: a cheek, the forehead, the chin, the shirt, rubbed one way
+        vec2 e = mat2(0.86, 0.5, -0.5, 0.86) * q;
+        float mancha = smoothstep(0.55, 0.72, nuvem(e * vec2(0.9, 1.9) + vec2(4.3, 1.7)) + 0.22 * (n3 - 0.5) + 0.08 * (n2 - 0.5));
+        col = mix(col, vec3(0.30, 0.29, 0.30) * (0.35 + 0.95 * l), mancha * 0.72);
+        k = max(k, mancha * 0.66 * (1.0 - limpo) * (1.0 - boca));
+        float sai = smoothstep(-0.12, 0.12, uCai * 5.6 - (1.9 - q.y) - (n1 - 0.5) * 1.6 - (n2 - 0.5) * 0.5);
+        k *= ele * uCinza * (1.0 - sai);
+        gl_FragColor = vec4(min(col, 1.0) * k, k);
+      }`)
+
+    // ---- The bomb, in pixels of the box (y up) ----
+    const cena = new THREE.Scene()
+    const camera = new THREE.OrthographicCamera(0, L, A, 0, -600, 600)
+    const pm = new THREE.PMREMGenerator(renderer)
+    cena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture
+    cena.environmentIntensity = 0.55
+    pm.dispose()
+    cena.add(new THREE.HemisphereLight(0xdfe6ff, 0x3a3550, 0.9))
+    const chave = new THREE.DirectionalLight(0xfff1de, 2.3)
+    chave.position.set(-0.6, 1, 1.1)
+    const contra = new THREE.DirectionalLight(0x7f9bff, 1.6)
+    contra.position.set(0.9, 0.3, -0.8)
+    cena.add(chave, contra)
+    const bomba = new THREE.Group()
+    cena.add(bomba)
+    const visor = document.createElement("canvas")
+    visor.width = 256
+    visor.height = 128
+    const visorTex = new THREE.CanvasTexture(visor)
+    visorTex.colorSpace = THREE.SRGBColorSpace
+    visorTex.flipY = false
+    let material = null
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(midia("bomba.glb"), ({ scene }) => {
+      scene.traverse((o) => {
+        if (!o.isMesh) return
+        if (o.material.name === "visor") o.material = new THREE.MeshBasicMaterial({ map: visorTex })
+        else material = o.material
+      })
+      // (glTF's y up: along x still, its chalk side facing +z, at us)
+      bomba.add(scene)
+      renderer.compileAsync(cena, camera)
+    }, undefined, (e) => console.warn("bomba:", e))
+    // its shadow on his hair
+    const sombra = camada(/* glsl */ `
+      uniform vec4 uSombra;
+      void main() {
+        vec2 d = (vUv - uSombra.xy) * vec2(uAspect, 1.0) / vec2(uSombra.z, uSombra.z * 0.42);
+        float k = exp(-dot(d, d) * 1.6) * uSombra.w * eleEm(vUv);
+        gl_FragColor = vec4(0.0, 0.0, 0.0, k);
+      }`)
+    u.uSombra = { value: new THREE.Vector4(0.5, 0.7, 0.1, 0) }
+    sombra.children[0].material.uniforms = u
+
+    // ---- The smoke: puffs of the rendered sheet, drawn on a canvas ----
+    const tela = document.createElement("canvas")
+    tela.width = L
+    tela.height = A
+    const telaTex = new THREE.CanvasTexture(tela)
+    telaTex.colorSpace = THREE.NoColorSpace
+    telaTex.minFilter = telaTex.magFilter = THREE.LinearFilter
+    telaTex.generateMipmaps = false
+    const fumaca = quad(new THREE.MeshBasicMaterial({ map: telaTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }))
+    carregarFumaca()
+    // (built in the background from the siren on, seconds before they show: a shader built as it draws freezes every page)
+    for (const c of [horizonte, luz, contorno, cabelo, cinza, sombra, fumaca]) renderer.compileAsync(c, camera).catch(() => {})
+    return { u, horizonte, luz, contorno, tira, cabelo, cinza, sombra, cena, camera, bomba, visor, visorTex, tela, g: tela.getContext("2d"), telaTex, fumaca, get material() { return material } }
   }
 
-  // The soot: ash rubbed on, not painted: each smudge a picture made once of many soft strokes one way, worn through
-  // by others, with a finger's drag in it and specks round it. [x, y, rx, ry, turn] in his face's halves (0, 0 between
-  // the eyes), away from the eyes and leaving most of the face; then the shirt's.
-  const MANCHAS = [
-    [-0.62, 0.5, 0.38, 0.27, -0.55], [0.64, 0.74, 0.4, 0.25, 0.5], [0.2, -0.52, 0.5, 0.17, -0.12], [0.02, 0.44, 0.17, 0.13, 0.2], [-0.25, 1.2, 0.34, 0.13, 0.15],
-    [-1.5, 2.1, 0.95, 0.36, 0.35], [0.5, 2.5, 0.8, 0.34, -0.2], [1.75, 2, 0.9, 0.38, -0.45], [-0.6, 3.1, 0.9, 0.36, 0.1], [-2.6, 2.7, 0.8, 0.45, 0.6], [2.7, 2.8, 0.8, 0.45, -0.6],
-  ]
-  let pinceis = null
-  const fazerPinceis = () =>
-    Array.from({ length: 5 }, (_, n) => {
-      const c = document.createElement("canvas")
-      c.width = 360
-      c.height = 240
-      const g = c.getContext("2d")
-      const r = (i) => acaso(n * 1000 + i)
-      g.translate(180, 120)
-      const risco = (i, larg, cor, alfa, comp = 1) => {
-        const a = r(i) * Math.PI * 2
-        const q = Math.sqrt(r(i + 1)) * 0.8
-        const x = Math.cos(a) * q * 105
-        const y = Math.sin(a) * q * 58
-        const meio = (34 + 52 * r(i + 2)) * comp * (1 - q * 0.45)
-        g.globalAlpha = alfa
-        g.strokeStyle = cor
-        g.lineWidth = larg
-        g.lineCap = "round"
-        g.beginPath()
-        g.moveTo(x - meio, y + (r(i + 3) - 0.5) * 12)
-        g.quadraticCurveTo(x, y - 7 + r(i + 4) * 14, x + meio, y + (r(i + 5) - 0.5) * 12)
-        g.stroke()
+  // ---------- The counter: seven segments ----------
+  let noVisor = null
+  const SEG = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", "-": "g" }
+  function escrever(texto, aceso) {
+    const chave = `${texto}${aceso}`
+    if (chave === noVisor) return
+    noVisor = chave
+    const g = pecas.visor.getContext("2d")
+    g.fillStyle = "#0b0405"
+    g.fillRect(0, 0, 256, 128)
+    const barra = (x, y, w, h) => {
+      const r = Math.min(w, h) / 2
+      g.beginPath()
+      if (w > h) [[x, y + r], [x + r, y], [x + w - r, y], [x + w, y + r], [x + w - r, y + h], [x + r, y + h]].forEach((p) => g.lineTo(...p))
+      else [[x + r, y], [x + w, y + r], [x + w, y + h - r], [x + r, y + h], [x, y + h - r], [x, y + r]].forEach((p) => g.lineTo(...p))
+      g.fill()
+    }
+    ;[...texto].forEach((d, i) => {
+      const x = 42 + i * 92
+      const y = 14
+      const S = { a: [x + 7, y, 60, 15], b: [x + 60, y + 7, 15, 44], c: [x + 60, y + 53, 15, 44], d: [x + 7, y + 88, 60, 15], e: [x, y + 53, 15, 44], f: [x, y + 7, 15, 44], g: [x + 7, y + 44, 60, 15] }
+      for (const [k, r] of Object.entries(S)) {
+        const on = aceso && SEG[d].includes(k)
+        g.shadowColor = "#ff2a1a"
+        g.shadowBlur = on ? 16 : 0
+        g.fillStyle = on ? "#ff4632" : "#260a0a"
+        barra(...r)
       }
-      g.filter = "blur(7px)"
-      for (let i = 0; i < 60; i++) risco(i * 6, 16 + 18 * r(i + 400), i % 4 ? "#34343d" : "#6c6c77", 0.2, 0.8)
-      g.filter = "blur(2.5px)"
-      for (let i = 0; i < 40; i++) risco(400 + i * 6, 4 + 6 * r(i + 500), i % 3 ? "#2b2b34" : "#85858f", 0.2, 0.7)
-      // worn through, and two fingers dragged across
-      g.globalCompositeOperation = "destination-out"
-      for (let i = 0; i < 12; i++) risco(800 + i * 6, 3 + 5 * r(i + 600), "#000", 0.3, 0.8)
-      for (const y of [-14, 12]) {
-        g.globalAlpha = 0.6
-        g.lineWidth = 9
-        g.beginPath()
-        g.moveTo(10, y - 8)
-        g.quadraticCurveTo(70, y - 4, 160, y + 10)
-        g.stroke()
-      }
-      g.globalCompositeOperation = "source-over"
-      g.filter = "none"
-      for (let i = 0; i < 46; i++) {
-        const a = r(i + 900) * Math.PI * 2
-        const q = 0.45 + 0.6 * r(i + 950)
-        g.globalAlpha = 0.75 * (1.1 - q * 0.6)
-        g.fillStyle = "#2b2b34"
-        g.beginPath()
-        g.arc(Math.cos(a) * q * 150, Math.sin(a) * q * 92, 0.8 + 2.4 * r(i + 980) ** 3, 0, Math.PI * 2)
-        g.fill()
-      }
-      return c
     })
-  function fuligem(g) {
-    const k = 1 - suave(t, T.limpa, T.limpa + 620)
-    if (k <= 0) return
-    pinceis ??= fazerPinceis()
-    const { w, h } = rosto
-    noRosto(g, () =>
-      MANCHAS.forEach(([x, y, rx, ry, gira], n) => {
-        const cai = suave(t, T.limpa + acaso(n) * 200, T.limpa + 620)
-        g.save()
-        g.globalAlpha = k
-        g.translate(x * w, y * h + cai * h * 0.5)
-        g.rotate(gira)
-        g.drawImage(pinceis[n % 5], -rx * w * 1.4, -ry * h * 1.7, rx * w * 2.8, ry * h * 3.4)
-        g.restore()
-      }),
-    )
+    g.shadowBlur = 0
+    pecas.visorTex.needsUpdate = true
   }
 
-  // The smoke filling the box (only round him when he's cut out of it), blown off to the sides.
-  function fumaca(g, recorte) {
-    const sai = suave(t, T.sopro, T.sopro + 900)
-    if (sai >= 1) return
-    const s = t / 1000
-    const lista = []
-    const N = recorte ? 34 : 70
-    for (let i = 0; i < N; i++) {
-      const a = acaso(i + 11) * Math.PI * 2
-      const q = Math.sqrt((i + 0.5) / N)
-      const x0 = recorte ? rosto.x + Math.cos(a) * q * rosto.w * 2.1 : L / 2 + Math.cos(a) * q * L * 0.62
-      const y0 = recorte ? rosto.y + Math.sin(a) * q * rosto.h * 1.9 : A / 2 + Math.sin(a) * q * A * 0.66
-      const fuga = Math.atan2(y0 - rosto.y - rosto.h * 0.6, x0 - rosto.x)
-      const vai = sai * sai * 620 + sai * 120
-      const r = (recorte ? rosto.w * 0.75 : 104) * (0.8 + 0.4 * acaso(i + 90)) * (1 - 0.75 * sai)
-      lista.push({ x: x0 + Math.cos(fuga) * vai + Math.sin(s * 1.1 + i) * 7, y: y0 + Math.sin(fuga) * vai + Math.cos(s * 0.9 + i * 2) * 6, r, cor: i % 3 ? "#2b2a38" : "#353345", luz: i % 3 ? "#343242" : "#403e50" })
+  // ---------- The bomb's fall and its balance ----------
+  const fisica = { th: 0, v: 0, x: 0, vx: 0, cede: 0, vCede: 0, t: 0 }
+  function moverBomba(dt) {
+    const { bomba, u } = pecas
+    const comp = Math.min(3.5 * rosto.w, 330) / 2 // half its length, in pixels: one unit of the model
+    const [cx, cy] = noRosto(0, -1.34) // the top of his hair
+    const pousada = T.toca + 560
+    let x, y, giro, rola
+    if (t < T.toca) {
+      const k = Math.max(0, (t - T.cai) / (T.toca - T.cai))
+      x = cx
+      y = A - cy + comp * 0.98 + (A + comp * 1.6 - (A - cy)) * (1 - k * k)
+      giro = Math.PI / 2 + Math.sin(t / 70) * 0.05 * (1 - k)
+      rola = t / 260
+    } else if (t < pousada) {
+      // off the nose: a hop, turning over onto its belly
+      const k = (t - T.toca) / (pousada - T.toca)
+      const e = k * k * (3 - 2 * k)
+      x = cx + 8 * Math.sin(k * Math.PI)
+      y = A - cy + comp * (0.98 + (0.40 - 0.98) * e) + 58 * 4 * k * (1 - k)
+      giro = (Math.PI / 2) * (1 - e)
+      rola = (T.toca / 260) * (1 - e) + Math.PI * 2 * Math.round(T.toca / 260 / (Math.PI * 2)) * e
+      Object.assign(fisica, { th: 0.02, v: -2.6, x: 0, vx: 0 })
+    } else {
+      // on its belly over a round head: the head's lean tips it, a quick move leaves it behind, and it always comes back
+      const n = Math.max(1, Math.ceil(dt / 0.008))
+      for (let i = 0; i < n; i++) {
+        const h = dt / n
+        const alvo = -rosto.a * 1.15
+        fisica.v += (-(fisica.th - alvo) * 46 - fisica.v * 2.3 + (rosto.vx / rosto.w) * 2.2) * h
+        fisica.th = Math.max(-0.5, Math.min(0.5, fisica.th + fisica.v * h))
+      }
+      const tique = Math.max(0, 1 - ((t - T.conta) % T.passo) / 130) * (t > T.conta && t < T.zero ? 1 : 0)
+      const nervosa = suave(t, T.zero + 250, T.explode) * 0.022
+      giro = fisica.th + Math.sin(t / 23) * nervosa
+      const quique = t < pousada + 260 ? 13 * Math.sin(((t - pousada) / 260) * Math.PI) : 0
+      x = cx - fisica.th * comp * 0.34
+      y = A - cy + comp * 0.40 + Math.abs(fisica.th) * comp * 0.10 + quique + tique * 2.5
+      rola = 0
     }
-    if (!recorte && sai === 0) {
-      g.fillStyle = "#1c1b27"
-      g.fillRect(0, 0, L, A)
-    }
-    bolas(g, lista, { rim: "#1c1b27", borda: 4, parte: 0.6 })
+    bomba.position.set(x, y, 0)
+    bomba.rotation.set(0, 0, 0)
+    bomba.rotateZ(giro)
+    bomba.rotateX(rola)
+    bomba.rotateY(0.10 * Math.sin(t / 900))
+    bomba.scale.setScalar(comp)
+    // (it lands hard: a squash along the way it fell)
+    const amassa = t > T.toca && t < T.toca + 130 ? Math.sin(((t - T.toca) / 130) * Math.PI) * 0.1 : 0
+    bomba.scale.x *= 1 - amassa
+    const perto = t < T.toca ? suave(t, T.cai + 200, T.toca) * 0.5 : t < pousada ? 0.32 : 0.6
+    u.uSombra.value.set(x / L, 1 - (cy + rosto.h * 0.16) / A, (comp * (t < pousada ? 0.45 : 0.85)) / A, perto)
+    const falta = Math.max(0, 3 - Math.floor((t - T.conta) / T.passo))
+    if (t < T.conta) escrever("--", t > T.deita && Math.floor(t / 150) % 2 === 0)
+    else escrever(`0${t >= T.zero ? 0 : falta}`, t < T.zero || t > T.zero + 120)
   }
-  function olhos(g) {
-    const k = mola(t, T.olhos, T.olhos + 160) * (1 - suave(t, T.sopro, T.sopro + 120))
-    if (t < T.olhos || k <= 0) return
-    // open, looking to one side, a blink, the other, a blink, at us
-    const pisca = [T.olhos + 700, T.olhos + 980].reduce((m, em) => Math.min(m, Math.abs(t - em - 60) < 60 ? 0.08 : 1), 1)
-    const d = t - T.olhos
-    const olha = d < 260 ? 0 : d < 700 ? -1 : d < 1040 ? 1 : 0
-    const r = rosto.w * 0.36
-    for (const [x, y] of rosto.olhos) {
-      g.save()
-      g.translate(x, y)
-      g.rotate(rosto.a)
-      g.scale(k, k * pisca)
-      g.fillStyle = PAPEL
-      g.beginPath()
-      g.ellipse(0, 0, r, r * 1.18, 0, 0, Math.PI * 2)
-      g.fill()
-      g.fillStyle = NAVY
-      g.beginPath()
-      g.arc(olha * r * 0.42, 0, r * 0.42, 0, Math.PI * 2)
-      g.fill()
-      g.fillStyle = PAPEL
-      g.beginPath()
-      g.arc(olha * r * 0.42 - r * 0.13, -r * 0.15, r * 0.12, 0, Math.PI * 2)
-      g.fill()
-      g.restore()
-    }
+
+  // ---------- The smoke ----------
+  let baforadas = []
+  let proxima = 0
+  let tossiu = 0
+  function soltar(n, x, y, vx, vy, tam, vida, alfa) {
+    for (let i = 0; i < n; i++)
+      baforadas.push({ x, y, vx: vx * (0.7 + 0.6 * Math.random()), vy: vy * (0.7 + 0.6 * Math.random()), tam: tam * (0.75 + 0.5 * Math.random()), vida: vida * (0.8 + 0.4 * Math.random()), em: t, alfa, gira: Math.random() * 6.3, vg: (Math.random() - 0.5) * 0.7 })
   }
-  // Threads of smoke off the hair's tips.
-  function fumacinha(g) {
-    const k = suave(t, T.sopro + 300, T.sopro + 900) * (1 - suave(t, T.limpa - 200, T.limpa + 300))
-    if (k <= 0) return
-    for (const [lado, sai, alto, larg] of [[-0.8, 1.4, 1.1, 0.13], [-0.25, 1.7, 1.5, 0.17], [0.35, 1.65, 1.25, 0.15], [0.85, 1.35, 1, 0.12]]) {
-      const c = rosto.h * sai
-      fio(g, rosto.x + Math.sin(rosto.a) * c + lado * rosto.w, rosto.y - Math.cos(rosto.a) * c, rosto.h * alto, rosto.w * larg, t, lado * 5, k)
+  function fumacear(dt) {
+    const { g, telaTex } = pecas
+    const w = rosto.w
+    if (t > T.abre + 200 && t < T.limpa) {
+      if (t > proxima) {
+        proxima = t + 70
+        // off the hair, less and less
+        const forca = 1 - suave(t, T.abre + 1200, T.limpa)
+        if (Math.random() < 0.35 + 0.65 * forca) {
+          const lado = Math.random() * 1.7 - 0.85
+          soltar(1, ...noRosto(lado, -1.5 - 0.35 * Math.cos(lado * 1.5)), lado * 14, -62, w * 0.30, 1900, 0.16 + 0.18 * forca)
+        }
+        // out of the ears, in two jets, as he comes back
+        if (t > T.abre + 900 && t < T.abre + 1900)
+          for (const [i, lado] of [[0, -1], [1, 1]]) {
+            const [ox, oy] = rosto.orelhas[i]
+            soltar(1, ox + lado * w * 0.25, oy, lado * 230, -40, w * 0.24, 800, 0.55)
+          }
+        // out of his mouth, whenever he opens it
+        if (rosto.aberta > 0.13) soltar(1, rosto.boca[0], rosto.boca[1] + 3, 46 + Math.random() * 60, -8, w * (0.15 + rosto.aberta * 0.3), 1500, 0.34)
+      }
+      // and a cough of it, mouth open or not
+      if (!tossiu && t > T.abre + 2300) {
+        tossiu = 1
+        soltar(9, rosto.boca[0], rosto.boca[1], 0, 10, w * 0.26, 1700, 0.55)
+        for (const b of baforadas.slice(-9)) b.vx = (Math.random() - 0.35) * 260
+        sacudir(260, 9, ultimo)
+      }
     }
+    if (t > T.limpa && tossiu < 2) {
+      tossiu = 2
+      for (let i = 0; i < 16; i++) soltar(1, ...noRosto(Math.random() * 3 - 1.5, Math.random() * 3 - 1), (Math.random() - 0.5) * 130, 60 * Math.random(), w * 0.8, 1100, 0.42)
+    }
+    g.clearRect(0, 0, L, A)
+    baforadas = baforadas.filter((b) => t - b.em < b.vida && t >= b.em)
+    for (const b of baforadas) {
+      const k = (t - b.em) / b.vida
+      b.x += b.vx * dt
+      b.y += b.vy * dt
+      b.vx *= 1 - 1.9 * dt
+      b.vy += (-34 - b.vy) * 0.9 * dt
+      baforada(g, b.x, b.y, b.tam * (1.5 + 2.4 * Math.sqrt(k)), k, b.alfa, b.gira + b.vg * k)
+    }
+    telaTex.needsUpdate = true
   }
+
   // (by the clock, not by the last frame: with the camera closed no frame comes to end it)
   const vale = () => !!pedido && Date.now() - pedido.desde <= T.fim
+  const horizonteOn = () => t >= T.explode && t < T.abre
+  const sujo = () => t >= T.coberto && t < T.fim
+
+  function porFoto(tex, img) {
+    if (!img || tex.image === img) return
+    tex.image = img
+    tex.needsUpdate = true
+  }
 
   return {
     tocar(p) {
       if (!p?.desde || Date.now() - p.desde > T.fim) return
       pedido = p
       tremeu = false
-      camadas ??= { atras: camada("fora"), sobre: camada("dentro"), livre: camada("tudo") }
+      tossiu = proxima = 0
+      baforadas = []
+      noVisor = null
+      pecas ??= fazer()
+      cogumelo.carregar()
     },
     parar() {
       pedido = null
@@ -284,7 +511,7 @@ export function criarBombaNaCamera({ THREE, uniforms, GLSL_COMMON, VERT, quad, t
     quer() {
       const q = vale() ? Date.now() - pedido.desde : -1
       // (the camera and the face from the start: opening it and finding him take a few seconds)
-      return { camera: vale(), rosto: q > 1500, mascara: q > T.fumaca - 1200 }
+      return { camera: vale(), rosto: q > 0, mascara: q > 800 }
     },
     get visivel() {
       return visivel && vale()
@@ -293,41 +520,82 @@ export function criarBombaNaCamera({ THREE, uniforms, GLSL_COMMON, VERT, quad, t
       t = pedido ? Date.now() - pedido.desde : -1
       if (t > T.fim) pedido = null
       if (!pedido) {
-        if (visivel) Object.values(camadas).forEach(limpar)
+        if (visivel) cogumelo.fechar()
         visivel = false
         return
       }
-      if (t > 1500) medirRosto(lm)
-      // the knock on his head, then the blast
-      const u = (t - T.toca) / 420
-      if (u > 0 && u < 1) deslocar(0, -46 * Math.sin(u * Math.PI) * (1 - u))
+      const dt = Math.min(0.08, Math.max(0, (now - ultimo) / 1000))
+      ultimo = now
+      recortado = recorte
+      medirRosto(lm, dt)
+      visivel = t > T.cai - 100
+      if (!visivel) return
+      const { u } = pecas
+      // the knock on his head: the whole picture goes down and comes back; then the blast
+      const k = (t - T.toca) / 520
+      if (k > 0 && k < 1) deslocar(0, -44 * Math.sin(k * Math.PI) * (1 - k) ** 1.4)
       if (!tremeu && t > T.explode) {
         tremeu = true
-        sacudir(1800, 30, now)
       }
-      visivel = t > T.toca && t < T.fim
-      for (const c of Object.values(camadas)) c.g.clearRect(0, 0, L, A)
-      const { atras, sobre, livre } = camadas
-      if (t > T.fumaca) {
-        cabelo(atras.g)
-        if (t > T.sopro - 100) fuligem(sobre.g)
-        fumaca(livre.g, recorte)
-        olhos(livre.g)
-        fumacinha(livre.g)
-      }
-      for (const c of Object.values(camadas)) {
-        c.sujo = true
-        if (t > T.fumaca) c.tex.needsUpdate = true
+      // (moved, with the zoom that keeps the box covered, and not `sacudir`, which would show the scene at its edges)
+      const d = (t - T.explode) / 1000
+      const arco = d > 0 && d < 2.6 ? 20 * Math.exp(-d * 1.5) : t > T.poeira + 400 && t < T.coberto + 400 ? 9 * suave(t, T.poeira + 400, T.coberto) : 0
+      if (arco > 0.3) deslocar(arco * Math.sin(t / 19), arco * 0.8 * Math.sin(t / 15 + 1))
+      const s = (t - T.explode) / 1000
+      u.uT.value = Math.max(0, s)
+      u.uRosto.value.set(rosto.x / L, 1 - rosto.y / A, rosto.w / A, rosto.h / A)
+      u.uGiro.value.set(Math.sin(rosto.a), Math.cos(rosto.a))
+      if (t < T.explode + 60) moverBomba(dt)
+      if (horizonteOn()) {
+        // beside his head, on the side with more room, never moving once it's there
+        pecas.lado ??= rosto.x > L / 2 + 20 ? -1 : 1
+        const tam = 1.02
+        u.uOnde.value.set(0.5 + pecas.lado * 0.27, 0.60, tam, tam)
+        u.uCaixa.value = recorte ? 1 : 0
+        u.uCeu.value = 1
+        u.uFogo.value = Math.max(0.1, Math.exp(-s * 0.62)) * (1 + 0.05 * Math.sin(t / 47) + 0.04 * Math.sin(t / 29))
+        const q = cogumelo.em(s * 1.16)
+        u.uFilmeOk.value = q ? 1 : 0
+        if (q) {
+          porFoto(u.uFilmeA.value, q.a)
+          porFoto(u.uFilmeB.value, q.b)
+          u.uFilmeK.value = q.k
+        }
+      } else pecas.lado = null
+      if (sujo()) {
+        const volta = suave(t, T.limpa + 100, T.limpa + 700)
+        // blown up hard, past its place, and quivering down; flat again as the ash goes
+        const a = (t - T.abre) / 1000
+        u.uCabelo.value = (1 + (a > 0 ? 0.16 * Math.exp(-a * 2.2) * Math.cos(a * 13) : 0.16)) * (1 - volta)
+        u.uCinza.value = 1
+        u.uCai.value = Math.max(0, (t - T.limpa) / 900)
+        fumacear(dt)
       }
     },
     atras(renderer, ortho) {
-      if (visivel && t > T.sopro - 200) renderer.render(camadas.atras.cena, ortho)
+      if (!visivel) return
+      if (horizonteOn()) renderer.render(pecas.horizonte, ortho)
+      if (sujo() && pecas.u.uCabelo.value > 0.01) {
+        const alvo = renderer.getRenderTarget()
+        renderer.setRenderTarget(pecas.tira)
+        renderer.render(pecas.contorno, ortho)
+        renderer.setRenderTarget(alvo)
+        renderer.render(pecas.cabelo, ortho)
+      }
     },
     sobre(renderer, ortho) {
-      if (visivel && t > T.sopro - 100) renderer.render(camadas.sobre.cena, ortho)
+      if (!visivel) return
+      if (horizonteOn()) renderer.render(pecas.luz, ortho)
+      if (sujo()) renderer.render(pecas.cinza, ortho)
     },
     livre(renderer, ortho) {
-      if (visivel && t > T.fumaca) renderer.render(camadas.livre.cena, ortho)
+      if (!visivel) return
+      if (t < T.explode + 60) {
+        renderer.render(pecas.sombra, ortho)
+        renderer.clearDepth()
+        renderer.render(pecas.cena, pecas.camera)
+      }
+      if (sujo()) renderer.render(pecas.fumaca, ortho)
     },
   }
 }

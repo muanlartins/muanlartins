@@ -13,7 +13,7 @@ def liga(nome, verts, faces):
     m = bpy.data.meshes.new(nome); m.from_pydata(verts, [], faces); o = bpy.data.objects.new(nome, m); S.collection.objects.link(o); return o
 # the body: a lathe with its seams cut in
 perfil = [(-.52 - .48 * math.sin(k * math.pi / 2 / 18), .42 * max(0, math.cos(k * math.pi / 2 / 18)) ** .92) for k in range(18, -1, -1)] + [(-.505, .42), (-.5, .408), (-.49, .408), (-.485, .42),
-          (-.3, .432), (-.1, .432), (.07, .425), (.085, .425), (.09, .412), (.1, .412), (.105, .424), (.25, .405), (.42, .355), (.58, .285), (.70, .225), (.71, .22), (.715, .208), (.725, .208), (.73, .212), (.86, .16), (.95, .135), (.955, .10), (.955, 0)]
+          (-.3, .432), (-.1, .432), (.10, .428), (.26, .408), (.405, .365), (.41, .353), (.42, .350), (.425, .358), (.5, .33), (.58, .285), (.70, .225), (.71, .22), (.715, .208), (.725, .208), (.73, .212), (.86, .16), (.95, .135), (.955, .10), (.955, 0)]
 N = 96; v = []; f = []
 for x, r in perfil:
     for i in range(N): an = 2 * math.pi * i / N; v.append((x, r * math.cos(an), r * math.sin(an)))
@@ -37,7 +37,7 @@ def rebites(x, r, n, t=.014):
     for i in range(n):
         an = 2 * math.pi * (i + .5) / n
         bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=t, location=(x, r * math.cos(an), r * math.sin(an))); pecas.append(bpy.context.object)
-rebites(-.46, .424, 30); rebites(-.535, .417, 30); rebites(.055, .427, 30); rebites(.135, .42, 30)
+rebites(-.46, .424, 30); rebites(-.535, .417, 30); rebites(.375, .374, 28); rebites(.455, .347, 28)
 bpy.ops.mesh.primitive_torus_add(location=(-.1, 0, .46), rotation=(math.pi / 2, 0, 0), major_radius=.06, minor_radius=.018, major_segments=28, minor_segments=10); pecas.append(bpy.context.object)
 caixa((-.1, 0, .43), (.18, .07, .035), bev=.01)
 cx = caixa((-.245, -.40, .1), (.36, .16, .215), (math.radians(13), 0, 0), .022)

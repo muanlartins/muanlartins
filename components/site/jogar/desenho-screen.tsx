@@ -3,6 +3,7 @@
 import { Eraser, PaintBucket, Trash2, Undo2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { abrirAudio, tocar, useTituloPiscando } from "@/components/site/jogar/avisos"
+import { SoAssistir, useChamada } from "@/components/site/jogar/chamada"
 import { abrirTeclado, Aviso, Tela, Tempo, useEspaco, vibrar } from "@/components/site/jogar/tela"
 import { jogar } from "@/content/jogar"
 import type { DrawGame, Guess, Room, Stroke } from "@/lib/sala"
@@ -69,26 +70,16 @@ export function DesenhoScreen({ jogo, room, login, palpites }: { jogo: DrawGame;
 }
 
 function Entrada({ jogo, room, login }: { jogo: DrawGame; room: Room; login: string | null }) {
+  useChamada(jogar.names.desenho, true)
   const dentro = login !== null && jogo.artistas.includes(login)
-  const cheio = !dentro && jogo.artistas.length >= ARTISTAS_MAX
+  const cheio = jogo.artistas.length >= ARTISTAS_MAX
   return (
     <div className="flex w-full flex-col gap-5 text-center">
-      <p className="text-5xl font-medium tracking-[-0.03em] text-balance">{dentro ? T.in : T.call}</p>
-      <p className="mx-auto max-w-[24rem] text-[17px]">{cheio ? T.full : T.how}</p>
+      <p className="text-5xl font-medium tracking-[-0.03em] text-balance">{T.call}</p>
+      <p className="text-2xl font-medium">{dentro ? T.in : T.out}</p>
+      <p className="mx-auto max-w-[24rem] text-[17px]">{!dentro && cheio ? T.full : T.how}</p>
       {jogo.escolhido && <p className="text-2xl font-medium text-ouro">{com(T.theme, { tema: jogo.escolhido })}</p>}
-      <button
-        type="button"
-        aria-pressed={dentro}
-        disabled={cheio}
-        onClick={() => {
-          abrirAudio()
-          room.answer({ pronto: !dentro })
-          vibrar(40)
-        }}
-        className={cn("cut px-6 py-6 text-2xl font-medium disabled:opacity-40", dentro ? "bg-navy text-paper" : "bg-ouro text-navy")}
-      >
-        {dentro ? T.leave : T.join}
-      </button>
+      <SoAssistir dentro={dentro} cheia={cheio} room={room} leave={T.leave} join={T.join} />
       <p className="text-[15px]">{com(T.artists, { n: jogo.artistas.length })}</p>
       <p className="text-[15px] break-words text-paper/85">{jogo.artistas.join(", ")}</p>
     </div>

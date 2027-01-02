@@ -2283,9 +2283,9 @@
       }
       if (q.has("treno-fundo")) treno.ligar(true)
       // ---------- the Bomba (bomba/tempo.js) ----------
-      // The Efeitos dock's "Bomba nuclear", told to every source at once: here his hair on end, the soot and the eyes in
-      // the dark, over any filter or none.
-      const bomba = criarBombaNaCamera({ THREE, uniforms, GLSL_COMMON, VERT, quad, toScreen, sacudir: shake, deslocar })
+      // The Efeitos dock's "Bomba nuclear", told to every source at once: here the bomb on his head, the
+      // explosion behind him, his hair and the ash, over any filter or none.
+      const bomba = criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, renderer, uniforms, GLSL_COMMON, VERT, quad, toScreen, sacudir: shake, deslocar })
       addEventListener("muanlartins-bomba", ({ detail }) => (detail?.cancelar ? bomba.parar() : bomba.tocar(detail)))
       // On his own head, in the face's centimetres: the brim's centre (up, forward), how far it leans back (°) and
       // its size; ?gorro=9,-3.5,-10,0.96 to tune (all four, or it's just "on").
@@ -3243,7 +3243,7 @@
         renderer.setScissorTest(true)
         if (substitui) {
           desenhar("substituir")
-          // (a character in the camera's place has no soot of his: only the smoke and the eyes)
+          // (a character in the camera's place has no ash of his: only the bomb and the smoke)
           bomba.atualizar(faceLm, now, false)
           bomba.livre(renderer, ortho)
           fimDoQuadro(now)
