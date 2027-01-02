@@ -67,3 +67,26 @@ test("as many as they like: what's let in always leaves a way", { timeout: 30000
     assert.ok(p.armadilhas.length > p.lugares.length * 0.7)
   }
 })
+test("every trap can really get him: on the floor by it or in a jump from there, at some moment", () => {
+  const limpa = montar()
+  for (const l of limpa.lugares)
+    for (const tipo of Object.keys(TIPOS).filter((k) => serve(l, k) && k !== "mola" && k !== "falso")) {
+      const p = por(limpa, { lugar: l.id, tipo, dono: "x" })
+      let pega = false
+      for (let dx = -2; dx <= 2 && !pega; dx++)
+        for (let y = ALTO - 1; y >= 0 && !pega; y--) {
+          const cx = l.x + dx + (tipo === "canhao" ? 3 * (l.tipo === "l" ? -1 : 1) : 0)
+          if (!p.solidos.has(cx * 64 + y) || p.solidos.has(cx * 64 + y + 1)) continue
+          const j = { ...nascer(), x: cx + 0.5, y: y + 1 }
+          correr(p, j, parado, 2.5)
+          pega = Boolean(j.morto)
+          for (let t = 0; t < 2.4 && !pega; t += 0.05)
+            for (const sobe of [0.5, 1, 1.4]) {
+              const k = { ...nascer(), x: cx + 0.5, y: y + 1 + sobe }
+              passo(p, k, parado, t)
+              pega ||= Boolean(k.morto)
+            }
+        }
+      assert.ok(pega, `${p.roteiro[l.sala]} ${l.id} ${tipo}`)
+    }
+})

@@ -9,80 +9,80 @@ export const CICLO = 2.4
 export const CORPO = { w: 0.42, h: 0.92 }
 const V = { corre: 5.2, chao: 60, ar: 34, freia: 52, g: 27, cai: 15, pula: 9.6, solta: 0.45, arranca: 12, arrancaT: 0.15, coiote: 0.09, guarda: 0.11, mola: 14 }
 
-// # floor · c a place on the floor · a one in the air (hanging from the rail) · l and r a cannon's, shooting left and right
+// # floor · c a place on the floor · a one in the air (hanging from the rail) · l a cannon's, shooting left, at whoever comes
 // The first and the last three columns are always floor, and never a place: nobody is born on a trap.
 export const SALAS = {
   largada: [
     "................",
     "................",
-    "......a.........",
     "................",
-    ".........a......",
-    "...............l",
-    "....c.c...cc....",
-    "########.#######",
+    "................",
+    "......a...a.....",
+    "................",
+    "....c.c..c..c..l",
+    "#####.##.#######",
   ],
   degraus: [
     "................",
+    "..........a.....",
     "................",
-    "......a.........",
-    "..........cc....",
-    ".......cc.##.a..",
-    "....cc.##.....l.",
-    "....##..........",
+    ".....a....cc....",
+    ".......cc.##..a.",
+    "....cc.##.......",
+    "....##........l.",
     "###..........###",
   ],
   vaos: [
     "................",
     "................",
-    "....a.....a.....",
     "................",
     "................",
-    "r..............l",
-    ".....cc..cc.....",
-    "###..###.###.###",
+    "....a.a...a.....",
+    "................",
+    "....c..cc..c...l",
+    "###.##.##.##.###",
   ],
   sobrado: [
     "................",
+    "........a.......",
     "................",
-    ".......a...a....",
-    ".........c......",
-    "......c.###.....",
-    "...cc.##......l.",
-    "...##....c.c....",
+    "....a....c......",
+    "......c.###...a.",
+    "...cc.##........",
+    "...##....c.c..l.",
     "###.....####.###",
   ],
   ilhas: [
     "................",
     "................",
-    "...a....a...a...",
-    "................",
-    ".......c........",
-    "....c.###.c.....",
-    "...##....##...l.",
+    ".......a........",
+    "....a......a....",
+    ".......cc.......",
+    "....cc.##.cc....",
+    "....##....##..l.",
     "###..........###",
   ],
   chegada: [
     "................",
     "................",
-    ".....a.....a....",
     "................",
     "................",
-    "r...............",
-    "....cc.cc.cc....",
+    "....a...a..a....",
+    "................",
+    "....cc.cc.cc.l..",
     "################",
   ],
 }
 export const ROTEIRO = ["largada", "degraus", "vaos", "ilhas", "sobrado", "chegada"]
 
-/** What can be put where: c the floor, a the air, l/r the cannon. */
+/** What can be put where: c the floor, a the air, l the cannon. */
 export const TIPOS = {
   espinho: { nome: "Espinhos", lugar: "c" },
   falso: { nome: "Piso falso", lugar: "c" },
   mola: { nome: "Mola", lugar: "c" },
   martelo: { nome: "Martelo", lugar: "a" },
   serra: { nome: "Serra", lugar: "a" },
-  canhao: { nome: "Canhão", lugar: "lr" },
+  canhao: { nome: "Canhão", lugar: "l" },
 }
 
 export function montar(roteiro = ROTEIRO) {
