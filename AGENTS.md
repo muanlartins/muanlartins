@@ -539,11 +539,14 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   against (never one's own), the stream judges on the dock (Vale, Não vale, Esconder, the next categories' answers listed
   ahead so a bad one never shows), 10 points alone and 5 repeated. **Último de Pé**
   (`ultimodepe.mjs`, up to 24) is three trials in a row until one is left: the batatinha frita (a finger held walks, the cat
-  turns on "três", seven songs), the biscuit (the finger is the needle along a shape, the third crack breaks it, 60 s) and
-  the glass bridge (one jumps at a time, everybody else votes on the side, a vote or luck pushes at 10 s). Fewer than two
+  turns on "três", seven songs), the biscuit (the finger is the needle along a shape, the third crack breaks it, 40 s;
+  a mouse gets a thinner line than a finger, and every crack thins it) and the glass bridge (the way across lights up once,
+  on the phones of who is standing; then one jumps at a time, from memory, the slowest with the biscuit first. Who crosses
+  wins, the others standing follow in the biscuit's order; only who is out votes on the side, blind, and the vote or luck
+  pushes at 10 s). **It is memory because Luan found pure luck pointless** (2027-01-01). Fewer than two
   through a trial and the best of the fallen come back. **The phone judges itself**: it knows the song, so the live's delay
   never costs anyone (400 ms of grace), and `passo` only tells the screen what each finger is doing. The bridge's answer
-  never leaves the room before the jump. The scene is `ultimodepe.js` and a module a trial in `ultimodepe/`, each in its own
+  goes only to who is standing, while it lights up (`luzes`), never to the screen: the live and the votes would tell it. The scene is `ultimodepe.js` and a module a trial in `ultimodepe/`, each in its own
   set (`campo.py`, `cozinha.py`, `ponte.py`); whoever is out drops through a trapdoor (`alcapao.js`, a hole drawn by stencil)
   and is next seen in the crowd. **The name, the giant tin cat, the blue tracksuits, the biscuits' shapes, the sets and the
   tunes are ours, and nothing of any show's goes in**; no Σ on props either (Luan: "nem tudo precisa ter sigma").

@@ -89,7 +89,7 @@ function correr(j, manda, passo) {
 }
 /** The biscuit: round the line at their own pace, a crack now and then; some break it. */
 function recortar(manda, passo) {
-  const dura = acaso(16_000, 48_000)
+  const dura = acaso(16_000, 38_000)
   const comeco = Math.random()
   const quebra = Math.random() < Number(opt("--cai", 0.12)) * 2 ? acaso(0.25, 0.9) : 2
   const racha = Math.random() < 0.6 ? acaso(0.1, 0.9) : 2
@@ -115,6 +115,7 @@ const acaso = (a, b) => a + Math.random() * (b - a)
 for (const login of LOGINS.slice(0, quantos)) {
   const s = new WebSocket(url)
   let feito = ""
+  let lembra = [] // the bridge, as this one remembers it
   let agora = null
   let chutes = 0
   let lobby = null
@@ -157,8 +158,10 @@ for (const login of LOGINS.slice(0, quantos)) {
       }, 2200)
     }
     if (j.nome === "ultimodepe" && j.fase === "anda" && j.corrida[j.eu]?.fora === null && !j.corrida[j.eu].chegou) correr(j, (r, ms) => depois({ t: "resposta", ...r }, ms), (anda, ms) => depois({ t: "passo", anda }, ms))
+    if (j.nome === "ultimodepe" && j.fase === "prova") lembra = []
+    if (j.nome === "ultimodepe" && j.luzes) lembra = j.luzes.certo.map((l) => (Math.random() < 0.78 ? l : 1 - l))
     if (j.nome === "ultimodepe" && j.fase === "recorta" && j.corrida[j.eu]?.fora === null) recortar((r, ms) => depois({ t: "resposta", ...r }, ms), (r, ms) => depois({ t: "passo", ...r }, ms))
-    if (j.nome === "ultimodepe" && j.fase === "vez" && (j.vez === login || Math.random() < 0.7)) depois({ t: "resposta", lado: Math.random() < 0.5 ? 0 : 1 }, j.vez === login ? acaso(2500, 7000) : acaso(700, 2400))
+    if (j.nome === "ultimodepe" && j.fase === "vez" && (j.vez === login || (j.corrida[j.eu]?.fora !== null && Math.random() < 0.7))) depois({ t: "resposta", lado: lembra[j.ponte.feitas.length] ?? (Math.random() < 0.5 ? 0 : 1) }, j.vez === login ? acaso(2500, 7000) : acaso(700, 2400))
     if (j.nome === "stop" && j.fase === "escrevendo" && j.jogo) escrever(j, (r, ms) => depois({ t: "resposta", ...r }, ms))
     if (j.nome === "stop" && j.fase === "correcao") for (const x of j.itens) if (!x.donos.includes(login) && Math.random() < (x.texto.length % 3 ? 0.1 : 0.7)) manda({ cat: j.cat, contra: x.chave, sim: true }, acaso(1000, 9000))
     if (j.nome === "quiz" && j.fase === "escolha") {

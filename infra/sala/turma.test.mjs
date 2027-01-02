@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { CANTOS_MAX, CORREDORES_MAX, GRACA, PISTA, SILABAS, sortearCanto } from "./ultimodepe.mjs"
+import { CANTOS_MAX, CORREDORES_MAX, filasPara, GRACA, PISTA, SILABAS, sortearCanto } from "./ultimodepe.mjs"
 import * as M from "./motor.mjs"
 import { criarSala, lojaNaMemoria } from "./sala.mjs"
 import { CATEGORIAS, DEPOIS_DO_STOP, FOLGA_CELULAR, RODADAS, TEMPO } from "./stop.mjs"
@@ -34,13 +34,15 @@ function biscoitos(nomes, passam = nomes) {
   assert.equal(j.fase, "balanco")
   return M.comecar(M.comecar(j, 0), 0, semente(4))
 }
-/** On to the bridge: the first of `nomes` is the slowest with the biscuit, so the first to jump. */
-function ponte(nomes) {
+/** The bridge, its way lighting up: the first of `nomes` is the slowest with the biscuit, so the first to jump. */
+function decorando(nomes) {
   let j = biscoitos(nomes)
-  nomes.forEach((l, i) => (j = r(j, l, { corte: 1, trincas: 0 }, 50_000 - i * 1000)))
+  nomes.forEach((l, i) => (j = r(j, l, { corte: 1, trincas: 0 }, 35_000 - i * 1000)))
   assert.equal(j.fase, "quebras")
   return M.comecar(M.comecar(M.comecar(j, 0), 0), 0, semente(9))
 }
+/** On to the jumps. */
+const ponte = (nomes) => ((j) => M.fechar(j, j.fecha))(decorando(nomes))
 const certo = (j) => j.ponte.certo[j.ponte.feitas.length]
 const saltar = (j, acerta) => M.comecar(r(j, M.paraOPalco(j, 0).vez, { lado: acerta ? certo(j) : 1 - certo(j) }), 0)
 
@@ -133,7 +135,7 @@ test("biscoito: a shape each, cut whole you're through, the third crack breaks i
 test("vidro: the slowest with the biscuit goes ahead, who picks wrong falls, and the rest know that row", () => {
   let j = ponte(["ana", "bia", "caio", "duda"])
   let v = M.paraOPalco(j, 0)
-  assert.deepEqual([j.fase, v.vez, v.ponte.filas], ["vez", "ana", 6])
+  assert.deepEqual([j.fase, v.vez, v.ponte.filas], ["vez", "ana", 9])
   assert.doesNotMatch(JSON.stringify([v, M.paraOJogador(j, "ana", 0)]), /certo/)
   j = saltar(j, true)
   assert.equal(M.paraOPalco(j, 0).vez, "ana")
@@ -157,10 +159,30 @@ test("vidro: the last one standing wins without crossing; the podium and the oth
   assert.deepEqual([k.podio, k.resto], [["bia", "caio"], ["ana"]])
 })
 
-test("vidro: everybody else votes, and the vote pushes whoever lets the time go by", () => {
+test("vidro: the way lights up once, only for who has to walk it; who crosses wins, then the best with the biscuit", () => {
+  const j = decorando(["ana", "bia", "caio", "duda"])
+  assert.equal(j.fase, "decora")
+  assert.deepEqual(M.paraOJogador(j, "ana", 0).luzes.certo, j.ponte.certo)
+  for (const v of [M.paraOPalco(j, 0), M.paraOJogador(j, "zeca", 0), M.paraOJogador({ ...j, corrida: j.corrida.map((p) => (p.login === "ana" ? { ...p, fora: { prova: "biscoito", vez: 1, quanto: 0 } } : p)) }, "ana", 0)]) {
+    assert.ok(!v.luzes)
+    assert.doesNotMatch(JSON.stringify(v), /certo/)
+  }
+  assert.throws(() => r(j, "ana", { lado: 0 }), recusa("fechou"))
+  let k = M.fechar(j, j.fecha)
+  assert.equal(M.paraOJogador(k, "ana", 0).luzes, null)
+  k = saltar(k, false)
+  while (k.fase !== "fim") k = saltar(k, true)
+  assert.deepEqual([k.podio, k.resto], [["bia", "duda", "caio"], ["ana"]])
+  // someone leaves while they learn it, and one is left
+  assert.equal(M.mexer(decorando(["ana", "bia"]), { faz: "tirar", login: "ana" }, 0).fase, "fim")
+})
+
+test("vidro: whoever is out votes, and the vote pushes whoever lets the time go by", () => {
   let j = ponte(["ana", "bia", "caio"])
-  for (const [l, lado] of [["bia", 1], ["caio", 1], ["zeca", 0], ["zeca", 1]]) j = r(j, l, { lado })
-  assert.deepEqual([M.paraOJogador(j, "ana", 0).votos, M.paraOJogador(j, "bia", 0).votos, M.paraOJogador(j, "bia", 0).voto], [[0, 3], null, 1])
+  for (const [l, lado] of [["rosa", 1], ["davi", 1], ["zeca", 0], ["zeca", 1]]) j = r(j, l, { lado })
+  assert.deepEqual([M.paraOJogador(j, "ana", 0).votos, M.paraOJogador(j, "rosa", 0).votos, M.paraOJogador(j, "rosa", 0).voto], [[0, 3], null, 1])
+  // who is standing has seen the way: a vote of theirs would give it away
+  assert.throws(() => r(j, "bia", { lado: 1 }), recusa("espera"))
   j = M.fechar(j, j.fecha, semente(1))
   assert.deepEqual([j.resultado.lado, j.resultado.empurrao], [1, "torcida"])
   assert.equal(M.fechar(ponte(["ana", "bia"]), 0, semente(1)).resultado.empurrao, "sorte")
@@ -168,8 +190,8 @@ test("vidro: everybody else votes, and the vote pushes whoever lets the time go 
 
 test("ultimodepe: alone it can be played to the end, and the bridge has to be crossed", () => {
   let j = ponte(["ana"])
-  assert.equal(j.ponte.filas, 3)
-  j = saltar(saltar(j, true), true)
+  assert.equal(j.ponte.filas, filasPara(1))
+  for (let i = 1; i < filasPara(1); i++) j = saltar(j, true)
   assert.deepEqual([saltar(j, true).podio, saltar(j, false).podio], [["ana"], []])
 })
 
@@ -387,9 +409,10 @@ test("the room: on the bridge a vote is between its owner, the screen and who's 
   const { sala, recebeu, ultima, acao, entrar } = montar(["ana", "bia", "caio"])
   await entrar()
   await acao("abrir", { id: "g", jogo: "ultimodepe" })
-  for (let i = 0; i < 60 && ultima("tv", "jogo").jogo.fase !== "vez"; i++) await acao(["anda", "parada", "recorta"].includes(ultima("tv", "jogo").jogo.fase) ? "fechar" : "comecar")
+  for (let i = 0; i < 60 && ultima("tv", "jogo").jogo.fase !== "vez"; i++) await acao(["anda", "parada", "recorta", "decora"].includes(ultima("tv", "jogo").jogo.fase) ? "fechar" : "comecar")
+  for (const l of ["duda", "rosa"]) await sala.receber(l, { t: "entrar", token: l, assiste: true })
   const { vez, rodada } = ultima("tv", "jogo").jogo
-  const [vota, outro] = ["ana", "bia", "caio"].filter((l) => l !== vez)
+  const [vota, outro] = ["duda", "rosa"]
   const antes = recebeu[outro].length
   await sala.receber(vota, { t: "resposta", jogo: "g", rodada, lado: 1 })
   assert.deepEqual([ultima("tv", "jogo").jogo.votos, ultima(vez, "jogo").jogo.votos, ultima(vota, "jogo").jogo.voto, recebeu[outro].length], [[0, 1], [0, 1], 1, antes])

@@ -9,7 +9,7 @@ import { criarAcerto } from "@/public/stream/jogos/acerto.js"
 export const SALA_API = process.env.NEXT_PUBLIC_SALA_API ?? "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
 export type Option = "pedra" | "papel" | "tesoura"
-export type Phase = "chamada" | "leitura" | "escolha" | "palavra" | "desenho" | "letra" | "escrevendo" | "parou" | "correcao" | "pontuada" | "anda" | "parada" | "tiros" | "prova" | "recorta" | "quebras" | "pulo" | "balanco" | "vez" | "estouro" | "tocando" | "espera" | "sinal" | "revelada" | "placar" | "fim"
+export type Phase = "chamada" | "leitura" | "escolha" | "palavra" | "desenho" | "letra" | "escrevendo" | "parou" | "correcao" | "pontuada" | "anda" | "parada" | "tiros" | "prova" | "recorta" | "quebras" | "decora" | "pulo" | "balanco" | "vez" | "estouro" | "tocando" | "espera" | "sinal" | "revelada" | "placar" | "fim"
 
 export interface Result {
   /** Which of the two won the round; null is a tie. */
@@ -193,6 +193,8 @@ export interface UltimoDePeGame {
   trincas: number
   /** The bridge: how many rows, and what is known of those already tried. */
   ponte: { filas: number; feitas: { login: string; lado: 0 | 1; caiu: boolean }[]; ordem: string[] } | null
+  /** The way across the bridge, while it lights up (ms before, a row, after), for who is still standing. */
+  luzes: { antes: number; fila: number; depois: number; certo: (0 | 1)[] } | null
   /** Who's about to jump; the votes for each side, only theirs to see; and yours. */
   vez: string | null
   votos: [number, number] | null

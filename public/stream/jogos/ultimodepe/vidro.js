@@ -70,6 +70,7 @@ export function criarVidro(R, set) {
   }
   /** The panes as the jumps left them: the one that held is gold, the false one gone. */
   function marcar(feitas) {
+    piscando = null
     paineis.forEach((par, k) => {
       const f = feitas[k]
       const certo = f ? (f.caiu ? 1 - f.lado : f.lado) : null
@@ -151,6 +152,7 @@ export function criarVidro(R, set) {
   let fecha = null
   let segundo = -1
   let filaAgora = null
+  let piscando = null // while they learn the way: when it began
   const verPlacas = (sim) => placas.forEach((p) => mostrar(p.e, sim))
   function porVotos(j) {
     const v = j.votos ?? [0, 0]
@@ -171,7 +173,7 @@ export function criarVidro(R, set) {
     nome: "vidro",
     titulo: "Ponte de vidro",
     // TODO(Luan): rascunho
-    regra: "Um vidro aguenta, o outro não. A torcida ajuda a escolher o lado.",
+    regra: "Um vidro aguenta, o outro não. Quem está de pé decora o caminho no celular!",
     lugares: set.de("plateia").map((m) => ({ ...m, nota: Math.abs(m.z + 4) * 0.5 + m.fila })).sort((a, b) => a.nota - b.nota),
     olhar: V(0, 0.5, -3),
     sol: [2, 9, 4],
@@ -181,7 +183,7 @@ export function criarVidro(R, set) {
     sombras: [],
     entrar,
     montar(j) {
-      erguer(j.ponte?.filas ?? Math.max(3, Math.min(9, naFila(j).length + 2)))
+      erguer(j.ponte?.filas ?? (naFila(j).length < 2 ? 6 : Math.min(9, naFila(j).length + 5)))
       marcar(j.ponte?.feitas ?? [])
       for (const r of corrida.values()) r.naPonte = null
     },
@@ -193,7 +195,7 @@ export function criarVidro(R, set) {
       mostrar(relogio, false)
       for (const x of cacos.splice(0)) x.m.removeFromParent()
       for (const r of corrida.values()) r.naPonte = null
-      fecha = filaAgora = null
+      fecha = filaAgora = piscando = null
     },
     apresentar() {
       c.corte([-3.4, 1.1, 2.6], [0.6, 0.3, zDaFila(0) - 1], 40)
@@ -206,6 +208,17 @@ export function criarVidro(R, set) {
     },
     recado() {},
     fases: {
+      /** The phones show the way; here a light runs down the rows, both panes alike, so nobody takes it for the answer. */
+      async decora(j) {
+        erguer(j.ponte.filas)
+        marcar(j.ponte.feitas)
+        sons?.circo()
+        plateia.humor("tensa", 0.5)
+        piscando = performance.now()
+        gritar("Decora na sua tela!", "ganhou", Math.max(1500, j.fecha - performance.now() - 300))
+        c.corte([0, 4.4, 5.6], [0, 1.5, zDaFila(0) * 0.5], 42)
+        c.desliza([0, 2.1, zDaFila(0) + 3.4], [0, 1.25, zDaFila(0) - 2], 38, Math.max(2, (j.fecha - performance.now()) / 1000), "linear")
+      },
       async vez(j) {
         erguer(j.ponte.filas)
         marcar(j.ponte.feitas)
@@ -315,6 +328,14 @@ export function criarVidro(R, set) {
         if (x.m.position.y < -14) x.m.removeFromParent(), cacos.splice(i, 1)
       }
       const j = R.jogo()
+      if (piscando !== null)
+        paineis.forEach((par, k) =>
+          par.forEach((p) => {
+            const luz = Math.max(0, Math.sin(t * 5 - k * 0.9)) ** 4
+            p.borda.material.color.setRGB(0.5 + 0.5 * luz, 0.58 + 0.24 * luz, 0.75 - 0.35 * luz)
+            p.malha.material.color.setRGB(0.55 + 1.5 * luz, 0.6 + 0.95 * luz, 0.75 - 0.35 * luz)
+          }),
+        )
       if (filaAgora !== null && paineis[filaAgora]) {
         const brilha = j?.fase === "vez" ? 0.62 + 0.38 * Math.sin(t * 5) : 0.8
         paineis[filaAgora].forEach((p, k) => {

@@ -6,7 +6,7 @@ import { SoAssistir, useChamada } from "@/components/site/jogar/chamada"
 import { Correr } from "@/components/site/jogar/ultimodepe-batatinha"
 import { Recortar } from "@/components/site/jogar/ultimodepe-biscoito"
 import { com, dois } from "@/components/site/jogar/ultimodepe-texto"
-import { Ponte } from "@/components/site/jogar/ultimodepe-vidro"
+import { Decorar, Ponte } from "@/components/site/jogar/ultimodepe-vidro"
 import { Aviso, Tela, useTeclado, vibrar } from "@/components/site/jogar/tela"
 import { jogar } from "@/content/jogar"
 import type { Room, UltimoDePeGame } from "@/lib/sala"
@@ -31,6 +31,7 @@ export function UltimoDePeScreen({ jogo, room, login }: { jogo: UltimoDePeGame; 
   // the trial and the phase that settles it share a screen, so nothing jumps under the finger
   if (dentro && !p.chegou && prova === "batatinha" && jogo.canto && ["anda", "parada", "tiros"].includes(fase)) return <Correr key={`${jogo.rodada}:${p.andou}`} jogo={jogo} room={room} numero={p.numero} ja={p.andou} />
   if (dentro && fase === "recorta" && jogo.forma) return <Recortar key={jogo.rodada} jogo={jogo} room={room} forma={jogo.forma} numero={p.numero} />
+  if (fase === "decora" && jogo.luzes) return <Decorar key={jogo.rodada} jogo={jogo} />
   if (jogo.ponte && (fase === "vez" || fase === "pulo")) return <Ponte jogo={jogo} room={room} login={login} />
 
   let corpo: React.ReactNode
@@ -38,6 +39,7 @@ export function UltimoDePeScreen({ jogo, room, login }: { jogo: UltimoDePeGame; 
   else if (fase === "fim") corpo = <Fim jogo={jogo} login={login} />
   else if (fase === "prova" && prova) corpo = <Prova jogo={jogo} dentro={dentro} />
   else if (fase === "balanco" && dentro && login && jogo.voltaram.includes(login)) corpo = <Aviso titulo={T.back} texto={T.backText} />
+  else if (fase === "decora") corpo = <Aviso titulo={T.glass.others} texto={T.glass.othersText} />
   else if (p && !dentro) corpo = <Aviso titulo={T.out} texto={com(T.outText, { numero: dois(p.numero) })} />
   else if (p?.chegou) corpo = <Aviso titulo={T.through} texto={T.throughText} />
   else corpo = <Aviso titulo={dentro && fase === "balanco" ? T.stillIn : T.watch} />

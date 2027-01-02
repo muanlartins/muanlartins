@@ -362,7 +362,7 @@ export async function montar({ c, som, hud, sala, foto }) {
         if (j.prova && !["prova", "fim"].includes(j.fase) && atual.nome !== j.prova) trocar(j.prova), colocar(j)
         if (!["balanco", "prova", "fim"].includes(j.fase)) sentarSumidos()
         // by the clock; then what the last finger said has time to come
-        if (["anda", "parada", "recorta", "vez"].includes(j.fase)) fecho = setTimeout(() => sala.acao("fechar"), Math.max(0, j.fecha - performance.now()) + (j.fase === "anda" ? 0 : CHEGANDO))
+        if (["anda", "parada", "recorta", "decora", "vez"].includes(j.fase)) fecho = setTimeout(() => sala.acao("fechar"), Math.max(0, j.fecha - performance.now()) + (["anda", "decora"].includes(j.fase) ? 0 : CHEGANDO))
       }
       porPessoas(j, mexeu)
       if (atual.fases[j.fase]) {

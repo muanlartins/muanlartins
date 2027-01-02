@@ -12,16 +12,18 @@ import { contorno, perto, PONTOS, trinca } from "@/public/stream/jogos/ultimodep
 const R6 = jogar.ultimodepe
 const T = R6.cookie
 
-/** All in the biscuit's radius. How far from the line still cuts, and what one point of the needle covers. */
-const LARGURA = 0.085
+/** All in the biscuit's radius. How far from the line still cuts (a mouse is far steadier than a finger), and what one point of the needle covers. */
+const LARGURA = { mouse: 0.05, dedo: 0.06 }
+/** Each crack leaves the line this much thinner. */
+const APERTA = 0.12
 const COBRE = 0.05
 /** As fast as the biscuit takes, in radii a second; over it the strain builds up. */
-const RAPIDO = 0.5
+const RAPIDO = 0.38
 /** What's cut that's as good as all of it. */
 const INTEIRO = 0.985
 /** The needle goes ahead of the finger, or the finger would hide the line. */
 const ADIANTE = 58
-const PASSO_TECLA = 0.3
+const PASSO_TECLA = 0.24
 type Estado = "comeco" | "cortando" | "rapido" | "trincou" | "quebrou" | "pronto"
 
 /**
@@ -50,6 +52,8 @@ export function Recortar({ jogo, room, forma, numero }: { jogo: UltimoDePeGame; 
     for (let i = 0; i < Math.floor((inicial?.corte ?? 0) * PONTOS); i++) feito[i] = 1
     const rachas: [number, number][][] = []
     for (let i = 0; i < (inicial?.trincas ?? 0); i++) rachas.push(trinca(...pontos[(i * 83 + 20) % PONTOS], i + 1))
+    let mao: keyof typeof LARGURA = matchMedia("(pointer: coarse)").matches ? "dedo" : "mouse"
+    const largura = () => LARGURA[mao] * (1 - APERTA * rachas.length)
     let quebrou = inicial?.quebrou ?? false
     let pronto = inicial?.pronto ?? false
     let agulha: { x: number; y: number } | null = null
@@ -105,7 +109,7 @@ export function Recortar({ jogo, room, forma, numero }: { jogo: UltimoDePeGame; 
         const px = de.x + ((x - de.x) * k) / n
         const py = de.y + ((y - de.y) * k) / n
         const [i, longe] = perto(pontos, px, py)
-        if (longe <= LARGURA) {
+        if (longe <= largura()) {
           corta = true
           for (let j = -12; j <= 12; j++) {
             const q = (i + j + PONTOS) % PONTOS
@@ -121,7 +125,7 @@ export function Recortar({ jogo, room, forma, numero }: { jogo: UltimoDePeGame; 
       }
       if (corta && dt > 0) {
         const v = d / dt
-        tensao = Math.max(0, tensao + (v > RAPIDO ? Math.min(3, v / RAPIDO - 1) * dt * 3.2 : -dt * 1.6))
+        tensao = Math.max(0, tensao + (v > RAPIDO ? Math.min(3, v / RAPIDO - 1) * dt * 3.2 : -dt * 1.4))
         if (tensao >= 1) return trincar()
       }
       if (quanto() >= INTEIRO) {
@@ -142,6 +146,7 @@ export function Recortar({ jogo, room, forma, numero }: { jogo: UltimoDePeGame; 
     const descer = (e: PointerEvent) => {
       if (e.button !== 0) return
       abrirAudio()
+      mao = e.pointerType === "mouse" ? "mouse" : "dedo"
       c.setPointerCapture(e.pointerId)
       aperta = true
       solta = corta = false
@@ -219,13 +224,13 @@ export function Recortar({ jogo, room, forma, numero }: { jogo: UltimoDePeGame; 
       }
       // the pressed line, and over it what's cut
       g.strokeStyle = "rgb(122 66 12 / 0.55)"
-      g.lineWidth = raio * LARGURA * 1.5
+      g.lineWidth = raio * largura() * 2
       linha(pontos, true)
       g.strokeStyle = "rgb(255 226 160 / 0.5)"
       g.lineWidth = raio * 0.012
       linha(pontos, true)
       g.strokeStyle = "#3b1d04"
-      g.lineWidth = raio * 0.045
+      g.lineWidth = raio * 0.036
       for (let i = 0; i < PONTOS; i++) if (feito[i] && feito[(i + 1) % PONTOS]) linha([pontos[i], pontos[(i + 1) % PONTOS]])
       for (const l of rachas) {
         g.strokeStyle = "#3b1d04"

@@ -71,7 +71,7 @@ test("STOP: the points, the answers only theirs and who shouted", () => {
 })
 
 test("ultimodepe: who is standing has a place, who fell has how many trials they got through", () => {
-  const PASSO = { chamada: "comecar", prova: "comecar", tiros: "comecar", quebras: "comecar", balanco: "comecar", pulo: "comecar", anda: "fechar", parada: "fechar", recorta: "fechar", vez: "fechar" }
+  const PASSO = { chamada: "comecar", prova: "comecar", tiros: "comecar", quebras: "comecar", balanco: "comecar", pulo: "comecar", anda: "fechar", parada: "fechar", recorta: "fechar", decora: "fechar", vez: "fechar" }
   let j = M.abrir({ id: "jogo-7", jogo: "ultimodepe", inscritos: ["ana", "bia", "caio", "duda"] }, 0)
   const de = (l) => j.corrida.find((p) => p.login === l)
   for (let t = 0; j.fase !== "fim"; t += 70_000) {
