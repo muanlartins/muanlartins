@@ -10,7 +10,7 @@
 // - usuario(token) → { login } or null ; chave(texto) → whether it's the stream's key
 //
 // Messages in: { t: "entrar", token, celular? } a phone (`celular`: played by touch, which gets more time) · { t: "entrar", nome, aparelho } one without Twitch, `aparelho` a secret it made · { t: "palco", chave } the live's screen · { t: "resposta", jogo, rodada,
-// valor | tempo | antes | pronto } a phone's · { t: "quero", sim, ha? } a phone asking to be called (`ha`: ms since it first asked, after a reconnection) · { t: "acao", acao: "abrir" | "comecar" | "sinal" | "fechar" | "mostrar" |
+// valor | tempo | antes | pronto | caminho, n | desiste } a phone's · { t: "quero", sim, ha? } a phone asking to be called (`ha`: ms since it first asked, after a reconnection) · { t: "acao", acao: "abrir" | "comecar" | "sinal" | "fechar" | "mostrar" |
 // "encerrar", id?, rodada?, … } the screen's · { t: "ping", eu? } (answered with the room's clock: public/stream/jogos/acerto.js). The owner's phone or desk also: { t: "conjuntos" } ·
 // { t: "salvar", conjunto } · { t: "apagar", id }, the quiz's editor (/jogar/quiz).
 // The screen's also: { t: "vincular", de, para } makes someone without Twitch play as the login `para` ("" undoes it), kept
@@ -218,7 +218,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
         if (e instanceof Motor.Recusa && ["silaba", "usada", "palavra"].includes(e.message)) await Promise.all(cs.map((c) => mandar(c, { t: "digita", jogo: m.jogo, rodada: m.rodada, login: eu.login, texto: filtrar(String(m.valor ?? "").slice(0, 24)).texto, erro: e.message })))
         throw e
       })
-      if (Motor.temInscricao(jogo.tipo)) return contar(cs, jogo)
+      if (Motor.aoVivo(jogo)) return contar(cs, jogo)
       // the dance's notes, a batch every half second: the phone that sent them has them already
       if (jogo.fase === "tocando" && jogo.lutadores.includes(eu.login)) return contar(cs, jogo, cs.filter((c) => c.papel === "palco"))
       // an answer is only its owner's and a tick on the screen; one that closes the round is everyone's news

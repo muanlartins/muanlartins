@@ -512,6 +512,15 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   side the tools go beside the canvas, and a keyboard only opens for a touch, so the bomb keeps one field from the call to
   the end, opened by the touch on "Entrar na roda". A step the screen asks for that changes nothing must be refused, never
   answered with the same game: the screen hears it as news and asks again, in a loop.
+  **Draughts** (`damas`; Lufe's idea, Luan, 2027-01-01: "uma damas só nossa", "muito parecido com a cena do xadrez"): a
+  duel in real time (`infra/sala/damas.mjs`), Brazilian rules in one pure file for the room, the phones and the screen
+  (`public/stream/jogos/damas/regras.js`, linked as `infra/sala/damas-regras.mjs`, which must stay a `.mjs`): taking is
+  compulsory and the way that takes the most, kings fly. Each has a bank of 1, 2, 3 or 5 minutes (the dock) and gets 3 s
+  back per move; out of time loses. The rest of the room says who they root for and walks over to that side. The scene
+  (`jogos/damas.js`) is the chess's square, table and hands (`xadrez/cenario.js`, `clima.js`, `jogador.js`: a change there
+  shows in both, so run `scripts/xadrez/teste/varre.mjs`) with bottle caps for pieces (`scripts/jogos/aderecos/tampinhas.py`),
+  a king being a second, crowned cap put on top; the flat board stays in the corner. `damas/marcas.js` has the sides'
+  colours and marks for the caps, the flat board and the phones.
   **Who's in them** (Luan, 2027-01-01: "melhor controle em relação aos jogadores"): the dock's Jogos tab lists who is in
   the game and who is in the room, with what can be done to each at that moment: put in or take out mid-game, a life back,
   pass the bomb's turn, swap one of the two called, lower a hand, out of the room for the day (a Twitch login too) and

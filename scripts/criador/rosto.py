@@ -75,6 +75,7 @@ ROSTO = {
         {"id": "simples", "nome": "Normal", "padrao": True, "morfos": {}},
         {"id": "pequena", "nome": "Pequena", "padrao": True, "morfos": {"iris_pequena": 1}},
         {"id": "grande", "nome": "Grande", "padrao": True, "morfos": {"iris_grande": 1}},
+        {"id": "luminosa", "nome": "Luminosa", "padrao": False, "luminosa": True},
         {"id": "sem-brilho", "nome": "Sem brilho", "padrao": False, "morfos": {"Fcl_EYE_Highlight_Hide": 1}},
     ],
     "sobrancelha": [
