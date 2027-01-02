@@ -4,6 +4,7 @@
 // In the dance the first of the two misses less (--mira 0.95,0.8). They don't know the answers: in a quiz each picks an option at random, in a number a guess up to 100.
 import { readFileSync } from "node:fs"
 import { duracaoDe, musicaDe, notasDe, SOBRA } from "../danca-notas.mjs"
+import { jogar, lances } from "../damas-regras.mjs"
 import { TEMAS } from "../desenho-palavras.mjs"
 
 const args = process.argv.slice(2)
@@ -67,6 +68,11 @@ function rabiscar(traco) {
   linha(4, 2, roda(880, 110, 60))
   for (let k = 0; k < 8; k++) linha(4, 1, [[880 + 80 * Math.cos(k * 0.785), 110 + 80 * Math.sin(k * 0.785)], [880 + 105 * Math.cos(k * 0.785), 110 + 105 * Math.sin(k * 0.785)]])
 }
+/** Draughts: the move that leaves the other the least to take, any of them in a tie. */
+function pensar(j) {
+  const perde = (l) => Math.max(0, ...lances(jogar(j.casas, l).casas, 1 - j.eu).map((x) => x.presas.length))
+  return lances(j.casas, j.eu).map((l) => [perde(l) + Math.random() * 0.5, l]).sort((a, b) => a[0] - b[0])[0][1]
+}
 const acaso = (a, b) => a + Math.random() * (b - a)
 for (const login of LOGINS.slice(0, quantos)) {
   const s = new WebSocket(url)
@@ -80,7 +86,7 @@ for (const login of LOGINS.slice(0, quantos)) {
     if (t !== "jogo") return
     agora = j
     if (!j) return clearInterval(chutes)
-    const vez = `${j.id}:${j.rodada}:${j.fase}`
+    const vez = `${j.id}:${j.rodada}:${j.fase}:${j.nome === "damas" && j.eu >= 0 ? j.n : ""}`
     if (vez === feito) return
     feito = vez
     const manda = (r, ms) => setTimeout(() => s.send(JSON.stringify({ t: "resposta", jogo: j.id, rodada: j.rodada, ...r })), ms)
@@ -108,6 +114,8 @@ for (const login of LOGINS.slice(0, quantos)) {
     if (j.nome === "danca" && j.fase === "chamada" && j.eu >= 0) manda({ pronto: true }, acaso(800, 3000))
     if (j.nome === "danca" && j.fase === "tocando") j.eu >= 0 ? dancar(j, (r) => manda(r, 0)) : manda({ valor: Math.random() < 0.5 ? 0 : 1 }, acaso(4000, 40000))
     if (j.nome === "jokenpo" && j.fase === "escolha" && j.eu >= 0) manda({ valor: ["pedra", "papel", "tesoura"][Math.floor(acaso(0, 3))] }, acaso(600, 4000))
+    if (j.nome === "damas" && j.fase === "chamada") manda(j.eu >= 0 ? { pronto: true } : { valor: Math.random() < 0.5 ? 0 : 1 }, acaso(800, 9000))
+    if (j.nome === "damas" && j.fase === "vez" && j.vez === j.eu) manda({ ...pensar(j), n: j.n }, (j.n ? 0 : 5000) + acaso(...opt("--pensa", "1800,6000").split(",").map(Number)))
     if (j.nome === "faroeste" && j.fase === "sinal" && j.eu >= 0) { const ms = acaso(220, 600); manda({ tempo: ms }, ms) }
   }
 }

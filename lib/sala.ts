@@ -124,7 +124,33 @@ export interface DrawGame {
   ranking: { login: string; pontos: number; lugar: number }[]
   fecha: number | null
 }
-export type Game = Duel | QuizGame | BombGame | DrawGame
+/** Draughts (infra/sala/damas.mjs): the board as public/stream/jogos/damas/regras.js reads it. */
+export interface DraughtsGame {
+  id: string
+  nome: "damas"
+  tipo: "damas"
+  lutadores: [string, string]
+  pontos: [number, number]
+  rodada: number
+  fase: Phase
+  /** 0 or 1 when you're one of the two, −1 in the crowd. */
+  eu: -1 | 0 | 1
+  /** Who you root for, from the crowd. */
+  minha: 0 | 1 | null
+  prontos: boolean[]
+  casas: string
+  vez: 0 | 1
+  /** How many moves were played: a move says which it is. */
+  n: number
+  /** What each has left (ms), as of when this turn began. */
+  bancos: [number, number]
+  ultimo: { lado: 0 | 1; caminho: number[]; presas: number[]; coroou: boolean } | null
+  /** Only once the live has shown it. */
+  resultado: { vencedor: 0 | 1 | null; motivo: "pecas" | "preso" | "desistiu" | "tempo" | "repetiu" | "lances" } | null
+  /** When whoever's turn it is runs out of time, on performance.now()'s clock. */
+  fecha: number | null
+}
+export type Game = Duel | QuizGame | BombGame | DrawGame | DraughtsGame
 
 /** What whoever holds the bomb is typing, or the word that didn't count (`erro`). */
 export interface Typing {
@@ -183,7 +209,7 @@ export interface RoomState {
 const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, gente: [], querem: [], quero: false, jogo: null, digita: null, palpites: [], conjuntos: null, salvo: null }
 const PING = 4 * 60_000 // API Gateway drops a socket quiet for 10 minutes
 
-export type Answer = { valor: Option | number; tempo?: number } | { valor: string; palpite?: true } | { tempo: number } | { antes: true } | { pronto: boolean } | DanceTaps
+export type Answer = { valor: Option | number; tempo?: number } | { valor: string; palpite?: true } | { tempo: number } | { antes: true } | { pronto: boolean } | DanceTaps | { caminho: number[]; n: number } | { desiste: true }
 
 /** Someone who plays with only a name: `aparelho`, made on their device, is what makes them the same person next time. */
 export interface Guest {

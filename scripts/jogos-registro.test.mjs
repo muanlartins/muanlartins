@@ -24,6 +24,16 @@ test("bomb: the last one standing first, the first one out last", () => {
   assert.deepEqual(k.gente.slice(1).map((p) => p.login), saiu)
 })
 
+test("draughts: who won and what each took, and a draw", () => {
+  const meio = (casas) => ({ ...M.comecar(M.abrir({ id: "jogo-6", jogo: "damas", lutadores: ["ana", "bia"] }, 0), 0, () => 0), casas })
+  const por = (o) => Array.from({ length: 64 }, (_, i) => o[i] ?? ".").join("")
+  const j = r(meio(por({ 0: "a", 9: "b" })), "ana", { caminho: [0, 18], n: 0 })
+  assert.equal(resultado(M.paraOPalco(j, 0)), null)
+  assert.deepEqual(fim(M.mostrar(j)).gente, [{ login: "ana", lugar: 1, tomadas: 12 }, { login: "bia", lugar: 2, tomadas: 11 }])
+  const k = fim({ ...j, fase: "fim", resultado: { vencedor: null, motivo: "lances" } })
+  assert.deepEqual([k.empate, k.gente.map((p) => p.lugar)], [true, [1, 1]])
+})
+
 test("drawing: points and who only drew", () => {
   let j = M.comecar(M.abrir({ id: "jogo-2", jogo: "desenho", inscritos: ["ana", "bia", "caio", "duda"] }, 0), 0)
   while (j.fase !== "fim") {

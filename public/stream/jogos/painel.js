@@ -3,7 +3,7 @@
 // (montarAbaJogos), which offers only the games whose scenes are ready (PRONTOS). It only knows what it's handed:
 // The players' list (Luan, 2027-01-01: "melhor controle em relação aos jogadores") has whoever is in the game on top, with
 // what can be done to each at that moment, then the rest of the room; under it, what was kept of the last game.
-// { novo(jogo, [a, b], { conjunto, tema }), comecar(), encerrar(), anular() (skips a drawing, worth nothing), sozinho(sim), vincular(de, login), tirar(de) (out of the room), jogador(faz, login, para) (sala.js), baixar(login), perdoar(de), apagar(id, sim), cena(jogo) }; the returned function takes the room's state each time it changes.
+// { novo(jogo, [a, b], { conjunto, tema, minutos }), comecar(), encerrar(), anular() (skips a drawing, worth nothing), sozinho(sim), vincular(de, login), tirar(de) (out of the room), jogador(faz, login, para) (sala.js), baixar(login), perdoar(de), apagar(id, sim), cena(jogo) }; the returned function takes the room's state each time it changes.
 const JOGOS = [
   ["quiz", "Quiz"],
   ["jokenpo", "Pedra, papel e tesoura"],
@@ -11,10 +11,11 @@ const JOGOS = [
   ["danca", "Batalha de dança"],
   ["desenho", "Desenho"],
   ["bomba", "Bomba de palavras"],
+  ["damas", "Damas"],
 ]
 // the whole room plays these: nobody is picked, whoever wants signs up on their phone
 const DA_SALA = ["quiz", "desenho", "bomba"]
-const PRONTOS = ["quiz", "danca", "faroeste", "jokenpo", "desenho", "bomba"]
+const PRONTOS = ["quiz", "danca", "faroeste", "jokenpo", "desenho", "bomba", "damas"]
 const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Escolhendo", espera: "Esperando o sinal", sinal: "Valendo", tocando: "Dançando", revelada: "Revelando", placar: "Placar", palavra: "Escolhendo a palavra", desenho: "Desenhando", vez: "Bomba acesa", estouro: "Estourou", fim: "Acabou" }
 const VINCULO = { saiu: "Essa pessoa já saiu da sala.", login: "Esse login da Twitch não é válido.", ocupado: "Esse login já está na sala ou no jogo.", jogando: "Encerra o duelo antes de trocar quem está nele." }
 export const nomeDoJogo = (id) => JOGOS.find(([k]) => k === id)?.[1] ?? id
@@ -31,6 +32,10 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     <div data-do-desenho>
       <h2>Tema</h2>
       <select data-tema aria-label="Tema do desenho"></select>
+    </div>
+    <div data-das-damas>
+      <h2>Tempo de cada um</h2>
+      <select data-minutos aria-label="Tempo de cada um">${[1, 2, 3, 5].map((m) => `<option value="${m}"${m === 3 ? " selected" : ""}>${m} ${m === 1 ? "minuto" : "minutos"}, mais 3 s por jogada</option>`).join("")}</select>
     </div>
     <label data-passar><input type="checkbox" data-sozinho checked> Passar sozinho pra próxima rodada</label>
     <h2>Quem joga <small data-quantos></small></h2>
@@ -77,6 +82,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
   const conferir = () => {
     $("do-quiz").hidden = !quiz()
     $("do-desenho").hidden = $("jogo").value !== "desenho" || !temas
+    $("das-damas").hidden = $("jogo").value !== "damas"
     const daSala = DA_SALA.includes($("jogo").value)
     $("dos-dois").hidden = daSala
     $("passar").hidden = !["quiz", "desenho"].includes($("jogo").value)
@@ -103,7 +109,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
     conferir()
   }
   $("anular").onclick = anular
-  $("chamar").onclick = () => (quiz() ? novo("quiz", [], { conjunto: $("conjunto").value }) : DA_SALA.includes($("jogo").value) ? novo($("jogo").value, [], $("jogo").value === "desenho" ? { tema: $("tema").value } : {}) : novo($("jogo").value, [$("a").value, $("b").value]))
+  $("chamar").onclick = () => (quiz() ? novo("quiz", [], { conjunto: $("conjunto").value }) : DA_SALA.includes($("jogo").value) ? novo($("jogo").value, [], $("jogo").value === "desenho" ? { tema: $("tema").value } : {}) : novo($("jogo").value, [$("a").value, $("b").value], $("jogo").value === "damas" ? { minutos: Number($("minutos").value) } : {}))
   $("comecar").onclick = comecar
   let anonimos = ""
   $("anonimos").onclick = (ev) => {
@@ -257,7 +263,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
         ? "Ligando na sala…"
         : !j
           ? "Nenhum jogo aberto."
-          : `${j.nome === "quiz" ? `${j.titulo}${j.rodada ? `, ${j.rodada} de ${j.total}` : ""}` : DA_SALA.includes(j.nome) ? `${JOGOS.find(([id]) => id === j.nome)[1]}${j.rodada && j.total ? `, ${j.rodada} de ${j.total}` : ""}${j.rodada && j.fase !== "fim" && typeof vez === "string" ? `, vez de ${vez}` : ""}` : j.lutadores.join(" × ")} · ${j.fase === "chamada" && e.montando ? "Montando os personagens…" : FASES[j.fase]}${j.fase !== "fim" && fora.length ? `. Fora da sala: ${fora.join(", ")}` : ""}`
+          : `${j.nome === "quiz" ? `${j.titulo}${j.rodada ? `, ${j.rodada} de ${j.total}` : ""}` : DA_SALA.includes(j.nome) ? `${JOGOS.find(([id]) => id === j.nome)[1]}${j.rodada && j.total ? `, ${j.rodada} de ${j.total}` : ""}${j.rodada && j.fase !== "fim" && typeof vez === "string" ? `, vez de ${vez}` : ""}` : j.lutadores.join(" × ")} · ${j.fase === "chamada" && e.montando ? "Montando os personagens…" : j.nome === "damas" && j.fase === "vez" ? `Vez de ${j.lutadores[j.vez]}` : FASES[j.fase]}${j.fase !== "fim" && fora.length ? `. Fora da sala: ${fora.join(", ")}` : ""}`
     if (j?.fase === "chamada" && !DA_SALA.includes(j.nome) && !e.montando) $("agora").textContent += `. ${j.lutadores.map((l, i) => `${l}: ${j.prontos?.[i] ? "pronto" : "ainda não confirmou"}`).join(", ")}`
     const proxima = ["quiz", "desenho"].includes(j?.nome) && j.fase === "placar"
     const semNinguem = j?.fase === "chamada" && DA_SALA.includes(j.nome) && j.nome !== "quiz" && !inscritos.length
@@ -277,14 +283,14 @@ export function estadoDosJogos() {
     return null
   }
 }
-export const nomeDaFase = (e) => (e.jogo ? FASES[e.jogo.fase] : `${e.gente.length} na sala`)
+export const nomeDaFase = (e) => (e.jogo ? (e.jogo.nome === "damas" && e.jogo.fase === "vez" ? "Jogando" : FASES[e.jogo.fase]) : `${e.gente.length} na sala`)
 
 export function montarAbaJogos(raiz) {
   const manda = (acao, mais = {}) => localStorage.setItem("jogos:comando", JSON.stringify({ acao, ...mais, em: Date.now() }))
   const fechada = { ligada: false, gente: [], conjuntos: [], jogo: null }
   const mostrar = montarPainelJogos(raiz, {
     jogos: PRONTOS,
-    novo: (jogo, lutadores, { conjunto, tema } = {}) => manda("novo", { jogo, lutadores, conjunto, tema }),
+    novo: (jogo, lutadores, { conjunto, tema, minutos } = {}) => manda("novo", { jogo, lutadores, conjunto, tema, minutos }),
     comecar: () => manda("comecar"),
     encerrar: () => manda("encerrar"),
     anular: () => manda("anular"),

@@ -6022,7 +6022,7 @@
       // ?call=0 leaves it out, ?call=demo plays a call with sample people.
       if (params.get("call") !== "0") {
         const cabine = $("cabine")
-        const repassar = ["api", "voz", "pessoas"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
+        const repassar = ["api", "voz", "pessoas", "galvao"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
         Object.assign(cabine, { hidden: false, src: `voz.html?x=40&y=548&max=4${params.get("call") === "demo" ? "&demo" : ""}${repassar}` })
         addEventListener("message", ({ origin, source, data }) => {
           if (origin !== location.origin || source !== cabine.contentWindow || data?.voz !== "cartoes") return

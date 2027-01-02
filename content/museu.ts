@@ -161,6 +161,7 @@ export const MUSEU = {
     palavras: (n: number) => `${n} ${n === 1 ? "palavra" : "palavras"}`,
     maior: (p: string) => `a maior: ${p}`,
     desenhos: (n: number) => `${n} ${n === 1 ? "desenho" : "desenhos"}`,
+    tomadas: (n: number) => `tomou ${n} ${n === 1 ? "peça" : "peças"}`,
     rodadas: (n: number) => `${n} ${n === 1 ? "rodada" : "rodadas"}`,
     votos: (n: number) => `${n} ${n === 1 ? "voto" : "votos"}`,
   },

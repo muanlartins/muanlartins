@@ -282,7 +282,9 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
   // ---------- a move ----------
   const SOLTOS = ["aperto", "pinca", "raio", "lados"] // what goes from one stretch to the next besides the place
   let lance = null
-  const noDedo = (p, casa, y = 0) => V(casa.x, mesa.y + 0.004 + y + p.pega.y, casa.z)
+  const noDedo = (p, casa) => V(casa.x, mesa.y + 0.004 + (casa.y || 0) + p.pega.y, casa.z)
+  /** A move (pecas3d.js, `pegar`). The draughts' (jogos/damas/pecas.js) may also have `paradas`, where the piece touches
+   *  down on its way, the last of them `para`, and `levadas` [{ peca, lugar, guardar }], all it took. */
   function mover(l, dur = 1.35) {
     if (lance) acabar()
     const R = LADOS.R, P = l.peca
@@ -292,24 +294,31 @@ export function criarJogador({ b, assento, s, pecas, mesa, aoPousar = () => {}, 
     const em = (peca, aberta = 0) => ({ pinca: 1, raio: peca.pega.r + aberta * ABRE, lados: peca.pega.lados })
     const espaco = (a, c) => 0.30 + Math.min(0.22, a.distanceTo(c) * 0.5)
     const pegar = (peca, de) => ate(noDedo(peca, de), espaco(R.p, noDedo(peca, de)) + 0.06, { arco: 0.06, ...em(peca, 1) })
-    const levar = (peca, de, para, fim) => {
+    const levar = (peca, de, para, fim, paradas = []) => {
       ate(noDedo(peca, de), 0.09, em(peca))
+      for (const p of paradas) {
+        ate(noDedo(peca, p), espaco(de, p), { arco: 0.05 + Math.min(0.09, de.distanceTo(p) * 0.6), ...em(peca), leva: peca, fim: () => aoPousar(false) })
+        de = p
+      }
       ate(noDedo(peca, para), espaco(de, para), { arco: 0.05 + Math.min(0.09, de.distanceTo(para) * 0.6), ...em(peca), leva: peca, fim })
       ate(noDedo(peca, para), 0.07, em(peca, 1))
     }
     pegar(P, l.de)
-    levar(P, l.de, l.para, () => { l.pousar(); aoPousar(!!l.levada) })
-    if (l.levada) {
+    const levadas = l.levadas ?? (l.levada ? [{ peca: l.levada, lugar: l.lugar, guardar: () => l.guardar() }] : [])
+    levar(P, l.de, l.para, () => { l.pousar(); aoPousar(levadas.length > 0) }, l.paradas?.slice(0, -1))
+    let mao = l.para
+    for (const { peca: c, lugar, guardar } of levadas) {
       // what was there comes away in the same hand (en passant: from the square beside)
-      const c = l.levada, de = c.o.position.clone()
-      ate(noDedo(c, de), 0.1 + (de.distanceTo(l.para) > 0.01 ? 0.12 : 0), { arco: 0.02, ...em(c, 1) })
+      const de = c.o.position.clone()
+      ate(noDedo(c, de), 0.1 + (de.distanceTo(mao) > 0.01 ? 0.12 : 0), { arco: 0.02, ...em(c, 1) })
       ate(noDedo(c, de), 0.07, em(c))
-      ate(noDedo(c, l.lugar), espaco(de, l.lugar), { arco: 0.08, ...em(c), leva: c, encolhe: true, fim: () => l.guardar() })
-      ate(noDedo(c, l.lugar), 0.06, em(c, 1))
+      ate(noDedo(c, lugar), espaco(de, lugar), { arco: 0.08, ...em(c), leva: c, encolhe: true, fim: guardar })
+      ate(noDedo(c, lugar), 0.06, em(c, 1))
+      mao = lugar
     }
     if (l.torre) {
       pegar(l.torre.peca, l.torre.de)
-      levar(l.torre.peca, l.torre.de, l.torre.para, () => { l.torre.peca.o.position.copy(l.torre.para); aoPousar(false) })
+      levar(l.torre.peca, l.torre.de, l.torre.para, () => { l.torre.peca.o.position.copy(l.torre.para); l.torre.fim?.(); aoPousar(false) })
     }
     if (dur > 0.75) {
       const bt = pecas.botao(s)
