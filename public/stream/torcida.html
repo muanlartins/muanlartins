@@ -758,6 +758,11 @@
       // it): Santa's sleigh throws presents onto the stand and its fans carry them to the tree as elves (caos-natal.js).
       // This source answers that it's playing it (natal:caos-ok), so the Pix overlay hides its tree, and says when the
       // tree is back in the column (natal:caos-fim); a copy of the stand off screen doesn't answer.
+      // The Bomba (bomba/tempo.js), from chuva.html through the same storage: the stand ducks and comes back singed.
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key === "bomba:agora" && newValue) stand.bomba(JSON.parse(newValue))
+      })
+
       let ativo = true
       addEventListener("obsSourceActiveChanged", (e) => (ativo = e.detail?.active !== false))
       const caos = criarCaos({
@@ -1026,6 +1031,8 @@
           5: () => say(random(), "!brinde"),
           6: () => say(random(), "!bola"),
           y: () => say(random(), "!banheiro"),
+          // The Bomba, whole.
+          7: () => stand.bomba({ desde: Date.now() }),
           a: () => say(random(), "!soneca"),
           1: () => {
             tenso = !tenso

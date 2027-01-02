@@ -13,6 +13,24 @@ if (stage) {
   addEventListener("resize", fit)
 }
 
+// The Bomba's blast (bomba/tempo.js) shakes every page's stage: chuva.html, which plays it on the whole screen, writes it
+// to the storage the sources share. Not a page inside another one, which its parent's stage already shakes.
+if (stage && window === parent)
+  addEventListener("storage", ({ key, newValue }) => {
+    if (key !== "bomba:agora" || !newValue) return
+    const { desde, cancelar } = JSON.parse(newValue)
+    const falta = desde + 5700 - Date.now() // (tempo.js's T.explode)
+    if (cancelar) stage.getAnimations().forEach((a) => a.id === "bomba" && a.cancel())
+    else if (falta > -500) {
+      const N = 44
+      const passos = Array.from({ length: N + 1 }, (_, i) => {
+        const k = 20 * (1 - i / N) ** 2
+        return { translate: `${((i % 2 ? 1 : -1) * k).toFixed(1)}px ${(Math.sin(i * 2.3) * k).toFixed(1)}px` }
+      })
+      stage.animate(passos, { id: "bomba", duration: 2200, delay: Math.max(0, falta) })
+    }
+  })
+
 /**
  * December's Christmas on the overlays (2026-11-15, with the Christmas goal): lights twinkling round every camera
  * frame and snow falling on the Klein ground of the screens that have it (Começando, Já volto, Fim, Conversa,

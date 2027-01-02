@@ -30,6 +30,8 @@
 
       Nothing runs between Pix: the canvases are cleared and their loop stops.
 
+      It also plays the Bomba's whole screen (bomba/tempo.js), loaded only when the dock drops one.
+
       ?demo: a made-up Pix every 26 s (the ninja, then a few logins), without pix.html; ?demo=<login> only that one
       (anonimo for the ninja); ?valor=<reais> its amount. ?perfil= another profile API.
     -->
@@ -512,6 +514,20 @@
       }
 
       // --- From pix.html, through the storage OBS's sources share ------------------------------------------------
+      // --- The Bomba (bomba/tempo.js) ----------------------------------------------------------------------------
+      // The Efeitos dock's "Bomba nuclear" plays its whole screen here, this source being on top of every scene, and
+      // goes on to this site's other pages (the stand, also where it's an iframe, which OBS's events don't reach).
+      async function bomba(pedido) {
+        if (!pedido) return
+        try {
+          localStorage.setItem("bomba:agora", JSON.stringify({ ...pedido, em: Date.now() }))
+        } catch {}
+        const { tocar, parar } = await import("./bomba/tela.js")
+        if (pedido.cancelar) parar()
+        else tocar(pedido, { ctx: som, saida })
+      }
+      addEventListener("muanlartins-bomba", ({ detail }) => bomba(detail))
+
       addEventListener("storage", ({ key, newValue }) => {
         if (key !== "pix:chuva" || !newValue) return
         try {

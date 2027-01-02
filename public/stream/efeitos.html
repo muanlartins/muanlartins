@@ -35,6 +35,12 @@
         both hands open and raised beside his head, far apart, when the Filtros dock's "Cinema no gesto" is on (off
         by default: watching for it keeps the camera open): the page tells this dock through the Filtros dock (a
         CustomEvent { filtros: { tipo: "cinema" } }).
+      - Bomba nuclear (2027-01-01, an idea of Duolingo's, a viewer; only this button, Luan's call): a cartoon bomb falls
+        on his camera, doesn't go off, and then does, for the whole screen and every page (bomba/tempo.js says who does
+        what). This dock sends the start with the camera's box in the scene on the air; in Jogo, while the smoke covers
+        the screen, it puts the camera on the whole of it (the Lance ruim's layer, without its lines) and brings it back
+        for the stand's marks. A second click, or a change of scene, calls it off. Not in the breaks (no Chuva de Pix
+        source there to play it).
       - Respiração (F3): the calm scene (respiracao.html; "Terapia" until 2026-12-01, when that name went to the
         therapist's scene, consultorio.html, a scene like Conversa), on its own stinger, "Água" (transicao-terapia.webm; a fade until
         2026-11-14, and still if OBS lacks it).
@@ -280,6 +286,7 @@
       <button id="respiracao">Respiração <kbd>F3</kbd></button>
       <button id="voltar">Voltar <kbd>F4</kbd></button>
       <button id="cinema">Absolute Cinema</button>
+      <button id="bomba" title="18 segundos; clique de novo para cancelar">Bomba nuclear</button>
     </div>
     <p class="note" id="volta"></p>
     <div id="jogo-na-cena" style="display: none; margin-top: 8px">
@@ -502,6 +509,7 @@
       let zooming = false
       function changed(scene) {
         current = scene
+        if (bombando && bombando.cena !== scene) cancelarBomba()
         fimNoAr(scene)
         if (cenas.at(-1) !== scene) cenas.push(scene)
         if (cenas.length > 30) cenas.shift()
@@ -807,6 +815,75 @@
       const lance = () => momento({ filtro: "john", acao: "lance", som: "john", hold: HOLD, linhas: true, soNoJogo: false, botao: "lance" })
       // Absolute Cinema (see the header): zoomed in a game scene, in the camera's box elsewhere (Conversa).
       const cinema = () => momento({ filtro: "cinema", acao: "cinema", som: "cinema", hold: HOLD_CINEMA, linhas: false, soNoJogo: false, botao: "cinema" })
+      // The Bomba (see the header). Its clock's beats, in ms, are bomba/tempo.js's: `corte` and `volta` are this dock's.
+      let bombando = null
+      const emitirBomba = (event_data) =>
+        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-bomba", event_data } })
+      function cancelarBomba() {
+        if (!bombando) return
+        bombando.cancelada = true
+        emitirBomba({ cancelar: true })
+      }
+      /** Where the camera is in a scene, in a 1920×1080 screen's pixels (what shows of it), or null without one. */
+      async function caixaDaCamera(sceneName) {
+        const video = await request("GetVideoSettings")
+        for (const sourceName of [FILTROS, CAMERA]) {
+          const it = await request("GetSceneItemId", { sceneName, sourceName })
+          const t = it && (await request("GetSceneItemTransform", { sceneName, sceneItemId: it.sceneItemId }))?.sceneItemTransform
+          if (!t) continue
+          const e = 1920 / (video?.baseWidth || 1920)
+          const semCaixa = !t.boundsType || t.boundsType === "OBS_BOUNDS_NONE"
+          return { x: t.positionX * e, y: t.positionY * e, w: (semCaixa ? t.width : t.boundsWidth) * e, h: (semCaixa ? t.height : t.boundsHeight) * e }
+        }
+        return null
+      }
+      async function bomba() {
+        if (bombando) return cancelarBomba()
+        if (zooming || !ready || BREAKS.includes(current)) return
+        zooming = true
+        const b = (bombando = { cena: current, cancelada: false })
+        $("bomba").classList.add("active")
+        let p = null
+        try {
+          const { T } = await import("./bomba/tempo.js")
+          const caixa = await caixaDaCamera(b.cena)
+          if (b.cena === JOGO) p = await lancePecas()
+          if (p) {
+            await nosQuadros(p)
+            const efeito = await request("GetSceneItemId", { sceneName: LANCE, sourceName: EFEITO_LANCE })
+            if (efeito) await request("SetSceneItemEnabled", { sceneName: LANCE, sceneItemId: efeito.sceneItemId, sceneItemEnabled: false })
+          }
+          if (b.cancelada) return
+          const desde = Date.now() + 200
+          cameraLivre = Math.max(cameraLivre, desde + T.fim)
+          emitirBomba({ id: String(desde), desde, caixa, cena: b.cena })
+          const ate = async (ms) => {
+            while (!b.cancelada && Date.now() < desde + ms) await wait(Math.min(100, desde + ms - Date.now()))
+            return !b.cancelada
+          }
+          if (p && (await ate(T.corte))) {
+            const video = await request("GetVideoSettings")
+            const tela = { positionX: 0, positionY: 0, boundsWidth: video.baseWidth, boundsHeight: video.baseHeight }
+            const ids = p.pecas.map((x) => x.id)
+            await Promise.all(ids.map((sceneItemId) => request("SetSceneItemTransform", { sceneName: LANCE, sceneItemId, sceneItemTransform: tela })))
+            await camadaLigada(p, true)
+            if (await ate(T.volta)) {
+              const { positionX, positionY, boundsWidth, boundsHeight } = p.pecas[0].frame
+              await animate(ids, tela, { positionX, positionY, boundsWidth, boundsHeight }, 380, easeInCubic)
+              await camadaLigada(p, false)
+            }
+          }
+          await ate(T.fim)
+        } finally {
+          if (p) {
+            await camadaLigada(p, false)
+            await nosQuadros(p)
+          }
+          bombando = null
+          zooming = false
+          $("bomba").classList.remove("active")
+        }
+      }
       // Decided once free: pressed during the fade into Respiração, it leaves Respiração for the scene before.
       function voltar() {
         whenFree(() => {
@@ -856,6 +933,7 @@
 
       $("lance").onclick = lance
       $("cinema").onclick = cinema
+      $("bomba").onclick = bomba
       for (const acao of ["amarelo", "vermelho", "var"]) $(`arbitro-${acao}`).onclick = () => arbitro(acao)
       $("respiracao").onclick = () => whenFree(() => current !== RESPIRACAO && request("SetCurrentProgramScene", { sceneName: RESPIRACAO }))
       $("voltar").onclick = voltar

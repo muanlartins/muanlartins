@@ -5,6 +5,7 @@
 //   - our goal (the Partidas dock's "muanlartins-torcida", tipo "gol", nosso): both jump;
 //   - their goal: Lumi hides her eyes, Zosia startles;
 //   - a save: Lumi bats a paw, Zosia sits up;
+//   - the Bomba (bomba/tempo.js): both startle as it lands and hide their eyes from the blast;
 //   - a Pix (pix.html's "gatas:pix" in the storage the sources share): Lumi bats at it, Zosia sits up to watch.
 // Zosia (black nose) is the lazy one, mostly lying, often asleep; Lumi (pink nose) the curious one, sitting up.
 // The drawings are Codex's, from Luan's photos, in the channel's toon (public/stream/gatas/<gata>-<pose>.webp: one
@@ -140,6 +141,15 @@ function gatas(stage, { lugares, chao, demo = false, base = "gatas/" } = {}) {
     }
   })
   addEventListener("storage", (ev) => {
+    if (ev.key === "bomba:agora" && ev.newValue) {
+      const { desde, cancelar } = JSON.parse(ev.newValue)
+      const falta = desde + 4400 - Date.now() // (tempo.js's T.toca)
+      if (!cancelar && falta > 0)
+        setTimeout(() => {
+          zosia?.reagir([["susto", 1000, 40], ["tampa", 11500], ["susto", 1400], ["sentada", 1200]])
+          lumi?.reagir([["susto", 800, 54], ["tampa", 12200], ["sentada", 2000]])
+        }, falta)
+    }
     if (ev.key !== "gatas:pix" || !ev.newValue) return
     pixChegou()
   })
