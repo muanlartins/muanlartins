@@ -1,0 +1,612 @@
+{
+  "id": "2027-01-01-1404",
+  "start": "2027-01-01T17:04:15.643Z",
+  "end": "2027-01-01T22:37:24.436Z",
+  "startRanks": {
+    "3v3": {
+      "tier": "champion-1",
+      "division": 2,
+      "mmr": 1112
+    },
+    "2v2": {
+      "tier": "champion-2",
+      "division": 1,
+      "mmr": 1230
+    },
+    "1v1": {
+      "tier": "platinum-2",
+      "division": 4,
+      "mmr": 751
+    }
+  },
+  "outputs": [
+    {
+      "kind": "record",
+      "start": "2027-01-01T17:05:24.287Z",
+      "end": "2027-01-01T21:01:19.194Z"
+    },
+    {
+      "kind": "stream",
+      "start": "2027-01-01T17:05:24.358Z",
+      "end": "2027-01-01T21:01:19.190Z"
+    },
+    {
+      "kind": "record",
+      "start": "2027-01-01T21:01:26.444Z",
+      "end": "2027-01-01T23:53:20.737Z",
+      "file": "2027-01-01 18-01-26.mp4"
+    },
+    {
+      "kind": "stream",
+      "start": "2027-01-01T21:01:27.793Z",
+      "end": "2027-01-01T23:53:21.126Z"
+    }
+  ],
+  "matches": [
+    {
+      "id": "693C18BA11F20606B57A0CA3E67B0A36",
+      "start": "2027-01-01T17:11:53.028Z",
+      "at": "2027-01-01T17:18:05.766Z",
+      "mode": "3v3",
+      "playlist": 13,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        0,
+        4
+      ],
+      "overtime": false,
+      "me": {
+        "score": 341,
+        "goals": 0,
+        "assists": 0,
+        "saves": 4,
+        "shots": 2,
+        "touches": 20,
+        "demos": 0,
+        "aerials": 3
+      },
+      "mates": [
+        {
+          "score": 144,
+          "goals": 0,
+          "assists": 0,
+          "saves": 0,
+          "shots": 3,
+          "touches": 23,
+          "demos": 2,
+          "login": "o_jkxss"
+        },
+        {
+          "score": 228,
+          "goals": 0,
+          "assists": 0,
+          "saves": 0,
+          "shots": 3,
+          "touches": 46,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "champion-1",
+        "division": 2,
+        "mmr": 1112
+      },
+      "mmr": 1105,
+      "points": -7
+    },
+    {
+      "id": "728B2EBE11F2060715AB869C7925C4DE",
+      "start": "2027-01-01T17:19:19.577Z",
+      "at": "2027-01-01T17:25:12.014Z",
+      "mode": "3v3",
+      "playlist": 13,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        2,
+        1
+      ],
+      "overtime": false,
+      "me": {
+        "score": 96,
+        "goals": 0,
+        "assists": 0,
+        "saves": 1,
+        "shots": 0,
+        "touches": 10,
+        "demos": 0,
+        "aerials": 3
+      },
+      "mates": [
+        {
+          "score": 481,
+          "goals": 2,
+          "assists": 0,
+          "saves": 1,
+          "shots": 4,
+          "touches": 42,
+          "demos": 1,
+          "login": "o_jkxss"
+        },
+        {
+          "score": 280,
+          "goals": 0,
+          "assists": 1,
+          "saves": 1,
+          "shots": 5,
+          "touches": 61,
+          "demos": 2
+        }
+      ],
+      "rank": {
+        "tier": "champion-1",
+        "division": 2,
+        "mmr": 1105
+      },
+      "mmr": 1197,
+      "points": 16
+    },
+    {
+      "id": "BE5B1BC211F2062CA7097EA131A9144E",
+      "start": "2027-01-01T21:46:19.332Z",
+      "at": "2027-01-01T21:48:37.857Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        2,
+        0
+      ],
+      "overtime": false,
+      "me": {
+        "score": 230,
+        "goals": 1,
+        "assists": 1,
+        "saves": 1,
+        "shots": 1,
+        "touches": 6,
+        "demos": 0,
+        "aerials": 0
+      },
+      "mates": [
+        {
+          "score": 355,
+          "goals": 1,
+          "assists": 1,
+          "saves": 1,
+          "shots": 2,
+          "touches": 25,
+          "demos": 1
+        }
+      ],
+      "rank": {
+        "tier": "champion-2",
+        "division": 1,
+        "mmr": 1230
+      },
+      "mmr": 1285,
+      "points": 10
+    },
+    {
+      "id": "4B04115A11F2062D191FFA8BBD9183D4",
+      "start": "2027-01-01T21:50:11.717Z",
+      "at": "2027-01-01T21:53:42.794Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        4,
+        1
+      ],
+      "overtime": false,
+      "me": {
+        "score": 168,
+        "goals": 0,
+        "assists": 2,
+        "saves": 0,
+        "shots": 1,
+        "touches": 11,
+        "demos": 1,
+        "aerials": 2
+      },
+      "mates": [
+        {
+          "score": 653,
+          "goals": 4,
+          "assists": 0,
+          "saves": 1,
+          "shots": 4,
+          "touches": 27,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "champion-2",
+        "division": 2,
+        "mmr": 1239
+      },
+      "mmr": 1295,
+      "points": 10
+    },
+    {
+      "id": "F7CAF61011F2062D74F06899B7956A0A",
+      "start": "2027-01-01T21:55:03.194Z",
+      "at": "2027-01-01T22:00:48.049Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        0,
+        2
+      ],
+      "overtime": false,
+      "me": {
+        "score": 228,
+        "goals": 0,
+        "assists": 0,
+        "saves": 2,
+        "shots": 1,
+        "touches": 34,
+        "demos": 0,
+        "aerials": 2
+      },
+      "mates": [
+        {
+          "score": 450,
+          "goals": 0,
+          "assists": 0,
+          "saves": 2,
+          "shots": 3,
+          "touches": 59,
+          "demos": 1
+        }
+      ],
+      "rank": {
+        "tier": "champion-2",
+        "division": 3,
+        "mmr": 1248
+      },
+      "points": -9,
+      "mmr": 1239
+    },
+    {
+      "id": "FBB4059A11F2062E86A6B9AD09016068",
+      "start": "2027-01-01T22:02:19.325Z",
+      "at": "2027-01-01T22:05:04.399Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        3,
+        0
+      ],
+      "overtime": false,
+      "me": {
+        "score": 162,
+        "goals": 1,
+        "assists": 0,
+        "saves": 0,
+        "shots": 2,
+        "touches": 10,
+        "demos": 0,
+        "aerials": 2
+      },
+      "mates": [
+        {
+          "score": 404,
+          "goals": 2,
+          "assists": 1,
+          "saves": 0,
+          "shots": 3,
+          "touches": 27,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "champion-2",
+        "division": 2,
+        "mmr": 1239
+      },
+      "points": 9,
+      "mmr": 1248
+    },
+    {
+      "id": "75E9A9C811F2062FD7D9008CE6D1B582",
+      "start": "2027-01-01T22:05:43.452Z",
+      "at": "2027-01-01T22:12:07.499Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        5,
+        2
+      ],
+      "overtime": false,
+      "me": {
+        "score": 480,
+        "goals": 2,
+        "assists": 1,
+        "saves": 1,
+        "shots": 3,
+        "touches": 31,
+        "demos": 0,
+        "aerials": 6
+      },
+      "mates": [
+        {
+          "score": 685,
+          "goals": 3,
+          "assists": 1,
+          "saves": 1,
+          "shots": 4,
+          "touches": 50,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "champion-2",
+        "division": 3,
+        "mmr": 1248
+      },
+      "points": 9,
+      "mmr": 1257
+    },
+    {
+      "id": "C15ECE1411F20630B03AEF9D8F6C9447",
+      "start": "2027-01-01T22:14:58.685Z",
+      "at": "2027-01-01T22:20:42.635Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        6,
+        2
+      ],
+      "overtime": false,
+      "me": {
+        "score": 473,
+        "goals": 3,
+        "assists": 1,
+        "saves": 0,
+        "shots": 3,
+        "touches": 23,
+        "demos": 0,
+        "aerials": 4
+      },
+      "mates": [
+        {
+          "score": 740,
+          "goals": 3,
+          "assists": 3,
+          "saves": 0,
+          "shots": 8,
+          "touches": 55,
+          "demos": 1
+        }
+      ],
+      "rank": {
+        "tier": "champion-2",
+        "division": 3,
+        "mmr": 1257
+      },
+      "points": 9,
+      "mmr": 1266
+    },
+    {
+      "id": "BA8866A811F20631F175D29B284E6B98",
+      "start": "2027-01-01T22:22:01.561Z",
+      "at": "2027-01-01T22:28:17.155Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        5,
+        2
+      ],
+      "overtime": false,
+      "me": {
+        "score": 792,
+        "goals": 3,
+        "assists": 1,
+        "saves": 4,
+        "shots": 6,
+        "touches": 25,
+        "demos": 0,
+        "aerials": 3,
+        "mvp": true
+      },
+      "mates": [
+        {
+          "score": 704,
+          "goals": 2,
+          "assists": 0,
+          "saves": 5,
+          "shots": 7,
+          "touches": 56,
+          "demos": 2
+        }
+      ],
+      "rank": {
+        "tier": "champion-2",
+        "division": 3,
+        "mmr": 1266
+      },
+      "points": 10910,
+      "mmr": 12176
+    },
+    {
+      "id": "E492F07011F206323EF3CF8E7C977244",
+      "start": "2027-01-01T22:30:22.081Z",
+      "at": "2027-01-01T22:37:24.436Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        3,
+        5
+      ],
+      "overtime": false,
+      "me": {
+        "score": 188,
+        "goals": 0,
+        "assists": 1,
+        "saves": 1,
+        "shots": 2,
+        "touches": 30,
+        "demos": 0,
+        "aerials": 8
+      },
+      "mates": [
+        {
+          "score": 810,
+          "goals": 3,
+          "assists": 0,
+          "saves": 4,
+          "shots": 6,
+          "touches": 104,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "champion-2",
+        "division": 3,
+        "mmr": 1276
+      },
+      "points": -9,
+      "mmr": 1267
+    }
+  ],
+  "ranks": [
+    {
+      "at": "2027-01-01T17:19:13.998Z",
+      "mode": "3v3",
+      "tier": "champion-1",
+      "division": 2,
+      "mmr": 1105
+    },
+    {
+      "at": "2027-01-01T17:25:51.045Z",
+      "mode": "3v3",
+      "tier": "champion-1",
+      "division": 2,
+      "mmr": 1197
+    },
+    {
+      "at": "2027-01-01T21:48:59.478Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 1,
+      "mmr": 1285
+    },
+    {
+      "at": "2027-01-01T21:49:24.786Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 1,
+      "mmr": 1239
+    },
+    {
+      "at": "2027-01-01T21:49:27.950Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 2,
+      "mmr": 1239
+    },
+    {
+      "at": "2027-01-01T21:54:12.331Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 3,
+      "mmr": 1295
+    },
+    {
+      "at": "2027-01-01T21:54:22.869Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 3,
+      "mmr": 1248
+    },
+    {
+      "at": "2027-01-01T22:01:24.683Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 3,
+      "mmr": 1239
+    },
+    {
+      "at": "2027-01-01T22:01:25.633Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 2,
+      "mmr": 1239
+    },
+    {
+      "at": "2027-01-01T22:05:19.974Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 2,
+      "mmr": 1248
+    },
+    {
+      "at": "2027-01-01T22:05:21.127Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 3,
+      "mmr": 1248
+    },
+    {
+      "at": "2027-01-01T22:12:33.873Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 3,
+      "mmr": 1257
+    },
+    {
+      "at": "2027-01-01T22:21:15.435Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 3,
+      "mmr": 1266
+    },
+    {
+      "at": "2027-01-01T22:28:34.995Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 3,
+      "mmr": 12176
+    },
+    {
+      "at": "2027-01-01T22:29:31.123Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 3,
+      "mmr": 1276
+    },
+    {
+      "at": "2027-01-01T22:38:01.467Z",
+      "mode": "2v2",
+      "tier": "champion-2",
+      "division": 3,
+      "mmr": 1267
+    }
+  ]
+}
