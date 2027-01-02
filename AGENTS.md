@@ -147,7 +147,10 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   drawn before the draw ("Ver as partidas"), reserves and "Fixar gente num time" (whoever is placed stays, the rest is
   drawn); its Partida tab changes the shape before the first match ("Mudar a cara do torneio": the style, two teams
   swapped by a click) and puts or takes out a team, or a rodízio's player, midway, what was played kept. On the live,
-  `tabela.js` draws the table and the matches in the Sorteio scene and in Campeonato's "Tabela" screen, which comes 25 s
+  `tabela.js` (redrawn 2027-01-01; Luan: "a tabela não tá mostrando bem os integrantes do time e não tá explorando bem
+  o espaço na tela") measures its box and shares it out: a row per team with its people's balls as big as it takes and
+  their names, the matches over the camera and the next one in a big card (Campeonato, `camera: true`), or the matches
+  under the table (Sorteio). It draws the table and the matches in the Sorteio scene and in Campeonato's "Tabela" screen, which comes 25 s
   into a match's winners while the tournament goes on (the dock's button too); only the match that decides the title
   says "Campeões". A rodízio's podium has one person a step.
 - **Teams by hand** (2026-12-31; Luan: "montar um time manualmente do início ao fim, bem como colocar times
