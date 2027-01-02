@@ -14,8 +14,10 @@ de dados. Falta o Luan entrar com a conta dele, os moradores de verdade no lugar
 personagens) e o dia do deploy (`seguranca-e-custo.md`), que fica pra perto do teste fechado.
 
 ## 2. Celular e máquina fraca
-Medir num celular de verdade e num notebook sem placa de vídeo, com a máquina livre, e cortar o que for preciso. Nunca foi medido, e pode mudar o
-que as outras sessões podem gastar. **Do Luan:** uns minutos com o celular dele na mão.
+**Feita em 2027-01-01, tudo local**, encerrada pelo Luan. No Galaxy S24 Ultra, 60 quadros por segundo nos seis lugares medidos; a entrada baixa 18 MB
+(eram 33). Pular, tela cheia e deitado no toque. Números e o limite de peso pras outras sessões no `README.md`.
+Não conferido: jogar por vários minutos depois dos cortes, se esquenta, o conforto dos controles, a tela cheia no aparelho, um A54 e um notebook
+sem placa de vídeo. O modo "light", com o essencial do site pra quem não abre 3D, ficou pra sessão 7.
 
 ## 3. O mundo na live
 A cena no OBS, a câmera do mundo, o painel do Luan (onde ele está, que câmera, chamar a torcida, abrir a live no Cinema), ele como personagem, o que
@@ -35,7 +37,7 @@ Jogar de verdade no Fliperama (Duelo e Corrida hoje só se assiste), decidir o q
 e afinar os sons. Jogo em que um vê o outro depende da sessão 1.
 
 ## 7. O site vira o mundo, e a abertura
-Cada página do site no lugar dela (`inventario.md`), os atalhos, o que acontece em quem não abre 3D, os textos (do Luan), muanlartins.com, um teste
+Cada página do site no lugar dela (`inventario.md`), os atalhos, o modo "light" pra quem não abre 3D ou tem aparelho fraco (o essencial do site), os textos (do Luan), muanlartins.com, um teste
 fechado com poucas pessoas da torcida, o feedback, e só então a surpresa. É a última.
 
 ## Uma pequena, com prazo
