@@ -2774,25 +2774,15 @@
         opacity: 1;
       }
 
-      /* Between matches, in a style with a table: how everyone stands (tabela.js). */
-      .tb-proxima {
-        position: absolute;
-        top: 40px;
-        right: 60px;
-        max-width: 900px;
-        margin: 0;
-        overflow: hidden;
-        font-size: 28px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
+      /* Between matches, in a style with a table: how everyone stands (tabela.js), round the camera: the matches over
+         its plate (over the booth, while anyone is in the call), the table and the next match beside it. */
       .tb-corpo {
+        --tt-livre: 580px;
         position: absolute;
-        inset: 120px 60px 390px;
+        inset: 104px 40px 40px;
       }
-      /* Two groups, or a long table: beside the camera instead of over it. */
-      .tb-corpo.longa {
-        inset: 110px 60px 40px 570px;
+      body.com-call .tb-corpo {
+        --tt-livre: 420px;
       }
       /* Between games: how the series stands, the banner (match point, decisive), each game, the best so far. */
       .ej-placar {
@@ -3236,7 +3226,6 @@
       <section class="tela" id="tela-tabela" data-sem-neve>
         <div class="pj-fundo"><div class="ground"></div></div>
         <p class="ap-eyebrow" id="tb-eyebrow"></p>
-        <p class="tb-proxima" id="tb-proxima"></p>
         <div class="tb-corpo" id="tb-corpo"></div>
       </section>
       <section class="tela" id="tela-podio" data-sem-neve>
@@ -3286,7 +3275,7 @@
       import { emblema, rankDe } from "./rank/rank-rl.js"
       import { doPosJogo, NO_POS } from "./jogadas-escolha.js"
       import { decisiva, descrever, estiloDe, fonte, ladosDe } from "./torneio.js"
-      import { desenharTabela } from "./tabela.js"
+      import { desenharTabela, MAPA_NITIDO, nitido } from "./tabela.js"
       import { contextoDoJogo, criarComentarista } from "./comentarista.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
@@ -4836,7 +4825,7 @@
       function chaveDaTela(id) {
         const d = partidaDoSorteio()
         if (id === "posjogo") return fimAtual?.guid ?? ""
-        if (id === "podio" || id === "tabela") return JSON.stringify([pareamento?.sorteio?.id, id === "tabela" && [pareamento?.sorteio?.agora, pareamento?.sorteio?.times.map((t) => t.nome)], pareamento?.sorteio?.partidas.map((p) => [p.vencedor, p.jogos?.length])])
+        if (id === "podio" || id === "tabela") return JSON.stringify([pareamento?.sorteio?.id, id === "tabela" && [pareamento?.sorteio?.agora, pareamento?.sorteio?.times.map((t) => [t.nome, t.logins, t.saiu])], pareamento?.sorteio?.partidas.map((p) => [p.vencedor, p.jogos?.length])])
         if (!d) return ""
         if (id === "aovivo" || id === "espera") return ""
         return JSON.stringify([d.id, d.times.map((t) => [t.nome, t.cor, t.logins]), d.partida.jogos?.map((j) => [j.a, j.b, j.origem]), d.partida.vencedor])
@@ -5525,11 +5514,8 @@
         if (!s) return
         novaTela("tabela")
         $("tb-eyebrow").textContent = descreverFormato(s)
-        const proxima = s.partidas.find((p) => p.id === s.agora)
-        const nome = (t) => s.times[t]?.nome ?? ""
-        $("tb-proxima").replaceChildren(...(proxima ? ["A seguir: ", el("b", { textContent: `${nome(proxima.a)} × ${nome(proxima.b)}` })] : []))
-        $("tb-corpo").classList.toggle("longa", (s.tabela?.length ?? 0) > 1 || (s.tabela?.[0].linhas.length ?? 9) > 7)
-        $("tb-corpo").replaceChildren(desenharTabela(s, { bola: (login, n) => bolaDo(login, n, 44, "transparent") }))
+        const bola = (login, n, px) => nitido(bolaDo(login, n, px, "transparent"), login, px, () => mapaDe(login).then(() => bolaDe(lookDe(aparencias.get(login) ?? null, login), MAPA_NITIDO)))
+        $("tb-corpo").replaceChildren(desenharTabela(s, { camera: true, bola }))
       }
 
       // --- The podium (podio): a tournament or a match over ----------------------------------------------------------------
@@ -6028,6 +6014,7 @@
         addEventListener("message", ({ origin, source, data }) => {
           if (origin !== location.origin || source !== cabine.contentWindow || data?.voz !== "cartoes") return
           document.body.classList.toggle("com-call", data.n > 0)
+          $("tb-corpo").firstElementChild?.medir()
           avisarCall()
         })
         // The referee's corner (arbitro.html) opens right over the booth: the booth leaves while it's there.
