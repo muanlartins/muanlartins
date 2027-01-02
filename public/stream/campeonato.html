@@ -2060,6 +2060,10 @@
         transition: clip-path 0.5s var(--ease);
         clip-path: polygon(130% 0, 130% 0, 100% 100%, 100% 100%);
       }
+      /* Around the camera, as the end of the live's. */
+      .pj-cortina .ground {
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z");
+      }
 
       /* The stinger into it: the channel's panels close in along the diagonal behind a streak, the game's ball flies
          in and bursts in the winners' colour (three.js), the winner over it; then the panels go on and show the
@@ -2068,12 +2072,18 @@
         position: absolute;
         inset: 0;
         z-index: 10;
+        /* Around the camera, which OBS has under this page: every screen's change went over it until 2027-01-01. */
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z");
         visibility: hidden;
         pointer-events: none;
         --vence: var(--klein-claro);
       }
       .stinger.on {
         visibility: visible;
+      }
+      /* The camera's frame and plate over the panels meanwhile (frame() writes its z-index inline). */
+      body:has(.stinger.on) :is(.frame, #plate) {
+        z-index: 11 !important;
       }
       .st-painel {
         position: absolute;
@@ -2465,6 +2475,8 @@
       .po-cerimonia {
         position: absolute;
         inset: 0;
+        /* The camera's hole, here and in the loading card: both left its frame empty until 2027-01-01. */
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z");
         overflow: hidden;
       }
       .po-cerimonia canvas {
@@ -2491,6 +2503,7 @@
       .po-carga {
         position: absolute;
         inset: 0;
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z");
         z-index: 2;
         display: flex;
         flex-direction: column;
