@@ -90,7 +90,15 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   is never touched. A stretch's "jogo_arquivo": true takes the game's sound from Jogo.mp4, for the seconds the live
   itself was silent (the Respiração scene mutes everything: the 12-13 comeback's 4–4 goal).
 - "cta": the quick call over the reel's last seconds, on the channel's plate, never a card after it (default in
-  "simples": {"texto": "lives na ttv/muanlartins", "dura": 1.8, "y": 1190}; false leaves it out).
+  "simples": {"texto": "lives na ttv/muanlartins", "dura": 1.8, "y": 1190}; false leaves it out; {"y": 300} puts it where the title was in a "quadro": "camera" reel, off his
+  face).
+- "beeps": [[from, to]] in the live's seconds: a swear word covered by a TV beep, his voice silenced under it and the
+  game going on (Luan, 2027-01-01). Edges from the mic's own loudness, not whisper's times, leaving the word's first
+  sound; the caption has it with asterisks ("f***r").
+- "avisos": [{"rotulo", "texto", "de", "ate"}]: the stream's alert ("NOVO SEGUIDOR", the login) as it went out, in place
+  of the channel's mark on the camera's background, for a "quadro": "camera" reel (Câmera.mkv doesn't have it).
+- "chat": [{"quem", "texto", "de", "ate", "y" (its centre, 260)}]: a chat line he reads, in the stand's balloon: whoever
+  wrote it and their words as written, from the live's own picture (Luan, 2027-01-01: "bem simples").
 - "nota": {"audio" (under Videos), "de", "ate" (its seconds used), "texto", "palavras": [[from, to, word]] (the audio's
   seconds)}: a plain grey card joined at the end with a voice note of his, captioned, and the CTA over its last
   seconds instead of the reel's (2026-12-31, "corte do editor": he found out later what went wrong in the clip).
@@ -118,9 +126,11 @@ import importlib.util
 import json
 import math
 import multiprocessing
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -420,7 +430,10 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
         k = min(W / w, (H - 2 * QUADRO_MARGEM) / h)
         sw, sh = int(w * k) // 2 * 2, int(h * k) // 2 * 2
         inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{n:.3f}", "-i", str(palco())]
-        graph[:] = [f"[1:v]crop={w}:{h}:{x}:{y},scale={sw}:{sh}:flags=lanczos,setsar=1[c]",
+        # the crop is in 1280×720 whatever the file's size (1494×840 since 2026-12-25); start_time=0 repeats its
+        # first frame back to the start, or the Klein alone shows for one frame
+        graph[:] = [f"[1:v]crop=iw*{w}/1280:ih*{h}/720:iw*{x}/1280:ih*{y}/720,scale={sw}:{sh}:flags=lanczos,"
+                    f"setsar=1,fps=60:start_time=0[c]",
                     f"[{inputs.count('-i') - 1}:v]scale={W}:{H},setsar=1[bg]",
                     f"[bg][c]overlay={(W - sw) // 2}:{t.get('quadro_y', (H - sh) // 2)}:shortest=1,fps=60,"
                     f"format=yuv420p[v]"]
@@ -713,6 +726,59 @@ def cta_sprite(text):
     return np.array(img)
 
 
+MARCA = (300, 572, 780, 722)  # the channel's mark on the camera's background, in a "quadro": "camera" reel
+
+
+def aviso_sprite(label, text):
+    """palco.html's alert, drawn sharp: the mark, the label in Klein claro and the text in Branco."""
+    with tempfile.NamedTemporaryFile(suffix=".png") as tmp:
+        subprocess.run(["resvg", "-w", "300", str(ROOT / "brand/logo/mark.svg"), tmp.name], check=True)
+        mark = Image.open(tmp.name).convert("RGBA")
+    mark = mark.crop(mark.getbbox())
+    small, size = grotesk(38, 500), 116
+    while (big := grotesk(size)).getlength(text) > 700:
+        size -= 2
+    gap = 56
+    w = mark.width + gap + max(big.getlength(text), small.getlength(label) + 3 * len(label))
+    img = Image.new("RGBA", (int(w) + 8, 210))
+    img.alpha_composite(mark, (0, (210 - mark.height) // 2))
+    d, x = ImageDraw.Draw(img), mark.width + gap
+    for c in label:
+        d.text((x, 14), c, font=small, fill=KLEIN_CLARO)
+        x += small.getlength(c) + 3
+    d.text((mark.width + gap - 4, 122), text, font=big, fill=PAPER, anchor="lm")
+    return np.array(img)
+
+
+def sem_marca(f, alpha):
+    """The background's mark faded out of the frame: the blue above and below it, blended across."""
+    x0, y0, x1, y1 = MARCA
+    a = cv2.GaussianBlur(f[y0 - 14:y0, x0:x1].mean(axis=0, keepdims=True).astype(np.float32), (41, 1), 0)
+    b = cv2.GaussianBlur(f[y1:y1 + 14, x0:x1].mean(axis=0, keepdims=True).astype(np.float32), (41, 1), 0)
+    k = np.linspace(0, 1, y1 - y0, dtype=np.float32)[:, None, None]
+    side = np.clip(np.minimum(np.arange(x1 - x0), np.arange(x1 - x0)[::-1]) / 24, 0, 1)[None, :, None] * alpha
+    f[y0:y1, x0:x1] = (f[y0:y1, x0:x1] * (1 - side) + (a * (1 - k) + b * k) * side).astype(np.uint8)
+
+
+def chat_sprite(who, text):
+    """The stand's balloon (torcida.html): the Branco plate cut at 45°, the login in Klein, the words in Noite."""
+    name, body, lines = grotesk(40), grotesk(44, 500), [""]
+    for word in text.split():
+        if lines[-1] and body.getlength(f"{lines[-1]} {word}") > 880:
+            lines.append("")
+        lines[-1] = f"{lines[-1]} {word}".strip()
+    w, h, m = max([name.getlength(who)] + [body.getlength(x) for x in lines]) + 72, 58 * len(lines) + 104, 24
+    img = Image.new("RGBA", (int(w) + 2 * m, int(h) + 2 * m))
+    plate(ImageDraw.Draw(img), m, m + 5, w, h, (0, 0, 0, 120), cut=28)
+    img = img.filter(ImageFilter.GaussianBlur(7))
+    d = ImageDraw.Draw(img)
+    plate(d, m, m, w, h, PAPER + (255,), cut=28)
+    d.text((m + 36, m + 20), who, font=name, fill=KLEIN)
+    for i, line in enumerate(lines):
+        d.text((m + 36, m + 70 + 58 * i), line, font=body, fill=NOITE)
+    return np.array(img)
+
+
 CINZA = (128, 131, 138)  # the note's card
 
 
@@ -795,6 +861,10 @@ class Effects:
                         "y": t.get("y", TITLE_Y),
                         "sprite": title_sprite(t["linhas"], t.get("tamanho", 118))}
                        for t in ([roteiro["titulo"]] if roteiro.get("titulo") else []) + roteiro.get("rotulos", [])]
+        self.avisos = [dict(a, de=at(a, "de"), ate=at(a, "ate"), sprite=aviso_sprite(a["rotulo"], a["texto"]))
+                       for a in roteiro.get("avisos", [])]
+        self.chat = [dict(c, de=at(c, "de"), ate=at(c, "ate"), sprite=chat_sprite(c["quem"], c["texto"]))
+                     for c in roteiro.get("chat", [])]
         self.luz = luz_mapa() if roteiro.get("luz") else None
         self.cta = None
         if roteiro.get("cta") not in (None, False):
@@ -932,6 +1002,12 @@ class Effects:
                         sprite, bump = im, 1 + 0.1 * math.exp(-(o - a) / 0.05)
                 breathe = 1 + 0.025 * math.sin(2 * math.pi * 2.5 * (o - st["de"]))
                 place(f, sprite, st["x"], st["y"] + lift, scale * bump * breathe, alpha)
+        for a in self.avisos + self.chat:
+            if a["de"] <= o < a["ate"]:
+                u = ease(min(1.0, (o - a["de"]) / 0.2, (a["ate"] - o) / 0.2))
+                if "rotulo" in a:
+                    sem_marca(f, u)
+                place(f, a["sprite"], W / 2, a.get("y", 645 if "rotulo" in a else 260) + 20 * (1 - u), 1.0, u)
         for title in self.titles:
             if title["de"] - 0.1 <= o <= title["ate"] + 0.5:
                 scale, alpha, lift = animate(title, o) if title["anim"] != "fade" else (
@@ -1035,13 +1111,26 @@ def sob_a_voz(mic, dip=6.0):
     return (10 ** (db / 20)).astype(np.float32)[:, None]
 
 
-def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None, jogo_ganho=0, game=None, at=None):
+def beep(length):
+    """TV's censor tone, 1 kHz, `length` seconds."""
+    t = np.arange(int(length * SR)) / SR
+    return (np.sin(2 * np.pi * 1000 * t) * np.clip(np.minimum(t, length - t) / 0.005, 0, 1)).astype(np.float32)
+
+
+def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None, jogo_ganho=0, game=None, at=None, beeps=()):
     """The live's mix per stretch (15 ms fades at the cuts), its loud parts at -20 dBFS, the effects over it ("sons"
     by live second, `extra` by the short's: the transitions')."""
     chunks = []
     for i, ((a, b), t) in enumerate(zip(clock.spans, trechos)):
         n = int(round((b - a) * SR))
         g = 10 ** (t.get("jogo_ganho", jogo_ganho) / 20)
+
+        def sem_palavrao(x):
+            """`x` silent under each beep, with 5 ms edges."""
+            s = a + np.arange(len(x)) / SR
+            for c, d in beeps:
+                x = x * np.clip(np.maximum(c - s, s - d) / 0.005, 0, 1)[:, None].astype(np.float32)
+            return x
 
         def do_jogo():
             if t.get("jogo_arquivo"):
@@ -1056,15 +1145,15 @@ def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None, jogo_ganho=0,
         if som == "mudo":
             x = np.zeros((n, 2), np.float32)
         elif som == "eu":
-            mic, jogo = pcm(live, a, b - a, stream="0:a:1"), do_jogo()
+            mic, jogo = sem_palavrao(pcm(live, a, b - a, stream="0:a:1")), do_jogo()
             k = min(len(mic), len(jogo))
             if g != 1:
                 jogo = jogo[:k] * sob_a_voz(mic[:k])
             x = mic[:k] + jogo[:k]
         elif som == "mic":  # his voice alone (under a slowed replay of the game: its sound would be out of step)
-            x = pcm(live, a, b - a, stream="0:a:1")
+            x = sem_palavrao(pcm(live, a, b - a, stream="0:a:1"))
         else:
-            x = do_jogo() if som == "jogo" else pcm(live, a, b - a, stream="0:a:0")
+            x = do_jogo() if som == "jogo" else sem_palavrao(pcm(live, a, b - a, stream="0:a:0"))
         x = x[:n]
         x = np.pad(x, ((0, n - len(x)), (0, 0)))
         x *= 10 ** (t.get("ganho", 0) / 20)  # "ganho": dB on this stretch's sound (the game alone is quieter than his voice)
@@ -1078,9 +1167,10 @@ def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None, jogo_ganho=0,
     rms = np.sqrt((mix.mean(axis=1)[: len(mix) // win * win].reshape(-1, win) ** 2).mean(axis=1))
     mix *= 0.1 / (np.percentile(rms, 90) + 1e-9)
     peak = 0.1 * 2.8  # speech's typical peak at that level: the effects' gains are set against it, as in edicao.py
+    extra = list(extra) + [(clock.out(c), beep(d - c), -5) for c, d in beeps]
     # a sound may end with {"trecho": k}: placed in that stretch when its seconds are played twice (a teaser)
     placed = [(clock.out(t, next((h["trecho"] for h in how if isinstance(h, dict)), None)), name, gain,
-               *[h for h in how if not isinstance(h, dict)]) for t, name, gain, *how in sons] + list(extra)
+               *[h for h in how if not isinstance(h, dict)]) for t, name, gain, *how in sons] + extra
     for o, name, gain, *how in placed:
         s = sound(name) * peak * 10 ** (gain / 20)
         o -= len(s) / SR if how and how[0] == "fim" else 0
@@ -1201,14 +1291,14 @@ def main():
         fx.extra = (module, ctx)
         extra_sounds = [(o, name, gain) for o, name, gain in module.sons(ctx)] if hasattr(module, "sons") else []
     frames = int(round(clock.length * FPS))
-    n = desenha(fx, frames, work, 1 if roteiro.get("extra") else 4)
+    n = desenha(fx, frames, work, 1 if roteiro.get("extra") else int(os.environ.get("PARTES", 4)))
     if n < frames - len(trechos):  # the last part short: a stretch came out with fewer frames
         raise SystemExit(f"faltaram quadros no fim: {n} de {frames}")
     print(f"  {n} quadros, {n / FPS:.2f} s")
 
     mix = mixdown(live, trechos, clock, roteiro.get("sons", []), transition_sounds(fx.cuts) + extra_sounds
                   + ([(fx.cta["de"], "pop", -16)] if fx.cta else []),
-                  roteiro.get("som"), roteiro.get("jogo_ganho", 0), game, at)
+                  roteiro.get("som"), roteiro.get("jogo_ganho", 0), game, at, roteiro.get("beeps", []))
     (work / "som-cru.f32").write_bytes(mix.astype(np.float32).tobytes())
     raw = ["-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "som-cru.f32"]
     probe = subprocess.run(["ffmpeg", "-hide_banner", *raw, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",

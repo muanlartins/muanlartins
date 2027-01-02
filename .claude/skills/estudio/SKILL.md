@@ -284,7 +284,9 @@ a goal. No custom pictures, stamps, stickers, confetti, tracking circles, shakin
   video.
 - When he records a voice note about a clip afterwards, it goes after the reel on a plain grey card with captions
   (`"nota"` in destaque.py; 12-15's "corte do editor", Luan: "algo simples, nada de inventar demais").
-- Never blur players' names. Never pin a loss on a teammate. A chat line he reads is credited to who wrote it.
+- Never blur players' names. Never pin a loss on a teammate. A chat line he reads is credited to who wrote it. In a reel it shows on the
+  screen while he reads it (`"chat"` in destaque.py), as does a follower's alert in a camera-only reel (`"avisos"`), and a
+  swear word gets a beep and asterisks in the caption (`"beeps"`) (Luan, 2027-01-01).
 - The title never touches the captions (y 840) nor hides the score once the action starts: y 1070 is clear of both.
 - Look at frames 0, 10, 60 and 150, at a frame per second of the whole, and measure the sound (LUFS, and the bands under
   150 Hz and over 4 kHz against an approved reel) on the file that was just written: check its time.

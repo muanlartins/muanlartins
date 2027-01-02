@@ -1,0 +1,99 @@
+{
+  "data": "2026-12-17",
+  "nome": "saboreando",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "modo": "1v1 ranqueada",
+  "capitulos": {
+    "1": "Partida 1: o drible da vaca",
+    "2": "Partida 2: dois platinas podres",
+    "3": "Partida 3: o Player 2"
+  },
+  "titulo": "Tô saboreando o 1v1",
+  "descricao": "antes eu tinha medo do 1v1",
+  "publicar": "2027-01-04T12:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "3:19.20",
+        "ate": "3:23.20",
+        "titulo": [
+          "1V1"
+        ],
+        "falas": [
+          [
+            "3:19.41",
+            "3:20.50",
+            "Fica uma estranheza,"
+          ],
+          [
+            "3:21.00",
+            "3:21.95",
+            "porque o cara é ruim,"
+          ],
+          [
+            "3:22.07",
+            "3:22.95",
+            "eu sou ruim."
+          ]
+        ]
+      },
+      {
+        "de": "15:26.60",
+        "ate": "15:41.40",
+        "titulo": [
+          "SABOREANDO"
+        ],
+        "falas": [
+          [
+            "15:26.87",
+            "15:28.74",
+            "Antes eu tinha um pouco de…"
+          ],
+          [
+            "15:29.68",
+            "15:32.90",
+            "de medo do 1v1, nervosismo,"
+          ],
+          [
+            "15:33.55",
+            "15:35.80",
+            "mas agora eu tô começando a saborear."
+          ],
+          [
+            "15:36.10",
+            "15:38.81",
+            "Apenas dois platinas podres"
+          ],
+          [
+            "15:39.55",
+            "15:40.96",
+            "se divertindo, entendeu?"
+          ]
+        ]
+      },
+      {
+        "de": "18:09.90",
+        "ate": "18:13.20",
+        "titulo": [
+          "5 A 5",
+          "15 SEGUNDOS"
+        ],
+        "falas": [
+          [
+            "18:10.77",
+            "18:12.60",
+            "Meu kickoff tá claramente melhor, né?"
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "QUEM FAZ",
+      "O ÚLTIMO GOL?"
+    ]
+  }
+}

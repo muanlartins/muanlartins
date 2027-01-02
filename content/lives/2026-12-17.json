@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-17",
+  "game": "rocket-league",
+  "video": "",
+  "length": "3:25:17",
+  "summary": {
+    "pt": "Os 100 primeiros seguidores, batidos ao vivo. Antes disso, 2 vitórias e 1 derrota no 1v1 e mais 2 e 1 no 3v3 com o Duolingo. Na farra, um torneio de 2v2 decidido na prorrogação e um de 3v3 em que o Luan saiu da narração pra completar o time. No fim, a estreia da Festa, a casa em 3D com a torcida inteira, e um julgamento no Tribunal.",
+    "en": "The first 100 followers, reached live. Before that, 2 wins and 1 loss in 1v1, and 2 and 1 again in 3v3 with Duolingo. In the viewers' games, a 2v2 tournament decided in overtime and a 3v3 one where Luan left the commentary to fill in a team. At the end, the debut of the Party, the 3D house with the whole crowd, and a trial in the Court."
+  },
+  "youtube": {
+    "title": "100 de 100 | Rocket League ao vivo",
+    "description": "os 100 primeiros seguidores, e a festa pra comemorar",
+    "publish_at": "2027-01-06T19:00:00-03:00",
+    "thumb": {
+      "modelo": "rosto",
+      "reacao": "raca",
+      "texto": "100 DE|100",
+      "emblema": false
+    }
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "2:06", "match": "FE5107F411F1FA43B57A2989E67B0A36" },
+    { "at": "10:36", "match": "2F58A6EE11F1FA45DDD3A29B6FA86103" },
+    { "at": "18:41", "title": { "pt": "Conversa e as gatas", "en": "Talk and the cats" } },
+    { "at": "27:29", "match": "82CBE37A11F1FA47082CFFAD84251EFF" },
+    { "at": "36:58", "match": "D68758C211F1FA480BA8C99780B43590" },
+    { "at": "43:59", "match": "D0F958A011F1FA491AFC92B9D6D201EF" },
+    { "at": "51:04", "match": "CE6B43E011F1FA4A3A4569A7F9A4942F" },
+    { "at": "57:11", "title": { "pt": "Conversa antes da farra", "en": "Talk before the viewers' games" } },
+    { "at": "1:00:27", "title": { "pt": "Aula: por que você volta rápido ao seu auge", "en": "Class: why you get back to your best fast" } },
+    { "at": "1:05:38", "title": { "pt": "Sorteio do 2v2", "en": "Drawing the 2v2" } },
+    { "at": "1:15:48", "title": { "pt": "Semifinal: time Tales x time Mateuzinho", "en": "Semifinal: Tales's team vs Mateuzinho's" } },
+    { "at": "1:25:03", "title": { "pt": "Semifinal: time Duolingo x time JK", "en": "Semifinal: Duolingo's team vs JK's" } },
+    { "at": "1:35:31", "title": { "pt": "Disputa de terceiro lugar", "en": "Third-place match" } },
+    { "at": "1:45:09", "title": { "pt": "A grande final", "en": "The grand final" } },
+    { "at": "1:53:46", "title": { "pt": "Sorteio do 3v3", "en": "Drawing the 3v3" } },
+    { "at": "2:02:55", "title": { "pt": "3v3: time Arthur x time Mateuzinho", "en": "3v3: Arthur's team vs Mateuzinho's" } },
+    { "at": "2:13:03", "title": { "pt": "3v3: time Hartz x time Mateuzinho", "en": "3v3: Hartz's team vs Mateuzinho's" } },
+    { "at": "2:24:39", "title": { "pt": "O narrador entra em campo", "en": "The commentator steps onto the pitch" } },
+    { "at": "2:31:57", "title": { "pt": "O pódio de quem mais assiste e 5 subs de presente", "en": "The top viewers and 5 gifted subs" } },
+    { "at": "2:37:16", "title": { "pt": "O seguidor número 100", "en": "Follower number 100" } },
+    { "at": "2:44:48", "title": { "pt": "Na Oficina com o Claudinho", "en": "In the Workshop with Claudinho" } },
+    { "at": "2:58:13", "title": { "pt": "A estreia da Festa", "en": "The Party's debut" } },
+    { "at": "3:14:37", "title": { "pt": "JK no Tribunal", "en": "JK in the Court" } },
+    { "at": "3:22:20", "title": { "pt": "Os pós-créditos e a despedida", "en": "The post-credits and goodbye" } }
+  ]
+}
