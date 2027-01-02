@@ -67,18 +67,27 @@ function pintar(g, f, s, alfa = 1) {
   return true
 }
 
-// The dust's own film: it has covered the camera 0.85 s in, and starts to open 1.85 s in. Between the two its camera is
-// inside the dust, a blur: here it stays on the last billows, rolling slowly, and melts into the opening.
-const COBRE = 0.75
-const ABRE = 1.75
-const NA_POEIRA = 0.2
+// The dust's own film covers the camera 0.55 s in and is a shapeless blur from 0.7 to 1.9 s, its camera inside the dust:
+// here it stays on its last billows, pushing on through them, and melts into where it opens.
+const COBRE = 0.52
+const ABRE = 1.93
 function poeiraEm(g, f, abertura, t, some) {
-  if (t > T.coberto && t < T.abre) abertura.em(ABRE)
   if (t < T.coberto) return pintar(g, f, ((t - T.poeira) / (T.coberto - T.poeira)) * COBRE, some)
-  const rola = COBRE + suave(t, T.coberto - 400, T.abre + 400) * NA_POEIRA
-  const troca = suave(t, T.abre - 250, T.abre + 250)
-  if (troca < 1 && !pintar(g, f, rola, some)) return false
-  return troca <= 0 || pintar(g, abertura, ABRE + (Math.max(0, t - T.abre) / 1000) * 1.55, some * troca)
+  const u = (t - T.coberto) / (T.abre + 300 - T.coberto)
+  const troca = suave(t, T.abre - 200, T.abre + 250)
+  // (the opening's first pictures, decoded before they're needed)
+  if (t < T.abre) abertura.em(ABRE)
+  if (troca < 1) {
+    const z = 1 + 0.3 * u
+    g.save()
+    g.translate(W * 0.58, H * 0.45)
+    g.scale(z, z)
+    g.translate(-W * 0.58, -H * 0.45)
+    const ok = pintar(g, f, COBRE + 0.07 * u, some)
+    g.restore()
+    if (!ok) return false
+  }
+  return troca <= 0 || pintar(g, abertura, ABRE + (Math.max(0, t - T.abre) / 1000) * 1.5, some * troca)
 }
 
 export function desenhar(g, t, { poeira, abertura, cogumelo }) {

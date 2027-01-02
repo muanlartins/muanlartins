@@ -1619,11 +1619,12 @@ export function criarArquibancada(tela, opcoes = {}) {
     }
   }
   /** After the fans, over them: the smoke off their heads and the marks. */
-  function depoisDaBomba(agora, k) {
+  function depoisDaBomba(agora) {
     const t = agora - evento.em
     if (t < BOMBA.abre || t > BOMBA.fim) return
     for (const f of sentados) {
       if (!f.alvo || f.saiu != null || !fotosDe(f)) continue
+      const k = kDe(f)
       const sai = voltaDe(f)
       // smoke off the head, a puff after another, each drifting its way; a cloud as they come up, and one as the ash goes
       if (!menos) {
@@ -2704,7 +2705,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       else if (SEM_NOMES && lugares.length) etiquetas.push([lugares, L, D, baixo, agora, passoX])
       else if (CURTOS) medidas.letras[r] = 0
     }
-    if (evento?.tipo === "bomba") depoisDaBomba(agora, k)
+    if (evento?.tipo === "bomba") depoisDaBomba(agora)
     // Names after every row, so nothing in front covers them.
     for (const e of etiquetas) tags(...e)
     for (const r of rotulos) {

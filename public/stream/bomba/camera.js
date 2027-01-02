@@ -470,7 +470,7 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
     }
     if (t > T.limpa && tossiu < 2) {
       tossiu = 2
-      for (let i = 0; i < 16; i++) soltar(1, ...noRosto(Math.random() * 3 - 1.5, Math.random() * 3 - 1), (Math.random() - 0.5) * 130, 60 * Math.random(), w * 0.8, 1100, 0.42)
+      for (let i = 0; i < 14; i++) soltar(1, ...noRosto(Math.random() * 3.4 - 1.7, Math.random() * 3 - 0.6), (Math.random() - 0.5) * 190, 90 * Math.random(), w * 0.42, 850, 0.3)
     }
     g.clearRect(0, 0, L, A)
     baforadas = baforadas.filter((b) => t - b.em < b.vida && t >= b.em)
