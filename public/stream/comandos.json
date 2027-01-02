@@ -40,6 +40,17 @@
       ]
     },
     {
+      "id": "camarote",
+      "titulo": "No camarote",
+      "texto": "Os três com mais Σ na live sentam no camarote, no meio da arquibancada, e chegam do jeito que escolheram no perfil: helicóptero, limusine, tapete vermelho ou paraquedas. Esses comandos são só deles.",
+      "nota": "Nas cenas de jogo, com pelo menos cinco torcedores na live. Cada comando a cada 20 segundos, e a rodada a cada 2 minutos pro camarote inteiro. Se você não estiver lá, o segurança avisa. Ideia do Duolingo.",
+      "comandos": [
+        { "comando": "!champanhe", "apelidos": ["!champagne", "!espumante"], "texto": "Seu torcedor chacoalha e estoura uma garrafa, e sobra espuma pros vizinhos.", "dica": "quem tá no camarote pode mandar !champanhe" },
+        { "comando": "!rodada", "texto": "Seu torcedor paga uma bebida pra arquibancada inteira, e todo mundo brinda.", "dica": "!rodada: o camarote paga pra arquibancada inteira" },
+        { "comando": "!binoculo", "apelidos": ["!binóculo"], "texto": "Seu torcedor assiste ao jogo de binóculo dourado." }
+      ]
+    },
+    {
       "id": "partidas",
       "titulo": "Nas partidas da torcida",
       "texto": "Quando a torcida joga Rocket League entre si: entra no sorteio, dá nome ao time e palpita no placar.",

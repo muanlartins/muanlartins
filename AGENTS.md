@@ -205,6 +205,15 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   size. The channel stands beside it, the rest outwards by Σ. Under five viewers there is no box. Our goal flares its
   lights and drops gold paper on it; the vendor's own rounds go there first. Drawn by `arquibancada3d.js` (`camarote`,
   `vip` in `dispor`'s list): a fan's size is `f.k`, never `arranjo.k`, since the box's differ.
+  **What only the box has** (Luan, same day; `public/stream/camarote.js`, the vehicles rendered by
+  `scripts/camarote/veiculos.py`): whoever wins a seat **arrives** the way they chose on `/perfil` (`t3.chegada`:
+  helicopter, the default, limousine, red carpet or parachute), once a live, right after a goal or at a quiet moment with
+  the source on the air, never in a tight end or a replay; until then they wait in the row and the seat says RESERVADO.
+  A guard (`SEGURANCA`) stands at its right end, has room of his own in the row, opens the rope and turns away whoever
+  asks for the box's things without a seat there. A waiter (`GARCOM`) serves the three every 4 to 7 minutes, and now and
+  then a glass is "premiada": a drink for the whole stand. Its commands are `!champanhe`, `!rodada` (a drink for everyone
+  and a toast, 2 minutes between two) and `!binoculo`. No Σ and no prizes come from any of it. Beside the box everyone
+  keeps their side (`ladosDoCamarote`), so one coming or going never makes the row cross over.
 - **The stand's life** (leila_m_30's idea, 2026-12-18; Luan: more life and naturalness than sitting and cheering,
   "não virar bagunça", never pulling the eye off the game): wherever `arquibancada3d.js` draws a stand (the game band,
   its copies in Conversa and Campeonato, Começando and Já volto), the fans live between the moments, its pictures and

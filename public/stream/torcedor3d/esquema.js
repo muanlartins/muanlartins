@@ -261,6 +261,8 @@ function torcida(de) {
     time: typeof de.time === "string" ? linha(de.time, TIME_MAX) : "",
     reacaoGol: acaoDaLive(de.reacaoGol, "comemora"),
     reacaoTitulo: acaoDaLive(de.reacaoTitulo, "champanhe"),
+    // how they come into the stand's VIP box (camarote.js's CHEGADAS)
+    chegada: acaoDaLive(de.chegada, "helicoptero"),
     frase: typeof de.frase === "string" ? linha(de.frase, FRASE_MAX) : "",
     stickers: { gol: lista("gol"), contra: lista("contra") },
   }
@@ -303,6 +305,7 @@ export function enxugar(a) {
   if (a.time) o.time = a.time
   if (a.reacaoGol && a.reacaoGol !== "comemora") o.reacaoGol = a.reacaoGol
   if (a.reacaoTitulo && a.reacaoTitulo !== "champanhe") o.reacaoTitulo = a.reacaoTitulo
+  if (a.chegada && a.chegada !== "helicoptero") o.chegada = a.chegada
   if (a.frase) o.frase = a.frase
   if (!mesmos(a.stickers.gol, PADRAO_STICKERS.gol) || !mesmos(a.stickers.contra, PADRAO_STICKERS.contra)) o.stickers = a.stickers
   return o

@@ -283,7 +283,24 @@
       const CAMAROTE = !CENA && params.get("camarote") !== "0"
       // With fewer than this (the channel aside) there's no box: nearly everyone would be in it.
       const CAMAROTE_DESDE = 5
-      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, nomes: "peito", trilho: "#001447", camarote: CAMAROTE })
+      const CHEGADA_VALE_MS = 10 * 3600000
+      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, nomes: "peito", trilho: "#001447", camarote: CAMAROTE,
+        // Arrivals wait until the source is on the air, and each person has one a live (the three games' copies share it).
+        noAr: () => ativo, chegou: (login) => Date.now() - (lerChegadas()[login] ?? 0) < CHEGADA_VALE_MS,
+        aoChegar(login) {
+          try {
+            const c = Object.fromEntries(Object.entries(lerChegadas()).filter(([, em]) => Date.now() - em < CHEGADA_VALE_MS))
+            localStorage.setItem("camarote:chegaram", JSON.stringify({ ...c, [login]: Date.now() }))
+          } catch {}
+        },
+      })
+      function lerChegadas() {
+        try {
+          return (params.has("demo") ? null : JSON.parse(localStorage.getItem("camarote:chegaram"))) ?? {}
+        } catch {
+          return {}
+        }
+      }
       // Twitch sends who was already there as JOINs over the first seconds; they all arrive at once, unanimated.
       const ASSENTANDO_MS = 15000
 
