@@ -9,13 +9,12 @@ import { nomeDoJogo } from "./painel.js"
 import { criarEtiquetas } from "./plateia.js"
 import { criarGrito, el, mostrar } from "./tela.js"
 
-export const ESCALA = 1.7
-const LARGA = [[0, 4.25, 12.9], [0, 1.72, 0], 34]
+export const ESCALA = 1.95
 const MAX = 40
 const VOTANDO = [["em_pe", "sorriso"], ["trocar_peso", "sorriso"], ["conversar", "feliz"], ["em_pe", "confiante"], ["trocar_peso", "neutro"]]
 const FESTA = [["vibrar", "grito"], ["alegria", "riso"], ["pular_de_alegria", "grito"], ["acenar_alto", "sorriso"]]
 // TODO(Luan): rascunho dos textos
-const TEXTO = { convite: "Vota no próximo jogo", fecha: "Última chance de votar", empate: "Empatou! Sorteando…", duelo: "Duelo", faltou: "Falta gente pra esse jogo", descanso: "acabou de rolar" }
+const TEXTO = { convite: "Vota no próximo jogo", fecha: "Últimos votos!", empate: "Empatou! Sorteando…", duelo: "Duelo", faltou: "Falta gente pra esse jogo", descanso: "acabou de rolar" }
 
 const TELA_V = "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }"
 // a tube's picture: the sheet's frame, its lines, darker at the corners, a flash as it turns on
@@ -41,7 +40,13 @@ export async function montar({ c, som, hud, sala }) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   const set = await c.cenario("fliperama")
   c.sombras({ w: 19, d: 12, z: 1.8, y: 0.012, forca: 0.5, luz: [-2.5, 8, 6], alcance: 9.5 })
-  c.corte(...LARGA)
+  // the whole room: as near as `n` machines let it be
+  let larga = null
+  const larguraDe = (n) => {
+    const z = Math.min(13.4, Math.max(10.6, 1.6 * n + 0.3))
+    return [[0, 3.1 + z * 0.085, z], [0, 1.78, 0], 34]
+  }
+  c.corte(...(larga = larguraDe(8)))
   const marca = Object.fromEntries(set.marcas.filter((m) => m.nome !== "frente").map((m) => [m.nome, m]))
   const fonte = getComputedStyle(document.body).fontFamily
   await document.fonts?.ready
@@ -126,6 +131,9 @@ export async function montar({ c, som, hud, sala }) {
     return m
   }
   const maquinas = new Map() // id → machine
+  let lobby = null
+  let indo = false // into a machine's screen: what is said from now on is of the next vote
+  let vencendo = null
   function construir(dados) {
     const grupo = new THREE.Group()
     const corpo = new THREE.Mesh(set.soltos.corpo.geometry, set.soltos.corpo.material.clone())
@@ -163,6 +171,8 @@ export async function montar({ c, som, hud, sala }) {
   const contas = el("div", "fl-contas")
   hud.append(contas)
   let vistas = ""
+  let pronta = false // (whoever is here as it opens is already at their place)
+  let focada = null // the machine the camera is on
   function arrumar(ids) {
     const lista = enfileirar(ids)
     const chave = lista.map((m) => m.id).join()
@@ -170,6 +180,8 @@ export async function montar({ c, som, hud, sala }) {
     vistas = chave
     for (const [id, m] of maquinas) if (!ids.includes(id)) derrubar(m), maquinas.delete(id)
     const lugares = arco(lista.length)
+    larga = larguraDe(lista.length)
+    if (!focada && !vencendo) pronta ? c.desliza(...larga, 1.2) : c.corte(...larga)
     lista.forEach((d, i) => {
       const nova = !maquinas.has(d.id)
       if (nova) maquinas.set(d.id, construir(d))
@@ -199,7 +211,6 @@ export async function montar({ c, som, hud, sala }) {
   // ---------- the people ----------
   const grade = celulas()
   const pessoas = new Map() // login → { voto, celula, a, rota }
-  let pronta = false // (whoever is here as it opens is already at their place)
   const noAr = () => c.relogio.t
   const livres = () => {
     const t = new Set([...pessoas.values()].map((p) => p.celula))
@@ -315,9 +326,6 @@ export async function montar({ c, som, hud, sala }) {
   })
 
   // ---------- the vote ----------
-  let lobby = null
-  let indo = false // into a machine's screen: what is said from now on is of the next vote
-  let vencendo = null
   let fecho = 0
   let vistoFecha = false
   const votos = () => lobby?.votos ?? {}
@@ -409,7 +417,7 @@ export async function montar({ c, som, hud, sala }) {
     som?.fanfarra()
     for (const p of pessoas.values()) if (p.a && p.voto === l.vencedor && !p.rota) animar(p, FESTA)
     if (m) {
-      c.desliza(daFrente(m, 6.3, 2.35), daFrente(m, 0.3, 1.5), 32, 1.5)
+      c.desliza(daFrente(m, 7, 2.6), daFrente(m, 0.3, 1.28), 32, 1.5)
       c.confete({ x: m.x, y: 3.6, z: m.z + 1.6, w: 5, d: 2.5, n: 170, cores: [m.cor, m.luz, "#f4f5f7", "#ffd166"] })
     }
     gritar(nomeDoJogo(l.vencedor), "", 2900)
@@ -430,7 +438,6 @@ export async function montar({ c, som, hud, sala }) {
   }
 
   // ---------- the camera: the whole room, then a machine at a time with whoever picked it ----------
-  let focada = null
   let proximo = 9
   let fila = []
   function focar(id) {
@@ -441,7 +448,7 @@ export async function montar({ c, som, hud, sala }) {
   }
   function voltarALarga(seg = 1.8) {
     focar(null)
-    c.desliza(...LARGA, seg)
+    c.desliza(...larga, seg)
     proximo = noAr() + seg + 9
   }
   function passear() {
@@ -459,12 +466,14 @@ export async function montar({ c, som, hud, sala }) {
     proximo = noAr() + 1.7 + 4.6
   }
   c.aCada((dt, t) => {
-    if (t > proximo) passear()
+    if (t > proximo && !indo) passear()
+    // into the screen: nobody's head in the way
+    if (indo) for (const a of c.atores()) if (Math.hypot(a.pos.x - c.camera.position.x, a.pos.z - c.camera.position.z) < 2.4) a.raiz.visible = false
     for (const m of maquinas.values()) {
       m.luz3d += (m.quer - m.luz3d) * (1 - Math.exp(-dt * (m.quer > m.luz3d ? 5 : 8)))
       const l = m.luz3d
       const u = m.tela.material.uniforms
-      u.liga.value = limitar(l * 1.05)
+      u.liga.value = limitar((l - 0.2) * 1.4)
       u.forca.value = Math.max(0.35, l)
       u.quadro.value = Math.floor((m.fase + t * 5) % 16)
       const k = 0.34 + 0.66 * l
@@ -482,7 +491,8 @@ export async function montar({ c, som, hud, sala }) {
       m.conta.style.visibility = sim ? "" : "hidden"
       if (!sim) continue
       const p = c.naTela(daFrente(m, 0.3, 2.86))
-      m.conta.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`
+      // (up close the sign's top is out of the picture: the count stays in it)
+      m.conta.style.transform = `translate(${p.x.toFixed(1)}px, ${Math.max(p.y, 84).toFixed(1)}px) translate(-50%, -100%)`
     }
   })
 

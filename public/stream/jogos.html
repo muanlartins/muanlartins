@@ -32,6 +32,7 @@
     <style>
       .stage { background: var(--klein); overflow: hidden; }
       .aviso { position: absolute; inset: 0; display: grid; place-content: center; font-size: 68px; font-weight: 700; text-align: center; }
+      .camada { position: absolute; inset: 0; }
       #tela3d { position: absolute; inset: 0; width: 1920px; height: 1080px; }
       #camera { position: absolute; left: 44px; top: 40px; width: 384px; height: 216px; }
       body.teste { background: var(--navy); }
@@ -134,8 +135,16 @@
         const acender = carregando ? segurarDesenho(c.render) : null
         carregando?.passo("Acendendo as luzes", 0.4)
         const foto = (o) => guardarFoto({ c, hud: $("hud"), som, ...o })
-        const cena = await modulo.montar({ c, foto, som, hud: $("hud"), sala, atraso: ATRASO / 1000, auto: () => auto })
-        if (abrindo !== nome || vez !== aberturas) return c.descartar()
+        // (each opening with a layer of its own: one given up midway leaves nothing over the next)
+        const hud = document.createElement("div")
+        hud.className = "camada"
+        $("hud").append(hud)
+        const cena = await modulo.montar({ c, foto, som, hud, sala, atraso: ATRASO / 1000, auto: () => auto })
+        if (abrindo !== nome || vez !== aberturas) {
+          cena.descartar()
+          hud.remove()
+          return c.descartar()
+        }
         abrindo = null
         palco3d = { nome, c, cena }
         window.__jogos = palco3d
@@ -151,7 +160,7 @@
         if (!palco3d || !ar.sim) return
         if (palco3d.nome === "lobby") await Promise.race([palco3d.cena.partir(nome), new Promise((ok) => setTimeout(ok, 3000))])
         const e = $("entrada")
-        e.querySelector("i").style.backgroundImage = nome === "lobby" ? "none" : `url("jogos/fliperama/${nome}.webp")`
+        e.querySelector("i").style.backgroundImage = nome === "lobby" ? "none" : `url("jogos/fliperama/${nome}-capa.webp")`
         e.querySelector("b").textContent = nomeDoJogo(nome)
         e.classList.add("vai")
         await new Promise((ok) => setTimeout(ok, 380))

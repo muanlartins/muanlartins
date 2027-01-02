@@ -34,13 +34,13 @@ export function arco(n) {
 // ---------- where people stand: a staggered grid between the machines and the camera ----------
 export const ATRAS = -1.25 // the row right by the machines
 const FILAS = 5
-const DX = 0.86
-const DZ = 0.74
+const DX = 0.95
+const DZ = 0.8
 /** The voters' places and, nearer to the camera, those of whoever hasn't picked. */
 export function celulas() {
   const l = []
   for (let f = 0; f < FILAS; f++) for (let i = -9; i <= 9; i++) l.push({ x: (i + (f % 2) / 2) * DX, z: ATRAS + f * DZ, voto: true })
-  for (let f = 0; f < 2; f++) for (let i = -4; i <= 4; i++) l.push({ x: (i + (f % 2) / 2) * 0.9, z: 5.5 - f * 0.9, voto: false })
+  for (let f = 0; f < 2; f++) for (let i = -4; i <= 4; i++) l.push({ x: (i + (f % 2) / 2) * 1.02, z: 5.3 - f, voto: false })
   return l.map((c, i) => ({ ...c, i }))
 }
 /** The free place nearest to machine `m` ({ x, z }), or to the middle of those who haven't picked (null). */

@@ -10,14 +10,14 @@ import { fileURLToPath } from "node:url"
 
 const { chromium } = await import(process.env.PLAYWRIGHT ?? "/home/muanl/repos/muanlartins/node_modules/playwright-core/index.mjs")
 const RAIZ = fileURLToPath(new URL("../../", import.meta.url))
-// the phase it's filmed in, how long into it, and which frame is the still; `dois`, a duel
+// the phase it's filmed in, how long into it, and which frame is the still; `dois`, a duel; `passo`, ms between frames (they play 200 apart)
 const FILMES = {
   quiz: { fase: "escolha", em: 0.6, capa: 4 },
   jokenpo: { fase: "revelada", em: 0.4, capa: 8, dois: true },
-  bomba: { fase: "vez", em: 2.5, capa: 4 },
+  bomba: { fase: "vez", em: 2, capa: 3, passo: 320 },
   faroeste: { fase: "sinal", em: 0, capa: 4, dois: true },
   danca: { fase: "tocando", em: 9, capa: 6, dois: true },
-  desenho: { fase: "desenho", em: 9, capa: 12 },
+  desenho: { fase: "desenho", em: 3.5, capa: 13, passo: 450 },
   stop: { fase: "escrevendo", em: 2, capa: 6 },
   ultimodepe: { fase: "anda", em: 2, capa: 6 },
 }
@@ -39,6 +39,8 @@ async function filmar(nome, porta) {
   try {
     const p = await nav.newPage({ viewport: { width: 1260, height: 540 } }) // the stage at half its size, the controls beside it
     await p.goto(`http://localhost:${porta}/stream/jogos.html?teste&mudo#chave=local`)
+    // the game's own pieces stay; the lists of names and the invitations don't fit a small screen
+    await p.addStyleTag({ content: ".q-chamada, .q-placar, .l-lista, .l-nomes, .b-roda, .d-rodape, .u-placar, .etiquetas { display: none !important }" })
     await p.waitForFunction(() => window.__sala?.estado.gente.length > 8, null, { timeout: ESPERA })
     await p.evaluate((n) => window.__abrir(n), nome)
     await p.waitForFunction((n) => window.__jogos?.nome === n && window.__sala.estado.jogo?.fase === "chamada", nome, { timeout: ESPERA })
@@ -49,7 +51,7 @@ async function filmar(nome, porta) {
     const quadros = []
     const comeco = Date.now()
     for (let i = 0; i < 16; i++) {
-      await dormir(Math.max(0, comeco + i * 200 - Date.now()))
+      await dormir(Math.max(0, comeco + i * (f.passo ?? 200) - Date.now()))
       quadros.push(await p.screenshot({ type: "jpeg", quality: 95, clip: { x: 120, y: 0, width: 720, height: 540 } }))
     }
     const tmp = mkdtempSync(join(tmpdir(), "telas-"))
@@ -66,4 +68,4 @@ async function filmar(nome, porta) {
 }
 
 const quais = process.argv.slice(2)
-for (const [i, nome] of (quais.length ? quais : Object.keys(FILMES)).entries()) await filmar(nome, 8150 + (process.pid % 40) + i * 41).catch((e) => console.error(`${nome}: ${e.message.split("\n")[0]}`))
+for (const [i, nome] of (quais.length ? quais : Object.keys(FILMES)).entries()) await filmar(nome, 8200 + (process.pid % 90) + i * 91).catch((e) => console.error(`${nome}: ${e.message.split("\n")[0]}`))

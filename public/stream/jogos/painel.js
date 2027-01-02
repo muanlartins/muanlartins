@@ -69,6 +69,7 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, anular = () =
       <button type="button" data-apagar></button>
     </div>
     <style>
+      [data-votacao] > button, [data-votacao] > select { display: block; width: 100%; margin: 0 0 8px; }
       .jg-l { list-style: none; margin: 0 0 8px; padding: 0; }
       .jg-l li { display: grid; gap: 5px; padding: 7px 0; border-top: 1px solid rgb(133 167 255 / 0.3); }
       .jg-l b { overflow-wrap: anywhere; } .jg-l small { font-weight: 400; opacity: 0.85; } .jg-l small.caiu { color: #ffd166; opacity: 1; }

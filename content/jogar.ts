@@ -50,7 +50,7 @@ export const jogar = {
     closing: "Fecha em {s}",
     closed: "Votação fechada. O resultado sai na live.",
     rests: "Acabou de rolar",
-    everyone: "Todo mundo joga",
+    everyone: "Todo mundo",
     two: "Duelo de 2",
     votes: ["voto", "votos"],
     about: {
