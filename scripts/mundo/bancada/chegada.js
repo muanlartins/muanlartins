@@ -19,7 +19,7 @@ export function criarChegada(w) {
   let fase = "porta", t = 0, k = 0, falaN = -1, escrito = 0, aoFim = null, tarefas = null
   document.body.classList.add("chegando")
   el.innerHTML = `<section class="porta"><img src="/marca/mark-on-klein.svg" alt=""><h1>Mundo<br>muanlartins</h1><p>A torcida mora aqui. Aberto 24 horas.</p><div><button class="cortado principal">${w.semConta() ? "Entrar com a Twitch" : "Entrar"}</button><button class="cortado">Só dar uma olhada</button></div><div class="vindo" role="status"><span>Trazendo as ilhas</span><i><u></u></i></div></section>
-    <section class="fala" hidden aria-live="polite"><b></b><p></p><button class="seguir cortado">Continuar<kbd>E</kbd></button><button class="pular">Pular</button></section>`
+    <section class="fala" hidden><b></b><p aria-hidden="true"></p><span class="ouvir" aria-live="polite"></span><button class="seguir cortado">Continuar<kbd>E</kbd></button><button class="pular">Pular</button></section>`
   const porta = el.querySelector(".porta"), fala = el.querySelector(".fala")
   const longe = () => { const a = 0.52 + t * 0.018, r = w.dePe() ? 104 : 60; return { p: new THREE.Vector3(Math.sin(a) * r + 14, 15 + Math.sin(t * 0.2) * 0.8, Math.cos(a) * r), a: new THREE.Vector3(w.dePe() ? 12 : 4 - r * 0.12, w.dePe() ? 8 : 1.5, 0), f: 40 } }
   // over the shoulder, low, the two of them in front with the square behind
@@ -57,11 +57,29 @@ export function criarChegada(w) {
   }
   function dizer(n) {
     if (n >= FALAS.length) return acabar(true)
-    falaN = n; escrito = 0; fala.hidden = false; const [q] = FALAS[n]; fala.dataset.quem = q; fala.querySelector("b").textContent = NOME[q]; fala.querySelector("p").textContent = ""; som.tocar("miau", q === "zosia" ? 0.78 : 1.12)
+    falaN = n; escrito = 0; fala.hidden = false; const [q] = FALAS[n]; fala.dataset.quem = q; fala.querySelector("b").textContent = NOME[q]; fala.querySelector(".ouvir").textContent = FALAS[n][1]; escrever(); som.tocar("miau", q === "zosia" ? 0.78 : 1.12)
+    mexer(fala, [{ scale: 0.965 }, { scale: 1.012, offset: 0.55 }, { scale: 1 }], 300)
+    mexer(fala.querySelector("b"), [{ opacity: 0, translate: "-14px 0" }, { opacity: 1, translate: "0 0" }], 260)
     const g = gatas[q]; if (g.em === "aqui") g.b.acao(q === "lumi" ? ["brincar", "sentar"][n % 2 ? 1 : 0] : "sentar")
   }
-  const seguir = () => { if (fase === "encontro" && falaN >= 0) { const f = FALAS[falaN][1]; if (escrito < f.length) escrito = f.length; else { som.tocar("passar"); dizer(falaN + 1) } } }
-  fala.querySelector(".seguir").onclick = (e) => { e.currentTarget.blur(); seguir() }; fala.querySelector(".pular").onclick = () => acabar(true)
+  const mexer = (o, quadros, ms) => { if (!calmo) o.animate(quadros, { duration: ms, easing: "cubic-bezier(.2,.9,.3,1)" }) }
+  /** The line as far as it's written: the last letters still coming in, and the rest holding its place so no word jumps. */
+  function escrever() {
+    const f = FALAS[falaN][1], n = Math.floor(escrito), pronta = n >= f.length, firme = pronta ? n : Math.max(0, n - 5)
+    const letra = (c, o) => { const s = document.createElement("span"); s.textContent = c; s.style.opacity = o; return s }
+    fala.querySelector("p").replaceChildren(f.slice(0, firme), ...[...f.slice(firme, n)].map((c, i, l) => letra(c, 1 - (i + 1) / (l.length + 1))), letra(f.slice(n), 0))
+    fala.classList.toggle("pronta", pronta)
+  }
+  /** Once writes the whole line out; again goes on to the next. */
+  function seguir() {
+    if (fase !== "encontro" || falaN < 0) return
+    mexer(botao, [{ scale: 0.88, background: "#ffc845" }, { scale: 1.07, offset: 0.55 }, { scale: 1 }], 260)
+    som.tocar("passar")
+    if (escrito >= FALAS[falaN][1].length) return dizer(falaN + 1)
+    escrito = FALAS[falaN][1].length; escrever(); mexer(fala.querySelector("p"), [{ translate: "0 5px", opacity: 0.45 }, { translate: "0 0", opacity: 1 }], 200)
+  }
+  const botao = fala.querySelector(".seguir")
+  botao.onclick = (e) => { e.currentTarget.blur(); seguir() }; fala.querySelector(".pular").onclick = () => acabar(true)
   const tecla = (e) => { if (fase !== "encontro" || e.repeat) return; if (e.code === "Escape") acabar(true); else if (["KeyE", "Space", "Enter"].includes(e.code)) seguir(); else return; e.preventDefault(); e.stopImmediatePropagation() }
   addEventListener("keydown", tecla, true)
   function acabar(novo) {
@@ -83,7 +101,7 @@ export function criarChegada(w) {
       if (fase === "casa") return longe()
       if (fase === "porta") { if (!chegou) esperar(dt); return longe() }
       if (fase === "queda") { k = Math.min(1, k + dt / (calmo ? 0.3 : 3.8)); const r = entre(de, aoFim === receber ? junto() : w.costas(), macio(k), calmo ? 0 : 7); if (k === 1) aoFim(); return r }
-      if (fase === "encontro") { if (falaN >= 0) { const f = FALAS[falaN][1]; if (escrito < f.length) { escrito = Math.min(f.length, escrito + dt * 42); fala.querySelector("p").textContent = f.slice(0, Math.floor(escrito)) } } return junto() }
+      if (fase === "encontro") { if (falaN >= 0) { const f = FALAS[falaN][1]; if (escrito < f.length) { escrito = Math.min(f.length, escrito + dt * 42); escrever() } } return junto() }
       return null
     },
   }

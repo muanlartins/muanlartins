@@ -202,3 +202,6 @@ input[type=range] { width: 200px; height: 40px; accent-color: var(--klein); poin
 .porta .recado { order: 3; margin: 18px 0 0; max-width: 34ch; padding-left: 14px; border-left: 3px solid #ffc845 } .porta button:disabled { opacity: .6; cursor: default } .recado[hidden] { display: none }
 .pessoa .mais b { letter-spacing: .08em; line-height: 1 } .frases + h3 { margin-top: 22px } h3 + .dica { margin: 0 0 10px } .frases.motivos { grid-template-columns: repeat(2, 1fr) } .frases.um { grid-template-columns: minmax(0, 340px); margin-top: 18px }
 #tela .frases .perigo { background: #b3261e; color: #f4f5f7; justify-content: center }
+.fala .ouvir { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } .fala .seguir { transition: opacity .2s; opacity: .55 } .fala.pronta .seguir { opacity: 1; animation: espera 1.3s .25s ease-in-out infinite } .fala .seguir:hover { opacity: 1 }
+@keyframes espera { 50% { translate: 0 -4px } }
+@media (prefers-reduced-motion: reduce) { .fala.pronta .seguir { animation: none } }
