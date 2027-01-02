@@ -271,7 +271,7 @@ export function criarBiscoito(R, set) {
     const m = centro()
     const d = Math.max(3.1, (m.largo + 1.7) / 2 / (Math.tan((34 * Math.PI) / 360) * 1.777)) + mais
     const fundo = m.zf - m.zt
-    return [[m.x, 1.55 + d * 0.13 + fundo * 0.28, m.zf + d], [m.x, 0.58 + fundo * 0.06, m.zf - 0.5 - fundo * 0.42], 34]
+    return [[m.x, 1.55 + d * 0.13 + fundo * 0.28, m.zf + d], [m.x, 0.58 + fundo * 0.06 + Math.max(0, m.largo - 2) * 0.09, m.zf - 0.5 - fundo * 0.42], 34]
   }
   /** One of them; over the heads in front, for the rows behind. */
   const perto = (r) => {
