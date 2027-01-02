@@ -5,7 +5,7 @@ export async function fotografarReceita(P, { look, poses, px, quadro: q = "intei
   const chapeu = look.variante && look.variante !== "normal" ? look.variante : null
   const telas = q === "bola"
     ? { bola: await P.mapaDaBola(look.personagem, px, chapeu, look.corTime) }
-    : await P.fotos(look.personagem, poses, { altura, quadro: q, cor: look.corTime ?? "", chapeu, respiro })
+    : await P.fotos(look.personagem, poses, { altura, quadro: q, cor: look.corTime ?? "", chapeu, respiro, veste: look.veste ?? null })
   if (!telas) throw new Error(`sem receita ${look.personagem}`)
   const out = {}
   for (const [pose, c] of Object.entries(telas)) {
