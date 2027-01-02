@@ -18,16 +18,16 @@ if (stage) {
 if (stage && window === parent)
   addEventListener("storage", ({ key, newValue }) => {
     if (key !== "bomba:agora" || !newValue) return
-    const { desde, cancelar } = JSON.parse(newValue)
-    const falta = desde + 7900 - Date.now() // (tempo.js's T.explode)
+    const { explode = 0, cancelar } = JSON.parse(newValue)
+    const falta = explode - Date.now()
     if (cancelar) stage.getAnimations().forEach((a) => a.id === "bomba" && a.cancel())
     else if (falta > -500) {
-      const N = 44
+      const N = 26
       const passos = Array.from({ length: N + 1 }, (_, i) => {
-        const k = 20 * (1 - i / N) ** 2
+        const k = 11 * (1 - i / N) ** 2
         return { translate: `${((i % 2 ? 1 : -1) * k).toFixed(1)}px ${(Math.sin(i * 2.3) * k).toFixed(1)}px` }
       })
-      stage.animate(passos, { id: "bomba", duration: 2200, delay: Math.max(0, falta) })
+      stage.animate(passos, { id: "bomba", duration: 1300, delay: Math.max(0, falta) })
     }
   })
 

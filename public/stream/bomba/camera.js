@@ -3,7 +3,7 @@
 //
 //   - the bomb (midia/bomba.glb, modelled and baked by scripts/bomba/bomba.py) falls nose first onto his head, knocks it
 //     down, tips over and stays there, balanced: it rocks with his head (leaning rolls it, a quick move throws it), its
-//     counter going 03, 02, 01, 00… and nothing;
+//     counter going 03, 02, 01, 00… and nothing, until the second click (bigger on him while his camera is small);
 //   - the explosion (midia/cogumelo.bin) rises on the horizon behind him, a little to one side of his head; he's cut out
 //     of his background and lit by it, dark against the glare with a burning edge;
 //   - once the dust (tela.js) opens: his own hair blown up (the camera's picture of it drawn out into strands), ash on
@@ -15,12 +15,13 @@
 // place, or the middle of the box.
 //
 //   criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, renderer, uniforms, GLSL_COMMON, VERT, quad, toScreen, sacudir, deslocar })
-//     tocar({ id, desde }), parar()
+//     preparar(pronto)   the camera opened, his face found and everything drawn once, then pronto() (the dock waits)
+//     tocar({ id, desde, explode, caixa }), parar()   again with `explode` on the second click
 //     quer()        { camera, mascara, rosto }: what it needs of the page now
 //     visivel       something of it shows (the page must draw the camera under it)
 //     atualizar(faceLm, now, recorte)   once a frame (recorte: he's cut out, in a scene's room)
 //     atras(renderer, ortho), sobre(renderer, ortho), livre(renderer, ortho)
-import { T, suave, acaso } from "./tempo.js"
+import { T, relogio, suave, acaso } from "./tempo.js"
 import { filme } from "./quadros.js"
 import { baforada, carregarFumaca } from "./arte.js"
 
@@ -30,9 +31,10 @@ const midia = (n) => new URL(`midia/${n}`, import.meta.url).href
 
 export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, renderer, uniforms, GLSL_COMMON, VERT, quad, toScreen, sacudir, deslocar }) {
   let pedido = null
+  let preparo = null // { pronto, ate }
+  let pequena = false // his camera is small on the screen, and shows only its middle
   let t = -1
   let visivel = false
-  let tremeu = false
   let recortado = false
   let ultimo = 0
   // where his face is: the middle of the eyes, half width, half height, its turn; the eyes, the ears, the mouth
@@ -240,7 +242,7 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
             vec3 cc = cam * brilho + vec3(0.012);
             // singed tips, grey with ash, some still glowing for a while
             cc = mix(cc, vec3(0.42, 0.40, 0.395), smoothstep(0.35, 1.0, s) * (0.25 + 0.4 * h) * uCinza);
-            float brasa = smoothstep(0.72, 0.95, s) * step(0.72, h3) * (1.0 - smoothstep(0.5, 3.0, uT - 5.2 - h * 1.8));
+            float brasa = smoothstep(0.72, 0.95, s) * step(0.72, h3) * (1.0 - smoothstep(0.5, 3.0, uT - 3.7 - h * 1.8));
             cc = mix(cc, vec3(1.0, 0.36, 0.06) * (1.0 + 0.3 * sin(uTime * 9.0 + id)), brasa);
             col = vec4(cc * k, k) + col * (1.0 - k);
           }
@@ -379,7 +381,7 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
   const fisica = { th: 0, v: 0, x: 0, vx: 0, cede: 0, vCede: 0, t: 0 }
   function moverBomba(dt) {
     const { bomba, u } = pecas
-    const comp = Math.min(3.5 * rosto.w, 330) / 2 // half its length, in pixels: one unit of the model
+    const comp = (Math.min(3.5 * rosto.w, 330) / 2) * (pequena ? 1.22 : 1) // half its length, in pixels: one unit of the model
     const [cx, cy] = noRosto(0, -1.26) // a little into the top of his hair, its weight on it
     const pousada = T.toca + 560
     let x, y, giro, rola
@@ -408,8 +410,10 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
         fisica.th = Math.max(-0.5, Math.min(0.5, fisica.th + fisica.v * h))
       }
       const tique = Math.max(0, 1 - ((t - T.conta) % T.passo) / 130) * (t > T.conta && t < T.zero ? 1 : 0)
-      const nervosa = suave(t, T.zero + 250, T.explode) * 0.022
-      giro = fisica.th + Math.sin(t / 23) * nervosa
+      // (waiting, it shivers now and then, as if about to)
+      const ciclo = (ultimo % 7300) / 1000
+      const nervosa = t > T.espera && ciclo < 0.7 ? Math.sin((ciclo / 0.7) * Math.PI) * 0.026 : 0
+      giro = fisica.th + Math.sin(ultimo / 23) * nervosa
       const quique = t < pousada + 260 ? 13 * Math.sin(((t - pousada) / 260) * Math.PI) : 0
       x = cx - fisica.th * comp * 0.34
       y = A - cy + comp * 0.40 + Math.abs(fisica.th) * comp * 0.10 + quique + tique * 2.5
@@ -419,7 +423,7 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
     bomba.rotation.set(0, 0, 0)
     bomba.rotateZ(giro)
     bomba.rotateX(rola)
-    bomba.rotateY(0.10 * Math.sin(t / 900))
+    bomba.rotateY(0.10 * Math.sin(ultimo / 900))
     bomba.scale.setScalar(comp)
     // (it lands hard: a squash along the way it fell)
     const amassa = t > T.toca && t < T.toca + 130 ? Math.sin(((t - T.toca) / 130) * Math.PI) * 0.1 : 0
@@ -428,7 +432,7 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
     u.uSombra.value.set(x / L, 1 - (cy + rosto.h * 0.16) / A, (comp * (t < pousada ? 0.45 : 0.85)) / A, perto)
     const falta = Math.max(0, 3 - Math.floor((t - T.conta) / T.passo))
     if (t < T.conta) escrever("--", t > T.deita && Math.floor(t / 150) % 2 === 0)
-    else escrever(`0${t >= T.zero ? 0 : falta}`, t < T.zero || t > T.zero + 120)
+    else escrever(`0${t >= T.zero ? 0 : falta}`, t < T.zero || (t > T.zero + 120 && (t < T.espera || ultimo % 1400 < 1000)))
   }
 
   // ---------- The smoke ----------
@@ -446,8 +450,8 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
       if (t > proxima) {
         proxima = t + 70
         // off the hair, less and less
-        const forca = 1 - suave(t, T.abre + 1200, T.limpa)
-        if (Math.random() < 0.35 + 0.65 * forca) {
+        const forca = 1 - suave(t, T.abre + 1200, T.abre + 9000)
+        if (Math.random() < 0.22 + 0.78 * forca) {
           const lado = Math.random() * 1.7 - 0.85
           soltar(1, ...noRosto(lado, -1.5 - 0.35 * Math.cos(lado * 1.5)), lado * 14, -62, w * 0.30, 1900, 0.16 + 0.18 * forca)
         }
@@ -486,19 +490,20 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
   }
 
   // (by the clock, not by the last frame: with the camera closed no frame comes to end it)
-  const vale = () => !!pedido && Date.now() - pedido.desde <= T.fim
+  const vale = () => !!pedido && relogio(pedido) <= T.fim
   const horizonteOn = () => t >= T.explode && t < T.abre
   const sujo = () => t >= T.coberto && t < T.fim
 
-  // Every layer is drawn once during the siren, one a frame, on a single pixel: the first draw of a layer and the first
-  // picture's upload hold the page, and the camera went blank for a frame as it blew. By then this page shows nothing yet
-  // (the camera under it is OBS's own), or a filter that can spare a few frames.
+  // Every layer is drawn once before the bomb falls, one a frame, on a single pixel: the first draw of a layer and the
+  // first picture's upload hold the page, and the camera went blank for a frame as it blew. By then this page shows nothing
+  // yet (the camera under it is OBS's own), or a filter that can spare a few frames. True once they all are.
   let aquecidas = 0
   function aquecer() {
     const camadas = [pecas.horizonte, pecas.tom, pecas.brilho, pecas.contorno, pecas.cabelo, pecas.cinza, pecas.sombra, pecas.fumaca, pecas.material && pecas.cena]
+    if (aquecidas > camadas.length) return true
     if (aquecidas < camadas.length) {
       const cena = camadas[aquecidas]
-      if (!cena) return
+      if (!cena) return false
       renderer.setScissor(0, 0, 1, 1)
       renderer.setScissorTest(true)
       renderer.render(cena, pecas.camera)
@@ -506,13 +511,14 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
       renderer.setScissorTest(false)
     } else {
       const q = cogumelo.em(0)
-      if (!q || aquecidas > camadas.length) return
+      if (!q) return false
       for (const [tex, img] of [[pecas.u.uFilmeA.value, q.a], [pecas.u.uFilmeB.value, q.b]]) {
         porFoto(tex, img)
         renderer.initTexture(tex)
       }
     }
     aquecidas++
+    return false
   }
 
   function porFoto(tex, img) {
@@ -522,30 +528,46 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
   }
 
   return {
-    tocar(p) {
-      if (!p?.desde || Date.now() - p.desde > T.fim) return
-      pedido = p
-      tremeu = false
-      tossiu = proxima = 0
-      baforadas = []
-      noVisor = null
+    preparar(pronto) {
+      if (pedido) return
+      preparo = { pronto, ate: Date.now() + 9000 }
       aquecidas = 0
       pecas ??= fazer()
       cogumelo.carregar()
     },
+    tocar(p) {
+      if (!p?.desde || relogio(p) > T.fim) return
+      const mesma = pedido?.id === p.id
+      if (!preparo && !mesma) aquecidas = 0
+      preparo = null
+      pedido = p
+      pequena = !!p.caixa && p.caixa.w < 480
+      if (mesma) return
+      tossiu = proxima = 0
+      baforadas = []
+      noVisor = null
+      pecas ??= fazer()
+      cogumelo.carregar()
+    },
     parar() {
-      pedido = null
+      pedido = preparo = null
     },
     quer() {
-      const q = vale() ? Date.now() - pedido.desde : -1
-      // (the camera and the face from the start: opening it and finding him take a few seconds)
-      return { camera: vale(), rosto: q > 0, mascara: q > 800 }
+      const on = vale() || (!!preparo && Date.now() < preparo.ate)
+      return { camera: on, rosto: on, mascara: on }
     },
     get visivel() {
       return visivel && vale()
     },
     atualizar(lm, now, recorte) {
-      t = pedido ? Date.now() - pedido.desde : -1
+      if (preparo) {
+        if (Date.now() > preparo.ate) preparo = null
+        else if (aquecer() && lm && preparo.pronto) {
+          preparo.pronto()
+          preparo.pronto = null
+        }
+      }
+      t = pedido ? relogio(pedido) : -1
       if (t > T.fim) pedido = null
       if (!pedido) {
         if (visivel) cogumelo.fechar()
@@ -557,17 +579,11 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
       recortado = recorte
       medirRosto(lm, dt)
       visivel = t > T.cai - 100
-      if (!visivel) {
-        if (t > 150) aquecer()
-        return
-      }
+      if (!visivel) return
       const { u } = pecas
       // the knock on his head: the whole picture goes down and comes back; then the blast
       const k = (t - T.toca) / 520
       if (k > 0 && k < 1) deslocar(0, -44 * Math.sin(k * Math.PI) * (1 - k) ** 1.4)
-      if (!tremeu && t > T.explode) {
-        tremeu = true
-      }
       // (moved, with the zoom that keeps the box covered, and not `sacudir`, which would show the scene at its edges)
       const d = (t - T.explode) / 1000
       const arco = d > 0 && d < 2.6 ? 20 * Math.exp(-d * 1.5) : t > T.poeira + 400 && t < T.coberto + 400 ? 9 * suave(t, T.poeira + 400, T.coberto) : 0
@@ -580,12 +596,12 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
       if (horizonteOn()) {
         // beside his head, on the side with more room, never moving once it's there
         pecas.lado ??= rosto.x > L / 2 + 20 ? -1 : 1
-        const tam = 1.02
-        u.uOnde.value.set(0.5 + pecas.lado * 0.27, 0.60, tam, tam)
+        const tam = pequena ? 0.86 : 1.02
+        u.uOnde.value.set(0.5 + pecas.lado * (pequena ? 0.165 : 0.27), pequena ? 0.66 : 0.6, tam, tam)
         u.uCaixa.value = recorte ? 1 : 0
         u.uCeu.value = 1
         u.uFogo.value = Math.max(0.1, Math.exp(-s * 0.62)) * (1 + 0.05 * Math.sin(t / 47) + 0.04 * Math.sin(t / 29))
-        const q = cogumelo.em(s * 1.16)
+        const q = cogumelo.em(s * 1.75)
         u.uFilmeOk.value = q ? 1 : 0
         if (q) {
           porFoto(u.uFilmeA.value, q.a)

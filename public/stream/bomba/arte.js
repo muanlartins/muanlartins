@@ -2,7 +2,6 @@
 // puff's life, rendered by scripts/bomba/).
 export const NAVY = "#001447"
 export const PAPEL = "#f4f5f7"
-export const OURO = "#ffd23f"
 
 let folha = null
 export function carregarFumaca() {

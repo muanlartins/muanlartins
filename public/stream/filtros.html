@@ -2286,7 +2286,11 @@
       // The Efeitos dock's "Bomba nuclear", told to every source at once: here the bomb on his head, the
       // explosion behind him, his hair and the ash, over any filter or none.
       const bomba = criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, renderer, uniforms, GLSL_COMMON, VERT, quad, toScreen, sacudir: shake, deslocar })
-      addEventListener("muanlartins-bomba", ({ detail }) => (detail?.cancelar ? bomba.parar() : bomba.tocar(detail)))
+      addEventListener("muanlartins-bomba", ({ detail }) => {
+        if (detail?.cancelar) bomba.parar()
+        else if (detail?.preparar) bomba.preparar(() => sinal("pronto", { filtro: "bomba" }))
+        else bomba.tocar(detail)
+      })
       // On his own head, in the face's centimetres: the brim's centre (up, forward), how far it leans back (°) and
       // its size; ?gorro=9,-3.5,-10,0.96 to tune (all four, or it's just "on").
       const HAT_AT = (q.get("gorro") || "").split(",").map(Number)

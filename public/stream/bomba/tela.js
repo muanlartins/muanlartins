@@ -1,19 +1,27 @@
-// The Bomba on the whole screen (see tempo.js): chuva.html, the source on top of every scene, loads this when the dock
-// drops one: the siren's warning, the one flash, the dust wall that takes the whole screen and opens in rags
-// (midia/poeira.bin, rendered ahead), the ash in the air after it. In a scene without his camera the explosion itself is
-// here too. Its canvas is made for it and taken away after, so between bombs it costs nothing.
+// The Bomba on the screen around his camera (see tempo.js): chuva.html, the source on top of every scene, loads this when
+// the dock drops one. Until the second click it's only the sounds. Then the one flash and the dust wall (midia/poeira.bin,
+// rendered ahead) fill the camera's frame, the dust goes out of it and rolls away over the stand, and the ash comes down.
+// In Jogo nothing of it is ever drawn over the game. Its canvas is made for it and taken away after, so between bombs it
+// costs nothing.
 //
-//   tocar({ id, desde, caixa }, { ctx, saida })   ctx/saida: the page's audio
+//   tocar({ id, desde, explode, caixa, cena }, { ctx, saida })   ctx/saida: the page's audio; again with `explode`
 //   parar()
-import { T, suave, acaso } from "./tempo.js"
-import { NAVY, PAPEL, OURO } from "./arte.js"
+import { T, relogio, suave, acaso } from "./tempo.js"
+import { baforada, carregarFumaca } from "./arte.js"
 import { filme } from "./quadros.js"
 import { tocarBomba } from "./som.js"
 
 const W = 1920
 const H = 1080
-const FONTE = '"Space Grotesk", sans-serif'
+// The game in the game scene (palco.html), its line included: x, y, w, h.
+const DO_JOGO = [318, 0, 1602, 902]
+const menos = matchMedia("(prefers-reduced-motion: reduce)").matches
 let atual = null
+
+/** Its films and puffs brought ahead, while the camera gets ready. */
+export function preparar() {
+  carregarFumaca()
+}
 
 export function parar() {
   if (!atual) return
@@ -21,47 +29,63 @@ export function parar() {
   cancelAnimationFrame(atual.quadro)
   atual.poeira.fechar()
   atual.abertura.fechar()
-  atual.cogumelo?.fechar()
-  atual.tela.remove()
+  atual.tela?.remove()
   atual = null
 }
 
 export function tocar(pedido, audio) {
-  parar()
-  if (Date.now() - pedido.desde > T.fim) return
-  const tela = document.createElement("canvas")
-  tela.width = W
-  tela.height = H
-  tela.style.cssText = `position:absolute;inset:0;width:${W}px;height:${H}px;pointer-events:none`
-  document.querySelector(".stage").append(tela)
-  const a = (atual = { tela, g: tela.getContext("2d"), quadro: 0, som: null, poeira: filme("midia/poeira.bin"), abertura: filme("midia/poeira.bin"), cogumelo: pedido.caixa ? null : filme("midia/cogumelo.bin") })
-  a.poeira.carregar()
-  a.abertura.carregar() // (the same film at another place: each keeps only the pictures about to show)
-  a.cogumelo?.carregar()
+  const t = relogio(pedido)
+  if (t > T.fim) return parar()
+  if (atual?.id !== pedido.id) {
+    parar()
+    atual = { id: pedido.id, quadro: 0, som: null, tela: null, poeira: filme("midia/poeira.bin"), abertura: filme("midia/poeira.bin") }
+    atual.poeira.carregar()
+    atual.abertura.carregar() // (the same film at another place: each keeps only the pictures about to show)
+    carregarFumaca()
+  }
+  const a = atual
   if (audio) {
     audio.ctx.resume()
-    a.som = tocarBomba(audio.ctx, audio.saida, audio.ctx.currentTime + (pedido.desde - Date.now()) / 1000)
+    a.som?.parar()
+    const zero = pedido.explode ? pedido.explode - T.explode : pedido.desde
+    a.som = tocarBomba(audio.ctx, audio.saida, audio.ctx.currentTime + (zero - Date.now()) / 1000, !!pedido.explode)
   }
+  if (!pedido.explode || a.tela || !pedido.caixa) return
+  a.tela = document.createElement("canvas")
+  a.tela.width = W
+  a.tela.height = H
+  a.tela.style.cssText = `position:absolute;inset:0;width:${W}px;height:${H}px;pointer-events:none`
+  document.querySelector(".stage").append(a.tela)
+  const g = a.tela.getContext("2d")
   const passo = () => {
     if (atual !== a) return
-    const t = Date.now() - pedido.desde
-    if (t > T.fim) return parar()
-    a.g.clearRect(0, 0, W, H)
-    desenhar(a.g, t, a)
+    const t = relogio(pedido)
+    if (t > T.calma + 4000) {
+      // (what's left is on his camera)
+      a.tela.remove()
+      a.poeira.fechar()
+      a.abertura.fechar()
+      return
+    }
+    g.clearRect(0, 0, W, H)
+    if (t >= T.explode) desenhar(g, t, a, pedido)
+    else a.abertura.em(ABRE)
     a.quadro = requestAnimationFrame(passo)
   }
   passo()
 }
 
-/** A film's picture at `s` seconds over the whole screen, between two of its pictures. */
-function pintar(g, f, s, alfa = 1) {
+/** A film's picture at `s` seconds filling the box, between two of its pictures. */
+function pintar(g, [x, y, w, h], f, s, alfa = 1) {
   const q = f.em(s)
   if (!q || alfa <= 0) return false
+  const e = Math.max(w / q.a.width, h / q.a.height)
+  const lugar = [x + (w - q.a.width * e) / 2, y + (h - q.a.height * e) / 2, q.a.width * e, q.a.height * e]
   g.globalAlpha = alfa
-  g.drawImage(q.a, 0, 0, W, H)
+  g.drawImage(q.a, ...lugar)
   if (q.b !== q.a && q.k > 0.02) {
     g.globalAlpha = alfa * q.k
-    g.drawImage(q.b, 0, 0, W, H)
+    g.drawImage(q.b, ...lugar)
   }
   g.globalAlpha = 1
   return true
@@ -71,127 +95,164 @@ function pintar(g, f, s, alfa = 1) {
 // here it stays on its last billows, pushing on through them, and melts into where it opens.
 const COBRE = 0.52
 const ABRE = 1.93
-function poeiraEm(g, f, abertura, t, some) {
-  if (t < T.coberto) return pintar(g, f, ((t - T.poeira) / (T.coberto - T.poeira)) * COBRE, some)
-  const u = (t - T.coberto) / (T.abre + 300 - T.coberto)
-  const troca = suave(t, T.abre - 200, T.abre + 250)
+function poeiraEm(g, c, f, abertura, t, some) {
+  if (t < T.coberto) return pintar(g, c, f, ((t - T.poeira) / (T.coberto - T.poeira)) * COBRE, some)
+  const u = (t - T.coberto) / (T.abre + 200 - T.coberto)
+  const troca = suave(t, T.abre - 200, T.abre + 200)
   // (the opening's first pictures, decoded before they're needed)
   if (t < T.abre) abertura.em(ABRE)
   if (troca < 1) {
-    const z = 1 + 0.3 * u
-    g.save()
-    g.translate(W * 0.58, H * 0.45)
-    g.scale(z, z)
-    g.translate(-W * 0.58, -H * 0.45)
-    const ok = pintar(g, f, COBRE + 0.07 * u, some)
-    g.restore()
-    if (!ok) return false
+    const z = 1 + 0.12 * u
+    const [x, y, w, h] = c
+    if (!pintar(g, [x - (w * (z - 1)) / 2, y - (h * (z - 1)) / 2, w * z, h * z], f, COBRE + 0.05 * u, some)) return false
   }
-  return troca <= 0 || pintar(g, abertura, ABRE + (Math.max(0, t - T.abre) / 1000) * 1.5, some * troca)
+  return troca <= 0 || pintar(g, c, abertura, ABRE + (Math.max(0, t - T.abre) / 1000) * 1.7, some * troca)
 }
 
-export function desenhar(g, t, { poeira, abertura, cogumelo }) {
-  if (t < 0) return
-  if (t < T.explode) alerta(g, t)
-  if (cogumelo && t >= T.explode && t < T.abre) {
-    const s = (t - T.explode) / 1000
-    const ceu = g.createRadialGradient(W / 2, H * 0.6, 80, W / 2, H * 0.6, 1250)
-    const f = Math.exp(-s * 0.5)
-    ceu.addColorStop(0, `rgb(${Math.round(120 + 130 * f)},${Math.round(44 + 80 * f)},${Math.round(20 + 24 * f)})`)
-    ceu.addColorStop(1, "rgb(20,10,24)")
-    g.fillStyle = ceu
-    g.fillRect(0, 0, W, H)
-    pintar(g, cogumelo, s * 1.16)
-  }
+function desenhar(g, t, { poeira, abertura }, { caixa, cena }) {
+  const c = [caixa.x, caixa.y, caixa.w, caixa.h]
+  g.save()
+  // (inside the frame's line, its two cut corners kept)
+  const [X, Y, L, A] = c
+  const q = L < 480 ? 16 : 26
+  g.beginPath()
+  for (const [x, y] of [[X + 3 + q, Y + 3], [X + L - 3, Y + 3], [X + L - 3, Y + A - 3 - q], [X + L - 3 - q, Y + A - 3], [X + 3, Y + A - 3], [X + 3, Y + 3 + q]]) g.lineTo(x, y)
+  g.clip()
   if (t >= T.poeira) {
-    const some = 1 - suave(t, T.abre + 750, T.abre + 1900)
-    const ok = some > 0 && poeiraEm(g, poeira, abertura, t, some)
-    // (its pictures late or missing: the screen still goes dark for the camera's change)
+    const some = 1 - suave(t, T.abre + 600, T.abre + 1700)
+    const ok = some > 0 && poeiraEm(g, c, poeira, abertura, t, some)
+    // (its pictures late or missing: the frame still goes dark for the camera's change)
     if (!ok && some > 0) {
-      g.fillStyle = `rgba(70,38,28,${suave(t, T.poeira + 300, T.coberto) * (1 - suave(t, T.abre, T.abre + 900))})`
-      g.fillRect(0, 0, W, H)
-    }
-    // the fire's glow dying in the dust, then only its dark
-    const dentro = suave(t, T.coberto - 250, T.coberto) * (1 - suave(t, T.abre, T.abre + 500))
-    if (dentro > 0) {
-      const v = g.createRadialGradient(W * 0.66, H * 0.42, 60, W * 0.6, H * 0.5, 1150)
-      const q = 1 - suave(t, T.coberto, T.abre)
-      v.addColorStop(0, `rgba(255,140,50,${0.42 * q * dentro})`)
-      v.addColorStop(0.5, `rgba(90,35,18,${0.12 * dentro})`)
-      v.addColorStop(1, `rgba(14,8,10,${0.5 * dentro})`)
-      g.fillStyle = v
-      g.fillRect(0, 0, W, H)
+      g.fillStyle = `rgba(150,92,58,${suave(t, T.poeira + 200, T.coberto) * (1 - suave(t, T.abre, T.abre + 900))})`
+      g.fillRect(...c)
     }
   }
-  // One flash, up fast and down slow, never a second one (whoever is sensitive to flashing lights).
-  const claro = t < T.explode ? 0 : Math.min(1, (t - T.explode) / 110) * (1 - suave(t, T.explode + 240, T.explode + 1500))
+  // One flash, up fast and down slow, never a second one (whoever is sensitive to flashing lights), in his frame only.
+  const claro = Math.min(1, (t - T.explode) / 110) * (1 - suave(t, T.explode + 160, T.explode + 1000))
   if (claro > 0) {
     g.fillStyle = `rgba(255,246,226,${claro})`
-    g.fillRect(0, 0, W, H)
-  }
-  if (t > T.abre) cinzas(g, t)
-}
-
-// The warning: a red glow breathing at the edges (a slow swell, no blinking), the striped band along the top, its words.
-function alerta(g, t) {
-  const k = suave(t, 0, 350) * (1 - suave(t, T.explode - 90, T.explode))
-  const pulsa = 0.5 - 0.5 * Math.cos((t / 1500) * Math.PI * 2)
-  const some = 1 - 0.6 * suave(t, T.cai, T.toca)
-  const v = g.createRadialGradient(W / 2, H / 2, 520, W / 2, H / 2, 1120)
-  v.addColorStop(0, "rgba(224,49,49,0)")
-  v.addColorStop(1, `rgba(224,49,49,${k * some * (0.3 + 0.5 * pulsa)})`)
-  g.fillStyle = v
-  g.fillRect(0, 0, W, H)
-  const y = -96 + 96 * suave(t, 100, 520) - 110 * suave(t, T.cai - 500, T.cai - 100)
-  if (y <= -96) return
-  g.save()
-  g.fillStyle = OURO
-  g.fillRect(0, y, W, 64)
-  g.beginPath()
-  g.rect(0, y, W, 64)
-  g.clip()
-  g.fillStyle = NAVY
-  for (let x = -120 + ((t * 0.07) % 96); x < W + 120; x += 96) {
-    g.beginPath()
-    g.moveTo(x, y + 64)
-    g.lineTo(x + 64, y)
-    g.lineTo(x + 112, y)
-    g.lineTo(x + 48, y + 64)
-    g.fill()
+    g.fillRect(...c)
   }
   g.restore()
-  // the plate, cut at two corners as the overlays'
-  g.fillStyle = NAVY
-  const L = 560
-  g.beginPath()
-  for (const [x, yy] of [[960 - L / 2 + 20, y], [960 + L / 2, y], [960 + L / 2, y + 74], [960 + L / 2 - 20, y + 94], [960 - L / 2, y + 94], [960 - L / 2, y + 20]]) g.lineTo(x, yy)
-  g.fill()
-  g.fillStyle = "#ff5a5a"
-  g.fillRect(960 - L / 2 + 20, y, L - 20, 4)
-  g.textAlign = "center"
-  g.textBaseline = "middle"
-  g.fillStyle = PAPEL
-  g.font = `700 46px ${FONTE}`
-  g.fillText("ALERTA NUCLEAR", 960, y + 51)
+
+  g.save()
+  if (cena === "Jogo") {
+    g.beginPath()
+    g.rect(0, 0, W, H)
+    g.rect(...DO_JOGO)
+    g.clip("evenodd")
+  }
+  // its glow on what's round the frame
+  const luz = claro * 0.75 + 0.3 * suave(t, T.explode, T.explode + 200) * (1 - suave(t, T.poeira, T.abre))
+  if (luz > 0.01) {
+    const [x, y, w, h] = c
+    const r = Math.max(w, h) * 1.5
+    const v = g.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.4, x + w / 2, y + h / 2, r)
+    v.addColorStop(0, `rgba(255,190,110,${luz * 0.7})`)
+    v.addColorStop(1, "rgba(255,150,70,0)")
+    g.globalCompositeOperation = "screen"
+    g.fillStyle = v
+    g.fillRect(x + w / 2 - r, y + h / 2 - r, r * 2, r * 2)
+    g.globalCompositeOperation = "source-over"
+  }
+  if (!menos) derramar(g, t, c, cena, poeira)
+  cinzas(g, t, c)
+  g.restore()
 }
 
-// The ash coming down after it, near and far, until the soot is gone.
-function cinzas(g, t) {
-  const k = suave(t, T.abre, T.abre + 900) * (1 - suave(t, T.limpa - 600, T.fim - 200))
+// The dust out of the frame: it bursts over its edges and rolls away, along the stand in Jogo (where the camera sits at
+// its left end), all round elsewhere. The puffs (baforada) are only its shape, each leaving with the wall, slowing down in
+// the air and thinning out; what fills them is the wall's own picture, the same billows that covered his camera.
+const N = 150
+const RL = 760 // the wall's picture as its filling: its size on the screen
+const RA = Math.round((RL * 0.66 * 9) / 16)
+let forma = null // half the screen's size: smoke has no edges to lose
+let recheio = null
+function derramar(g, t, [x, y, w, h], cena, poeira) {
+  const s0 = (t - T.coberto + 130) / 1000
+  if (s0 < -0.4 || s0 > 5) return
+  if (!recheio) {
+    const q = poeira.em(0.4)
+    if (!q) return
+    // (its billows four times, mirrored both ways, so they go on without a seam)
+    recheio = document.createElement("canvas")
+    recheio.width = 2 * RL
+    recheio.height = 2 * RA
+    const r = recheio.getContext("2d")
+    for (const ex of [1, -1])
+      for (const ey of [1, -1]) {
+        r.setTransform(ex, 0, 0, ey, ex < 0 ? 2 * RL : 0, ey < 0 ? 2 * RA : 0)
+        r.drawImage(q.a, 0, q.a.height * 0.34, q.a.width, q.a.height * 0.66, 0, 0, RL, RA)
+      }
+  }
+  if (s0 < 0) return
+  if (!forma) {
+    forma = document.createElement("canvas")
+    forma.width = W / 2
+    forma.height = H / 2
+  }
+  const m = forma.getContext("2d")
+  m.setTransform(1, 0, 0, 1, 0, 0)
+  m.globalCompositeOperation = "source-over"
+  m.clearRect(0, 0, W / 2, H / 2)
+  m.setTransform(0.5, 0, 0, 0.5, 0, 0)
+  const faixa = cena === "Jogo"
+  for (let i = 0; i < N; i++) {
+    const [a, b, d, e] = [acaso(i), acaso(i + 200), acaso(i + 400), acaso(i + 600)]
+    const s = s0 - a * 0.45 - (i / N) * 0.3
+    const vida = 1.5 + 1.7 * b
+    if (s < 0 || s > vida) continue
+    const anda = 1 - Math.exp(-s * 1.9)
+    let px, py, tam
+    if (faixa && i % 5) {
+      // along the band, low, its front rolling
+      const longe = 120 + 1620 * d ** 1.1
+      px = x + w * 0.75 + longe * anda
+      py = H - 6 - 95 * e * (0.45 + 0.55 * anda) - 20 * s
+      tam = 90 + 80 * b
+    } else {
+      const ang = a * Math.PI * 2
+      const [cx, cy] = [Math.cos(ang), Math.sin(ang)]
+      const ate = Math.min((w / 2) / Math.max(0.01, Math.abs(cx)), (h / 2) / Math.max(0.01, Math.abs(cy)))
+      const r = ate * 0.9 + (60 + 0.42 * Math.min(w, h) * d) * anda
+      px = x + w / 2 + cx * r
+      py = y + h / 2 + cy * r - 20 * s
+      tam = 0.2 * Math.min(w, h) + 60 + 50 * b
+    }
+    baforada(m, px, py, tam * (0.55 + 0.75 * Math.sqrt(s / vida)), s / vida, 1, a * 6.3 + (b - 0.5) * s * 1.1)
+  }
+  // (each puff's own grey stays as its relief)
+  m.globalCompositeOperation = "source-atop"
+  m.globalAlpha = 0.86
+  const anda = 260 * (1 - Math.exp(-s0 * 0.9))
+  for (let px = (anda % (2 * RL)) - 2 * RL; px < W; px += 2 * RL) for (let py = H - 14 * s0; py > -2 * RA; py -= 2 * RA) m.drawImage(recheio, px, py)
+  m.globalAlpha = 1
+  g.globalAlpha = 0.97
+  g.drawImage(forma, 0, 0, W, H)
+  g.globalAlpha = 1
+}
+
+// The ash coming down around him and over the stand after it, a few seconds.
+function cinzas(g, t, [x0, y0, w, h]) {
+  const k = suave(t, T.abre, T.abre + 900) * (1 - suave(t, T.calma, T.calma + 3500))
+  if (k <= 0) return
   const s = (t - T.abre) / 1000
-  for (let i = 0; i < 110; i++) {
+  const topo = Math.max(0, y0 - 60)
+  const alto = H - topo + 40
+  for (let i = 0; i < 90; i++) {
     const perto = 0.4 + 0.9 * acaso(i + 20)
-    const y = ((acaso(i) * 1200 + s * (70 + 80 * perto)) % 1200) - 60
-    const x = acaso(i + 60) * W + Math.sin(s * (0.7 + acaso(i + 5)) + i) * 40 * perto
-    // flakes: small, soft, turning as they fall; the few near ones out of focus; here and there a spark
-    const longe = i % 11 !== 0
+    const y = topo + ((acaso(i) * alto + s * (38 + 44 * perto)) % alto) - 20
+    const x = acaso(i + 60) * W + Math.sin(s * (0.7 + acaso(i + 5)) + i) * 26 * perto
+    // flakes: small, soft, turning as they fall; here and there a spark
     const faisca = i % 13 === 0
-    const r = longe ? 1.4 + 2.2 * perto : 9 + 9 * acaso(i + 90)
+    const r = 1.2 + 1.9 * perto
+    // (thicker by the camera than far from it)
+    const longe = Math.hypot(Math.max(0, x - x0 - w, x0 - x), Math.max(0, y - y0 - h, y0 - y))
     g.save()
     g.translate(x, y)
     g.rotate(s * (acaso(i + 8) - 0.5) * 4 + i)
     g.scale(1, 0.3 + 0.7 * Math.abs(Math.sin(s * 1.7 + i)))
-    g.globalAlpha = k * (longe ? 0.35 + 0.45 * acaso(i + 31) : 0.1)
+    g.globalAlpha = k * (0.35 + 0.45 * acaso(i + 31)) * (0.35 + 0.65 * Math.exp(-longe / 500))
     g.fillStyle = faisca ? "#ffab54" : i % 3 ? "#b9b2ad" : "#77706d"
     g.beginPath()
     g.ellipse(0, 0, r, r * (0.5 + 0.4 * acaso(i + 44)), 0, 0, Math.PI * 2)

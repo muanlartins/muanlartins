@@ -38,7 +38,7 @@
 //   dedicar(login, ms)         comes forward, arms up (a goal dedicated to them)
 //   natal(sim)                 Santa's hat on everyone, a garland and lights on the rail and lights along the top
 //                              (arquibancada-natal.js)
-//   bomba({ desde })           the Bomba on his camera (bomba/tempo.js): they duck, and come back singed with marks for it
+//   bomba({ desde, explode })  the Bomba on his camera (bomba/tempo.js): they duck, laugh as it fails, and come back singed
 //   grinch(sim)                the Grinch camera filter is on: the Christmas lights go out (and back when he goes)
 //   confete()                  confetti without a goal (a Christmas sub)
 //   elfos                      the Christmas Pix's elves (caos-natal.js): pedir(logins) bakes those fans in an elf's
@@ -63,7 +63,7 @@ import {
   desenharReservado, desenharVeiculo, veiculoPronto,
 } from "./camarote.js"
 import { SEQUENCIAS, posesDe, quadroDe } from "./torcedor3d/sequencias.js"
-import { T as BOMBA, suave as rampa, mola, acaso as acasoDe } from "./bomba/tempo.js"
+import { T as BOMBA, relogio as relogioDaBomba, suave as rampa, mola, acaso as acasoDe } from "./bomba/tempo.js"
 import { baforada, carregarFumaca } from "./bomba/arte.js"
 
 const POSES = ["parado", "cima", "aceno", "palmas", "triste", "pisca"]
@@ -1107,6 +1107,11 @@ export function criarArquibancada(tela, opcoes = {}) {
       }
       return // nobody starts anything else in a tight end
     }
+    // The Bomba on his head, failed but there: a few never take their eyes off it, the rest get on with it.
+    if (armada) {
+      const nervosos = sentados.filter((f) => f.vida?.tipo === "nervoso" || f.pendente?.vida?.tipo === "nervoso").length
+      if (nervosos < Math.round(n * 0.2) && livres.length) pendurar(um(), { tipo: "nervoso", fase: Math.random() * 3000, ms: sorte(4000, 9000) })
+    }
     if (emburrarEm && agora >= emburrarEm) {
       emburrarEm = 0
       for (let i = Math.min(livres.length, 1 + Math.floor(Math.random() * Math.min(3, n / 3))); i > 0; i--) pendurar(um(), { tipo: "emburrado", ms: sorte(5000, 8000) })
@@ -1549,37 +1554,32 @@ export function criarArquibancada(tela, opcoes = {}) {
   }
 
   // The whole stand's moment, `x` along it.
-  // The Bomba (bomba/tempo.js): everyone is someone, by where they sit (`papel`), and does things at their own moment.
-  // With the siren some bite their nails, some hold their heads, some look for where it comes from, one films it with
-  // the phone, two argue, one thinks it's great. It falls and they go under the riser, the slow ones late; it doesn't go
-  // off, and heads come up one at a time; at 00 and nothing they laugh and clap it, and it goes. Afterwards they come up
-  // ashen and smoking, look at each other, cough, and it ends as a party, with marks.
-  const PAPEIS = ["nervoso", "olhando", "maos_na_cabeca", "telefone", "nega", "olhando", "joia", "nervoso", "conversaD", "conversaE", "maos_na_cabeca", "olhando"]
+  // The Bomba (bomba/tempo.js): everyone does things at their own moment, by where they sit.
+  // At the whistle they look for where it comes from; it falls and they go under the riser, the slow ones late; it
+  // doesn't go off, and heads come up one at a time; at 00 and nothing they laugh and clap it, and go back to the match, a
+  // few of them never at ease while it's there (`armada`). The second click blows it up with
+  // no warning. Afterwards they come up ashen and smoking, look at each other, cough, and it ends as a party, with marks.
+  let armada = false
   const ALIVIO = ["riD", "palmas", "riE", "joia", "pula", "palmas"]
   const FESTA = ["palmas", "pula", "riD", "danca", "palmas", "joia", "riE", "acena"]
   const NOTAS = ["10", "9,5", "10", "8", "DE NOVO!", "10", "9,9"]
-  const papelDe = (f) => PAPEIS[f.ordemBomba % PAPEIS.length]
   const alivioDe = (f) => ALIVIO[Math.floor(acasoDe(f.ordemBomba + 31) * ALIVIO.length)]
   const festaDe = (f) => FESTA[Math.floor(acasoDe(f.ordemBomba + 47) * FESTA.length)]
   const temNota = (f) => f.ordemBomba % 5 === 2
-  /** When this one is up again after it: in Jogo, as the camera leaves the stand; elsewhere, once the dust is gone. */
-  const voltaDe = (f) => (evento.zoom ? BOMBA.volta - 250 : BOMBA.abre + 1500) + acasoDe(f.ordemBomba + 3) * 950
+  /** When this one is up again after it, out of the dust as it rolls away. */
+  const voltaDe = (f) => BOMBA.volta + acasoDe(f.ordemBomba + 3) * 950
   function bombardear(m, x, t, f, k) {
     f.ordemBomba ??= Math.round(x / 40) // (came in after it started)
     const a = acasoDe(f.ordemBomba)
     const b = acasoDe(f.ordemBomba + 13)
     const ms = (desde) => Math.max(0, t - desde) * (0.88 + 0.24 * b)
     const fundo = 4.9 * k // all of them under the riser's line
-    const some = BOMBA.cai + 60 + a * 480
+    const some = BOMBA.cai + 120 + a * 480
     if (t < some) {
-      const em = 180 + a * 1300
-      if (t > em && filme(m, f, papelDe(f), ms(em))) {
-        // (frightened ones tremble)
-        if (!menos && ["nervoso", "maos_na_cabeca"].includes(papelDe(f))) m.dx = Math.sin(t / 31 + x) * 0.9 * rampa(t, em, em + 500)
-      } else m.pose = Math.floor((t + b * 900) / (480 + 300 * a)) % 2 ? "olhaE" : "olhaD"
+      m.pose = Math.floor((t + b * 900) / (480 + 300 * a)) % 2 ? "olhaE" : "olhaD"
       return
     }
-    if (t < BOMBA.explode + 60) {
+    if (t < BOMBA.explode) {
       if (!filme(m, f, "maos_na_cabeca", ms(some))) m.pose = "triste"
       const abaixo = mola(t, some, some + 300)
       // up to look, each when they dare; down at a beep that startles them; up again
@@ -1596,8 +1596,12 @@ export function criarArquibancada(tela, opcoes = {}) {
       return
     }
     const sai = voltaDe(f)
-    m.dy = fundo * (1 - mola(t, sai, sai + 480))
-    const limpa = BOMBA.limpa + a * 380
+    // (caught off guard: each goes down in their own fright, some late)
+    const cai = BOMBA.explode + 40 + a * 300
+    if (t < cai + 260 && !filme(m, f, "maos_na_cabeca", ms(cai - 200))) m.pose = "triste"
+    m.dy = t < sai ? fundo * rampa(t, cai, cai + 230) : fundo * (1 - mola(t, sai, sai + 480))
+    if (t < cai + 260) return
+    const limpa = BOMBA.espana + a * 380
     const limpo = rampa(t, limpa, limpa + 420)
     // ashen, not darker: the colour gone out of them, skin and all
     m.cinza = 1 - limpo
@@ -1606,8 +1610,8 @@ export function criarArquibancada(tela, opcoes = {}) {
       return
     }
     const festa = sai + 1150 + b * 500
-    if (temNota(f) && t > BOMBA.placas - 250 && t < BOMBA.limpa) m.pose = "cima"
-    else if (t > festa && t < BOMBA.fim - 200) {
+    if (temNota(f) && t > BOMBA.placas - 250 && t < BOMBA.espana) m.pose = "cima"
+    else if (t > festa && t < BOMBA.calma - 200) {
       if (!filme(m, f, festaDe(f), ms(festa))) m.pose = "palmas"
     } else if (t > sai + 420) {
       // dazed: a blink, a look at the one beside, a cough
@@ -1621,7 +1625,7 @@ export function criarArquibancada(tela, opcoes = {}) {
   /** After the fans, over them: the smoke off their heads and the marks. */
   function depoisDaBomba(agora) {
     const t = agora - evento.em
-    if (t < BOMBA.abre || t > BOMBA.fim) return
+    if (t < BOMBA.abre || t > BOMBA.calma) return
     for (const f of sentados) {
       if (!f.alvo || f.saiu != null || !fotosDe(f)) continue
       const k = kDe(f)
@@ -1631,18 +1635,18 @@ export function criarArquibancada(tela, opcoes = {}) {
         const lado = acasoDe(f.ordemBomba + 9) - 0.5
         for (let n = 0; n < 9; n++) {
           const em = sai + 200 + n * (300 + 70 * acasoDe(f.ordemBomba + n * 7))
-          if (em > BOMBA.limpa) break
+          if (em > BOMBA.espana) break
           const d = (t - em) / 1250
           if (d > 0 && d < 1) baforada(g, f.x + (lado * 0.9 + (acasoDe(n * 3 + f.ordemBomba) - 0.5) * 0.9 + lado * d * 1.6) * k, f.pe - (4.0 + 2.1 * d) * k, (0.55 + 1.25 * Math.sqrt(d)) * k, d, 0.62 - n * 0.05, n * 2.1 + lado)
         }
-        for (const [em, v, tam] of [[sai - 60, 900, 2.6], [BOMBA.limpa + acasoDe(f.ordemBomba) * 380 + 80, 800, 2.9]]) {
+        for (const [em, v, tam] of [[sai - 60, 900, 2.6], [BOMBA.espana + acasoDe(f.ordemBomba) * 380 + 80, 800, 2.9]]) {
           const d = (t - em) / v
           if (d > 0 && d < 1) baforada(g, f.x + lado * d * k, f.pe - (1.6 + 0.9 * d) * k, (1.1 + tam * Math.sqrt(d) * 0.6) * k, d, 0.72, lado * 5)
         }
       }
       if (!temNota(f)) continue
       const em = BOMBA.placas + acasoDe(f.ordemBomba + 5) * 420
-      const sobe = mola(t, em, em + 320) * (1 - rampa(t, BOMBA.limpa - 250, BOMBA.limpa))
+      const sobe = mola(t, em, em + 320) * (1 - rampa(t, BOMBA.espana - 250, BOMBA.espana))
       if (t < em || sobe <= 0) continue
       const nota = NOTAS[Math.floor(f.ordemBomba / 5) % NOTAS.length]
       const larg = nota.length > 4 ? 4.3 * k : 2.5 * k
@@ -3137,16 +3141,21 @@ export function criarArquibancada(tela, opcoes = {}) {
       }
     },
     confete: () => soltarConfete(),
-    /** The Bomba (bomba/tempo.js): `desde` its clock's zero, epoch ms; `cancelar` ends it. */
-    bomba({ desde, cena, cancelar = false } = {}) {
+    /**
+     * The Bomba (bomba/tempo.js): `desde` its clock's zero and `explode` its second click, epoch ms; `cancelar` ends it.
+     * Two moments, one as it falls and one as it goes off; between them the stand is itself.
+     */
+    bomba({ desde, explode, cancelar = false } = {}) {
+      armada = !cancelar && !explode
       if (cancelar) {
         if (evento?.tipo === "bomba") evento = null
         return
       }
-      const t = Date.now() - desde
-      if (!(t < BOMBA.fim)) return
+      const ate = explode ? BOMBA.calma : BOMBA.espera
+      const t = relogioDaBomba({ desde, explode })
+      if (!(t < ate)) return
       const agora = performance.now()
-      evento = { tipo: "bomba", em: agora - t, ms: BOMBA.fim, placa: null, x0: null, zoom: cena === "Jogo" }
+      evento = { tipo: "bomba", em: agora - t, ms: ate, placa: null, x0: null }
       for (const f of todas.values()) f.mov = null
       if (foco) foco.ate = Math.min(foco.ate, agora + 360)
       agito("bomba", agora)
@@ -3154,7 +3163,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       const fila = sentados.filter((f) => f.alvo).sort((a, b) => a.x - b.x)
       fila.forEach((f, i) => {
         f.ordemBomba = i
-        if (temVida(f)) quererSeqs(f, [papelDe(f), "maos_na_cabeca", festaDe(f), alivioDe(f)])
+        if (temVida(f)) quererSeqs(f, ["maos_na_cabeca", festaDe(f), alivioDe(f)])
       })
     },
     elfos: {

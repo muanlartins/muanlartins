@@ -1001,6 +1001,7 @@
           "qual a tua sensibilidade?", "bora subir hoje", "kkkkkkk", "salvou demais", "essa defesa foi de outro planeta, não acredito que entrou"]
         const placar = [0, 0]
         let tenso = false
+        let bomba = null
         let demoCaos = 0
         const say = (login, text) => apply(`@display-name=${login} :${login}!${login}@x PRIVMSG #${CHANNEL} :${text}`)
         const random = () => [...naArquibancada].filter((l) => l !== CHANNEL)[Math.floor(Math.random() * Math.max(1, naArquibancada.size - 1))] ?? CHANNEL
@@ -1056,8 +1057,8 @@
           5: () => say(random(), "!brinde"),
           6: () => say(random(), "!bola"),
           y: () => say(random(), "!banheiro"),
-          // The Bomba, whole.
-          7: () => stand.bomba({ desde: Date.now() }),
+          // The Bomba: once it falls, again it goes off.
+          7: () => stand.bomba((bomba = bomba && !bomba.explode ? { ...bomba, explode: Date.now() } : { desde: Date.now() })),
           a: () => say(random(), "!soneca"),
           1: () => {
             tenso = !tenso
