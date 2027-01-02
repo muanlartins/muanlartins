@@ -48,6 +48,7 @@ export const PEOPLE = {
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
   o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
   nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
+  lufe_0407: { name: "Lufe", where: "twitch", login: "lufe_0407", url: "https://www.twitch.tv/lufe_0407" },
   talveztales: { name: "TalvezTales", where: "twitch", login: "talveztales", url: "https://www.twitch.tv/talveztales" },
 } satisfies Record<string, Person>
 
@@ -170,11 +171,15 @@ export const SHIPPED: Shipped[] = [
     front: "comunidade",
     // TODO(Luan): rascunho da linha, revisar
     title: "Jogos pelo celular",
-    text: "Quiz, STOP, Último de Pé, desenho, bomba das palavras, dança, faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
+    text: "Quiz, STOP, Último de Pé, desenho, bomba das palavras, dança, faroeste, damas e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
-    credits: [{ by: "talveztales", about: "O relógio do desenho, que cai a cada acerto, e a escolha do tema" }],
+    credits: [
+      { by: "talveztales", about: "O relógio do desenho, que cai a cada acerto, e a escolha do tema" },
+      { by: "lufe_0407", about: "As damas" },
+    ],
     news: [
-      { date: "2027-01-01", text: "STOP na redação do jornal, com voto nas respostas, e Último de Pé: três provas seguidas (batatinha frita 1, 2, 3, biscoito e ponte de vidro) até sobrar um." },
+      { date: "2027-01-02", text: "STOP na redação do jornal, com voto nas respostas, e Último de Pé: três provas seguidas (batatinha frita 1, 2, 3, biscoito e ponte de vidro) até sobrar um." },
+      { date: "2027-01-02", text: "Damas na praça: dois jogam com tampinhas de garrafa e a sala escolhe pra quem torcer." },
       { date: "2027-01-01", text: "Cada jogo que termina fica no Museu e no perfil de quem jogou, com a foto do pódio, e a bomba das palavras ganhou o pódio dela." },
       { date: "2027-01-01", text: "No desenho, cada acerto tira 10 segundos do relógio e dá pra escolher o tema. No celular ficou mais fácil ver, desenhar e digitar, com mais tempo." },
       { date: "2026-12-31", text: "Dois jogos novos pra sala inteira: um desenha e o resto adivinha, no ateliê, e a bomba das palavras, no São João." },
@@ -184,6 +189,7 @@ export const SHIPPED: Shipped[] = [
       media("jogos-celular-ultimodepe", "Último de Pé: a gata gigante de corda se vira com os olhos acesos e a galera de agasalho numerado congela no pátio"),
       media("jogos-celular-vidro", "A ponte de vidro, no circo à noite: um pula por vez, de memória, e quem caiu vota no lado"),
       media("jogos-celular-stop", "O STOP na redação do jornal: cada um na sua mesa, batendo as respostas na máquina de escrever"),
+      media("jogos-celular-damas", "As damas na mesa da praça: os dois jogadores, as tampinhas amarelas e vermelhas no tabuleiro e a torcida em volta"),
       media("jogos-celular-podio", "A foto do pódio da bomba das palavras: os três primeiros nos degraus de palha, no São João, e o resto da roda em volta"),
       media("jogos-celular-desenho", "O desenho no ateliê: o artista de boina pinta a tela gigante e a galera de avental dá os palpites"),
       media("jogos-celular-bomba", "A bomba das palavras no São João: a roda de chapéu de palha em volta da fogueira e a sílaba da vez"),
@@ -214,7 +220,7 @@ export const SHIPPED: Shipped[] = [
     title: "Galvão comentarista",
     text: "Uma IA assiste à partida, ouve a minha narração, comenta por voz e conversa comigo e com o chat.",
     // TODO(Luan): rascunho da linha, revisar
-    news: [{ date: "2027-01-01", text: "Escreve “Galvão” no chat e ele te responde por voz. Ele fica pra conversa entre as partidas e lembra de quem volta." }],
+    news: [{ date: "2027-01-01", text: "Agora ele só fala quando chamam: manda !galvao no chat e ele te responde por voz. E ganhou um personagem do lado da call, que mostra quando está ouvindo, pensando ou falando." }],
     media: [media("galvao-comentarista", "O replay de um gol na final da torcida, com a fala do Galvão numa placa embaixo do placar e o aviso de voz de IA")],
   },
   {
@@ -538,6 +544,7 @@ export const SHIPPED: Shipped[] = [
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
     news: [
+      { date: "2027-01-01", text: "Tabela com o rosto e o nome de cada um do time, e a próxima partida em destaque" },
       { date: "2026-12-31", text: "Times montados na mão e partidas desiguais, tipo 2v4" },
       { date: "2026-12-30", text: "Rodízio de duplas, todos contra todos, grupos, quem ganha fica e repescagem" },
       { date: "2026-12-29", text: "Pódio também nas partidas de dois times" },

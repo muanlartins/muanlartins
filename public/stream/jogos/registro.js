@@ -2,6 +2,8 @@
 // page): `resultado(j)` reads who played and how it went from the state the room sends the screen; `criarRegistro` sends
 // it, once per change, and the podium's picture (foto.js) once per game.
 
+import { donoDe } from "./damas/regras.js"
+
 const porLugar = (ranking, mais = () => ({})) => ranking.map((x) => ({ login: x.login, lugar: x.lugar, pontos: x.pontos, ...mais(x.login) }))
 
 /** The record of a finished game, or null: fewer than two people, or nobody did a thing. */
@@ -29,6 +31,12 @@ export function resultado(j) {
   } else if (j.nome === "quiz") {
     gente = porLugar(j.ranking, (l) => ({ certas: j.certas?.[l] ?? 0 }))
     Object.assign(base, { titulo: j.titulo, total: j.total })
+  } else if (j.nome === "damas") {
+    // who won it, and how many pieces each took
+    const v = j.resultado.vencedor
+    gente = j.lutadores.map((login, k) => ({ login, lugar: v === null || v === k ? 1 : 2, tomadas: 12 - [...j.casas].filter((x) => donoDe(x) === 1 - k).length }))
+    gente.sort((a, b) => a.lugar - b.lugar)
+    if (v === null) base.empate = true
   } else {
     // a duel: the rounds each won; in the dance, its points and who the crowd liked
     const placar = j.resultado?.placar

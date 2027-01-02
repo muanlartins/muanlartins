@@ -188,9 +188,10 @@
         const lista = [...(avisosDemo ?? avisosDaLive())].reverse()
         $("sem-avisos").hidden = lista.length > 0
         $("avisos").replaceChildren(
-          ...lista.map(({ nome, texto, em }) => {
+          ...lista.map(({ nome, texto, em, visto = em }) => {
             const li = document.createElement("li")
-            li.classList.toggle("fresh", Date.now() - em < FRESH_MS)
+            // Lit from when it got here, not from when it happened: one that came late never lit (2027-01-01).
+            li.classList.toggle("fresh", Date.now() - visto < FRESH_MS && visto - em < 10 * 60000)
             const what = document.createElement("span")
             what.className = "what"
             const quem = document.createElement("strong")

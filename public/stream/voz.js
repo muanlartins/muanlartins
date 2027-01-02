@@ -7,6 +7,7 @@
 import { criarVivo } from "./torcedor3d/vivo.js"
 import { ehReceita, exibido, receitaPadraoDe } from "./torcedor3d/elenco.js"
 import { torcedorDe } from "./torcedor3d/antigo.js"
+import { GALVAO } from "./galvao-personagem.js"
 import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
 
 const PERFIL_API = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
@@ -89,6 +90,60 @@ export function ouvirCall({ endereco = params.get("voz") || "http://127.0.0.1:87
   }
 }
 
+/**
+ * Galvão, the AI commentator (scripts/comentarista/servidor.mjs), as one more in the call (Luan, 2027-01-01: "um mini
+ * galvão… como se fosse alguém na call do discord comigo"): `membro` (or null, when he can't be heard), `fase` (ouvindo,
+ * atento: he heard his name, pensando, querendo: his answer waits for Luan to stop, falando, poupando), `nivel()` how
+ * loud he is now, from his line's `boca`, and `aoMudar(fn)`. It all comes from the "Sons" source (tocador.html). `demo`: one of the phases, or "1" for all in turns.
+ */
+export function ouvirGalvao({ demo = params.get("galvao") } = {}) {
+  const membro = { id: "galvao", nome: "Galvão IA", ref: GALVAO, mudo: false, surdo: false }
+  const g = { membro: null, fase: "ouvindo" }
+  const ouvintes = new Set()
+  let falas = [] // { de, boca }, one after the other as the scenes play them
+  const mudar = ({ fase, aqui }) => {
+    g.fase = fase
+    g.membro = aqui ? membro : null
+    membro.mudo = fase === "poupando"
+    for (const fn of ouvintes) fn()
+  }
+  const dizer = ({ boca, dura }) => {
+    const agora = performance.now()
+    falas = falas.filter((f) => f.ate > agora)
+    const de = Math.max(agora + 80, falas.at(-1)?.ate ?? 0)
+    falas.push({ de, ate: de + dura * 1000, boca })
+  }
+  if (demo) {
+    const fases = demo === "1" ? ["ouvindo", "atento", "pensando", "querendo", "falando"] : [demo]
+    let n = 0
+    const passar = () => {
+      const fase = fases[n++ % fases.length]
+      mudar({ fase, aqui: true })
+      if (fase === "falando") dizer({ dura: 3, boca: Array.from({ length: 60 }, (_, i) => 0.2 + 0.8 * Math.abs(Math.sin(i * 0.9))) })
+    }
+    setTimeout(passar, 400)
+    setInterval(passar, 3000)
+  } else {
+    let ouvidoEm = 0
+    new BroadcastChannel("galvao").onmessage = ({ data: d }) => {
+      ouvidoEm = performance.now()
+      if (d.calar) falas = []
+      else if (d.boca) dizer(d)
+      else if ("aqui" in d && (d.fase !== g.fase || d.aqui !== !!g.membro)) mudar(d)
+    }
+    // "Sons" gone quiet: nobody knows of him
+    setInterval(() => g.membro && performance.now() - ouvidoEm > 6000 && mudar({ fase: "ouvindo", aqui: false }), 1000)
+  }
+  return Object.assign(g, {
+    aoMudar: (fn) => ouvintes.add(fn),
+    nivel() {
+      const agora = performance.now()
+      const f = falas.find((x) => agora >= x.de && agora < x.ate)
+      return f ? (f.boca[Math.floor((agora - f.de) / 50)] ?? 0) : 0
+    },
+  })
+}
+
 // The demo's call: Luan and up to nine others, one of them without a link (their Discord name only), taking turns, now and
 // then talking over each other, now and then quiet. ?pessoas=<n> how many besides Luan.
 function iniciarDemo(mudar, bruto, st) {
@@ -164,6 +219,7 @@ export async function lerAparencias(logins) {
 
 /** Whom to draw for a member: { ref, cor } (their character, or a plain default seeded by their Discord id). */
 export function quemDesenhar(m) {
+  if (m.ref) return { ref: m.ref, cor: "" } // Galvão's own
   if (!m.login) return { ref: receitaPadraoDe(`d${String(m.id).slice(-16)}`), cor: "" }
   const aparencia = looks.get(m.login) ?? null
   const ref = exibido(aparencia, m.login)

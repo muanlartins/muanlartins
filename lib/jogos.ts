@@ -17,6 +17,7 @@ export interface Participante {
   certas?: number
   palavras?: number
   desenhos?: number
+  tomadas?: number
   rodadas?: number
   votos?: number
   /** STOP's: answers nobody else gave, and how many times they shouted it. */

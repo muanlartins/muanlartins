@@ -486,6 +486,9 @@ pix_in_draw = (pix, {"pos": (64, 244), "crop": PIX_BAND, "bounds": (640, 181)})
 # boost, whom the camera follows, the goals, the end); his camera and its filters (the Narrador filter) at the bottom
 # left, which the page frames at 480×270. The alerts and the Pix band come under the scorebug, over the game, as they
 # do in the game scene.
+# The camera stays UNDER the page (2027-01-01: Luan had raised it by hand, the screens' stinger and the podium going over
+# it): the captions, the AI commentator's plate and the call's cards sit on it, and the frame's cut corners cover its
+# square ones. So whatever fills the screen in a page over the camera must leave its hole clear (a clip-path).
 championship = browser("Overlay · Campeonato", "campeonato.html")
 in_championship = {"pos": (40, 770), "bounds": (480, 270)}
 GAME_FULL = {"pos": (0, 0), "bounds": (1920, 1080), "scale_filter": "area"}
