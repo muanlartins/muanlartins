@@ -147,13 +147,13 @@ ROSTO = {
              ]},
         # an open grin, every upper tooth showing, full cheeks and a wide jaw
         {"id": "sorrisao", "nome": "Sorrisão", "padrao": False,
-         "morfos": {"boca_larga": 1, "Fcl_MTH_Fun": .7, "rosto_bochecha": 1.6, "rosto_queixo": -1.6},
+         "morfos": {"boca_larga": 1, "Fcl_MTH_Fun": .7, "rosto_bochecha": 2.6, "rosto_queixo": -2.4},
          "desenho": [
              {"forma": "linha", "em": "boca", "espelho": True, "fechado": True, "cor": "#6e2a2f", "modo": "source-over",
               "pts": [[-.02, -.3], [.6, -.34], [1.1, -.5], [1.5, -.82], [1.38, -.1], [1.0, .5], [.5, .84], [-.02, .94]]},
              {"forma": "linha", "em": "boca", "espelho": True, "fechado": True, "cor": DENTE, "modo": "source-over",
               "pts": [[-.02, -.22], [.6, -.26], [1.08, -.41], [1.38, -.64], [1.22, -.05], [.9, .34], [.45, .55], [-.02, .62]]},
-         ] + [{"forma": "linha", "em": "boca", "espelho": True, "pts": p, "cor": "#a98f7c", "largura": .03}
+         ] + [{"forma": "linha", "em": "boca", "espelho": True, "pts": p, "cor": "#a98f7c", "modo": "source-over", "largura": .03}
               for p in ([[0, -.2], [0, .6]], [[.38, -.23], [.36, .55]], [[.74, -.29], [.69, .43]], [[1.06, -.39], [.99, .22]])]
          + [{"forma": "linha", "em": "boca", "espelho": True, "pts": [[1.25, -1.9], [1.72, -1.3], [1.85, -.6], [1.72, .1]], "cor": TRACO,
              "largura": .07, "alfa": .7}]},

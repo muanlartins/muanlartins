@@ -390,8 +390,8 @@ def lambido(m):
     pulled back over the ears, a full nape. The second colour is the darker streaks (grey hair's)."""
     def linha(az):
         a = abs(az)
-        if a < 48: return 62 + 3 * math.cos(math.radians(az * 3.7))   # the temples recede a little
-        if a < 72: return 59 + (a - 48) / 24 * 34
+        if a < 48: return 66 + 3 * math.cos(math.radians(az * 3.7))   # the temples recede a little
+        if a < 72: return 63 + (a - 48) / 24 * 30
         if a < 100: return 93 + (a - 72) / 28 * 3
         return 96 + 30 * math.sin(math.radians(min(90, (a - 100) * 1.5)))
 

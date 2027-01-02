@@ -13,12 +13,10 @@
     "sobrancelha": "reta",
     "nariz": "batata",
     "boca": "sorrisao",
-    "marcas": [
-      "rugas-de-mestre"
-    ],
+    "marcas": [],
     "corOlhos": "#3b2a20",
-    "corSobrancelha": "#6f665d",
-    "olhosTam": -0.7,
+    "corSobrancelha": "#5d534a",
+    "olhosTam": -1,
     "narizTam": -1,
     "queixo": -0.5,
     "bochecha": 0.9,
@@ -28,23 +26,23 @@
     "cabelo": {
       "id": "cabelo-lambido",
       "cores": [
-        "#b3b1ad",
-        "#86827d"
+        "#77726d",
+        "#b5b1aa"
       ]
     },
     "cima": {
       "id": "paleto-com-colete",
       "cores": [
-        "#5f6f96",
-        "#f4f5f7",
-        "#3a4768"
+        "#2c3450",
+        "#3f63b8",
+        "#1c2338"
       ]
     },
     "baixo": {
       "id": "calca",
       "cores": [
-        "#4a587c",
-        "#3a4768"
+        "#2c3450",
+        "#1c2338"
       ]
     },
     "pes": {
