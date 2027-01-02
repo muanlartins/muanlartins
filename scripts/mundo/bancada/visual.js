@@ -167,7 +167,8 @@ void main(){
     if (r > 0.0) {
       vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, N), r2 = cross(N, dx);
       float det = dot(dx, r1);
-      N = normalize(abs(det) * N - sign(det) * r * (dFdx(t.g) * r1 + dFdy(t.g) * r2));
+      vec3 m = abs(det) * N - sign(det) * r * (dFdx(t.g) * r1 + dFdy(t.g) * r2); float mm = dot(m, m);
+      if (mm > 0.0) N = m * inversesqrt(mm); // nothing to lean on in a sliver of a triangle
     }
   }
   // a wash of paint over big surfaces, so nothing is one flat colour
@@ -238,7 +239,7 @@ export function criarMateriais({ H, pintura, luzes, pinta = 1 }) {
       gl_FragColor = vec4((mix(vCor.rgb, vec3(0.8, 0.9, 1.0), 0.5 * pow(1.0 - f, 2.0)) * 1.0 + vec3(0.2, 0.3, 0.55) * pulso) * uForca, 1.0); }` })
   // the Σ: a cut gem, each facet its own blue, light moving inside it
   const sigma = new THREE.ShaderMaterial({ uniforms: { uTempo: tempo, uPintura: pintura, uForca: { value: 1 + (H.brilho - 1) * 0.3 } }, vertexShader: VL, fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray uPintura; uniform float uTempo; uniform float uForca; varying vec3 vN; varying vec3 vW;
-    void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N;
+    void main(){ vec3 N = cross(dFdx(vW), dFdy(vW)); N = dot(N, N) > 0.0 ? N * inversesqrt(dot(N, N)) : normalize(vN); vec3 V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N;
       vec3 R = reflect(-V, N);
       vec3 dentro = vW + refract(-V, N, 0.75) * 0.5;
       float n = texture(uPintura, vec3(dentro.xy / 2.6 + vec2(uTempo * 0.02, -uTempo * 0.03), 9.0)).g;
@@ -405,7 +406,8 @@ export function criarFinal(render, H) {
   tri.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
   const cam = new THREE.Camera(), quadro = new THREE.Mesh(tri); quadro.frustumCulled = false
   const passe = (frag, uniforms) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms, vertexShader: "varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: "varying vec2 vUv; " + frag })
-  const baixar = passe(`uniform sampler2D t; uniform vec2 px; uniform float primeiro; vec3 f(vec2 o){ vec3 k = texture2D(t, vUv + o * px).rgb; if (primeiro > 0.5) { float m = max(k.r, max(k.g, k.b)); k = k * (smoothstep(1.02, 1.5, m) * 0.9 + 0.016 * m * m); k = min(k, vec3(3.0)); } return k; }
+  const baixar = passe(`uniform sampler2D t; uniform vec2 px; uniform float primeiro; vec3 f(vec2 o){ vec3 k = texture2D(t, vUv + o * px).rgb; if (primeiro > 0.5) { if (!(dot(k, k) < 1e6)) return vec3(0.0); // not a number: one bad dot would spread over the whole glow
+  float m = max(k.r, max(k.g, k.b)); k = k * (smoothstep(1.02, 1.5, m) * 0.9 + 0.016 * m * m); k = min(k, vec3(3.0)); } return k; }
     void main(){ vec3 k = f(vec2(0.0)) * 0.25; k += (f(vec2(1.0, 1.0)) + f(vec2(-1.0, 1.0)) + f(vec2(1.0, -1.0)) + f(vec2(-1.0))) * 0.125; k += (f(vec2(2.0, 0.0)) + f(vec2(-2.0, 0.0)) + f(vec2(0.0, 2.0)) + f(vec2(0.0, -2.0))) * 0.0625; gl_FragColor = vec4(k, 1.0); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, primeiro: { value: 0 } })
   const subir = passe(`uniform sampler2D t; uniform sampler2D u; uniform vec2 px; uniform float k; void main(){ vec3 s = texture2D(t, vUv).rgb * 4.0; s += (texture2D(t, vUv + px * vec2(1, 0)).rgb + texture2D(t, vUv - px * vec2(1, 0)).rgb + texture2D(t, vUv + px * vec2(0, 1)).rgb + texture2D(t, vUv - px * vec2(0, 1)).rgb) * 2.0; s += texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + px * vec2(1, -1)).rgb + texture2D(t, vUv + px * vec2(-1, 1)).rgb; gl_FragColor = vec4(texture2D(u, vUv).rgb + s / 16.0 * k, 1.0); }`, { t: { value: null }, u: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.85 } })
   const fim = passe(`uniform sampler2D t; uniform sampler2D b; uniform float satura; uniform float bloom; uniform float furo;

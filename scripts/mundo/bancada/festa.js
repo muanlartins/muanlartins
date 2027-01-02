@@ -39,7 +39,7 @@ export async function criarFesta(k, { pintura, hora, alinhar, mundo, pessoas = (
   const vista = abrirVista(casa.grupo, { luz: {
     uniforms: { uAcesa, uPintura: pintura?.isTexture ? { value: pintura } : pintura, uLuzes: { value: LUZES.map((l) => new THREE.Vector4(l[0] + OX, l[1] + OY, l[2] + OZ, l[3])) } }, declara: `precision highp sampler2DArray; uniform sampler2DArray uPintura; uniform float uAcesa; uniform vec4 uLuzes[${LUZES.length}];`,
     // the world's brush over the live's flat colours, its shadows gone lilac as everywhere else
-    glsl: `  { vec3 n = normalize(cross(dFdx(vTubo), dFdy(vTubo))), w = pow(abs(n), vec3(7.0)); w /= w.x + w.y + w.z + 1e-4; vec3 q = vTubo / 2.6;
+    glsl: `  { vec3 n = cross(dFdx(vTubo), dFdy(vTubo)); n = dot(n, n) > 0.0 ? n * inversesqrt(dot(n, n)) : vec3(0.0, 1.0, 0.0); vec3 w = pow(abs(n), vec3(7.0)); w /= w.x + w.y + w.z + 1e-4; vec3 q = vTubo / 2.6;
     float t = (w.x * texture(uPintura, vec3(q.z, -q.y, 0.0)).r + w.y * texture(uPintura, vec3(q.x, q.z, 0.0)).r + w.z * texture(uPintura, vec3(q.x, -q.y, 0.0)).r - 0.5) * 2.0, a = texture(uPintura, vec3((vTubo.xz + vTubo.y * vec2(0.7, 0.4)) / 13.0, 9.0)).g - 0.5;
     gl_FragColor.rgb *= 1.0 + t * 0.4 * vec3(1.05, 1.0, 0.82) + a * 0.3 * vec3(1.1, 1.0, 0.75);
     float c = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); gl_FragColor.rgb = mix(gl_FragColor.rgb * vec3(0.98, 0.9, 1.22) + vec3(0.02, 0.0, 0.05), gl_FragColor.rgb * vec3(1.04, 1.0, 0.95), smoothstep(0.2, 0.85, c)); }

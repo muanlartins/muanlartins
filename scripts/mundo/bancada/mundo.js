@@ -88,7 +88,7 @@ export async function ligarMundo({ carregado = () => 1, cena, camera, moradores,
     fragmentShader: `varying vec2 u; uniform float k; uniform float t;
       void main(){ vec2 g = vec2(u.x * 22.0, u.y * 24.0 - t * 7.0); vec2 f = fract(g) - 0.5; float s = fract(sin(dot(floor(g), vec2(12.9, 78.2))) * 43758.5);
         float losango = smoothstep(0.34, 0.22, abs(f.x) + abs(f.y)) * step(0.72, s);
-        float a = k * (pow(1.0 - u.y, 1.6) * 0.5 + losango * (1.0 - u.y) * 1.3);
+        float a = k * (pow(max(1.0 - u.y, 0.0), 1.6) * 0.5 + losango * (1.0 - u.y) * 1.3);
         gl_FragColor = vec4(mix(vec3(0.16, 0.38, 1.0), vec3(0.75, 0.87, 1.0), losango) * a * 1.5, 1.0); }`,
   }))
   feixe.visible = false; feixe.frustumCulled = false; cena.add(feixe)
@@ -200,7 +200,7 @@ export async function ligarMundo({ carregado = () => 1, cena, camera, moradores,
   const sopro = { value: 0 }
   for (const a of ANEIS) {
     a.de.y = chao.altura(a.de.x, a.de.z) ?? (a.de.z < ALTO.z ? ALTO.y : 0)
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.95, 2.6, 40, 1, true).translate(0, 1.3, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: sopro }, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; uniform float t; void main(){ float a = fract(u.x * 3.0 + u.y * 1.6 - t * 0.45), b = fract(u.x * 5.0 + u.y * 2.3 - t * 0.7 + 0.3), k = smoothstep(0.72, 0.98, a) + 0.7 * smoothstep(0.8, 1.0, b); gl_FragColor = vec4(mix(vec3(0.3, 0.5, 1.5), vec3(0.9, 1.1, 1.5), u.y) * (k + 0.1) * pow(1.0 - u.y, 1.5) * smoothstep(0.0, 0.05, u.y), 1.0); }" }))
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.95, 2.6, 40, 1, true).translate(0, 1.3, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: sopro }, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 u; uniform float t; void main(){ float a = fract(u.x * 3.0 + u.y * 1.6 - t * 0.45), b = fract(u.x * 5.0 + u.y * 2.3 - t * 0.7 + 0.3), k = smoothstep(0.72, 0.98, a) + 0.7 * smoothstep(0.8, 1.0, b); gl_FragColor = vec4(mix(vec3(0.3, 0.5, 1.5), vec3(0.9, 1.1, 1.5), u.y) * (k + 0.1) * pow(max(1.0 - u.y, 0.0), 1.5) * smoothstep(0.0, 0.05, u.y), 1.0); }" }))
     m.position.copy(a.de); cena.add(m)
   }
   function soprar() {

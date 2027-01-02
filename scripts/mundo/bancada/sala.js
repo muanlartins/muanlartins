@@ -27,7 +27,7 @@ function criarTela() {
     tex.needsUpdate = true
   }
   desenhar(0)
-  const mat = new THREE.ShaderMaterial({ uniforms: { t: { value: tex } }, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "uniform sampler2D t; varying vec2 u; void main(){ vec3 k = texture2D(t, u).rgb; gl_FragColor = vec4(k * 1.12 + pow(1.0 - u.y, 3.0) * 0.02, 1.0); }" })
+  const mat = new THREE.ShaderMaterial({ uniforms: { t: { value: tex } }, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "uniform sampler2D t; varying vec2 u; void main(){ vec3 k = texture2D(t, u).rgb; gl_FragColor = vec4(k * 1.12 + pow(max(1.0 - u.y, 0.0), 3.0) * 0.02, 1.0); }" })
   let ja = -1
   return { mat, passo(s) { const q = Math.floor(s * 12); if (q !== ja) { ja = q; desenhar(s) } } }
 }

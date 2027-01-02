@@ -91,6 +91,13 @@ movimentos de todo mundo (`movimentos.mundo`). O processador não mexe mais em o
 Os personagens foram de 156 pra 25 ms ao alinhar; a ilha comprimida, de 100 pra 13 ms (`alinhar`, em `ilha.html`). Visto
 no WSL; no Windows e no celular ainda não medi.
 
+**Medir num aparelho** (`bancada/medicao.js`): `ilha.html?menu&direto&medir` passeia sozinho por um minuto e pouco, desliga uma parte da
+imagem por vez e manda os números pro servidor de teste, em `~/.local/share/muanlartins/mundo/medidas`. Depois, jogando, manda uma linha a
+cada 5 segundos (é onde se vê se esquenta). `&medir=jogo` só observa. O celular chega no servidor de teste pelo Tailscale, nunca pela internet.
+
+**Decidido pro celular** (Luan, 2027-01-01): o mundo inteiro, mais simples; deitado; recomendar Wi-Fi; e um modo "light", com o essencial do
+site, pra quem não aguenta. Aparelho de teste: Galaxy S24 Ultra; o mais fraco ao alcance é um A54.
+
 ## Como funciona
 
 - **O chão** (`chao.mundo`) é uma grade de 20 cm tirada dos próprios modelos: onde se pisa, a que altura e o que tapa a
