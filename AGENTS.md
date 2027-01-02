@@ -563,6 +563,16 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   sync leaves alone. The dock's "Tirar do site" hides one (and undoes it). The site shows them in the Museu's Jogos room
   (`/canal/museu#jogos`, `components/site/jogos/`, `lib/jogos.ts`) and each viewer's "Jogos da live" showcase. The bomb's
   podium is a set of its own, `arraial_podio` (`scripts/jogos/blender/`).
+  **Pista da maldade** (`maldade`; Exp0nja's idea, Luan, 2027-01-02: a game of him against all the viewers, or of anyone
+  the dock's "Quem corre" picks): someone runs six rooms of an obstacle track, up to 20 viewers leave 12 more traps in it
+  each of the 4 rounds from their phones, throw tomatoes, and whoever's trap gets the runner is shown celebrating. Lives
+  are the dock's (5 to 20, two more a round passed), 80 s a round. The room (`infra/sala/maldade.mjs`) keeps the track, the
+  lives and the score; **the runner's own browser plays the run** (`/jogar` holds `maldade.html?corre` in an iframe, by
+  `postMessage`), so the live's delay never costs a jump, and sends a tape of it every 0.1 s (`maldade/fita.js`) that the
+  live's scene plays again with the same rules (`maldade/regras.js`, linked as `infra/sala/maldade-regras.mjs`; the robot
+  that proves each track can still be passed is `robo.js`). A piece of the tape is numbered by the clock, so a page
+  reloaded mid-life is picked up where it is. `maldade.html` alone plays it on a laptop (`?robo=certo|torto` runs by
+  itself). Tests: `infra/sala/maldade.test.mjs`, `scripts/jogos-maldade.test.mjs`.
   **STOP and Último de Pé** (Luan, 2027-01-01; tests in `infra/sala/turma.test.mjs`). **Being on `/jogar` is being in**
   ("já não tem a abertura de inscrições só da pessoa estar na página?"): calling a game for the whole room takes everybody
   with the page open, who asked to play first; "Só assistir" opts out. `stop` (`stop.mjs`, its category bank

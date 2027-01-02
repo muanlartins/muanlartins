@@ -2,21 +2,21 @@
 // records it (criarGravador) and the live's screen plays the very same run with the same rules (criarLeitor), however
 // late, out of order or with holes the pieces arrive. Pure.
 //
-// A piece ("lote"): { v: which life, i: its number in it, t: the run's time as it begins, s: the runner then,
+// A piece ("lote"): { v: which life, i: its number in it (always growing, a page that
+// comes back included), t: the run's time as it begins, s: the runner then,
 // e: [what was held, for how many steps, …], r: seconds left, o?: the tomatoes in the air }
 import { PASSO } from "./regras.js"
 
 const aperta = (e) => (Math.sign(e.dx) + 1) | (e.pulo ? 4 : 0) | (e.pulou ? 8 : 0) | (e.arrancou ? 16 : 0)
 const solta = (b) => ({ dx: (b & 3) - 1, pulo: Boolean(b & 4), pulou: Boolean(b & 8), arrancou: Boolean(b & 16) })
 
-export function criarGravador() {
+export function criarGravador(base = Math.floor(Date.now() / 50)) {
   let v = 0
-  let i = 0
+  let i = base
   let lote = null
   return {
     vida(n) {
       v = n
-      i = 0
       lote = null
     },
     /** Before each step: the runner as they are, what's held, the time, the seconds left and the tomatoes in the air. */
@@ -39,20 +39,20 @@ const ESPERA = 0.6 // seconds for a piece that's late, before going on without i
 export function criarLeitor() {
   const vidas = new Map() // life → Map of its pieces
   let v = 0
-  let i = 0
+  let i = null // the next piece; null: whichever this life begins with
   let lendo = null // { lote, k, n }: the piece being played, and where in it
   let falta = 0
   const passos = (l) => l.e.reduce((s, x, k) => s + (k % 2 ? x : 0), 0)
   const dela = () => vidas.get(v) ?? new Map()
   return {
     receber(l) {
-      if (!Number.isInteger(l?.v) || !Number.isInteger(l.i) || l.v < v || (l.v === v && l.i < i)) return
+      if (!Number.isInteger(l?.v) || !Number.isInteger(l.i) || l.v < v || (l.v === v && i !== null && l.i < i)) return
       if (!vidas.has(l.v)) vidas.set(l.v, new Map())
       vidas.get(l.v).set(l.i, l)
     },
     vida(n) {
       v = n
-      i = 0
+      i = null
       lendo = null
       falta = 0
       for (const k of vidas.keys()) if (k < n) vidas.delete(k)
@@ -65,6 +65,7 @@ export function criarLeitor() {
     proximo(dt = 0) {
       if (!lendo) {
         const l = dela()
+        if (i === null && l.size) i = Math.min(...l.keys())
         if (!l.has(i)) {
           falta += dt
           if (!l.size || falta < ESPERA) return null

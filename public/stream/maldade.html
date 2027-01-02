@@ -3,7 +3,12 @@
   The Pista da maldade (Luan, 2027-01-01): him against every viewer. He runs the track with the controller; before each
   round each viewer leaves a trap on it, and they pile up. Whoever's trap gets him is shown celebrating.
 
-  First step, to feel the run: the viewers are robots of this page, and nothing of it is on the site or in OBS. To try it:
+  ?corre is the runner's part in one of the live's games (infra/sala/maldade.mjs): /jogar opens this page in a frame for
+  whoever was picked, hands it the room's state and passes on what it says (components/site/jogar/maldade-screen.tsx):
+  in { t: "jogo", jogo, falta } · { t: "tomate", login, x }; out { t: "pronta" } · { t: "corre", lote, onde? } · { t: "resposta", … }.
+  On a touch screen it has its own buttons.
+
+  Alone, the viewers are robots of this page. To try it:
     python3 scripts/analise/servidor.py 8990   →   http://localhost:8990/stream/maldade.html
   Keyboard: arrows or A/D, space or ↑ to jump, X or Shift to dash. Controller: stick or d-pad, A to jump, X/B/RB/RT to dash.
 
@@ -21,6 +26,18 @@
       html, body { margin: 0; height: 100%; overflow: hidden; background: var(--navy); }
       .stage { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; background: var(--navy); }
       #tela3d { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+      .dedos { position: fixed; inset: auto 0 0; display: none; justify-content: space-between; align-items: flex-end; padding: 0 max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); pointer-events: none; }
+      .dedos div { display: flex; gap: 14px; }
+      .dedos button { width: 76px; height: 76px; padding: 0; border: 0; background: rgb(0 20 71 / 0.78); color: var(--paper); font-family: inherit; font-size: 14px; font-weight: 700; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+      .dedos button.pula { width: 92px; height: 92px; background: rgb(0 47 167 / 0.85); }
+      .dedos button.sim { background: var(--ouro); color: var(--navy); }
+      .dedos svg { width: 34px; height: 34px; }
+      .vira { position: fixed; inset: 0; display: none; place-content: center; padding: 30px; background: var(--klein); color: var(--paper); font-size: 28px; font-weight: 600; text-align: center; }
+      body.toque .dedos { display: flex; }
+      /* (between the thumbs) */
+      body.toque .m-pe { left: 0; right: 0; justify-content: center; }
+      body.toque .m-viloes { display: none; }
+      @media (orientation: portrait) { body.toque .vira { display: grid; } body.toque .dedos { display: none; } }
     </style>
     <script type="importmap">
       {
@@ -36,6 +53,14 @@
       <canvas id="tela3d"></canvas>
       <div id="hud"><div class="m-carrega">Chamando a torcida…</div></div>
     </div>
+    <div class="dedos">
+      <div>
+        <button type="button" data-b="esquerda" aria-label="Esquerda"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3v18L4 12z" /></svg></button>
+        <button type="button" data-b="direita" aria-label="Direita"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3v18l13-9z" /></svg></button>
+      </div>
+      <div><button type="button" data-b="arranca">Arrancar</button><button type="button" class="pula" data-b="pula">Pular</button></div>
+    </div>
+    <p class="vira">Vira o celular de lado pra correr</p>
     <script type="module">
       import { abrirPista } from "./jogos/maldade.js"
       const p = new URLSearchParams(location.search)
@@ -47,10 +72,19 @@
       addEventListener("resize", caber)
       caber()
       const carrega = document.querySelector(".m-carrega")
-      window.__pista = await abrirPista({
+      const corre = p.has("corre") && parent !== window
+      const toque = matchMedia("(pointer: coarse)").matches
+      // (the room's page: this site's, or the local one around it)
+      const DELA = ["localhost", "127.0.0.1"].includes(location.hostname) ? /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.[\d.]+)(:\d+)?$/ : null
+      const daSala = (o) => o === location.origin || Boolean(DELA?.test(o))
+      const mandar = (m) => parent.postMessage(m.lote ? { t: "corre", ...m } : { t: "resposta", ...m.resposta }, "*")
+      const pista = await abrirPista({
+        papel: corre ? "corre" : "solo",
+        mandar,
+        leve: toque,
         canvas: document.getElementById("tela3d"),
         hud: document.getElementById("hud"),
-        api: "/api",
+        api: ["localhost", "127.0.0.1"].includes(location.hostname) ? "/api" : null,
         eu: p.get("eu") ?? "muanlartins",
         quantos: Number(p.get("gente") ?? 12),
         vidas: Number(p.get("vidas") ?? 10),
@@ -59,7 +93,36 @@
         volume: Number(p.get("volume") ?? 1),
         robo: p.has("robo") ? p.get("robo") || "certo" : null,
       })
-      carrega.remove()
+      window.__pista = pista
+      if (toque) {
+        document.body.classList.add("toque")
+        for (const b of document.querySelectorAll(".dedos button")) {
+          const por = (sim) => (ev) => {
+            ev.preventDefault()
+            b.classList.toggle("sim", sim)
+            pista.ler.botao(b.dataset.b, sim)
+          }
+          b.addEventListener("pointerdown", por(true))
+          for (const e of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(e, por(false))
+          b.addEventListener("contextmenu", (ev) => ev.preventDefault())
+        }
+      }
+      if (corre) {
+        let aquecida = false
+        addEventListener("message", async (ev) => {
+          if (ev.source !== parent || !daSala(ev.origin)) return
+          const m = ev.data
+          if (m?.t === "tomate") return void pista.jogarTomate(m.login, m.x)
+          if (m?.t !== "jogo") return
+          pista.daSala(m.jogo && { ...m.jogo, fecha: m.falta === null ? null : performance.now() + m.falta })
+          if (aquecida) return
+          aquecida = true
+          await pista.aquecer()
+          carrega.remove()
+          focus()
+        })
+        parent.postMessage({ t: "pronta" }, "*")
+      } else carrega.remove()
     </script>
   </body>
 </html>

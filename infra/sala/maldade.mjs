@@ -77,8 +77,8 @@ const pontos = (p) => p.mortes * 2 + p.passes
 /** Everyone's place: who won first. With the runner through, the viewers come after; else the runner has none. */
 function classificar(jogo) {
   const l = [...jogo.turma].sort((a, b) => pontos(b) - pontos(a))
-  const nada = !l.length || !pontos(l[0]) // the clock or the falls won it: all of them did
-  const lugar = (p) => (jogo.venceu ? (pontos(p) ? 2 + l.filter((q) => pontos(q) > pontos(p)).length : null) : nada ? 1 : pontos(p) ? 1 + l.filter((q) => pontos(q) > pontos(p)).length : null)
+  // who never got anybody has no place: with the clock or the falls alone the crowd wins, and nobody in it
+  const lugar = (p) => (pontos(p) ? (jogo.venceu ? 2 : 1) + l.filter((q) => pontos(q) > pontos(p)).length : null)
   const turma = l.map((p) => ({ login: p.login, lugar: lugar(p), mortes: p.mortes, passes: p.passes }))
   const ele = { login: jogo.corre, lugar: jogo.venceu ? 1 : null, passou: jogo.venceu ? jogo.rodada : jogo.rodada - 1 }
   return jogo.venceu ? [ele, ...turma] : [...turma, ele]

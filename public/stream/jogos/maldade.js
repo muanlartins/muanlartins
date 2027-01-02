@@ -856,6 +856,7 @@ async function criarPista({ c, hud, papel = "solo", eu = "muanlartins", quantos 
   }
   let motivo = null
   function resultado(venceu, l, embaixo) {
+    carta.classList.toggle("lado", !solo)
     const lista = el("ol")
     l.slice(0, 5).forEach(([n, k, p]) => {
       const li = el("li", "", n)
@@ -929,8 +930,9 @@ async function criarPista({ c, hud, papel = "solo", eu = "muanlartins", quantos 
     while (i < novas.length) mostrarArmadilha(novas[i++], { ja: true })
     ligarMolas()
     mostrar(topo, false)
-    resta = TEMPO
-    renascer(0)
+    // (a page that comes back in the middle of the round carries on from where the room has it)
+    resta = solo ? TEMPO : g.resta / 1000
+    renascer(solo ? 0 : g.sala)
     sons?.correr()
     gritar("Vai!", "", 800)
   }
@@ -1048,7 +1050,7 @@ async function criarPista({ c, hud, papel = "solo", eu = "muanlartins", quantos 
     const meu = fluxo
     aprontar()
     estado = "armando"
-    j = nascer()
+    j = nascer(g.sala)
     ele.raiz.visible = true
     c.fase()
     vida = Math.max(g.vida, contar.length ? vida : 0)
@@ -1110,6 +1112,7 @@ async function criarPista({ c, hud, papel = "solo", eu = "muanlartins", quantos 
   }
   let pronto = false
   async function cartaDoCorredor() {
+    carta.classList.remove("lado")
     carta.replaceChildren(el("h1", "", "Você vai correr"), el("p", "", "Cada rodada, cada um da torcida deixa mais uma armadilha. São quatro rodadas."), el("p", "", leve ? "Setas pra correr, e os botões da direita pra pular e arrancar." : "Setas ou direcional para correr, espaço ou A para pular, X ou RT para arrancar."), el("p", "m-rotulo", g.pronto ? "Pronto! Já vai começar" : leve ? "Toca aqui quando estiver pronto" : "Clica aqui quando estiver pronto"))
     mostrar(carta, true)
     if (g.pronto || pronto) return
@@ -1210,6 +1213,7 @@ async function criarPista({ c, hud, papel = "solo", eu = "muanlartins", quantos 
 /** The track on a page of its own: alone, or as the runner's ("corre"). */
 export async function abrirPista({ canvas, hud, api, volume = 1, leve = false, ...o }) {
   const c = criarCena3d({ canvas, api })
+  if (leve) c.render.setPixelRatio(0.6)
   const ler = criarControle()
   const p = await criarPista({ c, hud, ler, leve, ...o })
   let som = null

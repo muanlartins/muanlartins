@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="jogos/ultimodepe.css" />
     <link rel="stylesheet" href="jogos/stop.css" />
     <link rel="stylesheet" href="jogos/damas.css" />
+    <link rel="stylesheet" href="jogos/maldade.css" />
     <link rel="stylesheet" href="jogos/lobby.css" />
     <style>
       .stage { background: var(--klein); overflow: hidden; }
@@ -83,8 +84,8 @@
 
       // ---------- the 3D scenes ----------
       const aoVivo = Boolean(window.obsstudio)
-      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js"), bomba: () => import("./jogos/bomba.js"), desenho: () => import("./jogos/desenho.js"), damas: () => import("./jogos/damas.js"), stop: () => import("./jogos/stop.js"), ultimodepe: () => import("./jogos/ultimodepe.js") }
-      const DA_SALA = ["quiz", "bomba", "desenho", "stop", "ultimodepe"] // the whole room plays: nobody is picked to be called
+      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js"), bomba: () => import("./jogos/bomba.js"), desenho: () => import("./jogos/desenho.js"), damas: () => import("./jogos/damas.js"), stop: () => import("./jogos/stop.js"), ultimodepe: () => import("./jogos/ultimodepe.js"), maldade: () => import("./jogos/maldade.js") }
+      const DA_SALA = ["quiz", "bomba", "desenho", "stop", "ultimodepe", "maldade"] // the whole room plays: nobody is picked to be called
       let auto = true
       // before noArDa: in OBS, with the scene already on, it calls back at once
       let sala = null
@@ -164,7 +165,7 @@
         $("tela3d").hidden = true
       }
 
-      const inscritosDe = (j) => j.artistas ?? j.mesa ?? (j.roda ?? j.corrida)?.map((p) => p.login)
+      const inscritosDe = (j) => (j.nome === "maldade" ? [j.corre, ...j.turma.map((p) => p.login)].filter(Boolean) : null) ?? j.artistas ?? j.mesa ?? (j.roda ?? j.corrida)?.map((p) => p.login)
       let ultimo = ""
       function desenhar({ jogo: j, gente, querem }) {
         const nome = j ? j.nome : (escolhida ?? palco3d?.nome ?? "quiz") // with no game, the studio is where everyone waits
@@ -196,19 +197,20 @@
         contar()
         painel({ ...sala.estado, registro: registro.estado.atual, auto, montando: Boolean(abrindo) })
       }
+      const comecar = () => sala.acao(sala.estado.jogo?.nome === "maldade" && sala.estado.jogo.fase === "armando" ? "fechar" : "comecar")
       // the Sala dock's Jogos tab (jogos/painel.js) runs it through the sources' shared storage: the state goes out here,
       // its orders come in
       function contar() {
         if (!sala || (local && !aoVivo)) return
         const e = sala.estado
-        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, tracos: null, registro: registro.estado.atual, jogo: e.jogo && { roda: e.jogo.roda?.map(({ login, vidas }) => ({ login, vidas })), artistas: e.jogo.artistas, artista: e.jogo.artista, nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores, inscritos: inscritosDe(e.jogo), mesa: e.jogo.mesa, corrida: e.jogo.corrida?.map(({ login, numero, fora, chegou }) => ({ login, numero, fora, chegou })), categorias: e.jogo.categorias, cat: e.jogo.cat, todas: e.jogo.todas, letra: e.jogo.letra, vez: e.jogo.artista ?? e.jogo.roda?.[e.jogo.vez]?.login ?? e.jogo.vez }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
+        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, tracos: null, registro: registro.estado.atual, jogo: e.jogo && { roda: e.jogo.roda?.map(({ login, vidas }) => ({ login, vidas })), artistas: e.jogo.artistas, artista: e.jogo.artista, nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores, inscritos: inscritosDe(e.jogo), mesa: e.jogo.mesa, corre: e.jogo.corre, pronto: e.jogo.pronto, turma: e.jogo.turma, faltam: e.jogo.faltam, vidas: e.jogo.vidas, corrida: e.jogo.corrida?.map(({ login, numero, fora, chegou }) => ({ login, numero, fora, chegou })), categorias: e.jogo.categorias, cat: e.jogo.cat, todas: e.jogo.todas, letra: e.jogo.letra, vez: e.jogo.artista ?? e.jogo.roda?.[e.jogo.vez]?.login ?? e.jogo.vez }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
       }
       setInterval(contar, 1500)
       addEventListener("storage", (ev) => {
         if (ev.key !== "jogos:comando" || !ev.newValue || !sala) return
         const m = JSON.parse(ev.newValue)
         if (Date.now() - m.em > 5000) return
-        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto, tema: m.tema, minutos: m.minutos })
+        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto, tema: m.tema, minutos: m.minutos, vidas: m.vidas })
         else if (m.acao === "cena") escolher(m.jogo)
         else if (m.acao === "vincular") sala.vincular(m.de, m.para)
         else if (m.acao === "tirar") sala.tirar(m.de)
@@ -218,7 +220,8 @@
         else if (m.acao === "julgar") sala.julgar(m.cat, m.chave, m.como)
         else if (m.acao === "apagar") registro.apagar(m.id, m.sim)
         else if (m.acao === "sozinho") auto = Boolean(m.sim)
-        else if (["comecar", "encerrar", "anular"].includes(m.acao)) sala.acao(m.acao)
+        else if (m.acao === "comecar") comecar()
+        else if (["encerrar", "anular"].includes(m.acao)) sala.acao(m.acao)
         contar()
       })
       let painel = () => {}
@@ -229,7 +232,7 @@
           aoMudar: mudou,
           aoOuvir: (m) => palco3d?.cena.recado?.(m),
         })
-        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), anular: () => sala.acao("anular"), vincular: sala.vincular, tirar: sala.tirar, jogador: sala.jogador, baixar: sala.baixar, perdoar: sala.perdoar, julgar: sala.julgar, apagar: registro.apagar, cena: escolher, sozinho: (v) => (auto = v) })
+        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar, encerrar: () => sala.acao("encerrar"), anular: () => sala.acao("anular"), vincular: sala.vincular, tirar: sala.tirar, jogador: sala.jogador, baixar: sala.baixar, perdoar: sala.perdoar, julgar: sala.julgar, apagar: registro.apagar, cena: escolher, sozinho: (v) => (auto = v) })
         mudou(sala.estado)
         if (local) {
           window.__sala = sala

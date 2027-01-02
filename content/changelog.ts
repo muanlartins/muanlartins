@@ -187,13 +187,16 @@ export const SHIPPED: Shipped[] = [
     front: "comunidade",
     // TODO(Luan): rascunho da linha, revisar
     title: "Jogos pelo celular",
-    text: "Quiz, STOP, Último de Pé, desenho, bomba das palavras, dança, faroeste, damas e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
+    text: "Quiz, STOP, Último de Pé, desenho, bomba das palavras, dança, faroeste, damas, pista da maldade e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
     credits: [
       { by: "talveztales", about: "O relógio do desenho, que cai a cada acerto, e a escolha do tema" },
       { by: "lufe_0407", about: "As damas" },
+      { by: "exp0nja", about: "A pista da maldade" },
     ],
     news: [
+      // TODO(Luan): rascunho da linha, revisar
+      { date: "2027-01-02", text: "Pista da maldade: eu corro uma pista de obstáculos e cada um de vocês deixa mais uma armadilha por rodada." },
       { date: "2027-01-02", text: "STOP na redação do jornal, com voto nas respostas, e Último de Pé: três provas seguidas (batatinha frita 1, 2, 3, biscoito e ponte de vidro) até sobrar um." },
       { date: "2027-01-02", text: "Damas na praça: dois jogam com tampinhas de garrafa e a sala escolhe pra quem torcer." },
       { date: "2027-01-01", text: "Cada jogo que termina fica no Museu e no perfil de quem jogou, com a foto do pódio, e a bomba das palavras ganhou o pódio dela." },
@@ -202,6 +205,7 @@ export const SHIPPED: Shipped[] = [
       { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
     ],
     media: [
+      media("jogos-celular-maldade", "A pista da maldade: o personagem do Luan corre entre o martelo e o piso falso, com o nome de quem deixou cada um, e a torcida assiste da galeria"),
       media("jogos-celular-ultimodepe", "Último de Pé: a gata gigante de corda se vira com os olhos acesos e a galera de agasalho numerado congela no pátio"),
       media("jogos-celular-vidro", "A ponte de vidro, no circo à noite: um pula por vez, de memória, e quem caiu vota no lado"),
       media("jogos-celular-stop", "O STOP na redação do jornal: cada um na sua mesa, batendo as respostas na máquina de escrever"),

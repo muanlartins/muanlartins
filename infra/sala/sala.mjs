@@ -201,7 +201,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       if (!Motor.corre(j, eu.login)) return true
       if (!m.lote || JSON.stringify(m.lote).length > TRACO_MAX) throw new Motor.Recusa("mensagem")
       const onde = Array.isArray(m.onde) && m.onde.length <= 3 && m.onde.every(Number.isFinite) ? m.onde : null
-      await Promise.all([todos(cs.filter((c) => c.papel === "palco"), { t: "corre", lote: m.lote }), onde && todos(outros.filter((c) => c.papel === "jogador" && Motor.atira(j, c.login)), { t: "onde", onde })])
+      await Promise.all([todos(cs.filter((c) => c.papel === "palco"), { t: "corre", jogo: j.id, lote: m.lote }), onde && todos(outros.filter((c) => c.papel === "jogador" && Motor.atira(j, c.login)), { t: "onde", onde })])
       return true
     }
     if (m.t === "tomate") {
@@ -280,7 +280,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     }
     if (m?.t === "baixar" && eu.papel === "palco") return maos(cs, cs.filter((c) => c.login === m.login), undefined)
     if (m?.t === "jogador" && eu.papel === "palco") {
-      const entra = m.faz === "por" ? m.login : m.faz === "trocar" ? m.para : null
+      const entra = m.faz === "por" || m.faz === "corre" ? m.login : m.faz === "trocar" ? m.para : null
       // only someone who's here can be put in
       if (entra && !cs.some((c) => c.papel === "jogador" && c.login === entra)) throw new Motor.Recusa("saiu")
       const { jogo } = await mudar((j) => {
@@ -306,7 +306,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       })
       await contar(cs, jogo)
       // called: their wait is over
-      const chamados = m.acao === "abrir" ? cs.filter((c) => c.quer && (jogo.lutadores.includes(c.login) || m.inscritos.includes(c.login))) : []
+      const chamados = m.acao === "abrir" ? cs.filter((c) => c.quer && (jogo.lutadores.includes(c.login) || jogo.corre === c.login || m.inscritos.includes(c.login))) : []
       return chamados.length ? maos(cs, chamados, undefined) : undefined
     }
     return enviar(id, { t: "erro", codigo: "mensagem" })

@@ -95,7 +95,7 @@ test("across in every round, the runner wins; out of time, they don't", () => {
   const venceu = M.mostrar(r(j, "luan", { chegou: true, vida: j.vida, resta: 5000 }), 0)
   assert.deepEqual([venceu.fase, venceu.podio[0]], ["fim", { login: "luan", lugar: 1, passou: 4 }])
   const tempo = M.mostrar(r(j, "luan", { tempo: true, vida: j.vida, resta: 0 }), 0)
-  assert.ok(tempo.podio.slice(0, -1).every((p) => p.lugar === 1), "nobody got him: all of them did")
+  assert.ok(tempo.podio.every((p) => p.lugar === null), "nobody got him: the crowd wins, nobody in it")
 })
 
 test("the runner doesn't see the new traps before the run", () => {

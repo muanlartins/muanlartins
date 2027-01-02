@@ -185,7 +185,7 @@ const tocar = (pista, leitor) => {
 }
 test("the tape plays the very same run, its pieces shuffled, and goes on over a lost one", () => {
   const pista = completar(montar(), ["ana", "bia", "caio", "duda", "ana", "bia"], { rodada: 1 })
-  const g = criarGravador()
+  const g = criarGravador(100)
   const lotes = []
   let n = 0
   g.vida(4)
@@ -199,11 +199,25 @@ test("the tape plays the very same run, its pieces shuffled, and goes on over a 
   for (const perdidos of [[], [5]]) {
     const leitor = criarLeitor()
     leitor.vida(4)
-    for (const l of lotes.filter((l) => !perdidos.includes(l.i)).sort(() => Math.random() - 0.5)) leitor.receber(l)
+    for (const l of lotes.filter((l) => !perdidos.includes(l.i - 100)).sort(() => Math.random() - 0.5)) leitor.receber(l)
     leitor.receber({ ...lotes[0], v: 3 })
     const r = tocar(pista, leitor)
     assert.ok(Math.abs(r.j.x - fim.j.x) < 1e-9 && Math.abs(r.j.y - fim.j.y) < 1e-9 && Math.abs(r.t - fim.t) < 1e-9, perdidos.join())
   }
+})
+test("a runner's page that comes back in the same life is picked up where it is now", () => {
+  const leitor = criarLeitor()
+  leitor.vida(0)
+  for (const [base, x] of [[10, 5], [900, 40]]) {
+    const g = criarGravador(base)
+    g.vida(0)
+    g.passo({ ...nascer(), x }, { dx: 1, pulo: false, pulou: false, arrancou: false }, 0, 50, [])
+    leitor.receber(g.tirar())
+  }
+  assert.equal(leitor.proximo(PASSO).lote.s.x, 5)
+  let q = null
+  for (let n = 0; !q && n < 200; n++) q = leitor.proximo(PASSO)
+  assert.equal(q.lote.s.x, 40)
 })
 test("the next life is known as soon as something of it comes", () => {
   const leitor = criarLeitor()

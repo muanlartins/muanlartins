@@ -9,7 +9,7 @@ import { criarAcerto } from "@/public/stream/jogos/acerto.js"
 export const SALA_API = process.env.NEXT_PUBLIC_SALA_API ?? "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
 export type Option = "pedra" | "papel" | "tesoura"
-export type Phase = "chamada" | "leitura" | "escolha" | "palavra" | "desenho" | "letra" | "escrevendo" | "parou" | "correcao" | "pontuada" | "anda" | "parada" | "tiros" | "prova" | "recorta" | "quebras" | "decora" | "pulo" | "balanco" | "vez" | "estouro" | "tocando" | "espera" | "sinal" | "revelada" | "placar" | "fim"
+export type Phase = "chamada" | "leitura" | "escolha" | "palavra" | "desenho" | "letra" | "escrevendo" | "parou" | "correcao" | "pontuada" | "anda" | "parada" | "tiros" | "prova" | "recorta" | "quebras" | "decora" | "pulo" | "balanco" | "armando" | "correndo" | "passou" | "acabou" | "vez" | "estouro" | "tocando" | "espera" | "sinal" | "revelada" | "placar" | "fim"
 
 export interface Result {
   /** Which of the two won the round; null is a tie. */
@@ -229,7 +229,48 @@ export interface DraughtsGame {
   /** When whoever's turn it is runs out of time, on performance.now()'s clock. */
   fecha: number | null
 }
-export type Game = Duel | QuizGame | BombGame | DrawGame | StopGame | UltimoDePeGame | DraughtsGame
+export type TrapKind = "espinho" | "falso" | "mola" | "martelo" | "serra" | "canhao"
+export interface Trap {
+  lugar: string
+  tipo: TrapKind
+  dono: string
+  sala: number
+  x: number
+  y: number
+  lado: number
+  rodada: number
+}
+/** The Pista da maldade (infra/sala/maldade.mjs): one runs, each of the others leaves traps before every round. */
+export interface TrapRunGame {
+  id: string
+  nome: "maldade"
+  tipo: "maldade"
+  /** Who runs, and whether it's you. */
+  corre: string | null
+  corro: boolean
+  pronto: boolean
+  turma: { login: string; mortes: number; passes: number; postas: number }[]
+  /** Your place among the others, −1 out of them. */
+  eu: number
+  /** The rooms of this game's track (public/stream/jogos/maldade/regras.js, `montar`), null before it starts. */
+  roteiro: string[] | null
+  armadilhas: Trap[]
+  rodada: number
+  total: number
+  fase: Phase
+  /** Who still has traps to leave in this round, and how many. */
+  faltam: Record<string, number>
+  vidas: number
+  vida: number
+  resta: number
+  tempo: number
+  sala: number
+  /** Only once the live has shown it. */
+  venceu: boolean | null
+  podio: { login: string; lugar: number | null; mortes?: number; passes?: number; passou?: number }[] | null
+  fecha: number | null
+}
+export type Game = TrapRunGame | Duel | QuizGame | BombGame | DrawGame | StopGame | UltimoDePeGame | DraughtsGame
 
 /** What whoever holds the bomb is typing, or the word that didn't count (`erro`). */
 export interface Typing {
@@ -281,17 +322,22 @@ export interface RoomState {
   digita: Typing | null
   /** The drawing's wrong guesses, the latest last. */
   palpites: Guess[]
+  /** The Pista da maldade: where the runner is ([x, y, seconds left]), a few times a second; and the last trap the room refused. */
+  onde: [number, number, number] | null
+  negada: { codigo: "ocupado" | "caminho"; n: number } | null
   /** The quiz's sets, only for the channel's account and once asked for (`edit`). */
   conjuntos: QuizSet[] | null
   /** The last save: the set's id, or what was missing in it. */
   salvo: { id: string } | { erro: string; pergunta?: number } | null
 }
 
-const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, gente: [], querem: [], quero: false, assiste: false, jogo: null, digita: null, palpites: [], conjuntos: null, salvo: null }
+const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, gente: [], querem: [], quero: false, assiste: false, jogo: null, digita: null, palpites: [], onde: null, negada: null, conjuntos: null, salvo: null }
 const ASSISTE = "jogar:assiste"
 const PING = 4 * 60_000 // API Gateway drops a socket quiet for 10 minutes
 
-export type Answer = { valor: Option | number; tempo?: number } | { valor: string; palpite?: true } | { tempo: number } | { antes: true } | { respostas: string[]; stop?: true } | { cat: number; contra: string; sim: boolean } | { andou: number; quando?: number; mexeu?: true } | { mexeu: true } | { corte: number; trincas: number; quebrou?: true } | { lado: 0 | 1 } | { pronto: boolean } | DanceTaps | { caminho: number[]; n: number } | { desiste: true }
+export type Answer = { valor: Option | number; tempo?: number } | { valor: string; palpite?: true } | { tempo: number } | { antes: true } | { respostas: string[]; stop?: true } | { cat: number; contra: string; sim: boolean } | { andou: number; quando?: number; mexeu?: true } | { mexeu: true } | { corte: number; trincas: number; quebrou?: true } | { lado: 0 | 1 } | { pronto: boolean } | DanceTaps | { caminho: number[]; n: number } | { desiste: true } | { lugar: string; tipo: TrapKind; lado: 1 | -1 } | RunReport
+/** How a life of the runner's ended: infra/sala/maldade.mjs, `correr`. */
+export type RunReport = { vida: number; resta: number; sala: number } & ({ morte: { dono: string | null; ajuda: string | null } } | { chegou: true } | { tempo: true })
 
 /** Someone who plays with only a name: `aparelho`, made on their device, is what makes them the same person next time. */
 export interface Guest {
@@ -318,6 +364,7 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
   let desenho: { vez: string; lotes: Stroke[] } = { vez: "", lotes: [] }
   const telas = new Set<(l: Stroke[] | Stroke) => void>()
   let palpite = 0
+  const tomates = new Set<(login: string, x: number) => void>()
 
   let jogoId: string | null = null
   // since when you've been asking to play: a new connection asks again, from the same place in the line
@@ -354,14 +401,18 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
         const { falta, fechaEm, ...jogo } = m.jogo ?? {}
         if (m.jogo && m.jogo.id !== jogoId) acerto.pedir()
         jogoId = m.jogo?.id ?? null
-        if (state.login && [...(jogo.lutadores ?? []), ...(jogo.artistas ?? []), ...(jogo.mesa ?? []), ...(jogo.corrida ?? []).map((p: { login: string }) => p.login), ...(jogo.roda ?? []).map((p: { login: string }) => p.login)].includes(state.login)) desde = null
+        if (state.login && [jogo.corre, ...(jogo.turma ?? []).map((p: { login: string }) => p.login), ...(jogo.lutadores ?? []), ...(jogo.artistas ?? []), ...(jogo.mesa ?? []), ...(jogo.corrida ?? []).map((p: { login: string }) => p.login), ...(jogo.roda ?? []).map((p: { login: string }) => p.login)].includes(state.login)) desde = null
         const vez = `${m.jogo?.id}:${m.jogo?.rodada}`
         if (vez !== desenho.vez) {
           desenho = { vez, lotes: [] }
           telas.forEach((f) => f([]))
-          set({ palpites: [] })
+          set({ palpites: [], onde: null, negada: null })
         }
         set({ aberta: m.aberta, quero: desde !== null, jogo: m.jogo ? { ...jogo, fecha: acerto.fecha({ fechaEm, falta }) } : null })
+      } else if (m.t === "onde") {
+        set({ onde: m.onde })
+      } else if (m.t === "tomate") {
+        tomates.forEach((f) => f(m.login, m.x))
       } else if (m.t === "pong") {
         acerto.pong(m)
       } else if (m.t === "digita") {
@@ -378,6 +429,8 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
         set({ conjuntos: m.lista, ...(m.salvo && { salvo: { id: m.salvo } }) })
       } else if (m.t === "erro" && m.codigo === "conjunto") {
         set({ salvo: { erro: m.erro, pergunta: m.pergunta } })
+      } else if (m.t === "erro" && ["ocupado", "caminho"].includes(m.codigo) && state.jogo?.tipo === "maldade") {
+        set({ negada: { codigo: m.codigo, n: (state.negada?.n ?? 0) + 1 } })
       } else if (m.t === "erro" && ["token", "nome", "tirado", "lotada"].includes(m.codigo)) {
         closed = true
         set({ link: "sem-login", recusa: m.codigo === "token" ? null : m.codigo })
@@ -434,6 +487,19 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
     /** Último de Pé: the finger went down or up, for the live to walk your character; on the biscuit, where along the shape it is and how much is cut. */
     step(anda: boolean, biscoito?: { onde: number; corte: number }) {
       if (state.jogo && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: "passo", jogo: state.jogo.id, rodada: state.jogo.rodada, anda, ...biscoito }))
+    },
+    /** The Pista da maldade. The runner's tape and where they are; a tomato thrown at the track's `x`; each one thrown, for the runner. */
+    run(lote: unknown, onde?: number[]) {
+      if (state.jogo && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: "corre", jogo: state.jogo.id, rodada: state.jogo.rodada, lote, onde }))
+    },
+    throwAt(x: number) {
+      if (!state.jogo || socket?.readyState !== WebSocket.OPEN) return false
+      socket.send(JSON.stringify({ t: "tomate", jogo: state.jogo.id, rodada: state.jogo.rodada, x }))
+      return true
+    },
+    tomatoes(f: (login: string, x: number) => void) {
+      tomates.add(f)
+      return () => void tomates.delete(f)
     },
     /** Only to watch (true), or to play: out of the game being called or into it, and the same for the next ones. */
     watch(sim: boolean) {
