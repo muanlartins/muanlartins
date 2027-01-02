@@ -490,6 +490,31 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
   const horizonteOn = () => t >= T.explode && t < T.abre
   const sujo = () => t >= T.coberto && t < T.fim
 
+  // Every layer is drawn once during the siren, one a frame, on a single pixel: the first draw of a layer and the first
+  // picture's upload hold the page, and the camera went blank for a frame as it blew. By then this page shows nothing yet
+  // (the camera under it is OBS's own), or a filter that can spare a few frames.
+  let aquecidas = 0
+  function aquecer() {
+    const camadas = [pecas.horizonte, pecas.tom, pecas.brilho, pecas.contorno, pecas.cabelo, pecas.cinza, pecas.sombra, pecas.fumaca, pecas.material && pecas.cena]
+    if (aquecidas < camadas.length) {
+      const cena = camadas[aquecidas]
+      if (!cena) return
+      renderer.setScissor(0, 0, 1, 1)
+      renderer.setScissorTest(true)
+      renderer.render(cena, pecas.camera)
+      renderer.clear()
+      renderer.setScissorTest(false)
+    } else {
+      const q = cogumelo.em(0)
+      if (!q || aquecidas > camadas.length) return
+      for (const [tex, img] of [[pecas.u.uFilmeA.value, q.a], [pecas.u.uFilmeB.value, q.b]]) {
+        porFoto(tex, img)
+        renderer.initTexture(tex)
+      }
+    }
+    aquecidas++
+  }
+
   function porFoto(tex, img) {
     if (!img || tex.image === img) return
     tex.image = img
@@ -504,6 +529,7 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
       tossiu = proxima = 0
       baforadas = []
       noVisor = null
+      aquecidas = 0
       pecas ??= fazer()
       cogumelo.carregar()
     },
@@ -531,7 +557,10 @@ export function criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvi
       recortado = recorte
       medirRosto(lm, dt)
       visivel = t > T.cai - 100
-      if (!visivel) return
+      if (!visivel) {
+        if (t > 150) aquecer()
+        return
+      }
       const { u } = pecas
       // the knock on his head: the whole picture goes down and comes back; then the blast
       const k = (t - T.toca) / 520
