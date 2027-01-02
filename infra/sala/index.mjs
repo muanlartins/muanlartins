@@ -5,7 +5,8 @@
 // "quiz#<id>" (a set of questions, quiz.mjs) and
 // "traco#<game>#<round>#<n>" (a drawing's strokes, a batch each) and
 // "anon#<device>" (someone without Twitch: nome, login, tirado) and
-// "con#<connection id>" (papel, login, quer), which expire by themselves (`expira`) if a goodbye is ever lost.
+// "lobby" (the vote for the next game, lobby.mjs) and
+// "con#<connection id>" (papel, login, quer, voto), which expire by themselves (`expira`) if a goodbye is ever lost.
 //
 // The viewer's Twitch token comes in the first message, never in the address, so no log keeps it.
 
@@ -58,7 +59,12 @@ const loja = {
       throw e
     }
   },
-  conexoes: async () => (await todos("con#")).map(({ sk, papel, login, aparelho, nome, celular, quer, assiste }) => ({ id: sk.slice(4), papel, login, aparelho, nome, celular, quer, assiste })),
+  async lerLobby() {
+    const { Item } = await db.send(new GetCommand({ TableName: T, Key: { pk: SALA, sk: "lobby" }, ConsistentRead: true }))
+    return Item?.lobby ?? null
+  },
+  gravarLobby: (lobby) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: "lobby", lobby } })),
+  conexoes: async () => (await todos("con#")).map(({ sk, papel, login, aparelho, nome, celular, quer, assiste, voto }) => ({ id: sk.slice(4), papel, login, aparelho, nome, celular, quer, assiste, voto })),
   // (the table takes its time to drop what expired)
   anonimos: async () => (await todos("anon#")).filter((i) => i.expira > segundos()).map((i) => i.anonimo),
   // a name alone lasts the day; one linked to a login, two months
@@ -69,7 +75,7 @@ const loja = {
   conjuntos: async () => (await todos("quiz#")).map((i) => i.conjunto),
   salvarConjunto: (conjunto) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `quiz#${conjunto.id}`, conjunto } })),
   apagarConjunto: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `quiz#${id}` } })),
-  conectar: ({ id, papel, login, aparelho, nome, celular, quer, assiste }) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `con#${id}`, papel, login, aparelho, nome, celular, quer, assiste, expira: segundos() + EXPIRA } })),
+  conectar: ({ id, papel, login, aparelho, nome, celular, quer, assiste, voto }) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `con#${id}`, papel, login, aparelho, nome, celular, quer, assiste, voto, expira: segundos() + EXPIRA } })),
   desconectar: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `con#${id}` } })),
 }
 

@@ -1,5 +1,6 @@
 // People for trying the games alone: they join the local room (servidor.mjs) under real viewers' logins and play.
 //   node infra/sala/local/robos.mjs [how many] [--sala ws://localhost:8134] [--certeza 0.55]
+//   With no game on they vote for the next one (--vota 0.8 of them, over --demora 30000 ms).
 //   In Último de Pé one in eight is caught at each song, and as many break the biscuit (--cai 0.12).
 //   In the bomb they fail one turn in five (--erra 0.2); in the drawing they scribble, and guess by the theme and the letters.
 // In the dance the first of the two misses less (--mira 0.95,0.8). They don't know the answers: in a quiz each picks an option at random, in a number a guess up to 100.
@@ -116,12 +117,23 @@ for (const login of LOGINS.slice(0, quantos)) {
   let feito = ""
   let agora = null
   let chutes = 0
+  let lobby = null
+  let votou = 0
   s.onopen = () => s.send(JSON.stringify({ t: "entrar", token: `local:${login}` }))
   s.onclose = () => console.log("saiu", login)
   s.onmessage = ({ data }) => {
-    const { t, jogo: j } = JSON.parse(data)
+    const m = JSON.parse(data)
+    const { t, jogo: j } = m
+    if (t === "lobby") lobby = m
+    if (t === "jogo") agora = j
+    if (lobby && lobby.vez !== votou && !agora && (votou = lobby.vez) && Math.random() < Number(opt("--vota", 0.8))) {
+      const { vez, opcoes } = lobby
+      // (the first two games are the favourites; a few change their minds)
+      const voto = (ms) => setTimeout(() => !agora && s.send(JSON.stringify({ t: "voto", vez, jogo: opcoes[Math.floor(Math.random() ** 1.5 * opcoes.length)] })), ms)
+      voto(acaso(1500, Number(opt("--demora", 30_000))))
+      if (Math.random() < 0.2) voto(acaso(30_000, 50_000))
+    }
     if (t !== "jogo") return
-    agora = j
     if (!j) return clearInterval(chutes)
     const vez = `${j.id}:${j.rodada}:${j.fase}:${j.cat ?? ""}`
     if (vez === feito) return

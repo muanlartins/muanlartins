@@ -2,7 +2,8 @@
 // neither AWS nor sockets: index.mjs (Lambda) and local/servidor.mjs (a laptop) give it the same small set of tools:
 //
 // - loja: ler() → { jogo, versao } ; gravar(jogo, versaoLida) → false when someone wrote first;
-//         conexoes() → [{ id, papel: "palco" | "jogador", login, celular?, quer? }] ; conectar(c) ; desconectar(id)
+//         lerLobby() ; gravarLobby(l): the vote for the next game (lobby.mjs), written only for the screen
+//         conexoes() → [{ id, papel: "palco" | "jogador", login, celular?, quer?, voto? }] ; conectar(c) ; desconectar(id)
 //         anonimos() → [{ aparelho, nome, login, tirado? }] ; salvarAnonimo(a)
 //         tracos(jogo, rodada) → a drawing's batches in order ; salvarTraco(jogo, rodada, lote)
 //         conjuntos() → the quiz's sets ; salvarConjunto(c) ; apagarConjunto(id)
@@ -22,9 +23,10 @@
 // (public/stream/jogos/desenho/tracos.js has its shape), kept in the table for who arrives or comes back · { t: "passo", jogo,
 // rodada, anda } a finger down or up in Último de Pé, only to the screen, which walks their character (on the biscuit, with
 // `onde` along the shape the needle is and how much is cut, `corte`). { t: "assisto", sim } only watching, or here to play.
+// { t: "voto", jogo, vez } a phone's vote for the next game · { t: "votacao", faz: "tira" | "poe" | "quiz" | "fechar" | "abrir" | "apurar", jogo?, conjunto? } the screen's, over it (lobby.mjs).
 // The screen's in STOP: { t: "julgar", jogo, cat, chave, sim | esconder } (stop.mjs).
 // Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente, querem, anonimos: [{ nome, login }] } to the screen · { t: "sala", gente, querem } to the phones (`querem`: who asked to play, the first to ask first) · { t: "tirados", lista } who is out for the day, to the screen · { t: "vinculo", de, para, erro? } to the screen ·
-// { t: "passo", login, anda } ·
+// { t: "passo", login, anda } · { t: "lobby", vez, opcoes, falta, … } the vote: who voted what to the screen, the count to the phones ·
 // { t: "digita", login, texto, erro? } (`erro`: the word didn't count) · { t: "traco", rodada, lote } ·
 // { t: "tracos", rodada, lotes } the whole drawing, to who arrives · { t: "palpite", login, texto, perto? } a wrong guess
 // (`perto`: one letter away; then without its text) · { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "temas", lista } the drawing's themes, to the screen · { t: "erro", codigo } · { t: "pong" }.
@@ -32,6 +34,7 @@
 import { artistaDe, julgar, PALPITE_MAX } from "./desenho.mjs"
 import { TEMAS } from "./desenho-palavras.mjs"
 import { filtrar } from "./filtro.mjs"
+import * as Lobby from "./lobby.mjs"
 import * as Motor from "./motor.mjs"
 import { limparConjunto } from "./quiz.mjs"
 
@@ -60,6 +63,18 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
   const visto = (c, jogo, aberta) => ({ t: "jogo", aberta, jogo: c.papel === "palco" ? Motor.paraOPalco(jogo, agora()) : Motor.paraOJogador(jogo, c.login, agora()) })
   const deQuem = (cs) => cs.some((c) => c.papel === "palco")
   const contar = (cs, jogo, para = cs) => Promise.all(para.map((c) => mandar(c, visto(c, jogo, deQuem(cs)))))
+  const verLobby = async () => Lobby.lerLobby(await loja.lerLobby(), agora())
+  async function contarLobby(cs, l, para = cs) {
+    l ??= await verLobby()
+    await Promise.all(para.map((c) => mandar(c, c.papel === "palco" ? Lobby.paraOPalco(l, cs, agora()) : Lobby.paraOJogador(l, cs, c.login, agora()))))
+  }
+  async function votacao(m, cs) {
+    if ((await loja.ler()).jogo) throw new Motor.Recusa("fase")
+    if (m.faz === "quiz" && m.conjunto && !(await loja.conjuntos()).some((c) => c.id === m.conjunto)) throw new Motor.Recusa("conjunto")
+    const l = Lobby.mexer(await verLobby(), m, cs, agora(), sorte)
+    await loja.gravarLobby(l)
+    return contarLobby(cs, l)
+  }
   async function presentes(cs) {
     const gente = [...new Set(cs.filter((c) => c.papel === "jogador").map((c) => c.login))].sort()
     const anonimos = [...new Map(cs.filter((c) => c.aparelho).map((c) => [c.aparelho, { nome: c.nome, login: c.login }])).values()].sort((a, b) => a.nome.localeCompare(b.nome))
@@ -79,6 +94,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     // the screen's arrival opens the room for everyone
     await contar(todos, jogo, c.papel === "palco" || entra ? todos : todos.filter((x) => x.id === id))
     await presentes(todos)
+    await contarLobby(todos, null, todos.filter((x) => x.id === id))
     if (jogo?.tipo === "desenho" && jogo.fase !== "chamada" && jogo.fase !== "palavra") await mandar({ id }, { t: "tracos", jogo: jogo.id, rodada: jogo.rodada, lotes: jogo.resultado?.anulada ? [] : await loja.tracos(jogo.id, jogo.rodada) })
     if (c.papel === "palco") await Promise.all([mandar({ id }, { t: "temas", lista: Object.keys(TEMAS) }), nomesDosConjuntos([{ id }]), tirados([{ id }])])
   }
@@ -140,6 +156,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     await Promise.all(dele.map((c) => enviar(c.id, tirar ? { t: "erro", codigo: "tirado" } : { t: "voce", login: para })))
     await presentes(agoraSao)
     await contar(agoraSao, jogo)
+    if (cs.some((c) => c.voto)) await contarLobby(agoraSao)
     if (tirar) await tirados(cs.filter((c) => c.papel === "palco"))
     return responder()
   }
@@ -250,6 +267,15 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       if (entra(j) === j) return
       return contar(cs, (await mudar(entra)).jogo)
     }
+    if (m?.t === "voto" && eu.papel === "jogador") {
+      const [l, { jogo }] = await Promise.all([verLobby(), loja.ler()])
+      if (jogo) throw new Motor.Recusa("fechou")
+      const voto = Lobby.votar(l, m, agora())
+      // (another tab of theirs votes along: one person, one vote)
+      await loja.conectar({ ...eu, voto })
+      return contarLobby(cs.map((c) => (c.id === id ? { ...c, voto } : c)), l)
+    }
+    if (m?.t === "votacao" && eu.papel === "palco") return votacao(m, cs)
     if (m?.t === "quero" && eu.papel === "jogador") {
       const ha = Number.isFinite(m.ha) ? Math.min(FILA_MAX, Math.max(0, m.ha)) : 0
       return maos(cs, cs.filter((c) => c.login === eu.login), m.sim ? (eu.quer ?? agora() - ha) : undefined)
@@ -291,6 +317,11 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
         return ACOES[m.acao](j, m)
       })
       await contar(cs, jogo)
+      if (m.acao === "abrir") {
+        const l = Lobby.jogou(await verLobby(), jogo.nome, agora())
+        await loja.gravarLobby(l)
+        await contarLobby(cs, l)
+      }
       // called: their wait is over
       const chamados = m.acao === "abrir" ? cs.filter((c) => c.quer && (jogo.lutadores.includes(c.login) || m.inscritos.includes(c.login))) : []
       return chamados.length ? maos(cs, chamados, undefined) : undefined
@@ -314,7 +345,10 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       if (!era) return
       const cs = antes.filter((c) => c.id !== id)
       if (era.papel === "palco") await contar(cs, (await loja.ler()).jogo)
-      else await presentes(cs)
+      else {
+        await presentes(cs)
+        if (era.voto) await contarLobby(cs)
+      }
     },
   }
 }
@@ -323,6 +357,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
 export function lojaNaMemoria({ lento = 0, conjuntos = [], aoSalvar = () => {} } = {}) {
   let jogo = null
   let versao = 0
+  let lobby = null
   const cs = new Map()
   const sets = new Map(conjuntos.map((c) => [c.id, c]))
   const anonimos = new Map()
@@ -342,6 +377,8 @@ export function lojaNaMemoria({ lento = 0, conjuntos = [], aoSalvar = () => {} }
       versao++
       return true
     },
+    lerLobby: async () => structuredClone(lobby),
+    gravarLobby: async (l) => void (lobby = structuredClone(l)),
     conexoes: async () => [...cs.values()],
     conectar: async (c) => void cs.set(c.id, c),
     desconectar: async (id) => void cs.delete(id),

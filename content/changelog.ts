@@ -174,6 +174,7 @@ export const SHIPPED: Shipped[] = [
     href: "/jogar",
     credits: [{ by: "talveztales", about: "O relógio do desenho, que cai a cada acerto, e a escolha do tema" }],
     news: [
+      { date: "2027-01-01", text: "Entre um jogo e outro, a live fica num fliperama com uma máquina de cada jogo: vocês votam no próximo pelo celular e o seu personagem vai até a máquina escolhida." },
       { date: "2027-01-01", text: "STOP na redação do jornal, com voto nas respostas, e Último de Pé: três provas seguidas (batatinha frita 1, 2, 3, biscoito e ponte de vidro) até sobrar um." },
       { date: "2027-01-01", text: "Cada jogo que termina fica no Museu e no perfil de quem jogou, com a foto do pódio, e a bomba das palavras ganhou o pódio dela." },
       { date: "2027-01-01", text: "No desenho, cada acerto tira 10 segundos do relógio e dá pra escolher o tema. No celular ficou mais fácil ver, desenhar e digitar, com mais tempo." },

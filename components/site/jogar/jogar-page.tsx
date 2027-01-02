@@ -10,6 +10,7 @@ import { QuizScreen } from "@/components/site/jogar/quiz-screen"
 import { UltimoDePeScreen } from "@/components/site/jogar/ultimodepe-screen"
 import { StopScreen } from "@/components/site/jogar/stop-screen"
 import { Aviso, Mao, Tecla, Tela, Tempo, useTeclado, useTeclas, vibrar } from "@/components/site/jogar/tela"
+import { Votacao } from "@/components/site/jogar/votacao"
 import { PageIntro } from "@/components/site/page-intro"
 import { Button, EmptyState, Field, Input, Lattice, SignInButton } from "@/components/site/ui"
 import { jogar as T } from "@/content/jogar"
@@ -158,6 +159,7 @@ function Sala({ quem, onSignedOut, onChangeName }: { quem: string | Guest; onSig
   const caixa = !s.aberta ? T.closed : lugar ? { title: lugar === 1 ? T.line.first : T.line.place.replace("{n}", String(lugar)), text: T.line.text } : T.waiting
   return (
     <Moldura>
+      {naSala && <Votacao s={s} vote={room.vote} />}
       <div className="cut relative overflow-hidden bg-klein px-6 py-16 text-center text-paper" role="status">
         <Lattice />
         <div className="relative">
