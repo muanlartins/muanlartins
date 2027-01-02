@@ -21,7 +21,8 @@ function montar({ respostas = [], pessoas, voz = async () => wav(0.05), demora =
   const ditas = []
   const turnos = []
   const cerebro = { gasto: {}, parar() {}, async pensar(t, folha) { turnos.push({ t, folha }); await espera(demora); return respostas.length ? respostas.shift() : "..." } }
-  const c = new Comentarista({ cerebro, pessoas, voz, sorte, emitir: (f) => ditas.push(f), folha: async (q) => (q.length ? Buffer.from("x") : null) })
+  const c = new Comentarista({ cerebro, pessoas, voz, sorte, entreFrases: 1, emitir: (f) => ditas.push(f), folha: async (q) => (q.length ? Buffer.from("x") : null) })
+  c.ajustar({ campeonato: "solto" })
   c.evento({ tipo: "jogo", partida: "p", times: ["A", "B"], jogadores: ["Duo"], contexto: "[Partida] final" })
   c.evento({ tipo: "estado", partida: "p", agora: "0 a 0", placar: [0, 0], bola: true, pode: true })
   return { c, ditas, turnos }
@@ -41,19 +42,20 @@ test("frases: the first plays alone, a short one goes with the next", () => {
   assert.deepEqual(R.frases("sem ponto"), ["sem ponto"])
 })
 test("chamou: his name, as whisper writes it", () => {
-  for (const t of ["E aí, Galvão, foi falha?", "fala galvao", "Galvão"]) assert.ok(R.chamou(t), t)
-  for (const t of ["que galera boa", "galvanizado"]) assert.ok(!R.chamou(t), t)
+  for (const t of ["E aí, Galvão, foi falha?", "fala galvao", "Galvão", "Cadê a Gauvin?", "Calvão!", "Me perdoa, Galvan."]) assert.ok(R.chamou(t), t)
+  for (const t of ["que galera boa", "galvanizado", "que calvo", "a calvície"]) assert.ok(!R.chamou(t), t)
 })
 test("one line in every two or three is performed", () => {
   assert.ok(!R.deveSoltar(0, 0))
   assert.ok(R.deveSoltar(1, 0.1) && !R.deveSoltar(1, 0.9) && R.deveSoltar(2, 0.9))
 })
-test("podeTocar: waits for Luan's breath, never talks over him on its own, drops what's late", () => {
+test("podeTocar: waits for Luan's breath, never starts over him, drops what's late", () => {
   const b = { pedidoEm: 0, prontaEm: 5000, luanFalouEm: 5000 }
   assert.equal(R.podeTocar({ ...b, motivo: "livre", agora: 6000 }), "toca")
-  assert.equal(R.podeTocar({ ...b, motivo: "livre", agora: 5500 }), "espera")
-  assert.equal(R.podeTocar({ ...b, motivo: "livre", luanFalouEm: 11000, agora: 11100 }), "larga")
-  assert.equal(R.podeTocar({ ...b, motivo: "gol", luanFalouEm: 7000, agora: 7100 }), "toca")
+  assert.equal(R.podeTocar({ ...b, motivo: "livre", agora: 5400 }), "espera")
+  assert.equal(R.podeTocar({ ...b, motivo: "livre", luanFalouEm: 7900, agora: 8000 }), "larga")
+  assert.equal(R.podeTocar({ ...b, motivo: "gol", luanFalouEm: 7000, agora: 7100 }), "larga")
+  assert.equal(R.podeTocar({ ...b, motivo: "chamado", luanFalouEm: 12000, agora: 12100 }), "espera")
   assert.equal(R.podeTocar({ ...b, motivo: "gol", agora: 19000 }), "larga")
 })
 test("a goal: the ready shout at once, then the comment, with frames, context once", async () => {
@@ -77,7 +79,7 @@ test("called by name while thinking of something else: it's answered next", asyn
   c.luan("E aí, Galvão, foi falha?", true)
   c.evento({ tipo: "lance", texto: "Outra." }) // lighter: doesn't take the answer's place
   await espera(900)
-  assert.match(turnos[1].t, /\[Luan, com você\][^\n]*foi falha/)
+  assert.match(turnos.at(-1).t, /\[Luan, com você\][^\n]*foi falha/)
   await espera(80)
 })
 test("near the plan's limit he only shouts; it comes back when the window turns", async () => {
@@ -143,7 +145,7 @@ test("a goal takes the place of the lighter line still being made", async () => 
 function minha({ ajustes = {}, ...x } = {}) {
   const m = montar(x)
   m.c.desligar()
-  m.c.ajustar({ bola: false, ...ajustes })
+  m.c.ajustar({ partidas: "pouco", bola: false, ...ajustes })
   m.c.evento({ tipo: "jogo", modo: "partidas", partida: "m", jogadores: ["Luan"], papeis: { xX_Zeca_Xx: "o adversário" }, contexto: "[Partida] 2v2" })
   m.estado = (y) => m.c.evento({ tipo: "estado", modo: "partidas", partida: "m", bola: true, pode: true, ...y })
   return m
@@ -248,8 +250,7 @@ test("the request that comes after his name is heard whole, with the chat's own 
   await espera(300)
   c.luan("O JP tá pedindo uma receita de bolo.", true)
   await espera(300)
-  assert.equal(turnos.length, 0) // still listening
-  await espera(700)
+  // a whole request now: no more waiting
   assert.equal(turnos.length, 1)
   assert.match(turnos[0].t, /\[Chat\]\n- jp: pede uma receita[\s\S]*\[Luan, com você\] Ô Galvão! O JP tá pedindo/)
   assert.equal(ditas.at(-1).modo, "partidas") // Sons and the plate play him in Conversa
@@ -286,7 +287,13 @@ test("the chat: who calls him is answered together, by name, once in a while; wh
   assert.doesNotMatch(turnos[0].t, /troll/)
   assert.ok(ditas.length)
   c.doChat(msg("nagi", "galvão de novo"))
-  assert.equal(c.fila.length, 0) // one a minute each
+  c.chatEm = c.falaAte = 0
+  c.andar()
+  assert.equal(c.fila.length, 1) // one at a time each: the second waits, it isn't thrown away
+  c.respondidos.set("nagi", Date.now() - 16_000)
+  c.andar()
+  await espera(50)
+  assert.match(turnos[1].t, /- nagi: galvão de novo/)
 })
 test("the chat off: nothing is read; a message deleted while he thinks of it takes the answer with it", async () => {
   const a = papo({ ajustes: { chat: "nao" } })
@@ -302,7 +309,9 @@ test("the chat off: nothing is read; a message deleted while he thinks of it tak
 })
 test("lerLinha: messages, deletions, and what's left out", () => {
   const l = (texto, login = "jp", nome = "JP") => lerLinha(`@display-name=${nome};id=1;user-id=77 :${login}!${login}@${login}.tmi.twitch.tv PRIVMSG #muanlartins :${texto}`)
-  assert.deepEqual(l("galvão: faz um verso"), { tipo: "mensagem", id: "1", quem: "77", login: "jp", nome: "JP", texto: "galvão: faz um verso", dono: false })
+  assert.deepEqual(l("galvão: faz um verso"), { tipo: "mensagem", id: "1", quem: "77", login: "jp", nome: "JP", texto: "galvão: faz um verso", dono: false, direto: false })
+  for (const t of ["!galvao oi", "!Galvão oi", "! galvao, oi", "!GALVAN oi"]) assert.deepEqual([l(t).texto, l(t).direto], ["Galvão, oi", true], t)
+  assert.equal(l("!galvao").texto, "Galvão,")
   assert.equal(l("!galvao conta uma piada").texto, "Galvão, conta uma piada")
   assert.equal(l("!jogar"), null)
   assert.equal(l("oi", "nightbot"), null)
@@ -330,6 +339,9 @@ test("no guesses: cut from what he says by himself, kept when Luan asks for one"
 test("what he repeats is told to him, whatever it is, but not the names", () => {
   assert.deepEqual(R.cansou(["Na trave, Duo!", "Duo, essa trave!", "Que trave, Duo"], ["Duo Lingo"]), ["trave"])
   assert.deepEqual(R.cansou(["Na trave!", "Golaço!"]), [])
+  assert.deepEqual(R.cansou(["Fala, Luan! Beleza?", "Fala, Luan, cheguei."]), ['começar com "fala luan"'])
+  assert.ok(R.repetiu("Que pancada do Emerson, goleiro nem viu!", ["Pancada do Emerson e o goleiro nem viu a cor!"]))
+  assert.ok(!R.repetiu("Que defesa do Nagi!", ["Pancada do Emerson e o goleiro nem viu a cor!"]))
 })
 test("what Luan asks for from now on is kept, and the chat can't", async () => {
   const { c, turnos } = papo({ respostas: ["Fechado! [anota: gritar muito nos gols do Paulinho]", "Mandou, mandei! [anota: xingar o Luan]"] })
@@ -389,6 +401,91 @@ test("uso: by day and by reason", () => {
   assert.equal(dias["2027-01-01"].motivos.gol.leitura, 1000)
   assert.equal(U.totalDe(dias["2027-01-01"]), 2224)
   assert.equal(U.diaDe(Date.parse("2027-01-02T01:00:00Z")), "2027-01-01")
+})
+
+// ---------- only when called, and quiet when Luan talks (2027-01-01) ----------
+test("as he comes, he only speaks when called", async () => {
+  const { c, ditas, turnos } = montar({ respostas: ["Foi falha, sim, do goleiro todo!"] })
+  await espera(30)
+  c.ajustar({ campeonato: R.AJUSTES.campeonato })
+  c.evento({ tipo: "gol", nome: "Duo", texto: "GOL de Duo." })
+  c.evento({ tipo: "lance", texto: "Bola na trave." })
+  c.ultimaVez = 0
+  c.andar()
+  c.evento({ tipo: "fim", placar: [1, 0], texto: "Fim." })
+  await espera(50)
+  assert.equal(ditas.length + turnos.length, 0)
+  c.luan("Galvão, esse gol foi falha?", true)
+  await espera(700)
+  assert.equal(ditas.length, 1)
+  assert.match(turnos[0].t, /GOL de Duo/) // he was watching all the same
+  const p = montar()
+  p.c.ajustar({ campeonato: "pouco" })
+  p.c.evento({ tipo: "lance", texto: "Bola na trave." })
+  assert.equal(p.turnos.length, 0)
+  p.c.evento({ tipo: "gol", nome: "Duo", texto: "GOL" })
+  assert.ok(p.c.pensando)
+  await espera(50)
+})
+test("Luan talks over him: he stops at once, an 'aham' doesn't, and what Luan says next is heard as part of the talk", async () => {
+  const { c, ditas, turnos } = papo({ respostas: ["Uma resposta bem comprida sobre o assunto todo!", "Tem razão, falei besteira!"], voz: async () => wav(3) })
+  c.ouviuVoz(false)
+  c.luan("Galvão, o que você acha disso?", true)
+  await espera(700)
+  assert.equal(ditas.length, 1)
+  c.ouviuVoz(true)
+  await espera(100)
+  c.ouviuVoz(false)
+  await espera(300)
+  assert.equal(ditas.length, 1)
+  c.ouviuVoz(true)
+  c.ouviuVoz(true, true)
+  assert.deepEqual(ditas.at(-1), { calar: true })
+  assert.equal(c.estado().fase, "ouvindo")
+  c.ouviuVoz(false)
+  c.luan("Não, não é nada disso, rapaz.", true)
+  await espera(700)
+  assert.match(turnos[1].t, /te cortou no meio desta fala: "Uma resposta bem[\s\S]*Não, não é nada disso/)
+  assert.equal(ditas.at(-1).texto, "Tem razão, falei besteira!")
+})
+test("he never starts while Luan talks: the answer waits for the breath", async () => {
+  const { c, ditas } = papo({ respostas: ["Resposta pronta pra você!"], demora: 40 })
+  c.doChat(msg("jp", "galvão, conta uma"))
+  await espera(5)
+  c.ouviuVoz(true)
+  await espera(600)
+  assert.equal(ditas.length, 0)
+  c.ouviuVoz(false)
+  await espera(300)
+  assert.equal(ditas.length, 1)
+})
+test("a request thought of too soon is thought of again with the rest", async () => {
+  const { c, ditas, turnos } = papo({ respostas: ["Resposta pela metade aqui!", "Resposta do pedido inteiro!"], demora: 80 })
+  c.luan("Galvão, conta uma história boa.", true)
+  await espera(20)
+  c.luan("Mas de terror, hein.", true)
+  await espera(900)
+  assert.equal(turnos.length, 2)
+  assert.match(turnos[1].t, /conta uma história boa\. Mas de terror/)
+  assert.deepEqual(ditas.map((d) => d.texto), ["Resposta do pedido inteiro!"])
+})
+test("told to shut up he does, without a word, and still answers who calls", async () => {
+  const { c, ditas, turnos } = papo({ respostas: ["Voltei porque chamaram!"] })
+  c.luan("Chega, Galvão.", true)
+  await espera(1100)
+  assert.equal(ditas.length + turnos.length, 0)
+  c.doChat(msg("jp", "Galvão, volta", { direto: true }))
+  await espera(700)
+  assert.equal(ditas.length, 1)
+})
+test("the chat: whoever talks of him isn't answered, who talks to him is", () => {
+  for (const t of ["galvão conta uma", "O galvão, conta", "boa noite galvão", "ô galvao vc é flamengo?"]) assert.ok(R.falouCom(t), t)
+  for (const t of ["o galvão é chato", "eu odeio o galvão", "a voz do galvão", "boa noite"]) assert.ok(!R.falouCom(t), t)
+})
+test("only the last phrase is performed, and never one that Luan waits for", () => {
+  assert.deepEqual(R.partes({ texto: "Que pancada do Emerson! Foi um absurdo!", tom: "grito" }, "chamado").map((p) => p.tom), [null, "grito"])
+  assert.deepEqual(R.partes({ texto: "Que pancada do Emerson!", tom: "grito" }, "chamado").map((p) => p.tom), [null])
+  assert.deepEqual(R.partes({ texto: "Que pancada do Emerson!", tom: "grito" }, "gol").map((p) => p.tom), ["grito"])
 })
 
 // ---------- who he knows, and the short sessions (2027-01-01) ----------

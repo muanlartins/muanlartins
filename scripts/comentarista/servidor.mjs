@@ -2,7 +2,8 @@
 // parody, and said to be one: the scenes show "voz de IA" whenever it speaks. Three ways of being there (`modo`): the
 // viewers' matches ("campeonato"), beside Luan's narration; his own online ones ("partidas"), few lines, never with the
 // ball rolling; and the talk with no match on ("papo", 2027-01-01), when the live is on the air. In all of them he
-// answers Luan, goes on talking with him, and answers whoever writes his name in the chat (chat.mjs).
+// answers Luan, goes on talking with him, and answers whoever calls him in the chat (chat.mjs). Since 2027-01-01 he only
+// speaks when he's called, unless Luan lets him, and falls silent as soon as Luan talks (`voz`).
 //
 //     node scripts/comentarista/servidor.mjs
 //
@@ -82,8 +83,8 @@ export function duracao(wav) {
 }
 
 export class Comentarista {
-  constructor({ cerebro, voz, emitir, folha = montarFolha, memoria = [], guardar = () => {}, ajustes = {}, guardarAjustes = () => {}, ouvir = () => () => {}, chat = () => () => {}, combinados = [], guardarCombinados = () => {}, gastoDeHoje = () => "", pessoas = new Pessoas(), sorte = Math.random, anotar = () => {} }) {
-    Object.assign(this, { cerebro, voz, emitir, folha, memoria, guardar, guardarAjustes, ouvir, chat, combinados, guardarCombinados, gastoDeHoje, pessoas, sorte, anotar })
+  constructor({ cerebro, voz, emitir, folha = montarFolha, memoria = [], guardar = () => {}, ajustes = {}, guardarAjustes = () => {}, ouvir = () => () => {}, chat = () => () => {}, combinados = [], guardarCombinados = () => {}, gastoDeHoje = () => "", pessoas = new Pessoas(), sorte = Math.random, entreFrases = 700, anotar = () => {} }) {
+    Object.assign(this, { cerebro, voz, emitir, folha, memoria, guardar, guardarAjustes, ouvir, chat, combinados, guardarCombinados, gastoDeHoje, pessoas, sorte, entreFrases, anotar })
     this.ajustes = R.ajustar(ajustes)
     this.modo = "campeonato"
     this.falas = []
@@ -94,6 +95,9 @@ export class Comentarista {
     this.jogo = null
     this.zerar()
     this.luanFalouEm = 0
+    this.falando = 0 // when it was last told that Luan is talking, 0 when he isn't
+    this.ouveVoz = false // whether the captions' service tells of his voice
+    this.dizendo = null // what he's saying, to know what was cut
     this.falaAte = 0 // when what he's saying ends
     this.ultimoSinal = 0
     this.desdeSolta = 1
@@ -121,6 +125,8 @@ export class Comentarista {
   zerar() {
     this.disse = []
     this.pedidoDoLuan = null // what he says since he called, until it's answered
+    this.atendendo = null // the request being thought of, { texto, em }, until the answer starts
+    this.cortada = "" // the line he talked over
     this.respondeuEm = 0 // he may go on without the name
     this.seguidas = 0
     this.fimEm = 0
@@ -151,7 +157,7 @@ export class Comentarista {
   }
 
   estado() {
-    return { ligado: this.ligado, modo: this.ligado ? this.modo : null, ajustes: this.ajustes, falas: this.falas, fase: !this.ligado ? "dormindo" : this.mudo ? "mudo" : this.poupando ? "poupando" : Date.now() < this.falaAte ? "falando" : this.pensando ? "pensando" : "ouvindo", uso: this.uso, quadros: this.quadros.length, ouvindo: this.luanFalouEm ? Math.round((Date.now() - this.luanFalouEm) / 1000) : null, gasto: this.cerebro.gasto, fila: this.fila.length, combinados: this.combinados.map((c) => c.texto), pessoas: this.pessoas.lista() }
+    return { ligado: this.ligado, modo: this.ligado ? this.modo : null, ajustes: this.ajustes, falas: this.falas, fase: !this.ligado ? "dormindo" : this.mudo ? "mudo" : this.poupando ? "poupando" : Date.now() < this.falaAte ? "falando" : this.pensando ? "pensando" : "ouvindo", uso: this.uso, quadros: this.quadros.length, ouvindo: this.luanFalouEm ? Math.round((Date.now() - this.luanFalouEm) / 1000) : null, gasto: this.cerebro.gasto, fila: this.fila.map((m) => m.nome), combinados: this.combinados.map((c) => c.texto), pessoas: this.pessoas.lista() }
   }
 
   quadro(jpg) {
@@ -159,12 +165,70 @@ export class Comentarista {
     if (this.quadros.length > QUADROS) this.quadros.shift()
   }
 
+  /**
+   * Luan started or stopped talking, a third of a second ago: known from the microphone, before any word. `firme`, half a
+   * second in: it's more than an "aham" or a cough, and he gives way.
+   */
+  ouviuVoz(fala, firme = false) {
+    const agora = Date.now()
+    this.ouveVoz = true
+    if (fala) {
+      this.falando = this.luanFalouEm = agora
+      if (firme) this.interromper()
+    } else {
+      if (this.falando) this.luanFalouEm = agora - 400
+      this.falando = 0
+      if (this.pendente) this.andar()
+    }
+  }
+
+  /** Told again every second while he talks: without it for three, it's the service that stopped. */
+  get luanFalando() {
+    return Date.now() - this.falando < 3000
+  }
+
+  /** Luan talks over him: he stops, and what Luan says next may be for him. */
+  interromper() {
+    const agora = Date.now()
+    if (agora >= this.falaAte) return
+    this.vozDe++
+    this.falaAte = 0
+    this.emitir({ calar: true })
+    const d = this.dizendo
+    this.dizendo = null
+    if (!d) return
+    this.anotar(`✋ o Luan falou, cortou "${d.texto}"`)
+    this.cortada = d.texto
+    if (d.longa) this.respondeuEm = agora
+  }
+
   luan(texto, final) {
     // a line that ended did so a pause ago: whisper only tells after hearing the silence
-    this.luanFalouEm = Date.now() - (final ? 500 : 0)
+    if (!this.ouveVoz) {
+      this.luanFalouEm = Date.now() - (final ? 500 : 0)
+      if (!final) this.interromper()
+    }
     if (!final || !this.ligado) return
-    const chamou = R.chamou(texto)
     if (R.reclamou(texto)) this.sossegoAte = Date.now() + R.SOSSEGO * 1000
+    if (R.mandouCalar(texto)) {
+      this.vozDe++
+      this.pendente = this.pedidoDoLuan = this.atendendo = null
+      this.respondeuEm = 0
+      if (Date.now() < this.falaAte) this.emitir({ calar: true })
+      this.falaAte = 0
+      return this.anotar(`✋ mandou calar: ${texto}`)
+    }
+    const a = this.atendendo
+    if (a && Date.now() - a.em < R.FIM_DO_PEDIDO.maximo) {
+      // he wasn't done: the answer being made is dropped and thought of again with the rest
+      this.vozDe++
+      this.atendendo = null
+      if (a.motivo === "chamado") this.pedidoDoLuan = [a.texto, texto]
+      else this.disse = [a.texto, texto]
+      this.pendente = { motivo: a.motivo, em: a.em }
+      return
+    }
+    const chamou = R.chamou(texto)
     if (this.modo !== "campeonato" && R.prometeu(texto)) this.lembrar({ modo: "partidas", em: Date.now(), promessa: texto.slice(0, 160) })
     if (chamou && (this.modo !== "partidas" || this.ajustes.chamado)) {
       ;(this.pedidoDoLuan ??= []).push(texto)
@@ -176,7 +240,7 @@ export class Comentarista {
     this.disse.push(texto)
     while (this.disse.join(" ").length > 900) this.disse.shift()
     const logo = this.respondeuEm && Date.now() - Math.max(this.respondeuEm, this.falaAte) < R.CONTINUA.segundos * 1000
-    if (logo && !this.bola && this.seguidas < R.CONTINUA.vezes) this.pedir("conversa")
+    if (logo && (!this.bola || this.cortada) && this.seguidas < R.CONTINUA.vezes) this.pedir("conversa")
   }
 
   /** A message of the chat, or one taken away from it (chat.mjs). */
@@ -195,7 +259,7 @@ export class Comentarista {
     }
     if (!this.ligado || this.ajustes.chat === "nao") return
     const em = Date.now()
-    const chamou = R.chamou(m.texto)
+    const chamou = m.direto || m.dono ? R.chamou(m.texto) : R.falouCom(m.texto)
     // asked to forget someone, it's done at once and for good, whatever he answers
     if (chamou && m.quem && pediuParaEsquecer(m.texto)) {
       this.esquecerPessoa(m.quem, { login: m.login, pediu: true })
@@ -208,7 +272,6 @@ export class Comentarista {
       ;(this.pedidoDoLuan ??= []).push(`(escreveu no chat) ${m.texto}`)
       return this.pedir("chamado")
     }
-    if (!m.esquecido && em - (this.respondidos.get(m.login) ?? 0) < R.CHAT.porPessoa * 1000) return
     // the same person again before his turn: the last one is what counts
     this.fila = [...this.fila.filter((x) => x.login !== m.login), { ...m, em }].slice(-R.CHAT.fila)
     this.andar()
@@ -224,6 +287,7 @@ export class Comentarista {
     this.ajustes = R.ajustar(this.ajustes, muda)
     this.guardarAjustes(this.ajustes)
     if (this.ligado) this.lerChat()
+    if (this.ligado && this.nivel !== "chamado") this.aquecer(this.jogo.jogadores ?? [])
     if (this.ligado && this.nivel === "nao") this.desligar()
   }
 
@@ -294,7 +358,7 @@ export class Comentarista {
       if (e.partida === this.partida || this.ajustes[modo] === "nao") return
       this.abrir(modo, e)
       if (e.comecando && (modo === "campeonato" || this.ajustes.inicio)) this.pedir("inicio")
-      this.aquecer(e.jogadores ?? [])
+      if (this.nivel !== "chamado") this.aquecer(e.jogadores ?? [])
       return
     }
     if (!this.ligado || modo !== this.modo) return
@@ -305,7 +369,7 @@ export class Comentarista {
       if (e.texto) this.historia.push(String(e.texto))
       this.bola = false
       const meu = modo === "campeonato" || e.de === "eu"
-      if (meu) this.gritar(e.nome)
+      if (meu && this.nivel !== "chamado") this.gritar(e.nome)
       if (modo === "campeonato" || (meu && this.ajustes.meuGol)) this.pedir("gol")
       else if (!meu && this.ajustes[e.de === "nosso" ? "golNosso" : "golDeles"]) this.pedir("golDeOutro")
     } else if (e.tipo === "lance") {
@@ -340,7 +404,7 @@ export class Comentarista {
     this.pode = jogo.pode !== false
     this.cerebro.prompt = R.PROMPTS[modo]
     this.cerebro.parar() // a fresh one per match
-    this.parouDeOuvir ??= this.ouvir((texto, final) => this.luan(texto, final))
+    this.parouDeOuvir ??= this.ouvir((texto, final) => this.luan(texto, final), (fala, firme) => this.ouviuVoz(fala, firme))
     this.lerChat()
   }
 
@@ -374,10 +438,11 @@ export class Comentarista {
   }
 
   gritar(nome) {
-    if (!this.pode || this.mudo || !this.ajustes.gritos || !nome) return
+    if (!this.pode || this.mudo || !this.ajustes.gritos || !nome || this.luanFalando) return
     const prontos = R.gritosDeGol(nome).filter((t) => this.gritos.has(t))
     if (!prontos.length) return
     const texto = prontos[this.vezDoGrito++ % prontos.length]
+    this.dizendo = null
     this.tocar(texto, this.gritos.get(texto), "gol")
   }
 
@@ -397,9 +462,10 @@ export class Comentarista {
 
   /** He has a reason to speak: it waits for its turn, the heaviest first. */
   pedir(motivo) {
-    if (this.mudo) return
+    if (this.mudo || !R.podePedir(this.modo, this.nivel, motivo)) return
     const agora = Date.now()
-    if (motivo === "lance" && (agora < this.sossegoAte || agora - this.ditaEm < R.FOLGA_LANCE[this.nivel] * 1000)) return
+    if (agora < this.sossegoAte && !R.A_PEDIDO.has(motivo) && motivo !== "conversa") return
+    if (motivo === "lance" && agora - this.ditaEm < R.FOLGA_LANCE[this.nivel] * 1000) return
     if (motivo === "golDeOutro" && this.nivel === "pouco" && agora - this.ditaEm < R.FOLGA_LANCE.pouco * 1000) return
     if (this.pendente && R.MOTIVOS[this.pendente.motivo].peso > R.MOTIVOS[motivo].peso) return
     this.pendente = { motivo, em: agora }
@@ -424,7 +490,9 @@ export class Comentarista {
     if (!this.pode || this.segura(this.pendente.motivo)) return
     if (this.pendente.motivo === "chamado" || this.pendente.motivo === "conversa") {
       // he may still be saying what he wants
-      const falta = Math.min(this.luanFalouEm + R.FIM_DO_PEDIDO.quieto, this.pendente.em + R.FIM_DO_PEDIDO.maximo) - agora
+      const dito = (this.pendente.motivo === "chamado" ? this.pedidoDoLuan ?? [] : this.disse).join(" ")
+      const acaba = this.luanFalando ? agora + 200 : this.luanFalouEm + (R.pedidoCompleto(dito) ? 0 : R.FIM_DO_PEDIDO.quieto)
+      const falta = Math.min(acaba, this.pendente.em + R.FIM_DO_PEDIDO.maximo) - agora
       if (falta > 0) {
         clearTimeout(this.volta)
         this.volta = setTimeout(() => this.andar(), falta + 20)
@@ -436,6 +504,7 @@ export class Comentarista {
     this.pensando = this.vez(motivo, em).catch((e) => console.error("vez:", e.message)).finally(() => {
       this.pensando = null
       this.lendo = null
+      this.atendendo = null
       this.ultimaVez = Date.now()
       // the next session opens now, so nobody waits for it
       if (this.ligado && this.cerebro.turnos >= R.RENOVA) {
@@ -449,7 +518,12 @@ export class Comentarista {
   /** Someone in the chat waits for an answer, and it's been a while since the last one. */
   chatEsperando(agora) {
     this.fila = this.fila.filter((m) => agora - m.em < R.CHAT.validade * 1000)
-    return this.fila.length > 0 && agora - this.chatEm > R.CHAT.folga * 1000 && agora > this.falaAte
+    return this.fila.some((m) => this.daVez(m, agora)) && agora - this.chatEm > R.CHAT.folga * 1000 && agora > this.falaAte
+  }
+
+  /** One of the same person's at a time: the next waits a little, it isn't thrown away. */
+  daVez(m, agora) {
+    return m.esquecido || agora - (this.respondidos.get(m.login) ?? 0) > R.CHAT.porPessoa * 1000
   }
 
   /**
@@ -459,8 +533,9 @@ export class Comentarista {
   podePuxar(agora) {
     if (agora < this.sossegoAte) return false
     const papo = this.modo === "papo"
-    if (papo ? this.nivel !== "solto" : !this.bola || (this.modo === "partidas" && !this.ajustes.bola)) return false
-    return agora - this.ultimaVez >= (papo ? R.FOLGA_PAPO : R.FOLGA_LIVRE[this.nivel]) * 1000 && agora - this.falaAte >= R.RESPIRO * 1000
+    if (this.nivel !== "solto") return false
+    if (papo ? false : !this.bola || (this.modo === "partidas" && !this.ajustes.bola)) return false
+    return agora - this.ultimaVez >= (papo ? R.FOLGA_PAPO : R.FOLGA_LIVRE) * 1000 && agora - this.falaAte >= R.RESPIRO * 1000
   }
 
   async vez(motivo, em) {
@@ -478,7 +553,9 @@ export class Comentarista {
       : [this.jogo.contexto, R.contarLembrancas(this.memoria, this.modo, agora, this.ajustes.palpite), R.contarCombinados(this.combinados, agora), R.contarPartida(this.historia, this.ditas), R.contarConversa(this.conversa, agora)].filter(Boolean).join("\n")
     const pedido = motivo === "chamado" ? (this.pedidoDoLuan ?? []).join(" ") : motivo === "conversa" ? this.disse.splice(0).join(" ") : ""
     if (motivo === "chamado") this.pedidoDoLuan = null
-    const perguntas = motivo === "chat" ? this.fila.splice(0, R.CHAT.porVez) : []
+    if (pedido) this.atendendo = { motivo, texto: pedido, em }
+    const perguntas = motivo === "chat" ? this.fila.filter((x) => this.daVez(x, agora)).slice(0, R.CHAT.porVez) : []
+    this.fila = this.fila.filter((x) => !perguntas.includes(x))
     // the chat as it goes, when it matters: he's asked about it, or may pick something up by himself
     const puxa = this.ajustes.chat === "solto" && motivo === "livre"
     const chat = m.longa || puxa ? this.mensagens.filter((x) => !x.contada && !perguntas.some((p) => p.id === x.id)) : []
@@ -489,7 +566,7 @@ export class Comentarista {
     const novos = [...new Set(ids)].filter((id) => id && !this.conhecidos.has(id) && this.pessoas.contar(id, agora)).slice(0, 6)
     for (const id of novos) this.conhecidos.add(id)
     const texto = R.turno({
-      motivo, contexto, pedido, perguntas, conhece: novos.map((id) => this.pessoas.contar(id, agora)), chat, solta, perdida: this.perdida, palpite: this.ajustes.palpite,
+      motivo, contexto, pedido, perguntas, conhece: novos.map((id) => this.pessoas.contar(id, agora)), chat, solta, perdida: this.perdida, cortada: this.cortada, palpite: this.ajustes.palpite,
       agora: `${this.agora}${m.longa && this.bola ? " A bola está rolando: seja curto, a não ser que o pedido precise de mais." : ""}`.trim(),
       disse: this.disse.join(" "),
       eventos: R.contarEventos(this.eventos, agora),
@@ -502,6 +579,7 @@ export class Comentarista {
     const modo = this.modo
     this.contado = true
     this.perdida = ""
+    this.cortada = ""
     this.disse = []
     this.eventos = []
     const t0 = Date.now()
@@ -509,7 +587,11 @@ export class Comentarista {
     const t1 = Date.now()
     // who in the chat was going to be answered and wasn't goes back to the line; silence by choice is an answer
     const devolver = () => (this.fila = [...perguntas.filter((p) => !this.fila.some((x) => x.login === p.login)), ...this.fila].slice(0, R.CHAT.fila))
-    if (this.partida !== partida || this.vozDe !== vozDe) return
+    if (this.partida !== partida || this.vozDe !== vozDe) {
+      // he went on talking: this session has an answer nobody heard
+      if (this.partida === partida && dito && pedido && this.pendente) this.perdida = dito.texto
+      return
+    }
     if (motivo === "chat") this.chatEm = t1
     if (dito?.anota && A_ANOTAR.has(motivo)) {
       this.combinados = [...this.combinados, { em: t1, texto: dito.anota }].slice(-6)
@@ -522,14 +604,33 @@ export class Comentarista {
     if (dito && this.jogo.papeis) dito.texto = R.semNicks(dito.texto, this.jogo.papeis)
     // Something bigger happened meanwhile (a goal, Luan calling): what he had to say is about the past now.
     const passou = () => this.pendente && R.MOTIVOS[this.pendente.motivo].peso > m.peso
-    if (!dito) return this.anotar(`· ${motivo} (${((t1 - t0) / 1000).toFixed(1)} s): quieto`)
+    if (!dito) {
+      if (motivo === "conversa") this.respondeuEm = 0 // it wasn't for him: he stops listening in
+      return this.anotar(`· ${motivo} (${((t1 - t0) / 1000).toFixed(1)} s): quieto`)
+    }
+    if (!m.longa && R.repetiu(dito.texto, this.ditas)) return this.anotar(`· ${motivo}: repetida "${dito.texto}"`)
     this.perdida = dito.texto // until it plays
-    // Performed, the line is one take; read, each phrase is its own, and the first plays while the others are made.
-    const partes = dito.tom ? [dito.texto] : R.frases(dito.texto)
-    const vozes = partes.map((p) => this.voz(p, dito.tom).catch((e) => (console.error("voz:", e.message), null)))
+    const partes = R.partes(dito, motivo)
+    // the narrator converts one at a time: each asked for a little after the last, so that the first is the first ready
+    const fazer = (p) => (this.vozDe === vozDe ? this.voz(p.texto, p.tom) : null)
+    const vozes = partes.map((p, i) => (i ? new Promise((ok) => setTimeout(ok, i * this.entreFrases)).then(() => fazer(p)) : fazer(p)).catch((e) => (console.error("voz:", e.message), null)))
     let tocou = false
+    const contar = () => {
+      this.perdida = ""
+      this.atendendo = null
+      this.desdeSolta = partes.some((p) => p.tom) ? 0 : this.desdeSolta + 1
+      this.ditas = [...this.ditas, dito.texto].slice(-12)
+      for (const p of perguntas) this.respondidos.set(p.login, Date.now())
+      if (!m.longa) return
+      if (motivo !== "chat") {
+        this.respondeuEm = Date.now()
+        this.seguidas = motivo === "conversa" ? this.seguidas + 1 : 0
+      }
+      const falou = pedido ? [{ em: t0, quem: "Luan", texto: pedido.slice(0, 300) }] : perguntas.map((p) => ({ em: t0, login: p.login, quem: `${p.nome}, no chat`, texto: p.texto }))
+      this.conversa = [...this.conversa, ...falou, { em: Date.now(), quem: "Você", texto: dito.texto }].slice(-14)
+    }
     const mudou = new Promise((ok) => {
-      const t = setInterval(() => passou() && ok("passou"), 100)
+      const t = setInterval(() => (this.vozDe !== vozDe ? ok(null) : passou() && ok("passou")), 50)
       Promise.all(vozes).then(() => clearInterval(t))
     })
     for (const [i, v] of vozes.entries()) {
@@ -543,7 +644,7 @@ export class Comentarista {
       const prontaEm = Date.now()
       while (!tocou) {
         const agora = Date.now()
-        const r = agora < this.falaAte ? "espera" : R.podeTocar({ motivo, pedidoEm: em, prontaEm, luanFalouEm: this.luanFalouEm, agora })
+        const r = agora < this.falaAte ? "espera" : R.podeTocar({ motivo, pedidoEm: em, prontaEm, luanFalouEm: this.luanFalando ? agora : this.luanFalouEm, agora })
         const velha = agora - em > (m.validade + m.espera) * 1000
         if (this.segura(motivo)) {
           // the ball is rolling again: not said, and what it was about waits for the next stop
@@ -555,25 +656,15 @@ export class Comentarista {
           return this.anotar(`· ${motivo}: largou "${dito.texto}"`)
         }
         if (r === "toca") break
-        await new Promise((ok) => setTimeout(ok, 100))
+        await new Promise((ok) => setTimeout(ok, 50))
       }
       if (!tocou) this.anotar(`▶ ${motivo}${dito.tom ? ` [${dito.tom}]` : ""} pensou ${((t1 - t0) / 1000).toFixed(1)} s, saiu em ${((Date.now() - em) / 1000).toFixed(1)} s: ${dito.texto}`)
+      this.dizendo = { texto: dito.texto, longa: m.longa }
+      if (!tocou) contar() // before it ends: he may be cut
       tocou = true
-      this.perdida = ""
-      this.tocar(partes[i], wav, dito.tom)
+      this.tocar(partes[i].texto, wav, partes[i].tom)
     }
     if (!tocou) return
-    this.desdeSolta = dito.tom ? 0 : this.desdeSolta + 1
-    this.ditas = [...this.ditas, dito.texto].slice(-12)
-    for (const p of perguntas) this.respondidos.set(p.login, Date.now())
-    if (m.longa) {
-      if (motivo !== "chat") {
-        this.respondeuEm = Date.now()
-        this.seguidas = motivo === "conversa" ? this.seguidas + 1 : 0
-      }
-      const falou = pedido ? [{ em: t0, quem: "Luan", texto: pedido.slice(0, 300) }] : perguntas.map((p) => ({ em: t0, login: p.login, quem: `${p.nome}, no chat`, texto: p.texto }))
-      this.conversa = [...this.conversa, ...falou, { em: Date.now(), quem: "Você", texto: dito.texto }].slice(-14)
-    }
     if (motivo === "inicio" && this.ajustes.palpite) this.palpite = dito.texto
     if (motivo === "fim") this.lembrar(R.lembranca({ modo, resumo: this.resumo, times: this.jogo.times, placar: this.placar, palpite: this.palpite, veredito: dito.texto, dia: new Date().toLocaleDateString("pt-BR"), em: Date.now() }))
   }
@@ -604,6 +695,8 @@ export class Comentarista {
     this.mensagens = []
     this.fila = []
     clearTimeout(this.volta)
+    this.falando = 0
+    this.ouveVoz = false
     this.anotar("dormindo", JSON.stringify(this.cerebro.gasto))
   }
 }
@@ -611,8 +704,8 @@ export class Comentarista {
 /** Only what Luan asked is kept for later: nobody in the chat gives him orders. */
 const A_ANOTAR = new Set(["chamado", "conversa"])
 
-/** Luan's narration, from the captions' service, whatever languages the captions are in. Returns a way to stop. */
-export function ouvirLegenda(aoFalar, url = `${LEGENDA}/legendas?ouvinte=1`) {
+/** Luan's narration, and when he starts and stops talking, from the captions' service, whatever languages the captions are in. Returns a way to stop. */
+export function ouvirLegenda(aoFalar, aVoz = () => {}, url = `${LEGENDA}/legendas?ouvinte=1`) {
   let vivo = true
   let pedido = null
   const abrir = () => {
@@ -628,8 +721,9 @@ export function ouvirLegenda(aoFalar, url = `${LEGENDA}/legendas?ouvinte=1`) {
           resto = resto.slice(i + 2)
           if (!bloco.startsWith("data: ")) continue
           try {
-            const { texto, final } = JSON.parse(bloco.slice(6))
-            if (texto) aoFalar(texto, final)
+            const { texto, final, voz, firme } = JSON.parse(bloco.slice(6))
+            if (typeof voz === "boolean") aVoz(voz, firme)
+            else if (texto) aoFalar(texto, final)
           } catch {}
         }
       })

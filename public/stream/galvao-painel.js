@@ -13,9 +13,9 @@ const FASES = {
   mudo: "Calado até você pedir ou começar outra partida",
   poupando: "Poupando o seu plano do Claude: só grita os gols",
 }
-const NIVEIS = [["nao", "Não fala"], ["pouco", "Pouco"], ["solto", "Solto"]]
+const NIVEIS = [["nao", "Não fala"], ["chamado", "Se chamar"], ["pouco", "Pouco"], ["solto", "Solto"]]
 const NO_PAPO = [["nao", "Não fala"], ["pouco", "Só responde"], ["solto", "Puxa assunto"]]
-const NO_CHAT = [["nao", "Não lê"], ["chamado", "Quem chamar"], ["solto", "Comenta também"]]
+const NO_CHAT = [["nao", "Não lê"], ["chamado", "Responde"], ["solto", "Comenta também"]]
 const MOTIVOS = { chamado: "Você chamou", conversa: "Seguiu a conversa", chat: "Respondeu o chat", gol: "Gols", golDeOutro: "Gols dos outros", lance: "Lances", livre: "Falou sozinho", inicio: "Começo de jogo", fim: "Fim de jogo", pedido: "Botão “Fala alguma coisa”", outra: "Botão “Outra, essa não”" }
 const MOMENTOS = [
   ["inicio", "Começo do jogo"],
@@ -29,7 +29,9 @@ const MOMENTOS = [
 const CSS = `
 .painel-galvao { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 4px 24px; align-items: start; }
 .painel-galvao[hidden] { display: none; }
-.painel-galvao .escolhas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.painel-galvao .escolhas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.painel-galvao .linha .escolhas button { padding-inline: 4px; }
+.painel-galvao #gal-fila { margin: 0 0 10px; }
 .painel-galvao .linha { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr); gap: 10px; align-items: center; margin-bottom: 8px; }
 .painel-galvao .falas { list-style: none; margin: 0 0 10px; padding: 0; min-height: 96px; }
 .painel-galvao .falas li { padding: 6px 0; color: rgb(244 245 247 / 0.65); border-bottom: 1px solid rgb(133 167 255 / 0.18); }
@@ -69,6 +71,7 @@ export function montarPainelGalvao(raiz) {
     <div>
       <h2>Últimas falas</h2>
       <ul class="falas" id="gal-falas"></ul>
+      <p class="mudo" id="gal-fila" hidden></p>
       <div class="escolhas">
         <button type="button" id="gal-calar">Calar</button>
         <button type="button" id="gal-falar">Fala alguma coisa</button>
@@ -96,7 +99,8 @@ export function montarPainelGalvao(raiz) {
       ${linha("Sem partida", "papo")}
       ${linha("Chat", "chat")}
       <div class="marcas">${marca(["palpite", "Dá palpite de quem ganha"])}${marca(["lembrar", "Lembra da torcida"])}</div>
-      <p class="mudo">Você chama dizendo “Galvão” e o pedido, e pode continuar a conversa sem repetir o nome. No chat, quem escrever “Galvão” ou !galvao entra na fila. Sem partida, ele responde em Jogo, Conversa e Campeonato.</p>
+      <p class="mudo">“Se chamar”: só responde a você e ao chat. “Pouco”: também comenta os gols e o fim. “Solto”: também os lances, e puxa assunto. Se você falar, ele para na hora. “Chega, Galvão” cala ele por 3 minutos, menos pra quem chamar.</p>
+      <p class="mudo" id="gal-surdo" role="status"></p>
       <h2>Voz</h2>
       ${linha("Entonação esquisita", "tom")}
       <div class="linha"><label for="gal-volume">Volume</label><input type="range" id="gal-volume" min="0" max="2" step="0.05"></div>
@@ -169,7 +173,7 @@ export function montarPainelGalvao(raiz) {
   function mostrar() {
     const a = estado?.ajustes
     $("ajustes").disabled = !a
-    $("momentos").disabled = !a || a.partidas === "nao"
+    $("momentos").disabled = !a || a.partidas === "nao" || a.partidas === "chamado"
     const partida = !!estado?.ligado
     $("calar").disabled = !partida || estado.fase === "mudo"
     $("falar").disabled = !partida || estado.fase === "poupando"
@@ -184,6 +188,10 @@ export function montarPainelGalvao(raiz) {
           })
         : [Object.assign(document.createElement("li"), { textContent: estado ? "Ele ainda não falou hoje." : "Sem contato com o Galvão." })]),
     )
+    const fila = Array.isArray(estado?.fila) ? estado.fila : []
+    $("fila").hidden = !fila.length
+    $("fila").textContent = `Esperando resposta no chat: ${fila.join(", ")}`
+    $("surdo").textContent = !a ? "" : a.chat === "nao" ? "Com o chat em “Não lê”, o !galvao não funciona." : a.papo === "nao" ? "Com “Sem partida” em “Não fala”, o !galvao não funciona entre as partidas." : a.partidas === "nao" ? "Com “Minhas partidas” em “Não fala”, o !galvao não funciona enquanto você joga." : a.campeonato === "nao" ? "Com “Campeonato” em “Não fala”, o !galvao não funciona nas partidas da torcida." : "O !galvao funciona com a live no ar, em Jogo, Conversa e Campeonato."
     const combinados = estado?.combinados ?? []
     $("caixa-combinados").hidden = !combinados.length
     $("combinados").replaceChildren(...combinados.map((c) => Object.assign(document.createElement("li"), { textContent: c })))

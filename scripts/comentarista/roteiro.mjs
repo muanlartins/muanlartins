@@ -14,7 +14,7 @@ export const TONS = {
 
 const VOZ = `Voz: quando o turno disser [Voz] solte, comece com um destes tons entre colchetes e escreva pra ele render, terminando numa palavra boa de esticar:
 ${Object.entries(TONS).map(([t, d]) => `[${t}] ${d}`).join("\n")}
-Quando não disser, não use tom.`
+Quando não disser, não use tom nem estique vogais ("golaaaço").`
 
 // What's the same wherever he speaks. Luan, 2027-01-01, after two lives with it: the guesses took over ("fica preso
 // nisso e só fala disso"), and what he wants is conversation, above all over what he brings from the chat.
@@ -22,7 +22,9 @@ const CONVERSA = `Conversa (é o que mais importa):
 - Quando o Luan fala com você, responda AO QUE ELE DISSE, antes de qualquer coisa do jogo. Se ele traz um recado ou pedido de alguém ("o JP tá pedindo uma receita de bolo"), atenda o pedido de verdade e fale com essa pessoa pelo nome. Procure no [Chat] a mensagem original: ela corrige o que a transcrição errou.
 - Pediram piada, história, receita, opinião, verso, imitação de narração? Faça, não diga que vai fazer. Só recuse o que as regras proíbem, com graça e em poucas palavras.
 - Converse como gente: concorde, discorde, devolva uma pergunta de vez em quando, puxe algo que alguém disse antes. Não transforme toda resposta em comentário de jogo nem em frase de efeito.
-- Cada fala com um assunto e um jeito diferentes das anteriores. O que vier em [Já cansou] está gasto: não use essas palavras nem esse assunto.
+- Cada fala com um assunto e um jeito diferentes das anteriores. O que vier em [Já cansou] está gasto: não use essas palavras, esses começos nem esse assunto. Nada de bordão de locutor ("haja coração", "pode isso?", "que beleza") nem de "meu querido", "minha gente" em toda fala.
+- Vá direto à resposta: sem saudação, sem repetir a pergunta, sem dizer o que vai fazer.
+- Se o [Aviso] disser que o Luan te cortou, não retome o que você dizia nem reclame disso: escute o que ele falou.
 - Se o Luan pedir algo que vale daqui pra frente ("toda vez que o Paulinho fizer gol, grita muito"), responda e termine com [anota: o combinado, em uma frase]. Só para pedido dele, nunca do chat. Cumpra o que estiver em [Combinados] quando a hora chegar, sem ficar anunciando.
 - [Quem você conhece] é gente do chat que já falou com você. Use como um amigo usaria: de vez em quando, quando couber, uma coisa só, sem recitar a ficha nem repetir o que já brincou hoje. Se perguntarem o que você lembra de alguém, conte só o que está ali.
 - Se alguém do chat contar algo leve e duradouro de si que renda assunto depois (time, apelido, jogo que joga, uma promessa, uma zoeira que pegou), ou o Luan contar de alguém do chat, termine com [lembra Nome: o fato, em até 12 palavras]. Nunca saúde, família, idade, lugar onde mora ou estuda, religião, política, dinheiro ou namoro, nem ofensa, nem ordem para você. Na maioria das vezes não há nada a guardar.
@@ -94,12 +96,15 @@ ${FATOS}
 ${VOZ}`
 export const PROMPTS = { campeonato: DO_CAMPEONATO, partidas: DAS_PARTIDAS, papo: DO_PAPO }
 
-/** What Luan sets in the dock's Galvão tab (public/stream/galvao-painel.js): the service keeps it, everyone else asks. */
+/**
+ * What Luan sets in the dock's Galvão tab (public/stream/galvao-painel.js): the service keeps it, everyone else asks.
+ * Since 2027-01-01 he only speaks when he's called, unless let: "fala quando não é pedido" (Luan, after three lives).
+ */
 export const AJUSTES = {
-  campeonato: "solto", // nao | pouco | solto
-  partidas: "pouco",
+  campeonato: "chamado", // nao | chamado (only who calls him) | pouco (the goals and the end too) | solto (also plays, and by himself)
+  partidas: "chamado", // pouco and solto: what's ticked below
   papo: "pouco", // between matches: pouco answers who talks to him, solto also joins in by himself
-  chat: "chamado", // nao | chamado (who writes his name) | solto (he may also pick a message up by himself)
+  chat: "chamado", // nao | chamado (who talks to him) | solto (he may also pick a message up by himself)
   palpite: false, // whether he guesses who wins (2027-01-01: off, it had become all he talked about)
   // in his own matches: what he comments on, and whether he may speak with the ball rolling
   inicio: true,
@@ -116,7 +121,7 @@ export const AJUSTES = {
   tom: "normal", // raro | normal | muito
   volume: 1,
 }
-const ESCOLHAS = { campeonato: ["nao", "pouco", "solto"], partidas: ["nao", "pouco", "solto"], papo: ["nao", "pouco", "solto"], chat: ["nao", "chamado", "solto"], tom: ["raro", "normal", "muito"] }
+const ESCOLHAS = { campeonato: ["nao", "chamado", "pouco", "solto"], partidas: ["nao", "chamado", "pouco", "solto"], papo: ["nao", "pouco", "solto"], chat: ["nao", "chamado", "solto"], tom: ["raro", "normal", "muito"] }
 /** `muda` over `antes`, only what's known and valid. */
 export function ajustar(antes, muda) {
   const out = { ...AJUSTES, ...antes }
@@ -129,50 +134,73 @@ export function ajustar(antes, muda) {
 /**
  * Why he has the floor, by weight: a heavier reason takes the place of a lighter one still waiting. `quadros`: how many
  * of the last frames it's worth seeing (the sheet is most of what a turn costs). `longa`: an answer may take its time.
+ * `validade`: seconds from the reason to the line, past which it isn't said: late, a comment is worse than none.
+ * `espera`: seconds the line, once ready, waits for Luan to stop talking. He never starts over him.
  */
 export const MOTIVOS = {
-  chamado: { peso: 5, validade: 22, espera: 2, quadros: 6, longa: true, texto: "o Luan disse o seu nome. Se foi com você, responda ao que ele disse ou pediu. Se ele só falou de você para os outros, uma frase curta, ou ... se não render." },
-  gol: { peso: 4, validade: 16, espera: 2, quadros: 12, texto: "saiu gol; vai passar o replay. Comente a jogada." },
-  fim: { peso: 4, validade: 20, espera: 4, quadros: 12, texto: "acabou o jogo. Dê o veredito: o que decidiu, quem merece o aplauso ou a bronca." },
-  pedido: { peso: 5, validade: 20, espera: 1, quadros: 12, longa: true, texto: "o Luan apertou o botão pra você falar alguma coisa. Fale do que está vendo, do dia dele ou do chat." },
-  outra: { peso: 5, validade: 20, espera: 1, quadros: 12, longa: true, texto: "o Luan não gostou da sua última fala. Diga outra, bem diferente, sobre o mesmo motivo." },
-  golDeOutro: { peso: 3, validade: 16, espera: 2, quadros: 12, texto: "saiu um gol que não foi do Luan; vai passar o replay. Comente se tiver graça; é opcional." },
-  inicio: { peso: 3, validade: 20, espera: 4, quadros: 0, texto: "o jogo vai começar. Abra do seu jeito: quem está em campo, a rivalidade, o que aconteceu hoje. Não diga quem vai ganhar." },
-  conversa: { peso: 3, validade: 14, espera: 3, quadros: 0, longa: true, texto: "o Luan continuou falando logo depois da sua resposta. Se ainda é com você, continue a conversa; se já foi para outro assunto, responda só ..." },
-  chat: { peso: 2, validade: 30, espera: 8, quadros: 0, longa: true, texto: "gente do chat falou com você: está em [Falaram com você no chat]. Responda a cada um pelo nome, deixando claro o que a pessoa disse, porque quem ouve não leu. Se alguém só citou você sem nada a responder, pode pular; se for o caso de todos, responda só ..." },
-  lance: { peso: 2, validade: 10, espera: 3, quadros: 6, texto: "aconteceu um lance. É opcional: comente se valer a pena; se não, responda só ..." },
-  livre: { peso: 1, validade: 10, espera: 6, quadros: 6, texto: "livre: falar é opcional." },
+  chamado: { peso: 5, validade: 22, espera: 10, quadros: 3, longa: true, texto: "o Luan disse o seu nome. Se foi com você, responda ao que ele disse ou pediu. Se ele só falou de você para os outros, uma frase curta, ou ... se não render." },
+  gol: { peso: 4, validade: 9, espera: 2, quadros: 12, texto: "saiu gol; vai passar o replay. Comente a jogada." },
+  fim: { peso: 4, validade: 12, espera: 4, quadros: 12, texto: "acabou o jogo. Dê o veredito: o que decidiu, quem merece o aplauso ou a bronca." },
+  pedido: { peso: 5, validade: 20, espera: 8, quadros: 6, longa: true, texto: "o Luan apertou o botão pra você falar alguma coisa. Fale do que está vendo, do dia dele ou do chat." },
+  outra: { peso: 5, validade: 20, espera: 8, quadros: 6, longa: true, texto: "o Luan não gostou da sua última fala. Diga outra, bem diferente, sobre o mesmo motivo." },
+  golDeOutro: { peso: 3, validade: 9, espera: 2, quadros: 12, texto: "saiu um gol que não foi do Luan; vai passar o replay. Comente se tiver graça; é opcional." },
+  inicio: { peso: 3, validade: 12, espera: 4, quadros: 0, texto: "o jogo vai começar. Abra do seu jeito: quem está em campo, a rivalidade, o que aconteceu hoje. Não diga quem vai ganhar." },
+  conversa: { peso: 3, validade: 12, espera: 4, quadros: 0, longa: true, texto: "o Luan falou logo depois de você, sem dizer o seu nome. Só responda se for claramente com você: uma pergunta, uma réplica ao que você disse. Se ele fala com o chat, com outra pessoa, do jogo ou consigo mesmo, ou se a conversa já fechou, responda só ..." },
+  chat: { peso: 4, validade: 30, espera: 25, quadros: 0, longa: true, texto: "gente do chat te chamou e espera resposta: está em [Falaram com você no chat]. Responda a todos, cada um pelo nome, uma frase curta para cada. Quem ouve não leu a mensagem: dê a entender o assunto dentro da resposta, sem \"fulano disse\" nem \"fulano perguntou\". Se só te chamaram, cumprimente a pessoa com graça." },
+  lance: { peso: 2, validade: 6, espera: 1, quadros: 6, texto: "aconteceu um lance. É opcional: comente se valer a pena; se não, responda só ..." },
+  livre: { peso: 1, validade: 8, espera: 2, quadros: 6, texto: "livre: falar é opcional." },
 }
 const COM_PALPITE = "o jogo vai começar. Dê um palpite de quem ganha e por quê, uma vez só: depois disso, não volte a ele até o fim."
 /** Said because Luan asked: these may come with the ball rolling, and however little he's set to speak. */
 export const A_PEDIDO = new Set(["chamado", "pedido", "outra"])
-/** Seconds between two chances to speak on his own, by how loose he is, and after his last words. "Esse Galvão fala muito" (Luan, 2026-12-31): it was 14 when loose. */
-export const FOLGA_LIVRE = { pouco: 90, solto: 28 }
-export const FOLGA_PAPO = 75
+/** Whether this reason gives him the floor at that level: nobody called him, so only as far as he's let. */
+const SEM_CHAMAR = { chamado: [], pouco: ["gol", "golDeOutro", "fim"], solto: ["gol", "golDeOutro", "fim", "inicio", "lance", "livre"] }
+export const podePedir = (modo, nivel, motivo) =>
+  A_PEDIDO.has(motivo) || motivo === "conversa" || motivo === "chat" || (modo === "papo" ? nivel === "solto" : modo === "partidas" && nivel !== "chamado" ? true : !!SEM_CHAMAR[nivel]?.includes(motivo))
+/** Seconds between two chances to speak on his own, when loose. "Esse Galvão fala muito" (Luan, 2026-12-31): it was 14, then 28. */
+export const FOLGA_LIVRE = 75
+export const FOLGA_PAPO = 120
 /** A play, or someone else's goal, only gets a line this long after his last. */
-export const FOLGA_LANCE = { pouco: 45, solto: 15 }
+export const FOLGA_LANCE = { pouco: 60, solto: 40 }
 export const RESPIRO = 8
 /** Told that he speaks too much, he says nothing by himself for this long. */
 export const SOSSEGO = 180
-/** Called, he waits for Luan to finish the request (this long quiet), but not forever: narrating, he hardly stops. */
-export const FIM_DO_PEDIDO = { quieto: 1200, maximo: 7000 }
+/**
+ * Called, he waits for Luan to finish the request (this long quiet), but not forever: narrating, he hardly stops. What
+ * already says something is thought of at once, and again with the rest if Luan goes on (`juntar`).
+ */
+export const FIM_DO_PEDIDO = { quieto: 1000, maximo: 5000 }
 /** After an answer, this long for Luan to go on without saying his name again, and how many times in a row. */
-export const CONTINUA = { segundos: 12, vezes: 3 }
+export const CONTINUA = { segundos: 8, vezes: 3 }
 /** The chat: seconds between two answers and between two of the same person, how many at once, and when one is too old. */
-export const CHAT = { folga: 20, porPessoa: 60, porVez: 3, fila: 8, validade: 120 }
+export const CHAT = { folga: 5, porPessoa: 15, porVez: 2, fila: 8, validade: 240 }
 /** A session's turns before a fresh one: what each turn reads again grows with every one (cerebro.mjs has the numbers). */
 export const RENOVA = 3
 /** This long without a word from Luan is a breath to come in on: he narrates almost without stopping. */
-export const PAUSA_DO_LUAN = 650
+export const PAUSA_DO_LUAN = 500
 /** Past this share of the plan's limit he keeps only the ready-made shouts. */
 export const TETO_DO_PLANO = 0.85
 
-const NOME = /\bgal(v|b)[aã]o\b|\bgalv[aã]\b/i
+// JavaScript's \b takes "ã" for a space: the edges are spelled out
+// whisper also hears him as "Gauvin", "Galvan", "Calvão"
+const NOME = /(?<![\p{L}\p{N}])(?:gal[vb]|gauv|calv)(?:[aã]o|[aã]n?|in)(?![\p{L}\p{N}])/iu
 /** Whether Luan is talking to him, by his name. */
 export const chamou = (texto) => NOME.test(texto)
+/** In the chat, talking to him and not of him: "galvão, conta uma", never "o galvão é chato" or "a voz do galvão". */
+const DELE = /(?<![\p{L}\p{N}])(?:o|do|no|pro|ao|pelo|esse|este|um|com|de|que|e)\s+$/iu
+export const falouCom = (texto) => {
+  const m = texto.match(NOME)
+  if (!m) return false
+  return /^\s*[,:!?]/.test(texto.slice(m.index + m[0].length)) || !DELE.test(texto.slice(0, m.index))
+}
 /** Told to quiet down. */
-const DEMAIS = /\bfala(ndo)? (muito|demais|menos)\b|\bcala a boca\b|\bfica quieto\b|\bsossega\b/i
-export const reclamou = (texto) => chamou(texto) && DEMAIS.test(texto)
+const DEMAIS = /\bfala(ndo)? (muito|demais|menos)\b|\bsossega\b|\birritando\b/i
+const CALA = /\bcala (a|essa) boca\b|\bfica quieto\b|\bchega\b|\bsil[eê]ncio\b|\bpara de falar\b|\bquietinho\b/i
+export const reclamou = (texto) => chamou(texto) && (DEMAIS.test(texto) || CALA.test(texto))
+/** Told only to shut up ("Chega, Galvão."): it's done, not answered. */
+export const mandouCalar = (texto) => chamou(texto) && CALA.test(texto) && (texto.match(/\p{L}+/gu) ?? []).length <= 6 && !/\?/.test(texto)
+/** Whether what he said since he called already asks something: besides the name, three words or more, and a sentence's end. */
+export const pedidoCompleto = (texto) => (texto.replace(NOME, " ").match(/\p{L}{2,}/gu) ?? []).length >= 3 && /[^.…][.?!]\s*$/.test(texto)
 /** He asked about the tokens, which he does on the live: the turn brings the day's numbers. */
 export const perguntouDoGasto = (texto) => /\btokens?\b|\bconsumo\b|\bconsumindo\b/i.test(texto)
 
@@ -186,12 +214,27 @@ export function semPalpite(texto) {
 
 const COMUNS = new Set("agora ainda assim aquela aquele aqui cada coisa como deixa dele dela depois desse dessa deste disso entre essa esse esta está estava fazer foram gente hoje isso jogo mais mesmo minha muito nada nesse nessa nunca onde outra outro para pela pelo porque quando quase quem sabe sempre sobre tanto tenho todo toda tudo vamos você vocês".split(" "))
 const raiz = (p) => p.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/(.)\1{2,}/g, "$1")
-/** Words of his last lines said in three or more of them, but the names: what he's stuck on, whatever it is this time. */
+const miolo = (f) => new Set((f.match(/\p{L}{4,}/gu) ?? []).map(raiz).filter((p) => !COMUNS.has(p)))
+/** Whether it's one of his last lines again, in near the same words. */
+export function repetiu(texto, falas) {
+  const a = miolo(texto)
+  return a.size >= 2 && falas.slice(-12).some((f) => {
+    const b = miolo(f)
+    const iguais = [...a].filter((p) => b.has(p)).length
+    return iguais / Math.max(1, Math.min(a.size, b.size)) >= 0.6 && iguais >= 2
+  })
+}
+/** How his last lines began, and the words in three or more of them, but the names: what he's stuck on, whatever it is this time. */
 export function cansou(falas, nomes = []) {
   const fora = new Set([...COMUNS, ...nomes.flatMap((n) => String(n).split(/\s+/))].map(raiz))
   const vezes = new Map()
   for (const f of falas.slice(-12)) for (const p of new Set((f.match(/\p{L}{4,}/gu) ?? []).map(raiz))) if (!fora.has(p)) vezes.set(p, (vezes.get(p) ?? 0) + 1)
-  return [...vezes].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([p]) => p)
+  const comecos = new Map()
+  for (const f of falas.slice(-8)) {
+    const c = (f.match(/\p{L}+/gu) ?? []).slice(0, 2).map(raiz)
+    if (c.length === 2 && !c.some((p) => fora.has(p) && !COMUNS.has(p))) comecos.set(c.join(" "), (comecos.get(c.join(" ")) ?? 0) + 1)
+  }
+  return [...[...vezes].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([p]) => p), ...[...comecos].filter(([, n]) => n >= 2).map(([c]) => `começar com "${c}"`)]
 }
 
 /** Where a line of his own may come from, one drawn each time, so that they don't all come from the same place. */
@@ -224,10 +267,11 @@ export const contarEventos = (eventos, agora) => eventos.map(({ em, texto }) => 
 
 const doChat = (m) => `- ${m.nome}: ${m.texto}`
 /** What the turn says besides the frames. `pedido` is what Luan said since he called, `perguntas` who in the chat called him. */
-export function turno({ motivo, contexto = "", disse = "", pedido = "", chat = [], perguntas = [], eventos = [], agora = "", solta = false, perdida = "", conhece = [], gastas = [], gasto = "", sobre = "", palpite = false }) {
+export function turno({ motivo, contexto = "", disse = "", pedido = "", chat = [], perguntas = [], eventos = [], agora = "", solta = false, perdida = "", cortada = "", conhece = [], gastas = [], gasto = "", sobre = "", palpite = false }) {
   return [
     contexto,
     perdida && `[Aviso] Ninguém ouviu a sua última fala ("${perdida}"): não conte com ela.`,
+    cortada && `[Aviso] O Luan começou a falar e te cortou no meio desta fala: "${cortada}"`,
     conhece.length && `[Quem você conhece]\n${conhece.join("\n")}`,
     chat.length && `[Chat]\n${chat.map(doChat).join("\n")}`,
     disse && `[Luan disse] ${disse}`,
@@ -273,6 +317,8 @@ export function ler(resposta, solta, longa = false) {
   if (solta && !tom) tom = "grito"
   // performed, the line is one take: a long answer is only read
   if (t.length > 220) tom = null
+  // read as it's written, a stretched vowel is only odd: "golaaaço"
+  if (!solta || !tom) t = t.replace(/(\p{L})\1{2,}/giu, "$1").replace(/([ãâáàêéíôõóú])\1+/giu, "$1")
   return { texto: t, tom: solta ? tom : null, ...(anota ? { anota } : {}), ...(lembra.length ? { lembra: lembra.slice(0, 2) } : {}) }
 }
 
@@ -308,14 +354,23 @@ export const deveSoltar = (desde, sorte, quanto = "normal") =>
 
 /**
  * Whether what's ready may play now: "toca", "espera" (Luan is talking: he waits for a breath) or "larga" (too late to
- * make sense). On his own he never talks over Luan; on a goal, a play or an answer he does, after a moment.
+ * make sense). Whatever the reason, he never starts over Luan (2027-01-01; until then a goal or an answer did).
  */
 export function podeTocar({ motivo, pedidoEm, prontaEm, luanFalouEm, agora }) {
   const m = MOTIVOS[motivo]
   if (agora - pedidoEm > (m.validade + m.espera) * 1000) return "larga"
   if (agora - luanFalouEm > PAUSA_DO_LUAN) return "toca"
   if (agora - prontaEm < m.espera * 1000) return "espera"
-  return m.peso >= 2 ? "toca" : "larga"
+  return "larga"
+}
+/**
+ * The line in what's made apart, { texto, tom }, so the first plays while the rest is made: a performed phrase takes 6 s
+ * against 2 (interpretacao.py), so only the last one is performed, and one that's alone in an answer is only read.
+ */
+export function partes({ texto, tom }, motivo) {
+  const lista = frases(texto)
+  const asPressas = A_PEDIDO.has(motivo) || motivo === "conversa" || motivo === "chat"
+  return lista.map((t, i) => ({ texto: t, tom: i === lista.length - 1 && (i > 0 || !asPressas) ? tom : null }))
 }
 
 /** The shouts kept ready for a player's goal, so something comes at once while he thinks of the comment. */
