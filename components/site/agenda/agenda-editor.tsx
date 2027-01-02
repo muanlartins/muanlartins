@@ -5,21 +5,24 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { TwitchIcon } from "@/components/site/brand-icons"
 import { useAgenda } from "@/components/site/agenda/agenda-context"
 import { Calendar, CALENDAR_WEEKS, showDay } from "@/components/site/agenda/calendar"
+import { PastDayCard, usePast } from "@/components/site/agenda/past"
 import { AgendaGameIcon } from "@/components/site/agenda/week"
 import { gameName, useNow } from "@/components/site/lives/agenda"
-import { Button, cardClass, Field, Input, Select, Skeleton } from "@/components/site/ui"
+import { Button, cardClass, ErrorLine, Field, Input, Select, Skeleton } from "@/components/site/ui"
+import { channel } from "@/content/channel"
 import { dataEm, diaDaSemana, limpar, somaDias } from "@/infra/comum/agenda.mjs"
 import { AGENDA_URL, dayMonth, longDay, WEEKDAYS, type Agenda, type PlannedDay, type PlannedLive } from "@/lib/agenda"
 import { MissingScope, SCHEDULE_SCOPE, searchCategories, syncTwitch, type Category, type SyncReport, type TwitchUser } from "@/lib/agenda-twitch"
 import { channelPath } from "@/lib/channel"
+import type { PastLives } from "@/lib/past-lives"
 import { signIn } from "@/lib/profile"
 import { localize } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 const T = localize({
   intro: {
-    pt: "Escolhe um dia pra planejar: as lives, o plano de cada uma e uma nota. Dia sem nada é dia sem live.",
-    en: "Pick a day to plan it: its streams, each one's plan and a note. A day with nothing has no stream.",
+    pt: "Escolhe um dia pra planejar: as lives, o plano de cada uma e uma nota. Dia sem nada é dia sem live. As lives passadas ficam guardadas: a seta volta até a primeira.",
+    en: "Pick a day to plan it: its streams, each one's plan and a note. A day with nothing has no stream. Past streams are kept: the arrow goes back to the first.",
   },
   how: { pt: "Como funciona", en: "How it works" },
   howSave: {
@@ -129,9 +132,10 @@ type Status =
  * (any Twitch category, picked right on a live with "Outro jogo…"). Saving puts it in the API, then on Twitch's calendar
  * (`lib/agenda-twitch.ts`) when the sign-in carries `channel:manage:schedule`; opening it brings Twitch up to date too.
  */
-export function AgendaEditor({ token, me, onPreview }: { token: string; me: TwitchUser; onPreview: () => void }) {
+export function AgendaEditor({ token, me, lives, onPreview }: { token: string; me: TwitchUser; lives: PastLives; onPreview: () => void }) {
   const { agenda, fresh, replace } = useAgenda()
   const now = useNow()
+  const past = usePast(lives, now)
   // What's being edited, over the API's agenda; null when nothing changed.
   const [edited, setEdited] = useState<Agenda | null>(null)
   const [page, setPage] = useState(0)
@@ -230,6 +234,7 @@ export function AgendaEditor({ token, me, onPreview }: { token: string; me: Twit
       <div className="mt-12">
         <Calendar
           agenda={draft}
+          past={past.days}
           today={today}
           page={page}
           onPage={setPage}
@@ -238,26 +243,36 @@ export function AgendaEditor({ token, me, onPreview }: { token: string; me: Twit
         />
       </div>
 
-      <DayEditor
-        key={picked}
-        agenda={draft}
-        token={token}
-        date={picked}
-        day={planOf(picked)}
-        copied={copied}
-        onChange={(day, games) => setDay(picked, day, games)}
-        onClear={() => setDay(picked, null)}
-        onRepeat={(targets) => {
-          const dates = { ...draft.dates }
-          for (const target of targets) dates[target] = structuredClone(planOf(picked))
-          set({ dates })
-          setCopied(targets)
-        }}
-        onShow={(date) => {
-          setSelected(date)
-          setPage(Math.floor((Date.parse(date) - Date.parse(somaDias(today, 1 - diaDaSemana(today)))) / 86_400_000 / 7 / CALENDAR_WEEKS))
-        }}
-      />
+      {past.failed && (
+        <ErrorLine onRetry={past.retry} className="mt-3 text-[13px]">
+          {localize(channel.agenda.pastFailed)}
+        </ErrorLine>
+      )}
+
+      {picked < today ? (
+        <PastDayCard date={picked} day={past.days[picked]} />
+      ) : (
+        <DayEditor
+          key={picked}
+          agenda={draft}
+          token={token}
+          date={picked}
+          day={planOf(picked)}
+          copied={copied}
+          onChange={(day, games) => setDay(picked, day, games)}
+          onClear={() => setDay(picked, null)}
+          onRepeat={(targets) => {
+            const dates = { ...draft.dates }
+            for (const target of targets) dates[target] = structuredClone(planOf(picked))
+            set({ dates })
+            setCopied(targets)
+          }}
+          onShow={(date) => {
+            setSelected(date)
+            setPage(Math.floor((Date.parse(date) - Date.parse(somaDias(today, 1 - diaDaSemana(today)))) / 86_400_000 / 7 / CALENDAR_WEEKS))
+          }}
+        />
+      )}
 
       <Fold title={T.games} hint={T.gamesHint}>
         <Games agenda={draft} token={token} onChange={(games) => set({ games })} />

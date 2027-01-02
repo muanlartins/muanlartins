@@ -1151,7 +1151,7 @@
         }
         const sessao = current()
         const n = sessao.matches.findIndex((m) => m.id === match.guid)
-        const marca = { tipo, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode, ...dados }
+        const marca = { tipo, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode, jogo: match.guid ?? undefined, ...dados }
         const houve = Date.now()
         const timer = setTimeout(() => {
           if (tipo === "demolicao") demolicaoPendente = null
@@ -1422,8 +1422,8 @@
           .catch(() => null)
       /** An online match he plays against someone, with him to be heard on it. */
       function minha() {
-        if (!galvao || galvao.partidas === "nao" || !match?.playlist || match.playlist === 6 || !match.players.length) return false
-        if (galvao.soNaLive && !onAir(state.sessions.at(-1))) return false
+        if (!galvao || !galvao.ligado || !match?.playlist || match.playlist === 6 || !match.players.length) return false
+        if (!onAir(state.sessions.at(-1))) return false
         const eu = me()
         return !!eu && Object.values(match.roster).some((p) => p.TeamNum !== eu.TeamNum)
       }
@@ -1468,8 +1468,10 @@
         try {
           const viva = minha() && !finished.has(match.guid)
           // No match on, with the live on the air: he's there for the talk, in the scenes that can play him (2027-01-01).
-          const semPartida = !match?.players.length || finished.has(match.guid)
-          if (galvao && semPartida && galvao.papo !== "nao" && (onAir(state.sessions.at(-1)) || galvao.soNaLive === false)) {
+          // A training, with nobody against him, is no match either: !galvao went unanswered there.
+          const sozinho = !privada() && new Set(Object.values(match?.roster ?? {}).map((p) => p.TeamNum)).size < 2
+          const semPartida = !match?.players.length || finished.has(match.guid) || sozinho
+          if (galvao?.ligado && semPartida && onAir(state.sessions.at(-1))) {
             cenaDoGalvao = (await request("GetCurrentProgramScene"))?.sceneName ?? null
             return void aoGalvao({ tipo: "papo", cena: cenaDoGalvao })
           }
@@ -1512,7 +1514,7 @@
       let olhando = false
       async function olhar() {
         if (olhando || !galvao || !obsReady || !match || finished.has(match.guid)) return
-        const fonte = privada() ? galvao.campeonato !== "nao" && "Campeonato" : minha() && GAME_SCENES.includes(cenaDoGalvao) && "Rocket League"
+        const fonte = privada() ? galvao.ligado && "Campeonato" : minha() && GAME_SCENES.includes(cenaDoGalvao) && "Rocket League"
         if (!fonte) return
         olhando = true
         try {

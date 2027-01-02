@@ -40,6 +40,17 @@
       ]
     },
     {
+      "id": "camarote",
+      "titulo": "No camarote",
+      "texto": "Os três com mais Σ na live sentam no camarote, no meio da arquibancada, e chegam do jeito que escolheram no perfil: helicóptero, limusine, tapete vermelho ou paraquedas. Esses comandos são só deles.",
+      "nota": "Nas cenas de jogo, com pelo menos cinco torcedores na live. Cada comando a cada 20 segundos, e a rodada a cada 2 minutos pro camarote inteiro. Se você não estiver lá, o segurança avisa. Ideia do Duolingo.",
+      "comandos": [
+        { "comando": "!champanhe", "apelidos": ["!champagne", "!espumante"], "texto": "Seu torcedor chacoalha e estoura uma garrafa, e sobra espuma pros vizinhos.", "dica": "quem tá no camarote pode mandar !champanhe" },
+        { "comando": "!rodada", "texto": "Seu torcedor paga uma bebida pra arquibancada inteira, e todo mundo brinda.", "dica": "!rodada: o camarote paga pra arquibancada inteira" },
+        { "comando": "!binoculo", "apelidos": ["!binóculo"], "texto": "Seu torcedor assiste ao jogo de binóculo dourado." }
+      ]
+    },
+    {
       "id": "partidas",
       "titulo": "Nas partidas da torcida",
       "texto": "Quando a torcida joga Rocket League entre si: entra no sorteio, dá nome ao time e palpita no placar.",
@@ -79,8 +90,8 @@
     {
       "id": "galvao",
       "titulo": "Com o Galvão",
-      "texto": "Ele comenta as partidas e conversa com quem chama. É uma voz de IA, uma imitação de brincadeira.",
-      "nota": "Uma resposta por minuto pra cada pessoa. Quando muita gente chama, ele junta as respostas. Ele lembra de quem conversa com ele. Pra ele apagar o que sabe de você, manda “Galvão, me esquece”.",
+      "texto": "Ele assiste às partidas e responde quem chama. É uma voz de IA, uma imitação de brincadeira.",
+      "nota": "Ele responde na ordem, e espera eu parar de falar. Ele lembra de quem conversa com ele. Pra ele apagar o que sabe de você, manda “Galvão, me esquece”.",
       "comandos": [
         { "comando": "!galvao", "apelidos": ["!galvão"], "uso": "!galvao e o que você quer dizer, ou escreve “Galvão” na mensagem", "texto": "O Galvão, a voz de IA da live, lê a sua mensagem e responde em voz alta quando chegar a sua vez. Nas partidas e na conversa entre elas.", "dica": "escreve Galvão na mensagem e ele te responde por voz", "painel": false }
       ]

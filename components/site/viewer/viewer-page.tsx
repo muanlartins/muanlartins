@@ -1,12 +1,13 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Lightbulb, Pencil, Play, QrCode, Shuffle, Sparkles, Sigma as SigmaIcon, Swords, Trash2, Volleyball } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CalendarCheck, Copy, Flag, Gift, Lightbulb, Pencil, Play, QrCode, Shuffle, Sparkles, Sigma as SigmaIcon, Swords, Trash2, Volleyball } from "lucide-react"
 import Link from "next/link"
 import Script from "next/script"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 import { GameIcon } from "@/components/site/game/game-icon"
 import { ClassArt, duelKit, type DuelKit } from "@/components/site/minigames/class-art"
 import type { Quem } from "@/components/site/fan/estudio"
+import { Torcedor3D } from "@/components/site/fan/torcedor-3d"
 import { JogosShowcase } from "@/components/site/jogos/jogos-showcase"
 import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/marble"
 import { MedalGrid } from "@/components/site/profile/badges"
@@ -37,8 +38,8 @@ import { CHANNEL } from "@/lib/twitch"
 import { cn } from "@/lib/utils"
 import { catalogoDoKit, famosos } from "@/public/stream/torcedor3d/famosos.js"
 import { receitaDoCodigo } from "@/public/stream/torcedor3d/receita.js"
-import { doElenco } from "@/public/stream/torcedor3d/elenco.js"
-import { attendance, forgetLook, giveCharacter, isLogin, loadKeptLives, loadLook, loadPerson, loadViewerData, takeDownImage, undoCharacter, type ImageKind, type KeptLive, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
+import { doElenco, exibido } from "@/public/stream/torcedor3d/elenco.js"
+import { attendance, forgetLook, giveCharacter, isLogin, loadKeptLives, loadLook, loadPerson, loadViewerData, savedCharacter, takeDownImage, undoCharacter, type ImageKind, type KeptLive, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
 
 const text = localize(channel.viewer)
 const minigames = localize(channel.minijogos)
@@ -103,6 +104,14 @@ function pixOf(mural: Mural, login: string) {
   const subs = goals.flatMap((goal) => (goal.sorteios ?? []).filter((s) => s.login === login).map((s) => ({ ...s, goal: goal.titulo })))
   return { pix: pix.sort((a, b) => (a.em < b.em ? 1 : -1)), subs }
 }
+
+/** The K1 code of who they're drawn as (a ready-made character is a recipe too), or null on the plain default. */
+function ownCode(aparencia: Look["aparencia"], login: string) {
+  const ref = exibido(aparencia, login)
+  return ref.startsWith("K1:") ? ref : null
+}
+/** A login as it's typed or pasted: with its @, or their page's address. */
+const loginIn = (typed: string) => typed.trim().toLowerCase().replace(/^.*\/torcedor\//, "").replace(/^@/, "").replace(/[/?#].*$/, "")
 
 /** A list's first rows, and the rest behind "Ver todos". */
 function useMore(total: number) {
@@ -173,6 +182,29 @@ export function ViewerPage({ login: given }: { login: string }) {
   }, [moderator, escolhendo])
   const [giveError, setGiveError] = useState<string | null>(null)
   const [undoing, setUndoing] = useState(false)
+  // Or copied from someone else: their login as typed, and their character once read, for the preview.
+  const [from, setFrom] = useState("")
+  const [source, setSource] = useState<{ login: string; code: string } | null>(null)
+  const [copied, setCopied] = useState<"done" | "failed" | null>(null)
+  const fromLogin = loginIn(from)
+  useEffect(() => {
+    if (!moderator || !isLogin(fromLogin) || fromLogin === login) return
+    let current = true
+    const wait = setTimeout(() => {
+      savedCharacter(moderator, fromLogin).then(
+        (r) => {
+          const code = ownCode(r.aparencia, fromLogin)
+          if (current) setSource(code ? { login: fromLogin, code } : null)
+        },
+        () => {},
+      )
+    }, 400)
+    return () => {
+      current = false
+      clearTimeout(wait)
+    }
+  }, [moderator, fromLogin, login])
+  const preview = source?.login === fromLogin ? source : null
 
   // Each source's load, and its retry (which shows the loading state again first).
   const fetchPerson = useCallback(
@@ -248,9 +280,26 @@ export function ViewerPage({ login: given }: { login: string }) {
     setLook((l) => ({ cartao: null, duelo: null, ...l, aparencia: r.aparencia, presente }))
   }
 
+  const closeGive = () => (setGiving(null), setFrom(""), setSource(null), setGiveError(null))
+
+  async function copyCode(code: string) {
+    setCopied(await navigator.clipboard.writeText(code).then(() => "done" as const, () => "failed" as const))
+    setTimeout(() => setCopied(null), 2500)
+  }
+
   async function give() {
     if (!moderator || giving === null) return
-    const codigo = giving.trim().split(/#t=|\/t\//).pop() ?? ""
+    let typed = giving
+    if (from.trim()) {
+      if (!isLogin(fromLogin)) return setGiveError(text.giveFromBad)
+      if (fromLogin === login) return setGiveError(text.giveFromSelf)
+      const theirs = await savedCharacter(moderator, fromLogin).catch(() => null)
+      if (!theirs) return setGiveError(text.loadError)
+      const code = ownCode(theirs.aparencia, fromLogin)
+      if (!code) return setGiveError(text.giveFromNone.replace("{login}", fromLogin))
+      typed = code
+    }
+    const codigo = typed.trim().split(/#t=|\/t\//).pop() ?? ""
     const receita = codigo.startsWith("K1:") && receitaDoCodigo(codigo)
     const id = receita ? codigo : /^(?:P1:)?([a-z0-9]{4,16})$/i.exec(codigo)?.[1]?.toLowerCase()
     if (!id) return setGiveError(text.giveBad)
@@ -258,7 +307,7 @@ export function ViewerPage({ login: given }: { login: string }) {
     setGiveError(null)
     const r = await giveCharacter(moderator, login, id).catch(() => null)
     if (!r) return setGiveError(text.giveFailed)
-    setGiving(null)
+    closeGive()
     afterGift(r)
   }
 
@@ -297,6 +346,7 @@ export function ViewerPage({ login: given }: { login: string }) {
     .filter((id) => LOADOUT || id !== "loadout")
     .filter((id) => what[id] !== "empty" || (mine && !(login === CHANNEL && (id === "sigma" || id === "lives" || id === "assistidas"))))
 
+  const code = moderator ? ownCode(look?.aparencia ?? null, login) : null
   const action = "cut-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-[14px] font-medium transition-colors"
   const actions = (
     <>
@@ -333,6 +383,12 @@ export function ViewerPage({ login: given }: { login: string }) {
           {text.give}
         </button>
       )}
+      {code && (
+        <button type="button" onClick={() => copyCode(code)} className={cn(action, "bg-paper/10 text-paper ring-1 ring-paper/20 ring-inset hover:bg-paper/20")}>
+          <Copy aria-hidden className="h-4 w-4" />
+          <span aria-live="polite">{copied === "done" ? text.copyCodeDone : copied === "failed" ? text.copyCodeFailed : text.copyCode}</span>
+        </button>
+      )}
       {moderator && look?.presente && (
         <button type="button" onClick={undo} className={cn(action, "bg-paper/10 text-paper ring-1 ring-paper/20 ring-inset hover:bg-paper/20")}>
           {undoing ? text.giveUndoConfirm : text.giveUndo}
@@ -347,7 +403,7 @@ export function ViewerPage({ login: given }: { login: string }) {
           }}
         >
           <select autoFocus aria-label={text.givePreset} value={modelos.some(m => m.ref === giving) ? giving : ""}
-            onChange={e => { setGiving(e.target.value); setGiveError(null) }}
+            onChange={e => { setGiving(e.target.value); setFrom(""); setGiveError(null) }}
             className="min-w-0 flex-1 basis-56 bg-paper px-3 py-1.5 text-[14px] text-navy">
             <option value="">{text.givePreset}</option>
             {[...new Set(modelos.map(m => m.universo))].map(u => (
@@ -358,15 +414,33 @@ export function ViewerPage({ login: given }: { login: string }) {
           </select>
           <input
             value={modelos.some(m => m.ref === giving) ? "" : giving}
-            onChange={(e) => setGiving(e.target.value)}
+            onChange={(e) => (setGiving(e.target.value), setFrom(""), setGiveError(null))}
             placeholder={text.giveCode}
             aria-label={text.giveCode}
             className="min-w-0 flex-1 basis-56 bg-paper px-3 py-1.5 text-[14px] text-navy outline-none"
           />
+          <input
+            value={from}
+            onChange={(e) => (setFrom(e.target.value), setGiving(""), setGiveError(null))}
+            placeholder={text.giveFrom}
+            aria-label={text.giveFrom}
+            autoCapitalize="none"
+            spellCheck={false}
+            className="min-w-0 flex-1 basis-56 bg-paper px-3 py-1.5 text-[14px] text-navy outline-none"
+          />
+          {preview && (
+            // As it will look on them: their team's shirt and line stay theirs.
+            <Torcedor3D
+              aparencia={{ ...look?.aparencia, personagem: undefined, receita: preview.code }}
+              login={login}
+              alt={text.givePreview.replace("{from}", preview.login).replace("{to}", login)}
+              className="h-32 w-24 shrink-0"
+            />
+          )}
           <button type="submit" className={cn(action, "bg-paper text-navy hover:bg-paper/85")}>
             {text.giveSend}
           </button>
-          <button type="button" onClick={() => (setGiving(null), setGiveError(null))} className={cn(action, "text-paper/80 hover:text-paper")}>
+          <button type="button" onClick={closeGive} className={cn(action, "text-paper/80 hover:text-paper")}>
             {text.giveCancel}
           </button>
           {giveError && <p className="w-full text-right text-[13px] text-ouro">{giveError}</p>}

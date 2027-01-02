@@ -161,8 +161,15 @@ export const MUSEU = {
     palavras: (n: number) => `${n} ${n === 1 ? "palavra" : "palavras"}`,
     maior: (p: string) => `a maior: ${p}`,
     desenhos: (n: number) => `${n} ${n === 1 ? "desenho" : "desenhos"}`,
+    tomadas: (n: number) => `tomou ${n} ${n === 1 ? "peça" : "peças"}`,
     rodadas: (n: number) => `${n} ${n === 1 ? "rodada" : "rodadas"}`,
     votos: (n: number) => `${n} ${n === 1 ? "voto" : "votos"}`,
+    unicas: (n: number) => `${n} ${n === 1 ? "resposta única" : "respostas únicas"}`,
+    paradas: (n: number) => `gritou STOP ${n === 1 ? "1 vez" : `${n} vezes`}`,
+    /** Último de Pé, by how many trials they got through. */
+    caiu: ["caiu na batatinha frita", "caiu no biscoito", "caiu na ponte de vidro"],
+    dePe: "ficou de pé",
+    nobody: "Ninguém ficou de pé",
   },
   titulos: {
     label: "Sala de troféus",

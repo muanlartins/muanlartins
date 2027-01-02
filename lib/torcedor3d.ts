@@ -74,6 +74,8 @@ export interface Torcedor3D {
   fes: string
   reacaoGol: string
   reacaoTitulo: string
+  /** How they come into the stand's VIP box (public/stream/camarote.js's CHEGADAS). */
+  chegada: string
   pecas: Peca[]
   desenhos: Desenho[]
   mechas: Mecha[]
