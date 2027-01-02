@@ -7,7 +7,7 @@
     python3 scripts/analise/servidor.py 8990   →   http://localhost:8990/stream/maldade.html
   Keyboard: arrows or A/D, space or ↑ to jump, X or Shift to dash. Controller: stick or d-pad, A to jump, X/B/RB/RT to dash.
 
-  ?eu=<login> · ?gente=12 · ?vidas=10 · ?rodadas=4 · ?volume=1 · ?robo plays by itself (?robo=torto: badly)
+  ?eu=<login> · ?gente=12 · ?vidas=10 · ?rodadas=4 · ?tempo=80 (seconds a round) · ?volume=1 · ?robo plays by itself (?robo=torto: badly)
 -->
 <html lang="pt-BR">
   <head>
@@ -54,6 +54,7 @@
         quantos: Number(p.get("gente") ?? 12),
         vidas: Number(p.get("vidas") ?? 10),
         rodadas: Number(p.get("rodadas") ?? 4),
+        tempo: Number(p.get("tempo") ?? 80),
         volume: Number(p.get("volume") ?? 1),
         robo: p.has("robo") ? p.get("robo") || "certo" : null,
       })

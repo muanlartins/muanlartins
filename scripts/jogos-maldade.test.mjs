@@ -1,7 +1,7 @@
 // node --test scripts/jogos-maldade.test.mjs
 import test from "node:test"
 import assert from "node:assert/strict"
-import { LARGO, ALTO, PASSO, SALAS, TIPOS, montar, por, serve, nascer, passo } from "../public/stream/jogos/maldade/regras.js"
+import { LARGO, ALTO, PASSO, SALAS, TIPOS, VOO, arco, montar, pisoEm, por, serve, sortear, nascer, passo } from "../public/stream/jogos/maldade/regras.js"
 import { caminho, passa } from "../public/stream/jogos/maldade/robo.js"
 
 const parado = { dx: 0, pulo: false, pulou: false, arrancou: false }
@@ -19,7 +19,7 @@ test("rooms are the right size, with floor at both ends", () => {
   }
 })
 test("the clean track can be passed, every room", () => {
-  const p = montar()
+  const p = montar(Object.keys(SALAS))
   p.roteiro.forEach((n, s) => assert.ok(caminho(p, s), n))
 })
 test("standing still is safe, and a hole is his own fault", () => {
@@ -29,7 +29,7 @@ test("standing still is safe, and a hole is his own fault", () => {
   assert.equal(j.morto, null)
   assert.equal(j.y, 1)
   correr(p, j, { ...parado, dx: 1 }, 4)
-  assert.deepEqual([j.morto.como, j.morto.dono], ["queda", null])
+  assert.deepEqual([j.morto.como, j.morto.dono, j.morto.ajuda], ["queda", null, null])
 })
 test("a death is the trap's owner's", () => {
   const p = por(montar(), { lugar: "0-4-1", tipo: "falso", dono: "lufe" })
@@ -52,7 +52,7 @@ test("as many as they like: what's let in always leaves a way", { timeout: 30000
   let s = 7
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647)
   for (let jogo = 0; jogo < 2; jogo++) {
-    let p = montar()
+    let p = montar(Object.keys(SALAS))
     let nao = 0
     let pior = 0
     for (const l of [...p.lugares].sort(() => r() - 0.5)) {
@@ -68,7 +68,7 @@ test("as many as they like: what's let in always leaves a way", { timeout: 30000
   }
 })
 test("every trap can really get him: on the floor by it or in a jump from there, at some moment", () => {
-  const limpa = montar()
+  const limpa = montar(Object.keys(SALAS))
   for (const l of limpa.lugares)
     for (const tipo of Object.keys(TIPOS).filter((k) => serve(l, k) && k !== "mola" && k !== "falso")) {
       const p = por(limpa, { lugar: l.id, tipo, dono: "x" })
@@ -89,4 +89,63 @@ test("every trap can really get him: on the floor by it or in a jump from there,
         }
       assert.ok(pega, `${p.roteiro[l.sala]} ${l.id} ${tipo}`)
     }
+})
+test("a tomato never kills: dizzy for a moment, then his again; off its mark, nothing", () => {
+  const p = montar()
+  const tom = [{ id: 1, dono: "ana", x: 2, y: 1, t: 0.2 }]
+  const corre = (x) => {
+    const j = { ...nascer(), x }
+    const ev = []
+    for (let i = 0; i < 3 / PASSO; i++) ev.push(...passo(p, j, parado, i * PASSO, 0, tom))
+    return [j, ev.filter((e) => e === "tomate").length]
+  }
+  const [j, n] = corre(1.9)
+  assert.equal(n, 1)
+  assert.ok(!j.morto && j.chao && j.tonto <= 0)
+  assert.equal(corre(4)[1], 0)
+  assert.ok(VOO > 0.9, "time to see the mark and get out")
+})
+test("a spring into someone's trap: theirs, with the spring's assist; alone with its owner's, no assist", () => {
+  // over the largada's floor: the spring at 4 throws forward; whatever partner its arc finds must die so
+  const livre = por(montar(), { lugar: "0-4-1", tipo: "mola", dono: "ana", lado: 1 })
+  let achou = 0
+  for (const l of livre.lugares.filter((l) => l.sala === 0))
+    for (const tipo of ["serra", "martelo", "espinho"]) {
+      const p = por(livre, { lugar: l.id, tipo, dono: "bia" })
+      if (p === livre) continue
+      const { parceiros } = arco(p, p.armadilhas[0])
+      if (!parceiros.length) continue
+      achou++
+      assert.equal(parceiros[0].dono, "bia")
+      let visto = false
+      for (let t0 = 0; t0 < 2.4 && !visto; t0 += 0.1) {
+        const j = { ...nascer(), x: 4.5 }
+        correr(p, j, parado, 1.6, t0)
+        if (j.morto?.dono === "bia") visto = true, assert.deepEqual(j.morto.ajuda, { tipo: "mola", dono: "ana" })
+      }
+      assert.ok(visto, `${l.id} ${tipo}`)
+      const so = { ...p, armadilhas: p.armadilhas.map((a) => ({ ...a, dono: "ana" })) }
+      for (let t0 = 0; t0 < 2.4; t0 += 0.1) {
+        const j = { ...nascer(), x: 4.5 }
+        correr(so, j, parado, 1.6, t0)
+        assert.ok(!j.morto?.ajuda)
+      }
+    }
+  assert.ok(achou >= 2, `partners found: ${achou}`)
+})
+test("another track each game, the ends always the same", () => {
+  const r = new Set()
+  for (let i = 0; i < 40; i++) {
+    const l = sortear()
+    assert.equal(l.length, 6)
+    assert.equal(new Set(l).size, 6)
+    assert.deepEqual([l[0], l[5]], ["largada", "chegada"])
+    r.add(l.join())
+  }
+  assert.ok(r.size > 10)
+})
+test("the floor seen from above", () => {
+  const p = montar()
+  assert.equal(pisoEm(p, 1.5), 1)
+  assert.equal(pisoEm(p, 5.5), null)
 })

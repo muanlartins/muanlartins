@@ -7,6 +7,7 @@ export function criarControle() {
   let pulou = false
   let arrancou = false
   let algo = false
+  let clicou = false
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault()
@@ -18,7 +19,7 @@ export function criarControle() {
   })
   addEventListener("keyup", (e) => teclas.delete(e.code))
   addEventListener("blur", () => teclas.clear())
-  addEventListener("pointerdown", () => (algo = true))
+  addEventListener("pointerdown", () => (algo = clicou = true))
   let antes = { a: false, x: false }
   return function ler() {
     let dx = (teclas.has("ArrowRight") || teclas.has("KeyD") ? 1 : 0) - (teclas.has("ArrowLeft") || teclas.has("KeyA") ? 1 : 0)
@@ -38,8 +39,8 @@ export function criarControle() {
     if (a && !antes.a) pulou = algo = true
     if (x && !antes.x) arrancou = algo = true
     antes = { a, x }
-    const r = { dx, pulo: a || PULA.some((t) => teclas.has(t)), pulou, arrancou, algo }
-    pulou = arrancou = algo = false
+    const r = { dx, pulo: a || PULA.some((t) => teclas.has(t)), pulou, arrancou, algo, clicou }
+    pulou = arrancou = algo = clicou = false
     return r
   }
 }

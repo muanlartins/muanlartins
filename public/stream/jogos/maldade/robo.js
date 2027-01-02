@@ -41,7 +41,7 @@ export function caminho(pista, sala, { inicio = 0, max = MAX } = {}) {
         return l.reverse()
       }
       const ced = Object.keys(j.pisados).join()
-      const chave = [Math.round(j.x * 5), Math.round(j.y * 5), Math.round(j.vx / 3), Math.round(j.vy / 3), j.arrancos, +j.chao, +j.pulando, Math.round((t % CICLO) * 10), ced].join("|")
+      const chave = [Math.round(j.x * 5), Math.round(j.y * 5), Math.round(j.vx / 3), Math.round(j.vy / 3), j.arrancos, +j.chao, +j.pulando, Math.round((t % CICLO) * 10), Math.ceil(j.embalo * 5), ced].join("|")
       if (vistos.has(chave)) continue
       vistos.add(chave)
       guardar(no)

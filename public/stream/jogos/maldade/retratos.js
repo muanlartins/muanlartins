@@ -1,8 +1,8 @@
 // The viewers on the far balcony as living pictures: each is drawn small on a sheet of their own, three people a frame
 // in turns (some fifteen times a second each, at 60), and shown as a card. Twelve whole characters cost three times the
 // rest of the scene, and this is a game of reflexes. The close shots show the real ones (aoVivo).
-const LADO = 224 // the card's pixels
-const METROS = 1.7 // what fits in it
+const LADO = 288 // the card's pixels
+const METROS = 2.5 // what fits in it
 export function criarRetratos(c, n) {
   const { THREE, render } = c
   const cols = Math.ceil(n / 2) || 1
@@ -12,7 +12,7 @@ export function criarRetratos(c, n) {
   const luz = new THREE.DirectionalLight("#ffffff", 1)
   luz.position.set(1, 11, 3)
   estudio.add(luz)
-  const cam = new THREE.OrthographicCamera(-METROS / 2, METROS / 2, METROS / 2, -METROS / 2, 0.1, 9)
+  const cam = new THREE.OrthographicCamera(-METROS / 2, METROS / 2, METROS / 2, -METROS / 2, 0.1, 12)
   // the characters' own shader writes the screen's colours already: the card passes them on as they are
   const material = new THREE.ShaderMaterial({
     uniforms: { t: { value: folha.texture } },
@@ -29,7 +29,7 @@ export function criarRetratos(c, n) {
     a.atualizar(r.dt, c.relogio.t)
     r.dt = 0
     for (const o of estudio.children) if (o !== luz) o.visible = o === a.raiz
-    cam.position.set(a.pos.x, a.pos.y + METROS * 0.36, a.pos.z + 4)
+    cam.position.set(a.pos.x, a.pos.y + METROS * 0.34, a.pos.z + 5)
     const x = (i % cols) * LADO
     const y = Math.floor(i / cols) * LADO
     folha.viewport.set(x, y, LADO, LADO)
@@ -40,14 +40,22 @@ export function criarRetratos(c, n) {
   }
   return {
     por(a, i) {
-      const g = new THREE.PlaneGeometry(METROS, METROS).translate(0, METROS * 0.36, 0)
+      a.raiz.visible = vivos
+      const g = new THREE.PlaneGeometry(METROS, METROS).translate(0, METROS * 0.34, 0)
       const uv = g.attributes.uv
       for (let k = 0; k < 4; k++) uv.setXY(k, ((i % cols) + uv.getX(k)) / cols, (Math.floor(i / cols) + uv.getY(k)) / 2)
       const cartao = new THREE.Mesh(g, material)
-      cartao.renderOrder = -a.lugar.fila
+      cartao.visible = !vivos
       c.cena.add(cartao)
-      estudio.add(a.raiz)
+      ;(vivos ? c.cena : estudio).add(a.raiz)
       todos.push({ a, i, cartao, dt: 0 })
+    },
+    tirar(i) {
+      const k = todos.findIndex((r) => r.i === i)
+      const [r] = todos.splice(k, 1)
+      r.cartao.removeFromParent()
+      r.cartao.geometry.dispose()
+      c.cena.add(r.a.raiz)
     },
     /** The real people in the scene (a close shot), or their cards. */
     aoVivo(sim) {
@@ -68,6 +76,7 @@ export function criarRetratos(c, n) {
       for (const r of todos) {
         r.dt += dt
         r.cartao.position.copy(r.a.pos)
+        r.cartao.renderOrder = 10 + r.a.pos.z // who is behind, first
       }
       for (let k = 0; k < Math.min(3, todos.length); k++) tirar(todos[vez++ % todos.length])
       for (const r of todos) r.a.raiz.visible = false

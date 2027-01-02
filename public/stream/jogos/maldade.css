@@ -26,3 +26,11 @@
 .m-carta li b { color: var(--ouro); }
 .m-topo { position: absolute; left: 50%; top: 34px; padding: 6px 34px 10px; background: var(--ouro); color: var(--navy); font-size: 36px; font-weight: 700; white-space: nowrap; opacity: 0; transform: translate(-50%, -40px); transition: opacity 0.2s, transform 0.3s var(--ease); }
 .m-topo.vai { opacity: 1; transform: translate(-50%, 0); }
+.m-tempo { font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; }
+.m-tempo.aperta { background: var(--loss); font-size: 62px; }
+.m-viloes em { font-style: normal; font-size: 24px; color: var(--klein-claro); }
+.m-dono i { display: block; font-style: normal; font-size: 17px; font-weight: 500; line-height: 1.1; }
+.m-culpa .m-ajuda { margin-top: 10px; font-size: 30px; color: var(--navy); }
+.m-rotulo { font-weight: 700 !important; color: var(--klein); }
+.m-quem { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: 10px; font-size: 34px; color: var(--klein); }
+.m-quem b { min-width: 460px; padding: 6px 28px 12px; background: var(--navy); color: var(--paper); font-size: 54px; line-height: 1.1; }

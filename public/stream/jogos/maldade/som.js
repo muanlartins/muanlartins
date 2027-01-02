@@ -24,6 +24,13 @@ export function sonsDaPista(som) {
       const t = agora()
       tom(150, t, 0.42, { tipo: "triangle", ganho: 0.4, ate: 760, vibra: 90 })
     },
+    joga: () => chiado(agora(), 0.3, { freq: 500, ate: 2200, tipo: "bandpass", q: 1.6, ganho: 0.2, ataque: 0.05 }),
+    splat(g = 1) {
+      const t = agora()
+      chiado(t, 0.2, { freq: 1100, ate: 180, ganho: 0.5 * g })
+      tom(190, t, 0.13, { ganho: 0.35 * g, ate: 70 })
+    },
+    tique: (forte) => tom(forte ? 1320 : 880, agora(), 0.07, { tipo: "square", ganho: forte ? 0.16 : 0.09, corte: 3600 }),
     cede() {
       const t = agora()
       for (let i = 0; i < 4; i++) chiado(t + i * 0.045, 0.05, { freq: 1500 + i * 400, tipo: "bandpass", q: 2, ganho: 0.28 })
