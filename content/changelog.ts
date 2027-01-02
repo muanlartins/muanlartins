@@ -48,6 +48,9 @@ export const PEOPLE = {
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
   o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
   nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
+  lufe_0407: { name: "Lufe", where: "twitch", login: "lufe_0407", url: "https://www.twitch.tv/lufe_0407" },
+  talveztales: { name: "TalvezTales", where: "twitch", login: "talveztales", url: "https://www.twitch.tv/talveztales" },
+  duolinggoo: { name: "Duolingo", where: "twitch", login: "duolinggoo", url: "https://www.twitch.tv/duolinggoo" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -152,18 +155,58 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "camarote",
+    date: "2027-01-02",
+    front: "torcida",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Camarote",
+    text: "Os três com mais Σ na live ganham sofá, segurança e garçom no meio da arquibancada, e chegam de helicóptero, limusine, tapete vermelho ou paraquedas.",
+    href: "/canal/comandos",
+    credits: [{ by: "duolinggoo" }],
+    media: [
+      media("camarote-helicoptero", "O camarote no meio da arquibancada: um torcedor desce do helicóptero no sofá, com o segurança de óculos escuros do lado", { video: true }),
+      media("camarote-limusine", "A limusine branca para na frente do camarote e o torcedor sai pelo teto solar", { video: true }),
+      media("camarote-binoculo", "Dois torcedores do camarote acompanham o jogo de binóculo, com o segurança na corda"),
+    ],
+  },
+  {
+    id: "xadrez-na-praca",
+    date: "2027-01-01",
+    front: "cenas",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Xadrez na praça",
+    text: "Minhas partidas do chess.com na live, num tabuleiro de praça em 3D com a torcida em volta da mesa.",
+    media: [
+      media("xadrez-na-praca", "A mesa de xadrez na praça: os dois jogadores debruçados no tabuleiro, o relógio entre eles e a torcida em volta"),
+      media("xadrez-na-praca-cima", "O tabuleiro visto de cima, com as peças de madeira e latão e as mãos dos dois na beirada"),
+    ],
+  },
+  {
     id: "jogar-na-live",
     date: "2026-12-30",
     front: "comunidade",
     // TODO(Luan): rascunho da linha, revisar
     title: "Jogos pelo celular",
-    text: "Quiz, desenho, bomba das palavras, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
+    text: "Quiz, STOP, Último de Pé, desenho, bomba das palavras, dança, faroeste, damas e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
     href: "/jogar",
+    credits: [
+      { by: "talveztales", about: "O relógio do desenho, que cai a cada acerto, e a escolha do tema" },
+      { by: "lufe_0407", about: "As damas" },
+    ],
     news: [
+      { date: "2027-01-02", text: "STOP na redação do jornal, com voto nas respostas, e Último de Pé: três provas seguidas (batatinha frita 1, 2, 3, biscoito e ponte de vidro) até sobrar um." },
+      { date: "2027-01-02", text: "Damas na praça: dois jogam com tampinhas de garrafa e a sala escolhe pra quem torcer." },
+      { date: "2027-01-01", text: "Cada jogo que termina fica no Museu e no perfil de quem jogou, com a foto do pódio, e a bomba das palavras ganhou o pódio dela." },
+      { date: "2027-01-01", text: "No desenho, cada acerto tira 10 segundos do relógio e dá pra escolher o tema. No celular ficou mais fácil ver, desenhar e digitar, com mais tempo." },
       { date: "2026-12-31", text: "Dois jogos novos pra sala inteira: um desenha e o resto adivinha, no ateliê, e a bomba das palavras, no São João." },
       { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
     ],
     media: [
+      media("jogos-celular-ultimodepe", "Último de Pé: a gata gigante de corda se vira com os olhos acesos e a galera de agasalho numerado congela no pátio"),
+      media("jogos-celular-vidro", "A ponte de vidro, no circo à noite: um pula por vez, de memória, e quem caiu vota no lado"),
+      media("jogos-celular-stop", "O STOP na redação do jornal: cada um na sua mesa, batendo as respostas na máquina de escrever"),
+      media("jogos-celular-damas", "As damas na mesa da praça: os dois jogadores, as tampinhas amarelas e vermelhas no tabuleiro e a torcida em volta"),
+      media("jogos-celular-podio", "A foto do pódio da bomba das palavras: os três primeiros nos degraus de palha, no São João, e o resto da roda em volta"),
       media("jogos-celular-desenho", "O desenho no ateliê: o artista de boina pinta a tela gigante e a galera de avental dá os palpites"),
       media("jogos-celular-bomba", "A bomba das palavras no São João: a roda de chapéu de palha em volta da fogueira e a sílaba da vez"),
       media("jogos-celular-danca", "A batalha de dança: o personagem dançando na pista, as notas dos dois nas laterais e o combo de 52"),
@@ -191,7 +234,9 @@ export const SHIPPED: Shipped[] = [
     front: "rocket-league",
     // TODO(Luan): rascunho da linha, revisar
     title: "Galvão comentarista",
-    text: "Uma IA assiste à partida, ouve a minha narração e comenta por voz: palpita, cobra e paga a língua.",
+    text: "Uma IA assiste à partida, ouve a minha narração, comenta por voz e conversa comigo e com o chat.",
+    // TODO(Luan): rascunho da linha, revisar
+    news: [{ date: "2027-01-01", text: "Agora ele só fala quando chamam: manda !galvao no chat e ele te responde por voz. E ganhou um personagem do lado da call, que mostra quando está ouvindo, pensando ou falando." }],
     media: [media("galvao-comentarista", "O replay de um gol na final da torcida, com a fala do Galvão numa placa embaixo do placar e o aviso de voz de IA")],
   },
   {
@@ -275,6 +320,8 @@ export const SHIPPED: Shipped[] = [
     title: "Festa da torcida",
     text: "Uma casa em 3D com quem está na live dentro: piscina, sinuca, pista de dança, churrasco, e você escolhe pelo chat aonde ir.",
     news: [
+      // TODO(Luan): rascunho da linha, revisar
+      { date: "2027-01-01", text: "No aniversário o bolo é servido pra todo mundo, os presentes do chat são abertos um por um com raridade e recado, a foto sai com o nome da galera e fica pendurada no quintal" },
       { date: "2026-12-31", text: "Aniversário de verdade: mesa de bolo na pista, parabéns no escuro, música nossa, foto com todo mundo, presentes do chat, e o !aniversario pra anotar o seu dia" },
       { date: "2026-12-18", text: "A casa ganhou banheiro, com fila e tudo" },
     ],
@@ -499,7 +546,8 @@ export const SHIPPED: Shipped[] = [
     front: "rocket-league",
     title: "Museu",
     text: "Os lances históricos do canal emoldurados, e a sala de troféus das partidas da torcida, com os títulos e o ranking.",
-    href: "/conteudo/rocket-league/museu",
+    news: [{ date: "2027-01-01", text: "Cada campeonato com a sua página, e os números de cada um nele e no perfil" }],
+    href: "/canal/museu#obras",
     media: [
       media("museu", "A parede do Museu: o double tap do Mukkal13 e o meu gol aéreo saindo da parede, em molduras douradas com as plaquinhas embaixo", { video: true }),
     ],
@@ -512,6 +560,7 @@ export const SHIPPED: Shipped[] = [
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
     news: [
+      { date: "2027-01-01", text: "Tabela com o rosto e o nome de cada um do time, e a próxima partida em destaque" },
       { date: "2026-12-31", text: "Times montados na mão e partidas desiguais, tipo 2v4" },
       { date: "2026-12-30", text: "Rodízio de duplas, todos contra todos, grupos, quem ganha fica e repescagem" },
       { date: "2026-12-29", text: "Pódio também nas partidas de dois times" },
@@ -519,7 +568,7 @@ export const SHIPPED: Shipped[] = [
       { date: "2026-12-15", text: "Tambor, palmas e hinos da torcida no estádio" },
       { date: "2026-12-11", text: "Palpites do chat e a call na cabine de narração" },
     ],
-    href: "/conteudo/rocket-league/museu#titulos",
+    href: "/canal/museu",
     media: [media("podio-cerimonia", "A cerimônia do pódio: o campeão ergue a taça ao lado do parceiro, com o segundo lugar de medalha no degrau e a torcida cheia atrás", { video: true })],
   },
   {
@@ -921,6 +970,7 @@ export const SHIPPED: Shipped[] = [
     front: "pix",
     title: "Mural do Pix",
     text: "Cada meta com todo Pix que chegou, com o nome, a mensagem e o seu torcedor.",
+    news: [{ date: "2027-01-01", text: "A torcida também por ordem de chegada" }],
     href: "/mural",
     media: [media("mural-pix-valores", "A meta atual no mural, com cada Pix, seu valor e sua mensagem")],
   },
@@ -930,6 +980,7 @@ export const SHIPPED: Shipped[] = [
     front: "canal",
     title: "Agenda das lives",
     text: "Cada live com horário, jogo e roteiro, no site, no calendário do celular e na Twitch.",
+    news: [{ date: "2027-01-01", text: "As lives que já passaram ficam no calendário, desde a primeira" }],
     href: "/canal/agenda",
     media: [
       media("agenda-editavel", "A agenda no site: o calendário com as lives de cada dia e o dia escolhido com a live dele"),

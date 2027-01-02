@@ -14,7 +14,7 @@ becomes a short, the same way every time:
 - the full wordmark over the camera's cut "anlartins" (NVIDIA Broadcast's background, cropped);
 - a hook line on top for its first seconds when --gancho gives one (what the chat said, say);
 - captioned word by word from whisper (the microphone alone): blocks of up to two lines sitting on the line between
-  the play and the camera, each word appearing as it's said, in Klein claro with a glow while it's the one being said,
+  the play and the camera, each word appearing as it's said, in Branco with a glow while it's the one being said and Klein claro after,
   then white; a pause or the end of a sentence starts the next block, and a block's layout is set once, so words don't
   shift as they come in; names stay as said, and --troca fixes a word whisper gets wrong ("Enlabs=Aim Lab");
 - levelled to -14 LUFS, the shorts' outro (Videos\\Partes\\Shorts\\outro-editado.mp4, montagem.py) after it;
@@ -199,7 +199,7 @@ def captions(said, hook=None):
             until = block[i + 1][0] if i + 1 < len(block) else last
             at = f"{ass_time(start)},{ass_time(max(until, start + 0.05))}"
             behind = " ".join((glow if j == i else "{\\alpha&HFF&\\3a&HFF&}") + w for j, (_, _, w) in enumerate(block))
-            text = " ".join((white if j < i else klein_claro if j == i else hidden) + w for j, (_, _, w) in enumerate(block))
+            text = " ".join((klein_claro if j < i else white if j == i else hidden) + w for j, (_, _, w) in enumerate(block))
             # Sitting on the seam from above: the camera's corner (the wordmark) stays clear.
             events.append(f"Dialogue: 0,{at},Legenda,,0,0,0,,{{\\an2\\pos(540,{SEAM - 18})}}{behind}")
             events.append(f"Dialogue: 1,{at},Legenda,,0,0,0,,{{\\an2\\pos(540,{SEAM - 18})}}{text}")

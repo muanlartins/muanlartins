@@ -26,7 +26,8 @@
       (2026-12-14, the party's house: festa/painel.js walks his character), and later Oficina, Tribunal, Teatro, Ringue
       and Destaque (2026-12-27, someone's character beside the camera in Conversa: destaque/painel.js)
       and Call (2026-12-29, who in the Discord call is whom on Twitch, and its sound on the live: voz-painel.js); and since 2026-12-30 Galvão,
-      the AI commentator (galvao-painel.js), the tab of the Jogo and Campeonato scenes. The dock turns to the tab of the
+      the AI commentator (galvao-painel.js: how much he speaks, the chat he answers, the tokens he spends), the tab of the Jogo and Campeonato scenes; and since 2027-01-01 Jogadas, the day's plays (jogadas-painel.js: which
+      go in the end of the live and in the post-game, what is kept, what is deleted), the tab of Fim. The dock turns to the tab of the
       scene that went on the air (`obs:programa` from the Efeitos dock, or `sala:cena` from each room's page), and a click on a tab turns it by hand until the
       next scene change.
 
@@ -146,7 +147,7 @@
           grid-template-columns: 4fr 4fr 3fr;
         }
         .familia:last-child {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
       .aba {
@@ -712,17 +713,23 @@
         <button type="button" role="tab" class="aba cortado" data-cena="jogos" id="aba-jogos" aria-controls="painel-jogos">
           <span class="ponto" aria-hidden="true"></span><b>Jogos</b><small>pelo celular</small>
         </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="xadrez" id="aba-xadrez" aria-controls="painel-xadrez">
+          <span class="ponto" aria-hidden="true"></span><b>Xadrez</b><small>câmera e praça</small>
+        </button>
       </div>
       <div class="familia" role="presentation">
         <span class="nome-familia">Na live</span>
         <button type="button" role="tab" class="aba cortado" data-cena="galvao" id="aba-galvao" aria-controls="painel-galvao">
-          <span class="ponto" aria-hidden="true"></span><b>Galvão</b><small>o que ele comenta</small>
+          <span class="ponto" aria-hidden="true"></span><b>Galvão</b><small>responde quando chamam</small>
         </button>
         <button type="button" role="tab" class="aba cortado" data-cena="conversa" id="aba-conversa" aria-controls="painel-conversa">
           <span class="ponto" aria-hidden="true"></span><b>Destaque</b><small>ao lado da câmera</small>
         </button>
         <button type="button" role="tab" class="aba cortado" data-cena="call" id="aba-call" aria-controls="painel-call">
           <span class="ponto" aria-hidden="true"></span><b>Call</b><small>quem é e o som</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="jogadas" id="aba-jogadas" aria-controls="painel-jogadas">
+          <span class="ponto" aria-hidden="true"></span><b>Jogadas</b><small>fim e pós-jogo</small>
         </button>
       </div>
     </div>
@@ -751,10 +758,12 @@
     <section id="painel-teatro" role="tabpanel" aria-labelledby="aba-teatro" hidden></section>
 
     <section id="painel-analise" role="tabpanel" aria-labelledby="aba-analise" hidden></section>
+    <section id="painel-xadrez" role="tabpanel" aria-labelledby="aba-xadrez" hidden></section>
     <section id="painel-ringue" role="tabpanel" aria-labelledby="aba-ringue" hidden></section>
     <section id="painel-jogos" role="tabpanel" aria-labelledby="aba-jogos" hidden></section>
     <section id="painel-conversa" role="tabpanel" aria-labelledby="aba-conversa" hidden></section>
     <section id="painel-galvao" role="tabpanel" aria-labelledby="aba-galvao" hidden></section>
+    <section id="painel-jogadas" role="tabpanel" aria-labelledby="aba-jogadas" hidden></section>
     <section id="painel-call" role="tabpanel" aria-labelledby="aba-call" hidden></section>
 
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
@@ -872,9 +881,11 @@
       import { montarPainelTeatro, estadoDoTeatro } from "./teatro/painel.js"
       import { estadoDosJogos, montarAbaJogos, nomeDaFase } from "./jogos/painel.js"
       import { montarPainelAnalise, estadoDaAnalise } from "./analise/painel.js"
+      import { montarPainelXadrez, statusDoXadrez } from "./xadrez/painel.js"
       import { montarPainelRingue, estadoDoRingue, FASES as FASES_DO_RINGUE } from "./ringue/painel.js"
       import { montarPainelCall, statusDaCall } from "./voz-painel.js"
       import { montarPainelGalvao, statusDoGalvao } from "./galvao-painel.js"
+      import { montarPainelJogadas, statusDasJogadas } from "./jogadas-painel.js"
       import { montarPainelDestaque, estadoDoDestaque, FASES as FASES_DO_DESTAQUE } from "./destaque/painel.js"
 
       const $ = (id) => document.getElementById(id)
@@ -926,8 +937,8 @@
       // The tab of each OBS scene: the Efeitos dock writes the scene on the air (`obs:programa`), and each room's page
       // that it is (`sala:cena`), which stays for when that dock is closed. The latest of the two counts.
       const ABA_DA_CENA = {
-        Terapia: "terapia", Aula: "aula", Festa: "festa", Oficina: "oficina", Cinema: "cinema", Teatro: "teatro", Tribunal: "tribunal", "Análise": "analise", Ringue: "ringue", Jogos: "jogos",
-        Conversa: "conversa", Podcast: "call", Jogo: "galvao", Campeonato: "galvao",
+        Terapia: "terapia", Aula: "aula", Festa: "festa", Oficina: "oficina", Cinema: "cinema", Teatro: "teatro", Tribunal: "tribunal", "Análise": "analise", Ringue: "ringue", Jogos: "jogos", Xadrez: "xadrez",
+        Conversa: "conversa", Podcast: "call", Jogo: "galvao", Campeonato: "galvao", Fim: "jogadas",
       }
       function noAr() {
         const sala = lerJson("sala:cena")
@@ -1515,6 +1526,12 @@
           s.textContent = est ? `Cena Ringue conectada · ${FASES_DO_RINGUE[est.fase] ?? est.fase}${est.noAr ? " · no ar" : ""}` : "A cena Ringue está fechada (ela carrega quando entra no ar)"
           return
         }
+        if (aba === "xadrez") {
+          const { on, texto } = statusDoXadrez()
+          $("status").classList.toggle("on", on)
+          $("status").textContent = texto
+          return
+        }
         if (aba === "jogos") {
           const est = estadoDosJogos()
           const s = $("status")
@@ -1531,6 +1548,12 @@
         }
         if (aba === "galvao") {
           const { on, texto } = statusDoGalvao()
+          $("status").classList.toggle("on", on)
+          $("status").textContent = texto
+          return
+        }
+        if (aba === "jogadas") {
+          const { on, texto } = statusDasJogadas()
           $("status").classList.toggle("on", on)
           $("status").textContent = texto
           return
@@ -1704,11 +1727,14 @@
       montarPainelFesta($("painel-festa"))
       montarPainelTeatro($("painel-teatro"))
       montarPainelAnalise($("painel-analise"))
+      montarPainelXadrez($("painel-xadrez"))
       montarPainelRingue($("painel-ringue"))
       montarAbaJogos($("painel-jogos"))
       setInterval(() => aba === "jogos" && mostrarStatus(), 3000)
       montarPainelDestaque($("painel-conversa"))
       montarPainelCall($("painel-call"))
+      montarPainelJogadas($("painel-jogadas"))
+      addEventListener("jogadas-estado", () => aba === "jogadas" && mostrarStatus())
       montarPainelGalvao($("painel-galvao"))
       addEventListener("galvao-estado", () => aba === "galvao" && mostrarStatus())
       addEventListener("call-estado", () => aba === "call" && mostrarStatus())

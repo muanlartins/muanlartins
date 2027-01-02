@@ -181,7 +181,7 @@ reduced motion.
 One of each, shared, in `components/site/ui/` (exported by its `index.ts`; on the live, one class in `stream.css`):
 `Button`/`ButtonLink`/`buttonClass`, `Card`/`CardLink`, `Section`, `Field`/`Input`/`Textarea`/`Select`, `Choice`/`Choices`
 (a choice among options), `Badge`, `Skeleton`/`EmptyState`/`ErrorLine`, `Tabs`/`TabPanel`, `Dialog`, `Fold` ("Como
-funciona"), `Ranking` (podium, top 10, see all), `BarList`, `Countdown`, `Lattice`, `StandStrip` (the fans' ground, a true
+funciona"), `Ranking` (podium, top 10, see all), `BarList`, `Versus` (two sides' bars against each other), `Countdown`, `Lattice`, `StandStrip` (the fans' ground, a true
 45°), `SignInButton`; documentation pages use `components/site/docs/`. A page never rebuilds one of these by hand; a new
 shared piece goes there, generic. A showcase's h2 (it heads a card) is 20 px.
 

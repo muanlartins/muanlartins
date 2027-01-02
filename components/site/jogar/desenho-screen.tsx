@@ -3,7 +3,8 @@
 import { Eraser, PaintBucket, Trash2, Undo2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { abrirAudio, tocar, useTituloPiscando } from "@/components/site/jogar/avisos"
-import { Aviso, Tela, Tempo, useAlturaVisivel, vibrar } from "@/components/site/jogar/tela"
+import { SoAssistir, useChamada } from "@/components/site/jogar/chamada"
+import { abrirTeclado, Aviso, Tela, Tempo, useEspaco, vibrar } from "@/components/site/jogar/tela"
 import { jogar } from "@/content/jogar"
 import type { DrawGame, Guess, Room, Stroke } from "@/lib/sala"
 import { cn } from "@/lib/utils"
@@ -18,7 +19,7 @@ const PONTOS_MAX = 600 // numbers in one
 /** The drawing on the phone: the artist's canvas, or everyone else's guesses under the same picture. */
 export function DesenhoScreen({ jogo, room, login, palpites }: { jogo: DrawGame; room: Room; login: string | null; palpites: Guess[] }) {
   const { fase, souArtista } = jogo
-  const altura = useAlturaVisivel()
+  const espaco = useEspaco()
   const escolhendo = fase === "palavra" && souArtista
   useTituloPiscando(escolhendo ? jogar.calledTab : null)
   useEffect(() => {
@@ -32,10 +33,11 @@ export function DesenhoScreen({ jogo, room, login, palpites }: { jogo: DrawGame;
   }, [adivinha])
 
   if (fase === "desenho") {
+    // (a hit takes seconds off: the bar starts again from what's left)
+    const tempo = (fino?: boolean) => jogo.fecha && <Tempo key={`${jogo.rodada}:${jogo.acertaram.length}`} fecha={jogo.fecha} total={jogo.prazo} corte={Math.round(jogo.corte / 1000)} fino={fino} className={fino ? undefined : "mt-3"} />
     return (
-      <Tela style={altura} largo className="p-3">
-        {souArtista ? <Pintar jogo={jogo} room={room} palpites={palpites} /> : <Adivinhar jogo={jogo} room={room} login={login} palpites={palpites} />}
-        {jogo.fecha && <Tempo key={jogo.rodada} fecha={jogo.fecha} />}
+      <Tela style={espaco.estilo} largo className="p-2">
+        {souArtista ? <Pintar jogo={jogo} room={room} palpites={palpites} deitada={espaco.deitada} tempo={tempo(espaco.deitada)} /> : <Adivinhar jogo={jogo} room={room} login={login} palpites={palpites} baixa={espaco.baixa} tempo={tempo(espaco.baixa)} />}
       </Tela>
     )
   }
@@ -68,25 +70,16 @@ export function DesenhoScreen({ jogo, room, login, palpites }: { jogo: DrawGame;
 }
 
 function Entrada({ jogo, room, login }: { jogo: DrawGame; room: Room; login: string | null }) {
+  useChamada(jogar.names.desenho, true)
   const dentro = login !== null && jogo.artistas.includes(login)
-  const cheio = !dentro && jogo.artistas.length >= ARTISTAS_MAX
+  const cheio = jogo.artistas.length >= ARTISTAS_MAX
   return (
     <div className="flex w-full flex-col gap-5 text-center">
-      <p className="text-5xl font-medium tracking-[-0.03em] text-balance">{dentro ? T.in : T.call}</p>
-      <p className="mx-auto max-w-[24rem] text-[17px]">{cheio ? T.full : T.how}</p>
-      <button
-        type="button"
-        aria-pressed={dentro}
-        disabled={cheio}
-        onClick={() => {
-          abrirAudio()
-          room.answer({ pronto: !dentro })
-          vibrar(40)
-        }}
-        className={cn("cut px-6 py-6 text-2xl font-medium disabled:opacity-40", dentro ? "bg-navy text-paper" : "bg-ouro text-navy")}
-      >
-        {dentro ? T.leave : T.join}
-      </button>
+      <p className="text-5xl font-medium tracking-[-0.03em] text-balance">{T.call}</p>
+      <p className="text-2xl font-medium">{dentro ? T.in : T.out}</p>
+      <p className="mx-auto max-w-[24rem] text-[17px]">{!dentro && cheio ? T.full : T.how}</p>
+      {jogo.escolhido && <p className="text-2xl font-medium text-ouro">{com(T.theme, { tema: jogo.escolhido })}</p>}
+      <SoAssistir dentro={dentro} cheia={cheio} room={room} leave={T.leave} join={T.join} />
       <p className="text-[15px]">{com(T.artists, { n: jogo.artistas.length })}</p>
       <p className="text-[15px] break-words text-paper/85">{jogo.artistas.join(", ")}</p>
     </div>
@@ -116,13 +109,13 @@ function ponto(e: { clientX: number; clientY: number }, r: DOMRect): [number, nu
   return [Math.round(Math.min(LARGURA - 1, Math.max(0, x))), Math.round(Math.min(ALTURA - 1, Math.max(0, y)))]
 }
 
-function Pintar({ jogo, room, palpites }: { jogo: DrawGame; room: Room; palpites: Guess[] }) {
+function Pintar({ jogo, room, palpites, deitada, tempo }: { jogo: DrawGame; room: Room; palpites: Guess[]; deitada: boolean; tempo: React.ReactNode }) {
   const quadro = useRef<Quadro | null>(null)
   const [cor, setCor] = useState(0)
   const [grossura, setGrossura] = useState(1)
   const [balde, setBalde] = useState(false)
   // the stroke in the hand: what's drawn and not sent yet
-  const mao = useRef<{ n: number; c: number; e: number; x: number; y: number; p: number[] } | null>(null)
+  const mao = useRef<{ dedo: number; andou: boolean; n: number; c: number; e: number; x: number; y: number; p: number[] } | null>(null)
   const conta = useRef({ i: 0, n: 0 })
 
   const mandar = (l: Omit<Stroke, "i">) => {
@@ -158,15 +151,21 @@ function Pintar({ jogo, room, palpites }: { jogo: DrawGame; room: Room; palpites
     m.y = y
     m.p.push(x, y)
   }
+  const largar = (e: React.PointerEvent) => {
+    if (e.pointerId !== mao.current?.dedo) return // (the palm, or another finger, going up)
+    soltar()
+    mao.current = null
+  }
+  // on its side, the tools go beside the canvas, which takes the whole height
   return (
-    <>
-      <div className="flex items-baseline justify-between gap-3 px-1">
+    <div className={cn("flex min-h-0 flex-1", deitada ? "gap-2" : "flex-col")}>
+      <div className={cn("flex items-baseline justify-between gap-3 px-1", deitada && "hidden")}>
         <p className="min-w-0 text-[15px]">
           {T.draw} <b className="text-2xl font-semibold break-words text-ouro">{jogo.palavra}</b>
         </p>
         <p className="shrink-0 text-[15px] tabular-nums">{com(T.hits, { n: jogo.acertaram.length })}</p>
       </div>
-      <div className="mt-2 min-h-0 flex-1">
+      <div className={cn("min-h-0 min-w-0 flex-1", !deitada && "mt-2")}>
         <Quadro
           room={room}
           className="cursor-crosshair touch-none"
@@ -175,34 +174,37 @@ function Pintar({ jogo, room, palpites }: { jogo: DrawGame; room: Room; palpites
             conta.current = q.proximo()
           }}
           onPointerDown={(e) => {
-            if (e.button || mao.current) return
+            // a palm resting on the screen comes first and stays still: the finger that draws takes its place
+            if (e.button || mao.current?.andou) return
+            soltar()
+            mao.current = null
             const [x, y] = ponto(e, e.currentTarget.getBoundingClientRect())
             if (balde) return mandar({ b: [x, y], c: cor })
             e.currentTarget.setPointerCapture(e.pointerId)
-            mao.current = { n: conta.current.n++, c: cor, e: grossura, x, y, p: [] }
+            mao.current = { dedo: e.pointerId, andou: false, n: conta.current.n++, c: cor, e: grossura, x, y, p: [] }
             riscar(x, y)
           }}
           onPointerMove={(e) => {
             const m = mao.current
-            if (!m || !e.isPrimary) return
+            if (!m || e.pointerId !== m.dedo) return
             const r = e.currentTarget.getBoundingClientRect()
             const partes = e.nativeEvent.getCoalescedEvents?.() ?? []
             for (const p of partes.length ? partes : [e]) {
               const [x, y] = ponto(p, r)
-              if (Math.hypot(x - m.x, y - m.y) >= 4) riscar(x, y)
+              if (Math.hypot(x - m.x, y - m.y) < 4) continue
+              m.andou = true
+              riscar(x, y)
             }
           }}
-          onPointerUp={() => {
-            soltar()
-            mao.current = null
-          }}
-          onPointerCancel={() => {
-            soltar()
-            mao.current = null
-          }}
+          onPointerUp={largar}
+          onPointerCancel={largar}
         />
       </div>
-      <div className="mt-2 grid grid-cols-[repeat(13,1fr)] gap-1 max-sm:grid-cols-7">
+      <div className={cn(deitada && "flex w-48 shrink-0 flex-col justify-between")}>
+      {deitada && (
+        <p className="truncate text-xl leading-tight font-semibold text-ouro">{jogo.palavra}</p>
+      )}
+      <div className={cn("grid gap-1", deitada ? "grid-cols-5" : "mt-2 grid-cols-[repeat(13,1fr)] max-sm:grid-cols-7")}>
         {CORES.map((c, i) => (
           <button
             key={c}
@@ -211,13 +213,13 @@ function Pintar({ jogo, room, palpites }: { jogo: DrawGame; room: Room; palpites
             aria-pressed={cor === i}
             onClick={() => setCor(i)}
             style={{ backgroundColor: c }}
-            className={cn("grid h-9 place-items-center text-navy", cor === i && "outline-3 -outline-offset-3 outline-ouro ring-2 ring-navy")}
+            className={cn("grid place-items-center text-navy", deitada ? "h-8" : "h-10", cor === i && "outline-3 -outline-offset-3 outline-ouro ring-2 ring-navy")}
           >
             {i === BRANCO && <Eraser className="h-5 w-5" aria-hidden="true" />}
           </button>
         ))}
       </div>
-      <div className="mt-1.5 grid grid-cols-7 gap-1">
+      <div className={cn("mt-1.5 grid gap-1", deitada ? "grid-cols-4" : "grid-cols-7")}>
         {GROSSURAS.map((g, i) => (
           <button
             key={g}
@@ -243,8 +245,10 @@ function Pintar({ jogo, room, palpites }: { jogo: DrawGame; room: Room; palpites
           <Trash2 />
         </Ferramenta>
       </div>
-      <Conversa palpites={palpites} acertaram={jogo.acertaram} linhas={1} vazio={T.noLetters} />
-    </>
+      <Conversa palpites={palpites} acertaram={jogo.acertaram} linhas={1} vazio={deitada ? "" : T.noLetters} />
+      {tempo}
+      </div>
+    </div>
   )
 }
 const Ferramenta = ({ nome, ligada, onClick, children }: { nome: string; ligada?: boolean; onClick: () => void; children: React.ReactNode }) => (
@@ -254,7 +258,7 @@ const Ferramenta = ({ nome, ligada, onClick, children }: { nome: string; ligada?
 )
 
 /** The latest guesses and hits, the newest at the bottom. */
-function Conversa({ palpites, acertaram, linhas, vazio = "" }: { palpites: Guess[]; acertaram: string[]; linhas: number; vazio?: string }) {
+function Conversa({ palpites, acertaram, linhas, vazio = "", className }: { className?: string; palpites: Guess[]; acertaram: string[]; linhas: number; vazio?: string }) {
   // a hit goes in where it came: after the guesses there were then
   const [vistos, setVistos] = useState<{ login: string; depois: number }[]>([])
   if (vistos.length !== acertaram.length) {
@@ -263,7 +267,7 @@ function Conversa({ palpites, acertaram, linhas, vazio = "" }: { palpites: Guess
   }
   const tudo = [...palpites.map((p) => ({ k: `p${p.id}`, em: p.id, certo: false, texto: p.perto ? com(T.nearOther, { nome: p.login }) : `${p.login}: ${p.texto}`, perto: p.perto })), ...vistos.map((v) => ({ k: `a${v.login}`, em: v.depois + 0.5, certo: true, texto: com(T.hit, { nome: v.login }), perto: false }))].sort((a, b) => a.em - b.em)
   return (
-    <ul className="mt-2 flex flex-col justify-end overflow-hidden text-[15px]" style={{ height: `${linhas * 1.6}em` }} aria-live="polite">
+    <ul className={cn("mt-2 flex flex-col justify-end overflow-hidden text-[15px]", className)} style={{ height: `${linhas * 1.6}em` }} aria-live="polite">
       {!tudo.length && <li className="leading-[1.6]">{vazio}</li>}
       {tudo.slice(-linhas).map((x) => (
         <li key={x.k} className={cn("shrink-0 truncate leading-[1.6]", x.certo ? "font-medium text-ouro" : x.perto && "font-medium")}>
@@ -275,9 +279,9 @@ function Conversa({ palpites, acertaram, linhas, vazio = "" }: { palpites: Guess
 }
 
 /** The hidden word: a line per letter, the ones given in their places. */
-function Mascara({ texto }: { texto: string }) {
+function Mascara({ texto, baixa }: { texto: string; baixa?: boolean }) {
   return (
-    <span className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-2xl font-semibold uppercase" aria-label={texto.replace(/_/g, "letra ")}>
+    <span className={cn("flex flex-wrap gap-y-1 font-semibold uppercase", baixa ? "gap-x-2.5 text-lg" : "justify-center gap-x-4 text-2xl")} aria-label={texto.replace(/_/g, "letra ")}>
       {texto.split(" ").map((p, i) => (
         <span key={i} className="flex gap-1" aria-hidden="true">
           {[...p].map((c, k) => (
@@ -291,7 +295,10 @@ function Mascara({ texto }: { texto: string }) {
   )
 }
 
-function Adivinhar({ jogo, room, login, palpites }: { jogo: DrawGame; room: Room; login: string | null; palpites: Guess[] }) {
+/** With the keyboard up (`baixa`), all but the picture gets small: it's what there is to look at. */
+function Adivinhar({ jogo, room, login, palpites, baixa, tempo }: { jogo: DrawGame; room: Room; login: string | null; palpites: Guess[]; baixa: boolean; tempo: React.ReactNode }) {
+  const campo = useRef<HTMLInputElement>(null)
+  const mandou = useRef("")
   const [texto, setTexto] = useState("")
   const certo = login !== null && jogo.acertaram.includes(login)
   useEffect(() => {
@@ -301,36 +308,48 @@ function Adivinhar({ jogo, room, login, palpites }: { jogo: DrawGame; room: Room
   }, [certo])
   const meu = palpites.findLast((p) => p.login === login)
   const quase = !certo && meu?.perto && palpites.at(-1)?.id === meu.id
+  // a letter away: it comes back to be fixed, not typed again
+  const pertoId = meu?.perto ? meu.id : 0
+  const [voltou, setVoltou] = useState(pertoId)
+  useEffect(() => {
+    if (!pertoId || pertoId === voltou) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- what was sent is kept out of the render
+    setVoltou(pertoId)
+    setTexto((t) => t || mandou.current)
+  }, [pertoId, voltou])
   return (
     <>
-      <div className="min-h-9 text-center">
+      <div className={cn(baixa ? "flex items-center justify-between gap-3" : "min-h-9 text-center")}>
         {certo ? (
-          <p className="text-2xl font-semibold text-ouro">
+          <p className={cn("font-semibold text-ouro", baixa ? "text-lg" : "text-2xl")}>
             {jogo.palavra} <span className="tabular-nums">{com(T.gain, { n: jogo.ganho ?? 0 })}</span>
           </p>
         ) : (
-          jogo.mascara && <Mascara texto={jogo.mascara} />
+          jogo.mascara && <Mascara texto={jogo.mascara} baixa={baixa} />
         )}
-        <p className="mt-1 text-[13px]">
-          {jogo.tema}, por {jogo.artista}
+        <p className={cn("text-[13px]", baixa ? "shrink-0" : "mt-1")}>
+          {jogo.tema}
+          {!baixa && `, por ${jogo.artista}`}
         </p>
       </div>
-      <div className="mt-2 min-h-0 flex-1">
+      <div className={cn("min-h-0 flex-1", baixa ? "mt-1" : "mt-2")} onClick={() => !baixa && !certo && abrirTeclado(campo.current)}>
         <Quadro room={room} />
       </div>
-      <Conversa palpites={palpites} acertaram={jogo.acertaram} linhas={3} />
+      <Conversa palpites={palpites} acertaram={jogo.acertaram} linhas={baixa ? 1 : 3} className={cn(baixa && "mt-0.5 text-[13px]")} />
       {certo ? (
-        <p className="mt-2 py-4 text-center text-[17px]">{T.waitOthers}</p>
+        <p className={cn("text-center text-[17px]", baixa ? "py-1" : "mt-2 py-4")}>{T.waitOthers}</p>
       ) : (
         <form
-          className="mt-2 flex items-stretch gap-2"
+          className={cn("flex items-stretch gap-2", baixa ? "mt-1" : "mt-2")}
           onSubmit={(e) => {
             e.preventDefault()
             abrirAudio()
+            mandou.current = texto.trim()
             if (texto.trim() && room.answer({ valor: texto.trim(), palpite: true })) setTexto("")
           }}
         >
           <input
+            ref={campo}
             autoFocus
             value={texto}
             onChange={(e) => setTexto(e.target.value.slice(0, 40))}
@@ -340,13 +359,14 @@ function Adivinhar({ jogo, room, login, palpites }: { jogo: DrawGame; room: Room
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="send"
-            className={cn("cut min-w-0 flex-1 bg-paper px-5 py-3.5 text-2xl font-medium text-navy select-text placeholder:text-navy/60", quase && "bg-ouro")}
+            className={cn("cut min-w-0 flex-1 bg-paper px-5 font-medium text-navy select-text placeholder:text-navy/60", baixa ? "py-2 text-xl" : "py-3.5 text-2xl", quase && "bg-ouro")}
           />
           <button type="submit" onPointerDown={(e) => e.preventDefault()} className="cut bg-navy px-5 text-xl font-medium">
             {T.send}
           </button>
         </form>
       )}
+      {tempo}
     </>
   )
 }

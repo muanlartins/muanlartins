@@ -187,7 +187,9 @@ function vestirPeca(raiz, gltf, ossos) {
 // --- the face -----------------------------------------------------------------------------------------------------------
 /** The recipe's face options, found in the catalogue: their shapes summed, what they hide, what they draw. */
 function opcoesDoRosto(kit, rosto) {
-  const morfos = {}, ocultar = [], desenho = []
+  const morfos = {}, ocultar = [], desenho = [], corpo = []
+  const luminosa = kit.catalogo.rosto?.iris?.some(i => i.id === rosto.iris && i.luminosa)
+  if (luminosa) ocultar.push("EyeHighlight", "EyeExtra")
   const escolhidas = [...CAMADAS_DO_ROSTO.map((k) => [k, rosto[k]]), ...rosto.marcas.map((m) => ["marcas", m])]
   for (const [k, id] of escolhidas) {
     const op = (kit.catalogo.rosto?.[k] ?? []).find((o) => o.id === id)
@@ -195,8 +197,9 @@ function opcoesDoRosto(kit, rosto) {
     for (const [m, w] of Object.entries(op.morfos ?? {})) morfos[m] = (morfos[m] ?? 0) + w
     ocultar.push(...(op.ocultar ?? []))
     desenho.push(...(op.desenho ?? []))
+    if (op.corpo) corpo.push(...(op.desenho ?? []))
   }
-  return { morfos, ocultar, desenho }
+  return { morfos, ocultar, desenho, corpo, luminosa }
 }
 
 const ESPELHO = { bochechaL: "bochechaR", bochechaR: "bochechaL", olhoL: "olhoR", olhoR: "olhoL", olhoBaixoL: "olhoBaixoR", olhoBaixoR: "olhoBaixoL" }
@@ -251,15 +254,26 @@ export function desenharRosto(ctx, W, H, uv, desenho) {
 
 const peles = new Map()
 /** The face skin's texture with the recipe's strokes on it, one per set of strokes (shared by everyone with it). */
-function peleDesenhada(kit, mapa, desenho) {
-  const chave = JSON.stringify(desenho)
+function peleDesenhada(kit, mapa, desenho, corpo = false) {
+  const chave = (corpo ? "corpo:" : "rosto:") + JSON.stringify(desenho)
   if (peles.has(chave)) return peles.get(chave)
   const img = mapa.image
   const W = img.width, H = img.height
   const tela = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H })
   const ctx = tela.getContext("2d")
   ctx.drawImage(img, 0, 0, W, H)
-  desenharRosto(ctx, W, H, kit.info.uv, desenho)
+  if (corpo) {
+    // The body UV packs both arms and legs into the same space as one face.
+    for (const x of [0, W / 2]) for (const y of [0, H / 2]) {
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(x, y, W / 2, H / 2)
+      ctx.clip()
+      ctx.translate(x, y)
+      desenharRosto(ctx, W / 2, H / 2, kit.info.uv, desenho)
+      ctx.restore()
+    }
+  } else desenharRosto(ctx, W, H, kit.info.uv, desenho)
   const t = new THREE.CanvasTexture(tela)
   for (const k of ["flipY", "wrapS", "wrapT", "magFilter", "minFilter", "colorSpace"]) t[k] = mapa[k]
   t.needsUpdate = true
@@ -1437,8 +1451,16 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
     if (o.isMesh && rosto.ocultar.some((n) => (o.material?.name ?? "").includes(n))) o.visible = false
   })
   const pintado = pintar(raiz, cfg, (nome, mapa, fator, o) => {
+    // Tint the eye surface itself so a luminous iris follows blinks and changes of expression.
+    if (rosto.luminosa && /EyeWhite|EyeIris/.test(nome)) {
+      o.userData.tipo = 3
+      if (nome.includes("EyeIris")) return { mapa: null, fator: fator.multiplyScalar(0.66) }
+      return { mapa, fator: fator.multiplyScalar(0.43) }
+    }
     if (nome.includes("Face_00_SKIN") && mapa?.image && rosto.desenho.length && kit.info.uv)
       return { mapa: peleDesenhada(kit, mapa, rosto.desenho), fator }
+    if (nome.includes("Body_00_SKIN") && mapa?.image && rosto.corpo.length && kit.info.uv)
+      return { mapa: peleDesenhada(kit, mapa, rosto.corpo, true), fator }
     const p = coresDe.get(o)
     if (!p) return { mapa, fator }
     if (/^T[1-3]\b/.test(nome)) o.userData.recor = { slot: p.slot, nome }

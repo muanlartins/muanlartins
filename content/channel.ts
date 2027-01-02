@@ -142,6 +142,18 @@ export const channel = {
     previous: { pt: "Dias anteriores", en: "Earlier days" },
     next: { pt: "Próximos dias", en: "Later days" },
     upNext: { pt: "Próxima live", en: "Next stream" },
+    /** The calendar, which goes back to the first live, and a day gone by opened under it. */
+    calendarHint: { pt: "Toca num dia pra ver a live dele. Dá pra voltar até a primeira.", en: "Pick a day to see its stream. It goes back to the first one." },
+    seeLive: { pt: "Ver a live", en: "See the stream" },
+    noPage: { pt: "O vídeo inteiro ainda não está no site.", en: "The full video isn't on the site yet." },
+    noneThen: { pt: "Não teve live neste dia.", en: "There was no stream this day." },
+    pastFailed: { pt: "Não deu pra carregar as lives mais recentes.", en: "Couldn't load the latest streams." },
+    match: { pt: "ranqueada", en: "ranked match" },
+    matches: { pt: "ranqueadas", en: "ranked matches" },
+    point: { pt: "ponto", en: "point" },
+    points: { pt: "pontos", en: "points" },
+    person: { pt: "pessoa no chat", en: "person in the chat" },
+    people: { pt: "pessoas no chat", en: "people in the chat" },
     goals: { pt: "Meta do Pix", en: "Pix goal" },
     seeMural: { pt: "Ver o mural", en: "See the mural" },
     after: { pt: "Depois", en: "Then" },
@@ -257,8 +269,8 @@ export const channel = {
       stand: {
         term: { pt: "Lugar na arquibancada", en: "A place in the stand" },
         text: {
-          pt: "Quem tem mais Σ fica mais no meio. São 36 lugares: com mais gente no chat, eles ficam com quem tem mais Σ.",
-          en: "Whoever has more Σ stands closer to the middle. There are 36 places: with more people in the chat, they go to whoever has the most Σ.",
+          pt: "Os três com mais Σ na live sentam no camarote, no meio da arquibancada. Os outros ficam mais perto dele quanto mais Σ têm. São 36 lugares: com mais gente no chat, eles ficam com quem tem mais Σ.",
+          en: "The three with the most Σ on the live sit in the VIP box, in the middle of the stand. Everyone else stands closer to it the more Σ they have. There are 36 places: with more people in the chat, they go to whoever has the most Σ.",
         },
       },
       ranking: {
@@ -323,6 +335,14 @@ export const channel = {
   /** /canal/minijogos: the games between the matches, played by whoever is in the chat: the ball duel (lib/duelo.ts)
    * and the marble race (lib/corrida.ts); your ball, the rankings, the fights with their replays and the numbers by
    * class. Copy is a draft for Luan. */
+  /** /canal/museu (content/museu.ts has the rooms' words). */
+  museu: {
+    title: { pt: "Museu", en: "Museum" },
+    description: {
+      pt: "Os campeonatos da torcida com os números de cada um, os jogos da live com a foto do pódio, os títulos, o ranking e os lances que entraram pra história do canal.",
+      en: "The crowd's tournaments with everyone's numbers, the titles, the ranking and the plays that made the channel's history.",
+    },
+  },
   minijogos: {
     title: { pt: "Minijogos", en: "Minigames" },
     description: {
@@ -591,6 +611,15 @@ export const channel = {
     give: { pt: "Dar personagem", en: "Give a character" },
     givePreset: { pt: "Escolher um personagem", en: "Choose a character" },
     giveCode: { pt: "Ou cole o código P1 ou K1", en: "Or paste a P1 or K1 code" },
+    /** Another viewer's login: what they wear is copied. */
+    giveFrom: { pt: "Ou copie de alguém (nick)", en: "Or copy from someone (name)" },
+    giveFromBad: { pt: "Esse nick não é da Twitch.", en: "That isn't a Twitch name." },
+    giveFromSelf: { pt: "Esse é o nick desta página. Coloque o de quem tem o personagem.", en: "That's this page's name. Type whose character to copy." },
+    giveFromNone: { pt: "{login} não tem personagem montado, está com o padrão.", en: "{login} has no character of their own, only the default." },
+    givePreview: { pt: "Prévia do personagem de {from} em {to}", en: "Preview of {from}'s character on {to}" },
+    copyCode: { pt: "Copiar código", en: "Copy code" },
+    copyCodeDone: { pt: "Código copiado", en: "Code copied" },
+    copyCodeFailed: { pt: "Não deu pra copiar", en: "Couldn't copy" },
     giveSend: { pt: "Dar", en: "Give" },
     giveCancel: { pt: "Cancelar", en: "Cancel" },
     giveBad: { pt: "Esse código não abriu.", en: "That code didn't open." },
@@ -699,21 +728,46 @@ export const channel = {
     matches: {
       // Since 2026-12-05 the viewers' matches too (lib/disputas.ts): their titles, record, rivals, partners and works.
       title: { pt: "Partidas", en: "Matches" },
-      summary: { pt: "{n} partidas · {w} vitórias", en: "{n} matches · {w} wins" },
-      torcida: { pt: "Partidas da torcida", en: "The crowd's matches" },
-      ranked: { pt: "Comigo nas ranqueadas", en: "Ranked with me" },
+      torcida: { pt: "Torcida", en: "The crowd" },
+      ranked: { pt: "Ranqueadas comigo", en: "Ranked with me" },
       champion: { pt: "Campeão", en: "Champion" },
-      games: { pt: "Jogos", en: "Games" },
-      wins: { pt: "Vitórias", en: "Wins" },
-      goals: { pt: "Gols", en: "Goals" },
-      saves: { pt: "Defesas", en: "Saves" },
       mvps: { pt: "MVP", en: "MVP" },
-      draws: { pt: "Sorteios", en: "Draws" },
+      // TODO(Luan): rascunho dos números e dos campeonatos, revisar
+      winShare: { pt: "de vitórias", en: "won" },
+      winsN: { pt: "{n} V", en: "{n} W" },
+      lossesN: { pt: "{n} D", en: "{n} L" },
+      latest: { pt: "Últimos {n}: {w} vitórias", en: "Last {n}: {w} wins" },
+      titlesCount: { pt: "Títulos", en: "Titles" },
+      sizes: { pt: "Formato", en: "Format" },
+      everySize: { pt: "Todos", en: "All" },
+      perGame: { pt: "Média por jogo", en: "Average per game" },
+      perMatch: { pt: "Média nas mesmas partidas", en: "Average in the same matches" },
+      crowd: { pt: "Resto da torcida", en: "Rest of the crowd" },
+      crowdTitle: { pt: "Média por jogo, nos mesmos formatos", en: "Average per game, in the same formats" },
+      recordTitle: { pt: "Recordes num jogo só", en: "Best single games" },
+      me: { pt: "Luan", en: "Luan" },
+      pointsTogether: { pt: "Pontos juntos", en: "Points together" },
+      measures: {
+        gols: { pt: "Gols", en: "Goals" },
+        assistencias: { pt: "Assistências", en: "Assists" },
+        defesas: { pt: "Defesas", en: "Saves" },
+        chutes: { pt: "Chutes", en: "Shots" },
+        pontos: { pt: "Pontuação", en: "Score" },
+      },
+      rankedMeasures: {
+        goals: { pt: "Gols", en: "Goals" },
+        assists: { pt: "Assistências", en: "Assists" },
+        saves: { pt: "Defesas", en: "Saves" },
+        shots: { pt: "Chutes", en: "Shots" },
+        touches: { pt: "Toques", en: "Touches" },
+        demos: { pt: "Demolições", en: "Demos" },
+        score: { pt: "Pontuação", en: "Score" },
+      },
+      tournaments: { pt: "Campeonatos", en: "Tournaments" },
       rivals: { pt: "Rivais", en: "Rivals" },
       partners: { pt: "Parceiros", en: "Partners" },
       against: { pt: "{w} vitórias em {n} jogos", en: "{w} wins in {n} games" },
       museum: { pt: "No museu", en: "In the museum" },
-      titles: { pt: "Ver no museu", en: "See in the museum" },
       win: { pt: "Vitória", en: "Win" },
       loss: { pt: "Derrota", en: "Loss" },
       draw: { pt: "Empate", en: "Draw" },

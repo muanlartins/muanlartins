@@ -1,0 +1,88 @@
+{
+  "data": "2026-12-15",
+  "nome": "uau",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "capitulos": {
+    "1": "Partida 1: ping de outro servidor",
+    "2": "Partida 2: o Pietro falou uau",
+    "3": "Partida 3: a última da MD10"
+  },
+  "titulo": "Por que ele falou uau?",
+  "descricao": "as três últimas da MD10 no 2v2",
+  "publicar": "2027-01-02T12:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "16:16.75",
+        "ate": "16:23.70",
+        "titulo": [
+          "UAU?"
+        ],
+        "falas": [
+          [
+            "16:16.98",
+            "16:18.45",
+            "Pietro quer ser meu amigo?"
+          ],
+          [
+            "16:19.70",
+            "16:20.20",
+            "Uau!"
+          ],
+          [
+            "16:21.00",
+            "16:23.40",
+            "Por que o Pietro quer ser meu amigo e ele ainda falou uau?"
+          ]
+        ]
+      },
+      {
+        "de": "19:07.20",
+        "ate": "19:12.90",
+        "titulo": [
+          "1 A 1"
+        ],
+        "falas": [
+          [
+            "19:07.50",
+            "19:10.65",
+            "Por que que o Pietro pede desculpas por tudo?"
+          ],
+          [
+            "19:11.65",
+            "19:12.70",
+            "Deixa o Pietro jogar."
+          ]
+        ]
+      },
+      {
+        "de": "20:05.40",
+        "ate": "20:11.75",
+        "titulo": [
+          "2 A 1"
+        ],
+        "falas": [
+          [
+            "20:05.75",
+            "20:08.95",
+            "Por que você pede tantas desculpas?"
+          ],
+          [
+            "20:09.20",
+            "20:11.55",
+            "Você tá arrasando, Pietro."
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "POR QUE ELE",
+      "FALOU UAU?"
+    ]
+  },
+  "modo": "2v2 ranqueada"
+}

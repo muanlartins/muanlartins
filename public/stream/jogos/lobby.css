@@ -9,6 +9,8 @@
 .l-lista li .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .l-lista li .q { margin-left: auto; font-size: 22px; font-weight: 600; white-space: nowrap; }
 .l-lista li.quer { background: var(--ouro); color: var(--navy); }
+.l-lista.so-conta h2 { margin-left: auto; }
+.l-lista.so-conta ol { display: none; }
 .l-lista.duas { width: 560px; }
 .l-lista.duas ol { grid-template-columns: 1fr 1fr; }
 .l-lista.duas li { font-size: 25px; padding-inline: 16px; gap: 10px; }

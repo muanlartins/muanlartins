@@ -9,7 +9,7 @@ import { criarAcerto } from "@/public/stream/jogos/acerto.js"
 export const SALA_API = process.env.NEXT_PUBLIC_SALA_API ?? "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
 export type Option = "pedra" | "papel" | "tesoura"
-export type Phase = "chamada" | "leitura" | "escolha" | "palavra" | "desenho" | "vez" | "estouro" | "tocando" | "espera" | "sinal" | "revelada" | "placar" | "fim"
+export type Phase = "chamada" | "leitura" | "escolha" | "palavra" | "desenho" | "letra" | "escrevendo" | "parou" | "correcao" | "pontuada" | "anda" | "parada" | "tiros" | "prova" | "recorta" | "quebras" | "decora" | "pulo" | "balanco" | "vez" | "estouro" | "tocando" | "espera" | "sinal" | "revelada" | "placar" | "fim"
 
 export interface Result {
   /** Which of the two won the round; null is a tie. */
@@ -112,6 +112,11 @@ export interface DrawGame {
   opcoes?: { tema: string; texto: string }[]
   mascara: string | null
   tema: string | null
+  /** The theme picked for the whole game, null for a mix. */
+  escolhido: string | null
+  /** How long this phase has, and how much of it the latest hit took (ms). */
+  prazo: number | null
+  corte: number
   palavra: string | null
   acertaram: string[]
   ganho: number | null
@@ -119,7 +124,112 @@ export interface DrawGame {
   ranking: { login: string; pontos: number; lugar: number }[]
   fecha: number | null
 }
-export type Game = Duel | QuizGame | BombGame | DrawGame
+/** An answer of STOP's with who gave it, and how many want it out. */
+export interface StopItem {
+  chave: string
+  texto: string
+  donos: string[]
+  /** It starts with the letter. */
+  serve: boolean
+  contra: number
+  precisa: number
+  /** The stream's word, when it gave one. */
+  juiz: boolean | null
+  vale: boolean
+  ganho: number | null
+  votei: boolean
+}
+/** STOP (infra/sala/stop.mjs). The letter and the categories are null and empty while the live draws them. */
+export interface StopGame {
+  id: string
+  nome: "stop"
+  tipo: "stop"
+  mesa: string[]
+  /** Whether you're playing. */
+  jogo: boolean
+  total: number
+  rodada: number
+  fase: Phase
+  letra: string | null
+  categorias: string[]
+  /** Who shouted. */
+  parou: string | null
+  cat: number
+  minhas: string[] | null
+  itens: StopItem[]
+  /** What each made in this round so far. */
+  ganhos: Record<string, number>
+  ranking: { login: string; pontos: number; lugar: number }[]
+  prazo: number | null
+  fecha: number | null
+}
+export type Trial = "batatinha" | "biscoito" | "vidro"
+export type Shape = "estrela" | "coracao" | "gato" | "raio"
+/** Último de Pé (infra/sala/ultimodepe.mjs): three trials in a row. `andou` and `pista` are ms of walking. */
+export interface UltimoDePeGame {
+  id: string
+  nome: "ultimodepe"
+  tipo: "ultimodepe"
+  prova: Trial | null
+  provas: Trial[]
+  /** `fora`: the trial they fell in. `chegou`: across the batatinha's line. */
+  corrida: { login: string; numero: number; andou: number; fora: { prova: Trial } | null; chegou: boolean }[]
+  eu: number
+  minha: { andou: number; mexeu: boolean; corte: number; trincas: number; quebrou: boolean; pronto: boolean } | null
+  /** The batatinha's song, of `cantos`. */
+  musica: number
+  cantos: number
+  rodada: number
+  fase: Phase
+  pista: number
+  graca: number
+  /** The song: when each syllable falls, in ms; she turns on the last. */
+  canto: { jeito: string; tempos: number[]; dura: number } | null
+  resultado: { fora?: string[]; chegaram?: string[]; tarde?: string[]; login?: string; lado?: 0 | 1; empurrao?: "torcida" | "sorte" | null } | null
+  /** Who fell and came back, for the next trial to have two. */
+  voltaram: string[]
+  /** Your biscuit, and how many cracks break it. */
+  forma: Shape | null
+  trincas: number
+  /** The bridge: how many rows, and what is known of those already tried. */
+  ponte: { filas: number; feitas: { login: string; lado: 0 | 1; caiu: boolean }[]; ordem: string[] } | null
+  /** The way across the bridge, while it lights up (ms before, a row, after), for who is still standing. */
+  luzes: { antes: number; fila: number; depois: number; certo: (0 | 1)[] } | null
+  /** Who's about to jump; the votes for each side, only theirs to see; and yours. */
+  vez: string | null
+  votos: [number, number] | null
+  voto: 0 | 1 | null
+  podio: string[] | null
+  resto: string[] | null
+  fecha: number | null
+}
+/** Draughts (infra/sala/damas.mjs): the board as public/stream/jogos/damas/regras.js reads it. */
+export interface DraughtsGame {
+  id: string
+  nome: "damas"
+  tipo: "damas"
+  lutadores: [string, string]
+  pontos: [number, number]
+  rodada: number
+  fase: Phase
+  /** 0 or 1 when you're one of the two, −1 in the crowd. */
+  eu: -1 | 0 | 1
+  /** Who you root for, from the crowd. */
+  minha: 0 | 1 | null
+  prontos: boolean[]
+  casas: string
+  vez: 0 | 1
+  /** How many moves were played: a move says which it is. */
+  n: number
+  /** What each has left (ms), as of when this turn began. */
+  bancos: [number, number]
+  ultimo: { lado: 0 | 1; caminho: number[]; presas: number[]; coroou: boolean } | null
+  /** Only once the live has shown it. */
+  resultado: { vencedor: 0 | 1 | null; motivo: "pecas" | "preso" | "desistiu" | "tempo" | "repetiu" | "lances" } | null
+  /** When whoever's turn it is runs out of time, on performance.now()'s clock. */
+  fecha: number | null
+}
+export type Game = Duel | QuizGame | BombGame | DrawGame | StopGame | UltimoDePeGame | DraughtsGame
 
 /** What whoever holds the bomb is typing, or the word that didn't count (`erro`). */
 export interface Typing {
@@ -165,6 +275,8 @@ export interface RoomState {
   querem: string[]
   /** Whether you asked to play and are still waiting. */
   quero: boolean
+  /** Whether you said you'd only watch: the room's games leave you out. */
+  assiste: boolean
   jogo: Game | null
   digita: Typing | null
   /** The drawing's wrong guesses, the latest last. */
@@ -175,10 +287,11 @@ export interface RoomState {
   salvo: { id: string } | { erro: string; pergunta?: number } | null
 }
 
-const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, gente: [], querem: [], quero: false, jogo: null, digita: null, palpites: [], conjuntos: null, salvo: null }
+const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, gente: [], querem: [], quero: false, assiste: false, jogo: null, digita: null, palpites: [], conjuntos: null, salvo: null }
+const ASSISTE = "jogar:assiste"
 const PING = 4 * 60_000 // API Gateway drops a socket quiet for 10 minutes
 
-export type Answer = { valor: Option | number; tempo?: number } | { valor: string; palpite?: true } | { tempo: number } | { antes: true } | { pronto: boolean } | DanceTaps
+export type Answer = { valor: Option | number; tempo?: number } | { valor: string; palpite?: true } | { tempo: number } | { antes: true } | { respostas: string[]; stop?: true } | { cat: number; contra: string; sim: boolean } | { andou: number; quando?: number; mexeu?: true } | { mexeu: true } | { corte: number; trincas: number; quebrou?: true } | { lado: 0 | 1 } | { pronto: boolean } | DanceTaps | { caminho: number[]; n: number } | { desiste: true }
 
 /** Someone who plays with only a name: `aparelho`, made on their device, is what makes them the same person next time. */
 export interface Guest {
@@ -188,7 +301,9 @@ export interface Guest {
 
 /** A connection to the room, with a Twitch token or a name: `subscribe` and `get` for useSyncExternalStore, `answer` and `close`. */
 export function openRoom(quem: string | Guest, url = SALA_API) {
-  let state = INICIO
+  // (kept for the visit: a page that's loaded again still only watches)
+  let assiste = sessionStorage.getItem(ASSISTE) === "1"
+  let state = { ...INICIO, assiste }
   let socket: WebSocket | null = null
   let tries = 0
   let closed = false
@@ -207,6 +322,7 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
   let jogoId: string | null = null
   // since when you've been asking to play: a new connection asks again, from the same place in the line
   let desde: number | null = null
+  let levantada = false // whether the room has it up, on this connection
   const pedir = () => {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: "quero", sim: desde !== null, ...(desde !== null && { ha: Date.now() - desde }) }))
   }
@@ -218,22 +334,27 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
     const ping = setInterval(() => s.readyState === WebSocket.OPEN && s.send('{"t":"ping"}'), PING)
     const acerto = criarAcerto((texto: string) => s.readyState === WebSocket.OPEN && s.send(texto))
     s.onopen = () => {
-      s.send(JSON.stringify({ t: "entrar", ...(typeof quem === "string" ? { token: quem } : quem) }))
+      s.send(JSON.stringify({ t: "entrar", ...(typeof quem === "string" ? { token: quem } : quem), celular: matchMedia("(pointer: coarse)").matches, assiste }))
       acerto.pedir()
     }
     s.onmessage = (e) => {
       const m = JSON.parse(e.data)
       if (m.t === "voce") {
         tries = 0
+        levantada = false
         set({ link: "ligada", login: m.login })
         if (desde !== null) pedir()
       } else if (m.t === "sala") {
-        set({ gente: m.gente, querem: m.querem })
+        // the stream lowered this hand: it mustn't go up again by itself
+        const naFila = state.login !== null && m.querem.includes(state.login)
+        if (levantada && !naFila) desde = null
+        levantada = naFila
+        set({ gente: m.gente, querem: m.querem, quero: desde !== null })
       } else if (m.t === "jogo") {
         const { falta, fechaEm, ...jogo } = m.jogo ?? {}
         if (m.jogo && m.jogo.id !== jogoId) acerto.pedir()
         jogoId = m.jogo?.id ?? null
-        if (state.login && [...(jogo.lutadores ?? []), ...(jogo.artistas ?? []), ...(jogo.roda ?? []).map((p: { login: string }) => p.login)].includes(state.login)) desde = null
+        if (state.login && [...(jogo.lutadores ?? []), ...(jogo.artistas ?? []), ...(jogo.mesa ?? []), ...(jogo.corrida ?? []).map((p: { login: string }) => p.login), ...(jogo.roda ?? []).map((p: { login: string }) => p.login)].includes(state.login)) desde = null
         const vez = `${m.jogo?.id}:${m.jogo?.rodada}`
         if (vez !== desenho.vez) {
           desenho = { vez, lotes: [] }
@@ -309,6 +430,17 @@ export function openRoom(quem: string | Guest, url = SALA_API) {
     /** The letters so far of whoever holds the bomb. */
     typing(texto: string) {
       if (state.jogo && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: "digita", jogo: state.jogo.id, rodada: state.jogo.rodada, texto }))
+    },
+    /** Último de Pé: the finger went down or up, for the live to walk your character; on the biscuit, where along the shape it is and how much is cut. */
+    step(anda: boolean, biscoito?: { onde: number; corte: number }) {
+      if (state.jogo && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: "passo", jogo: state.jogo.id, rodada: state.jogo.rodada, anda, ...biscoito }))
+    },
+    /** Only to watch (true), or to play: out of the game being called or into it, and the same for the next ones. */
+    watch(sim: boolean) {
+      assiste = sim
+      sessionStorage.setItem(ASSISTE, sim ? "1" : "0")
+      set({ assiste })
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: "assisto", sim }))
     },
     /** Asks to be called to play, or gives up. */
     want(sim: boolean) {

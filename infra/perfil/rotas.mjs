@@ -46,6 +46,7 @@
 // The lives' calendar (comum/agenda.mjs), the one source of truth for when the lives are, kept in the item "#agenda"
 // (not a login, so no viewer's):
 // Public:   GET /agenda                  the agenda, when it was saved and the lives of the next two weeks (proximas)
+//           GET /agenda/passado          the days gone by as they were planned, { dates, games }: kept since 2027-01-01
 //           GET /agenda.ics              it for calendar apps (the site's "Adicionar à sua agenda")
 //           GET /agenda.txt              the next live in a line of chat, as plain text: the chat bot's !agenda
 //                                        (StreamElements' customapi shows the answer as it comes)
@@ -76,7 +77,7 @@
 //           PUT /canal/aniversarios      { login, dia, mes }, or { login, dia: null } to erase it
 // The hourly run (EventBridge, { discord: "sincronizar" }): the ranks and the events.
 
-import { FUSO, dataEm, ics, limpar, noChat, ocorrencias } from "./comum/agenda.mjs"
+import { FUSO, arquivar, dataEm, ics, limpar, noChat, ocorrencias } from "./comum/agenda.mjs"
 import { corpo as corpoDe, daLive, json, LOGIN, out } from "./comum/http.mjs"
 import { ANIVERSARIOS, campo as campoDoDia, data as dataDoDia, faltam, ler as lerDia, lista as listaDosDias, RESPOSTAS } from "./aniversarios.mjs"
 import { filtrar } from "./filtro.mjs"
@@ -439,6 +440,11 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
   async function agenda(event, metodo, caminho) {
     if (metodo === "GET") {
       const i = await banco.ler(AGENDA)
+      if (caminho === "/agenda/passado") {
+        // With the days gone by since the last save, which only a save files away.
+        const r = out(200, arquivar(i?.passado, i?.agenda, dataEm(agora(), FUSO)))
+        return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=300" } }
+      }
       if (caminho === "/agenda.txt") {
         return {
           statusCode: 200,
@@ -447,10 +453,12 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
         }
       }
       if (caminho === "/agenda.ics") {
+        // The last week's lives stay in the calendar apps after a save too.
+        const todos = { ...i?.agenda, dates: { ...i?.passado?.dates, ...i?.agenda?.dates }, games: { ...i?.passado?.games, ...i?.agenda?.games } }
         return {
           statusCode: 200,
           headers: { "content-type": "text/calendar; charset=utf-8", "cache-control": "public, max-age=300" },
-          body: ics(i?.agenda ?? { dates: {}, games: {} }, { nome: CALENDARIO, url: PAGINA_AGENDA }),
+          body: ics(todos, { nome: CALENDARIO, url: PAGINA_AGENDA }),
         }
       }
       const r = out(200, { agenda: i?.agenda ?? null, em: i?.em ?? null, proximas: i?.agenda ? ocorrencias(i.agenda, agora(), 14) : [] })
@@ -458,10 +466,14 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
     }
     if (metodo !== "PUT" || caminho !== "/agenda") return out(405, {})
     if (!(await doCanal(event))) return out(403, { erro: "Só a conta do canal muda a agenda." })
-    const a = limpar(json(event), dataEm(agora(), FUSO))
+    const hoje = dataEm(agora(), FUSO)
+    const a = limpar(json(event), hoje)
     if (!a) return out(400, {})
+    // The days gone by leave the agenda for its past, which no save changes or loses.
+    const antes = await banco.ler(AGENDA)
+    const passado = arquivar(antes?.passado, antes?.agenda, hoje)
     const em = new Date().toISOString()
-    await banco.definir(AGENDA, { agenda: a, em })
+    await banco.definir(AGENDA, { agenda: a, passado, em })
     // Discord's events follow; trouble there never fails the save (the hourly run tries again).
     if (discord) await discord.eventos(a).catch((e) => console.error("Discord, eventos:", e.message))
     return out(200, { agenda: a, em, proximas: ocorrencias(a, agora(), 14) })
@@ -600,7 +612,7 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
     if (caminho.startsWith("/imagem/") || caminho.startsWith("/canal/imagem/")) return imagem(event, metodo, caminho)
     const dado = CANAL_TORCEDOR.exec(caminho)
     if (dado) return presente(event, metodo, dado[1])
-    if (caminho === "/agenda" || caminho === "/agenda.ics" || caminho === "/agenda.txt") return agenda(event, metodo, caminho)
+    if (caminho === "/agenda" || caminho === "/agenda/passado" || caminho === "/agenda.ics" || caminho === "/agenda.txt") return agenda(event, metodo, caminho)
     if (caminho === "/aniversario.txt") return metodo === "GET" ? aniversarioTxt(event) : out(405, {})
     if (caminho === "/canal/aniversarios") return aniversarios(event, metodo)
     if (caminho === "/celeste") return celeste(event, metodo)

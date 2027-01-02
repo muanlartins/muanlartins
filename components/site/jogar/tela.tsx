@@ -57,19 +57,48 @@ export const Tela = ({ children, className, largo, ...rest }: React.ComponentPro
   </div>
 )
 
-/** The part of the page the phone's keyboard leaves, as a style for `Tela`: iPhones lay the keyboard over the page. */
-export function useAlturaVisivel() {
-  const [v, setV] = useState<{ top: number; height: number; bottom: "auto" } | undefined>(undefined)
+/**
+ * The part of the page the phone's keyboard leaves: `estilo` for `Tela` (phones lay the keyboard over the page),
+ * `aberto` whether it's up, `baixa` when there's little height for whatever reason and `deitada` on a phone on its side.
+ */
+export function useEspaco() {
+  const [v, setV] = useState<{ estilo?: React.CSSProperties; aberto: boolean; baixa: boolean; deitada: boolean }>({ aberto: false, baixa: false, deitada: false })
   useEffect(() => {
     const tela = window.visualViewport
     if (!tela) return
-    const medir = () => setV(tela.height < innerHeight - 80 ? { top: tela.offsetTop, height: tela.height, bottom: "auto" } : undefined)
+    // some browsers shrink the page itself: what it had before the keyboard, at this width, tells
+    let cheia = { w: 0, h: 0 }
+    const medir = () => {
+      const h = tela.height
+      cheia = { w: innerWidth, h: cheia.w === innerWidth ? Math.max(cheia.h, innerHeight) : innerHeight }
+      const aberto = h < cheia.h - 120
+      setV({
+        estilo: h < innerHeight - 80 ? { top: tela.offsetTop, height: h, bottom: "auto" } : undefined,
+        aberto,
+        baixa: h < 480,
+        deitada: !aberto && innerWidth > h && h < 520,
+      })
+    }
+    medir()
     for (const e of ["resize", "scroll"]) tela.addEventListener(e, medir)
     return () => {
       for (const e of ["resize", "scroll"]) tela.removeEventListener(e, medir)
     }
   }, [])
   return v
+}
+const DEDO = "(pointer: coarse)"
+const ouvirDedo = (f: () => void) => {
+  const m = matchMedia(DEDO)
+  m.addEventListener("change", f)
+  return () => m.removeEventListener("change", f)
+}
+/** Whether it's played by touch: there the keyboard only opens for a touch on a field. */
+export const useDedo = () => useSyncExternalStore(ouvirDedo, () => matchMedia(DEDO).matches, () => false)
+/** Opens the phone's keyboard, from inside a touch: a field already in focus without it has to let go first. */
+export function abrirTeclado(campo: HTMLInputElement | null) {
+  if (document.activeElement === campo) campo?.blur()
+  campo?.focus({ preventScroll: true })
 }
 
 export const Aviso = ({ titulo, texto }: { titulo: string; texto?: string }) => (
@@ -79,8 +108,9 @@ export const Aviso = ({ titulo, texto }: { titulo: string; texto?: string }) => 
   </div>
 )
 
-/** What's left, by this page and not by the live, which shows it seconds late: a bar and the seconds. */
-export function Tempo({ fecha, className, claro, fim = 5 }: { fecha: number; className?: string; claro?: boolean; fim?: number }) {
+/** What's left, by this page and not by the live, which shows it seconds late: a bar and the seconds. `total`: how long it
+ *  had at first, for a bar that comes up in the middle of it; `corte`: seconds somebody has just taken off. */
+export function Tempo({ fecha, className, claro, fim = 5, total, corte = 0, fino }: { fecha: number; className?: string; claro?: boolean; fim?: number; total?: number | null; corte?: number; fino?: boolean }) {
   // The bar runs in CSS: how much was left when it appeared, down to nothing.
   const [falta] = useState(() => Math.max(0, fecha - performance.now()))
   const [seg, setSeg] = useState(() => Math.ceil(falta / 1000))
@@ -89,12 +119,13 @@ export function Tempo({ fecha, className, claro, fim = 5 }: { fecha: number; cla
     return () => clearInterval(volta)
   }, [fecha])
   return (
-    <div className={cn("mt-5 flex items-center gap-4", className)} aria-hidden="true">
+    <div className={cn("relative mt-5 flex items-center gap-4", fino && "mt-1.5 gap-2.5", className)} aria-hidden="true">
+      {corte > 0 && <span className="pointer-events-none absolute right-0 bottom-full z-10 bg-ouro px-2 text-2xl font-bold text-navy opacity-0 tabular-nums" style={{ animation: "jogar-corte 1.8s ease-out" }}>−{corte} s</span>}
       <div className="h-3 flex-1 overflow-hidden bg-navy">
-        <div className={cn("h-full origin-left", seg <= fim && !claro ? "bg-ouro" : "bg-paper")} style={{ animation: `jogar-tempo ${falta}ms linear forwards` }} />
-        <style>{"@keyframes jogar-tempo { to { transform: scaleX(0) } }"}</style>
+        <div className={cn("h-full origin-left", seg <= fim && !claro ? "bg-ouro" : "bg-paper")} style={{ animation: `jogar-tempo ${falta}ms linear forwards`, "--de": total ? Math.min(1, falta / total) : 1 } as React.CSSProperties} />
+        <style>{"@keyframes jogar-tempo { from { transform: scaleX(var(--de)) } to { transform: scaleX(0) } } @keyframes jogar-corte { 0% { opacity: 0; transform: translateY(14px) } 12%, 70% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-10px) } }"}</style>
       </div>
-      <span className={cn("min-w-10 text-right text-3xl leading-none font-semibold tabular-nums", seg <= fim && !claro && "text-ouro")}>{seg}</span>
+      <span className={cn("min-w-10 text-right text-3xl leading-none font-semibold tabular-nums", fino && "min-w-7 text-xl", seg <= fim && !claro && "text-ouro")}>{seg}</span>
     </div>
   )
 }

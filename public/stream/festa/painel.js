@@ -19,6 +19,7 @@
 // montarPainelFesta(raiz) draws it into raiz; estadoDaFesta() is the scene's latest word (the dock's status line).
 // the baked house's rooms, in the order he walks them (the lavabo is no outing)
 import { montarAniversarios } from "./aniversarios-painel.js"
+import { ALBUM, lerAlbum, pendurar, reduzir, tirarDoVaral } from "./varal.js"
 import { COMODOS_ASSADOS } from "./comodos.js"
 const ORDEM = ["rua", "jardim", "hall", "sala", "cozinha", "varanda", "piscina", "jogos", "pista", "quintal", "garagem"]
 const COMODOS = ORDEM.map((id) => COMODOS_ASSADOS.find((c) => c.id === id))
@@ -175,6 +176,27 @@ const CSS = `
   font-weight: 700;
   color: var(--amarelo);
 }
+.painel-festa #festa-varal [data-lista] {
+  display: grid;
+  gap: 4px;
+}
+.painel-festa #festa-varal .foto {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.painel-festa #festa-varal .foto img {
+  display: block;
+  width: 64px;
+}
+.painel-festa #festa-varal .arquivo {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 13px;
+}
 .painel-festa .vazia {
   padding: 10px;
   border: 1px dashed rgb(133 167 255 / 0.45);
@@ -213,6 +235,14 @@ export function montarPainelFesta(raiz) {
           <button type="button" class="primario" data-aniv="cantar">Cantar parabéns</button>
           <button type="button" data-aniv="proxima">Pular pra próxima parte</button>
         </div>
+        <div class="grupo" id="festa-aniv-abrindo" hidden>
+          <button type="button" data-aniv="presente">Próximo presente</button>
+        </div>
+        <div class="grupo" id="festa-aniv-denovo" hidden>
+          <button type="button" data-refazer="presentes">Abrir presentes</button>
+          <button type="button" data-refazer="foto">Outra foto</button>
+          <button type="button" data-refazer="brinde">Brinde</button>
+        </div>
         <div class="seguir">
           <input id="festa-aniv-fatia" type="text" list="festa-pessoas" placeholder="Primeiro pedaço pra quem" aria-label="Nick de quem ganha o primeiro pedaço" />
           <button type="button" data-aniv="fatia">Escolher</button>
@@ -221,6 +251,11 @@ export function montarPainelFesta(raiz) {
         <button type="button" data-aniv="encerrar">Desmontar e encerrar</button>
       </div>
       <a id="festa-aniv-foto" hidden>Baixar a foto</a>
+    </div>
+    <h2>Varal de fotos <small>os aniversários ficam pendurados do lado da pista</small></h2>
+    <div class="parabens" id="festa-varal">
+      <div data-lista></div>
+      <label class="arquivo">Pendurar uma foto do PC<input type="file" accept="image/*" /></label>
     </div>
     <h2>Andar pela festa <small>clica no quadro e usa o teclado</small></h2>
     <div class="pad cortado" tabindex="0" id="festa-pad" role="application" aria-label="Controle do personagem">
@@ -334,9 +369,11 @@ export function montarPainelFesta(raiz) {
   const campo = (id) => aniv.querySelector(`#festa-aniv-${id}`)
   const FASES = {
     carregando: "Trazendo a decoração", montando: "Arrumando a festa", esperando: "Tudo pronto, esperando o parabéns", apagando: "Apagando as luzes", cantando: "Cantando no escuro",
-    gritos: "É pique, é hora", pedido: "Fazendo o pedido", festa: "Nossa música, todo mundo dançando", foto: "Foto com todo mundo", bolo: "Cortando o bolo", solta: "Festa solta (a mesa continua lá)",
+    gritos: "É pique, é hora", pedido: "Fazendo o pedido", festa: "Nossa música, todo mundo dançando", foto: "Foto com todo mundo", bolo: "Servindo o bolo", presentes: "Abrindo os presentes", brinde: "Brinde", solta: "Festa solta (a mesa continua lá)",
   }
   aniv.addEventListener("click", (ev) => {
+    const fase = ev.target.closest("[data-refazer]")?.dataset.refazer
+    if (fase) return enviar({ aniversario: { acao: "refazer", fase } })
     const acao = ev.target.closest("[data-aniv]")?.dataset.aniv
     if (!acao) return
     if (acao === "arrumar") {
@@ -368,6 +405,12 @@ export function montarPainelFesta(raiz) {
     if (e) {
       const falta = e.contagem ? Math.max(0, Math.ceil((e.contagem - Date.now()) / 1000)) : null
       const partes = [`${e.nome}: ${FASES[e.fase] ?? e.fase}`, `${e.reunidos} em volta da mesa`, `${e.presentes} ${e.presentes === 1 ? "presente" : "presentes"}`]
+      if (e.abrindo) partes.push(`presente ${e.abrindo.i} de ${e.abrindo.de}`)
+      if (e.depois) partes.push("chamando todo mundo de volta")
+      campo("abrindo").hidden = e.fase !== "presentes"
+      campo("denovo").hidden = e.fase !== "solta"
+      for (const b of campo("denovo").children) b.disabled = !!e.depois || (b.dataset.refazer === "presentes" && !e.fechados)
+      campo("denovo").firstElementChild.textContent = e.fechados ? `Abrir presentes (${e.fechados})` : "Abrir presentes"
       if (falta != null) partes.push(`canta em ${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, "0")}`)
       if (e.primeiro) partes.push(`primeiro pedaço: ${e.primeiro}`)
       campo("agora").textContent = partes.join(" · ")
@@ -386,6 +429,49 @@ export function montarPainelFesta(raiz) {
       link.textContent = `Baixar a foto do aniversário (${foto.nome})`
     }
   }
+  // ---------- the string of photographs (varal.js) ----------
+  const varal = raiz.querySelector("#festa-varal")
+  let tirando = null
+  function mostrarVaral() {
+    const l = lerAlbum()
+    varal.querySelector("[data-lista]").replaceChildren(
+      ...(l.length
+        ? l.map((f) => {
+            const linha = document.createElement("div"), im = new Image(), nome = document.createElement("span"), b = document.createElement("button")
+            linha.className = "foto"
+            im.src = f.dados
+            im.alt = ""
+            nome.textContent = `${f.nome} · ${new Date(f.em).toLocaleDateString("pt-BR")}`
+            b.type = "button"
+            b.textContent = tirando === f.em ? "Tirar?" : "✕"
+            b.setAttribute("aria-label", `Tirar a foto de ${f.nome} do varal`)
+            b.onclick = () => {
+              if (tirando === f.em) tirarDoVaral(f.em), (tirando = null)
+              else tirando = f.em
+              mostrarVaral()
+            }
+            linha.append(im, nome, b)
+            return linha
+          })
+        : [Object.assign(document.createElement("p"), { className: "vazia", textContent: "Nenhuma foto ainda. A próxima festa pendura a primeira." })]),
+    )
+  }
+  varal.querySelector("input").addEventListener("change", async (ev) => {
+    const arq = ev.target.files[0]
+    ev.target.value = ""
+    if (!arq) return
+    const im = new Image()
+    im.src = URL.createObjectURL(arq)
+    try {
+      await im.decode()
+      // the dock's own download says whose it is: aniversario-<nome>.jpg
+      pendurar({ nome: arq.name.match(/^aniversario-([\w-]+?)(?: ?\(\d+\))?\.\w+$/)?.[1] ?? arq.name.replace(/\.\w+$/, ""), em: arq.lastModified || Date.now(), dados: reduzir(im) })
+    } catch {}
+    URL.revokeObjectURL(im.src)
+    mostrarVaral()
+  })
+  mostrarVaral()
+  addEventListener("storage", (ev) => ev.key === ALBUM && mostrarVaral())
   setInterval(mostrarAniversario, 1000)
   addEventListener("storage", (ev) => (ev.key === "festa:estado" || ev.key === "festa:foto") && mostrarAniversario())
 

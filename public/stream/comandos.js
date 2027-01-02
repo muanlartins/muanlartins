@@ -14,6 +14,8 @@
  *   !banheiro  up to the bathroom and back                                                                     > one a minute
  *   !soneca    a nap in their seat, until something happens                                                   /  per person
  *   !brinde    whoever has a glass in hand raises it with them   once every 30 s per person
+ *   !champanhe, !binoculo, !rodada   only for whoever is in the VIP box (camarote.js): a bottle popped, the opera glasses, a
+ *              drink for the whole stand; anybody else hears no from its guard   once every 20 s per person
  *   !bola      a beach ball goes along the stand from head to head   one at a time for everyone, the stand's own wait
  *
  * The moves are the page's to draw (both stands are arquibancada3d.js since the 3D fan): this file only says who
@@ -27,7 +29,7 @@
  *   frase(p)         → their arrival shout ("" when they have none)
  *   mover(p, move)   → "pula", "danca" or "comemora" (their own celebration)
  *   ola(p)           → a wave out from them
- *   vida(p, what)    → "pipoca", "hamburguer", "refri", "pizza", "sushi", "suco", "cerveja", "banheiro", "soneca", "brinde" or
+ *   vida(p, what)    → "pipoca", "hamburguer", "refri", "pizza", "sushi", "suco", "cerveja", "banheiro", "soneca", "brinde", "champanhe", "rodada", "binoculo" or
  *                      "bola" (the stand's life, arquibancada-vida.js), with { texto, para }: what came after the
  *                      command, and the login of whoever it's a treat for; false when it couldn't (then it doesn't
  *                      count against their minute)
@@ -38,8 +40,9 @@ window.Comandos = (() => {
   const OLA_MS = 15000
   const VIDA_MS = 60000
   const BRINDE_MS = 30000
+  const CAMAROTE_MS = 20000
   // Other ways the chat types them (comandos.json's `apelidos`): !grita is !grito.
-  const APELIDOS = { grita: "grito", burger: "hamburguer", refrigerante: "refri", cochilo: "soneca", dormir: "soneca", sucos: "suco", cerva: "cerveja", breja: "cerveja", chopp: "cerveja", chope: "cerveja", saude: "brinde", brindar: "brinde", tintim: "brinde" }
+  const APELIDOS = { grita: "grito", burger: "hamburguer", refrigerante: "refri", cochilo: "soneca", dormir: "soneca", sucos: "suco", cerva: "cerveja", breja: "cerveja", chopp: "cerveja", chope: "cerveja", saude: "brinde", brindar: "brinde", champagne: "champanhe", espumante: "champanhe", binoculos: "binoculo", tintim: "brinde" }
   // What can be somebody else's: "!pizza @fulano".
   const LANCHES = ["pipoca", "hamburguer", "refri", "pizza", "sushi", "suco", "cerveja"]
 
@@ -86,6 +89,7 @@ window.Comandos = (() => {
         [...LANCHES, "banheiro", "soneca"].map((o) => [o, { grupo: "vida", espera: VIDA_MS, fazer: (p, texto) => pedir(p, o, texto) }]),
       ),
       brinde: { espera: BRINDE_MS, fazer: (p) => (vida(p, "brinde", {}) ? undefined : false) },
+      ...Object.fromEntries(["champanhe", "rodada", "binoculo"].map((o) => [o, { espera: CAMAROTE_MS, fazer: (p) => (vida(p, o, {}) ? undefined : false) }])),
       bola: { espera: 0, fazer: (p) => (vida(p, "bola", {}) ? undefined : false) },
       ola: {
         espera: 0,

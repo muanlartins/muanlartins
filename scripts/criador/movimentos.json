@@ -17,6 +17,19 @@
       "mapa": "cmu",
       "licenca": "CMU Graphics Lab Motion Capture Database (NSF EIA-0196217): free for any use, the raw files aren't to be sold; BVH by B. Hahne (cgspeed)",
       "url": "https://github.com/una-dinosauria/cmu-mocap"
+    },
+    "kaykit": {
+      "arquivo": "kaykit/pacote/KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb",
+      "mapa": "kaykit",
+      "licenca": "CC0 1.0, Kay Lousberg (KayKit Character Animations 1.1)",
+      "url": "https://kaylousberg.itch.io/kaykit-character-animations"
+    },
+    "rocketbox": {
+      "pasta": "rocketbox",
+      "extensao": ".fbx",
+      "mapa": "biped",
+      "licenca": "MIT, (c) 2020 Microsoft (Microsoft Rocketbox Avatar Library): the notice goes with the files",
+      "url": "https://github.com/microsoft/Microsoft-Rocketbox"
     }
   },
   "clipes": {
@@ -2127,6 +2140,27 @@
         "J_Bip_C_UpperChest": 0.5
       },
       "olhar": "frente"
+    },
+    "bater_palmas": {
+      "fonte": "rocketbox",
+      "clipe": "f_claphands_02",
+      "de": 1.1,
+      "ate": 3.1,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "laco": 0.3,
+      "maos": { "palmas": { "frente": 0.24, "altura": 0.03, "abre": 1.8 } }
+    },
+    "dar_tchau": {
+      "fonte": "ual1",
+      "clipe": "Idle_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "tronco": { "fonte": "kaykit", "clipe": "Waving", "braco": "R" }
     },
     "acenar": {
       "fonte": "cmu",

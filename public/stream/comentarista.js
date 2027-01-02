@@ -3,6 +3,8 @@
 // it under Luan's voice and he hears it in his headphones), and shows the line with "voz de IA" while it plays.
 // The Galvão tab of the "Controle das cenas" dock (galvao-painel.js) sets how much he speaks, and the Partidas dock sends
 // the frames. ?comentarista= the service's address,
+// Between matches, with this scene on the air, his talk with Luan and the chat plays here too, but never over a screen
+// with a voice of its own (`livre`).
 // ?comentarista=0 for none, ?comentarista=demo a sample line now and then.
 
 import { confronto, ficha } from "./prejogo/estatisticas.js"
@@ -37,7 +39,7 @@ export function contextoDoJogo({ titulo, lados, ds = [], ranks = {} }) {
   return linhas.join("\n")
 }
 
-export function criarComentarista({ endereco, audio, saida, caixa, contexto, resumo }) {
+export function criarComentarista({ endereco, audio, saida, caixa, contexto, resumo, livre = () => true }) {
   let ligado = false
   let fonte = null
   let contando = false
@@ -70,7 +72,7 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
     const minha = vez
     fila = fila.then(async () => {
       const buffer = await som
-      if (!buffer || !ligado || minha !== vez) return
+      if (!buffer || !ligado || minha !== vez || !livre()) return
       const c = audio()
       const f = c.createBufferSource()
       f.buffer = buffer
@@ -78,7 +80,7 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
       v.gain.value = fala.volume ?? 1
       f.connect(v).connect(saida())
       mostrar({ ...fala, dura: buffer.duration })
-      tocando = f
+      tocando = { f, v, c }
       f.start()
       await new Promise((ok) => {
         f.onended = ok
@@ -90,9 +92,12 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
 
   function calar() {
     vez++
-    try {
-      tocando?.stop()
-    } catch {}
+    // Luan started talking: gone in a breath, without the click of a cut
+    if (tocando) {
+      const { f, v, c } = tocando
+      v.gain.setTargetAtTime(0, c.currentTime, 0.03)
+      f.stop(c.currentTime + 0.12)
+    }
     caixa.classList.remove("on")
   }
   return {
@@ -109,7 +114,7 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
     /** A match's state, now and then; the service asks for the match itself when it doesn't know it yet. */
     async estado(id, comecando) {
       if (!ligado || !id || contando) return
-      const r = await enviar({ tipo: "estado", partida: id, ...resumo() })
+      const r = await enviar({ tipo: "estado", partida: id, ...resumo(), pode: livre() })
       if (!r?.conte) return
       contando = true
       try {

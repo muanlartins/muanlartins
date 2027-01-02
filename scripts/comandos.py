@@ -111,6 +111,8 @@ def panel():
     lines = []
     for group in data["grupos"]:
         shown = " · ".join(c.get("uso", c["comando"]) for c in group["comandos"] if c["comando"] != "!comandos" and c.get("painel", True))
+        if not shown:
+            continue
         lines.append(f"**{group['titulo']}**\n{shown}")
     reward = data["recompensas"]
     lines.append(f"**{reward['titulo']}**\n" + " · ".join(r["nome"] for r in reward["itens"]))

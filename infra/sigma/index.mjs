@@ -53,6 +53,8 @@
 // Every draw is also kept for good as it changes (disputas.mjs, items "#disputa/<id>" and "#disputas"): GET /disputas,
 // public, sends every one that has a game or a result, newest first, for the Museu's titles and ranking and each
 // viewer's page.
+// The live's games (/jogar) are kept for good too, with a picture of each podium (jogos.mjs, items "#jogo/<id>" and
+// "#jogos"): POST /jogo, /jogo/foto and /jogo/apagar come from the live's page with the key; GET /jogos is public.
 // POST /palpite, with the key: { login, nome, texto }, the chat's !palpite on the viewers' matches (the bolão,
 // pareamento.mjs's `palpitar`), sent by the stand (torcida.html), which reads the chat; { ok, texto } or { ok: false,
 // erro }, a line for the screen. The bolão's prize (10 Σ to its leaders when a tournament ends) comes with the dock's
@@ -68,6 +70,7 @@ import * as Corridas from "./corrida.mjs"
 import { anotarDedicatoria, dedicatoria } from "./dedicatorias.mjs"
 import { anotar, cedo, deViewer, doViewer, Duelo, GERAL, luta, repetida, resumo, textoDuelo } from "./duelo.mjs"
 import * as Disputas from "./disputas.mjs"
+import * as Jogos from "./jogos.mjs"
 import * as Pareamento from "./pareamento.mjs"
 import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, MES, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu, torcidaDoMes } from "./lives.mjs"
 import { marcar, real, SINAIS, temSinal } from "./reais.mjs"
@@ -616,6 +619,35 @@ async function avisarDiscord(acao, estado) {
   }
 }
 
+// The live's games kept for good (jogos.mjs).
+async function jogo(event, caminho) {
+  if (!daLive(event)) return out(401, {})
+  const c = json(event)
+  if (!c) return out(400, {})
+  const mudar = (id, resto) => db.send(new UpdateCommand({ TableName: T, Key: { login: Jogos.chave(id) }, ...resto }))
+  if (caminho === "/jogo") {
+    const r = Jogos.limpar(c.jogo)
+    if (!r) return out(400, {})
+    await mudar(r.id, { UpdateExpression: "SET jogo = :j, em = if_not_exists(em, :em)", ExpressionAttributeValues: { ":j": r, ":em": new Date().toISOString() } })
+    await db.send(new UpdateCommand({ TableName: T, Key: { login: Jogos.INDICE }, UpdateExpression: "ADD ids :i", ExpressionAttributeValues: { ":i": new Set([r.id]) } }))
+    return out(200, { id: r.id })
+  }
+  const id = String(c.id ?? "")
+  if (!Jogos.ID_DO_JOGO.test(id)) return out(400, {})
+  const foto = caminho === "/jogo/foto" ? Jogos.lerFoto(id, c.foto) : null
+  if (caminho === "/jogo/foto" && !foto) return out(400, {})
+  if (!(await ler([Jogos.chave(id)]))[Jogos.chave(id)]?.jogo) return out(404, {})
+  if (!foto) {
+    await mudar(id, { UpdateExpression: "SET apagado = :a", ExpressionAttributeValues: { ":a": c.apagado !== false } })
+    return out(200, { id, apagado: c.apagado !== false })
+  }
+  if (!process.env.BUCKET) return out(503, {})
+  const { PutObjectCommand, S3Client } = await import("@aws-sdk/client-s3")
+  await new S3Client({}).send(new PutObjectCommand({ Bucket: process.env.BUCKET, Key: `pt/${Jogos.PASTA}/${foto.arquivo}`, Body: foto.corpo, ContentType: foto.tipo, CacheControl: "public, max-age=31536000, immutable" }))
+  await mudar(id, { UpdateExpression: "SET foto = :f", ExpressionAttributeValues: { ":f": foto.arquivo } })
+  return out(200, { id, foto: `/${Jogos.PASTA}/${foto.arquivo}` })
+}
+
 export async function handler(event) {
   const metodo = event.requestContext.http.method
   const caminho = event.rawPath
@@ -755,6 +787,12 @@ export async function handler(event) {
     const r = out(200, { disputas: Disputas.publicas(ids.map((id) => itens[Disputas.chave(id)]?.disputa)) })
     return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
   }
+  if (metodo === "GET" && caminho === "/jogos") {
+    const ids = [...((await ler([Jogos.INDICE]))[Jogos.INDICE]?.ids ?? [])]
+    const r = out(200, { jogos: Jogos.publicos(Object.values(await lerTodos(ids.map(Jogos.chave)))) })
+    return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=30" } }
+  }
+  if (metodo === "POST" && ["/jogo", "/jogo/foto", "/jogo/apagar"].includes(caminho)) return jogo(event, caminho)
   if (metodo === "POST" && caminho === "/pareamento") {
     if (!daLive(event)) return out(401, {})
     const corpo = json(event)

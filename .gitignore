@@ -84,3 +84,6 @@ public/valorant/falas/
 
 # Each task's worktree (AGENTS.md, Ground rules)
 /.claude/worktrees/
+
+# the chess square, baked (scripts/xadrez/blender): published as personagens/xadrez/
+/public/stream/xadrez/assado/

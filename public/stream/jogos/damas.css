@@ -1,0 +1,21 @@
+/* The draughts' page pieces (damas.js), over its square. */
+.dm-rodape { position: absolute; left: 44px; right: 44px; bottom: 40px; display: flex; justify-content: space-between; opacity: 0; transform: translateY(60px); transition: opacity 0.35s, transform 0.5s var(--ease); }
+.dm-rodape.vai { opacity: 1; transform: none; }
+.dm-placa { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 20px; width: 660px; height: 124px; padding: 10px 28px 12px 24px; background: var(--navy); color: var(--paper); border-bottom: 10px solid var(--cor); transition: background 0.3s, color 0.3s; }
+.dm-placa .t { grid-row: span 2; width: 62px; height: 62px; border-radius: 50%; background: var(--cor); box-shadow: inset 0 0 0 7px rgb(255 255 255 / 0.45); }
+.dm-placa .n { min-width: 0; align-self: end; font-size: 38px; line-height: 1.15; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-placa .q { grid-column: 2; grid-row: 2; align-self: start; font-size: 26px; font-weight: 500; }
+.dm-placa .r { grid-column: 3; grid-row: 1 / span 2; font-size: 68px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-placa .r:not(:empty) { min-width: 130px; text-align: right; }
+.dm-placa.vez, .dm-placa.ganhou { background: var(--paper); color: var(--navy); }
+.dm-placa.vez.pouco { background: var(--loss); color: var(--paper); }
+.dm-lado { position: absolute; right: 44px; top: 40px; width: 400px; display: grid; gap: 14px; opacity: 0; transform: translateX(60px); transition: opacity 0.35s, transform 0.45s var(--ease); }
+.dm-lado.vai { opacity: 1; transform: none; }
+.dm-plano { width: 400px; height: 400px; box-shadow: 0 0 0 8px var(--navy); }
+.dm-torcida { display: flex; align-items: center; justify-content: space-between; margin: 0 -8px; padding: 4px 28px 8px; background: var(--navy); color: var(--paper); font-size: 30px; font-weight: 600; opacity: 0; transition: opacity 0.3s; }
+.dm-torcida.vai { opacity: 1; }
+.dm-torcida b { font-size: 46px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dm-final { position: absolute; left: 50%; top: 60px; max-width: 980px; padding: 14px 52px 20px; background: var(--ouro); color: var(--navy); text-align: center; opacity: 0; transform: translate(-50%, -40px); transition: opacity 0.25s, transform 0.4s var(--ease); }
+.dm-final.vai { opacity: 1; transform: translate(-50%, 0); }
+.dm-final b { display: block; font-size: var(--letra); line-height: 1.05; letter-spacing: -0.03em; white-space: nowrap; }
+.dm-final span { font-size: 32px; font-weight: 600; }

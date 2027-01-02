@@ -7,6 +7,7 @@
  * mural (the Pix API), and what the site knows when it's built (/torcedor/dados.json: their ideas on the roadmap and the
  * matches they played with Luan).
  */
+import type { PlayerStats } from "@/lib/ranked"
 import { loadFans, loadSigmas, PROFILE_API, rememberMe, SIGMA_API, signOut, SignedOut, type SavedFan, type SigmaStats } from "@/lib/profile"
 
 /** Where someone's page is: every viewer has one, built or not (a login the build didn't know is drawn by the 404 page). */
@@ -221,6 +222,10 @@ export interface PlayedMatch {
   score?: [number, number]
   /** Rocket League's mode ("3v3") or Valorant's map. */
   label: string
+  /** Rocket League's: the points the match gave, their numbers in it and Luan's. */
+  points?: number
+  deles?: PlayerStats
+  meus?: PlayerStats
   /** Where it is in a live's video, when the live has a chapter for it. */
   live?: { date: string; at: number }
 }
@@ -349,7 +354,7 @@ export interface Gift {
   visto: boolean
   antes: string | null
 }
-async function gift(method: "PUT" | "DELETE", token: string, login: string, personagem?: string) {
+async function gift(method: "GET" | "PUT" | "DELETE", token: string, login: string, personagem?: string) {
   const response = await fetch(`${PROFILE_API}/canal/torcedor/${login.toLowerCase()}`, {
     method,
     headers: { authorization: `Bearer ${token}`, ...(personagem ? { "content-type": "application/json" } : {}) },
@@ -362,6 +367,8 @@ async function gift(method: "PUT" | "DELETE", token: string, login: string, pers
   if (!response.ok) throw new Error(String(response.status))
   return (await response.json()) as { login: string; aparencia: SavedFan | null; presente: Gift | null }
 }
+/** The channel reads someone's fan as it's saved now (/cartoes may be 30 s old), to copy their character. */
+export const savedCharacter = (token: string, login: string) => gift("GET", token, login)
 /** The channel gives someone a roster character or a K1 recipe: their fan's other choices stay. */
 export const giveCharacter = (token: string, login: string, personagem: string) => gift("PUT", token, login, personagem)
 /** The channel undoes it: back to the character they had, unless they've changed it since. */

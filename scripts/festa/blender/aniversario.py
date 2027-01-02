@@ -194,19 +194,26 @@ def morango(x, z, y, m, k=1.0):
     torno("morango", [(0.0, 0.0), (0.012 * k, 0.004 * k), (0.02 * k, 0.018 * k), (0.018 * k, 0.03 * k), (0.0, 0.034 * k)], m["morango"], n=10, pos=(x, z, y))
     torno("morango_folha", [(0.0, 0.037 * k), (0.017 * k, 0.034 * k)], m["folha"], n=5, pos=(x, z, y))
 
-def bolo(cortado=False):
+def bolo(cortado=False, corte=None, andares=4):
+    """Whole, or with a wedge gone from the bottom tier (`corte`: its angles; CORTE), or only its first `andares`
+    tiers, the next one up cut too (lembrancas.py: the cake as it's served)."""
     m = _m()
+    CORTE = corte or globals()["CORTE"]
+    cortes = {0: CORTE} if cortado else {}
+    if andares < 4:
+        cortes[1] = (CORTE[0] * 1.15, CORTE[1] * 1.15)
     cores = [m["glace_klein"], m["glace"], m["rosa"], m["glace"]]
     torno("prato_bolo", [(0.0, 0.0), (0.16, 0.0), (0.14, 0.02), (0.06, 0.035), (0.06, 0.075), (0.38, 0.085), (0.42, 0.1), (0.41, 0.106), (0.0, 0.1)], m["ouro"], n=56)
     y = 0.102
     velas = []
-    for k, (r, h) in enumerate(ANDARES):
+    for k, (r, h) in enumerate(ANDARES[:andares]):
         c = cores[k]
+        corte_k = cortes.get(k)
         b = 0.018
-        a0, a1 = (CORTE[1], CORTE[0] + TAU) if (cortado and k == 0) else (0.0, TAU)
+        a0, a1 = (corte_k[1], corte_k[0] + TAU) if corte_k else (0.0, TAU)
         perfil = [(r, 0.0), (r, h - b), (r - b * 0.3, h - b * 0.3), (r - b, h), (0.0, h)]
         torno(f"andar_{k}", perfil, c, a0, a1, n=60, pos=(0, 0, y))
-        if cortado and k == 0:
+        if corte_k:
             # the two cut faces: sponge and filling in layers under the icing
             for a in (a0, a1):
                 s = 1 if a == a0 else -1
@@ -216,9 +223,9 @@ def bolo(cortado=False):
                     vs = [(0, 0, y + y0), (math.sin(a) * rr, math.cos(a) * rr, y + y0), (math.sin(a) * rr, math.cos(a) * rr, y + y1), (0, 0, y + y1)]
                     malha("corte_bolo", vs, [[0, 1, 2, 3] if s > 0 else [3, 2, 1, 0]], m[nome] if nome else c, liso=False, espessura=0.002)
             for i in range(9):
-                a = random.uniform(*CORTE)
-                rr = random.uniform(0.2, 0.36)
-                esfera("migalha", random.uniform(0.004, 0.009), (math.sin(a) * rr, math.cos(a) * rr, 0.112), m["massa"], segs=6)
+                a = random.uniform(*corte_k)
+                rr = random.uniform(0.6, 1.08) * r
+                esfera("migalha", random.uniform(0.004, 0.009), (math.sin(a) * rr, math.cos(a) * rr, y + 0.01), m["massa"], segs=6)
         # chocolate running down the tier's edge
         if k in (1, 3):
             fase = [random.uniform(0.25, 1.0) for _ in range(26)]
@@ -230,12 +237,12 @@ def bolo(cortado=False):
                     gota = f * max(0.0, 1 - t * t * 1.6)
                     return rr, (h - 0.02) - gota * h * 0.55 - (0.004 if q == 0 else 0)
                 return rr, yy
-            torno("cobertura", [(r + 0.001, 0), (r + 0.009, 0), (r + 0.008, h - 0.01), (r - 0.01, h + 0.008), (0.0, h + 0.008)], m["chocolate"], n=156, pos=(0, 0, y), ondas=escorre)
+            torno("cobertura", [(r + 0.001, 0), (r + 0.009, 0), (r + 0.008, h - 0.01), (r - 0.01, h + 0.008), (0.0, h + 0.008)], m["chocolate"], a0, a1, n=156, pos=(0, 0, y), ondas=escorre)
         # the piped shells round its foot, pearls or strawberries on its edge
         n = int(r * 80)
         for i in range(n):
             a = i / n * TAU
-            if cortado and k == 0 and (CORTE[0] < (a if a < math.pi else a - TAU) < CORTE[1]):
+            if corte_k and (corte_k[0] < (a if a < math.pi else a - TAU) < corte_k[1]):
                 continue
             esfera("concha", 0.015, (math.sin(a) * (r + 0.006), math.cos(a) * (r + 0.006), y + 0.012), m["glace"] if c is not m["glace"] else m["azulc"], escala=(1, 1, 0.9), segs=8)
         if k in (0, 2):
@@ -244,7 +251,7 @@ def bolo(cortado=False):
             q = int(meio * TAU / 0.075)
             for i in range(q):
                 a = i / q * TAU
-                if cortado and k == 0 and (CORTE[0] - 0.08 < (a if a < math.pi else a - TAU) < CORTE[1] + 0.08):
+                if corte_k and (corte_k[0] - 0.08 < (a if a < math.pi else a - TAU) < corte_k[1] + 0.08):
                     continue
                 px, pz = math.sin(a) * meio, math.cos(a) * meio
                 torno("rosca_creme", [(0.024, 0), (0.026, 0.008), (0.018, 0.018), (0.008, 0.026), (0, 0.03)], m["glace"], n=10, pos=(px, pz, y + h))
@@ -254,11 +261,13 @@ def bolo(cortado=False):
         if k in (0, 2):
             for i in range(int(r * 260)):
                 a = random.uniform(0, TAU)
-                if cortado and k == 0 and (CORTE[0] < (a if a < math.pi else a - TAU) < CORTE[1]):
+                if corte_k and (corte_k[0] < (a if a < math.pi else a - TAU) < corte_k[1]):
                     continue
                 yy = y + 0.035 + random.random() ** 2 * (h - 0.08)
                 esfera("granulado", 0.006, (math.sin(a) * (r + 0.001), math.cos(a) * (r + 0.001), yy), random.choice([m["amarelo"], m["rosa"] if k == 0 else m["azulc"], m["glace"], m["verde"]]), segs=5)
         y += h
+    if andares < 4:
+        return [], y
     # six candles round the top, a gold star on a pick between them
     cor = ["verm", "amarelo", "glace_klein", "verde", "terra", "azulc"]
     for i in range(6):

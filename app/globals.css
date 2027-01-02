@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 /* Lifeline ships dark: styles; they apply only under a .dark class, which this site never sets. */
+/* A phone on its side: next to no height. */
+@custom-variant deitado (@media (max-height: 540px) and (orientation: landscape));
 @custom-variant dark (&:is(.dark *));
 
 /*

@@ -38,10 +38,17 @@ const FAIXAS = R.FAIXAS as unknown as { corpo: Record<string, [number, number]>;
 const { CABELOS, CALCAS, CAMADAS_DO_ROSTO, OLHOS, PELES, ROUPAS } = R
 const SLOTS_DE_ADERECO = R.SLOTS_DE_ADERECO as string[]
 const cabeNoSlot = R.cabeNoSlot as unknown as (def: Peca, slot: string) => boolean
-type Evento = "reacaoGol" | "reacaoTitulo"
+type Evento = "reacaoGol" | "reacaoTitulo" | "chegada"
 const REACOES = [
   { campo: "reacaoGol", titulo: "Quando o gol é pra você", grupo: "Comemoração do gol", padrao: "comemora" },
   { campo: "reacaoTitulo", titulo: "Depois de levantar a taça", grupo: "Comemoração do título", padrao: "champanhe" },
+] as const
+/** The ways into the stand's VIP box (public/stream/camarote.js's CHEGADAS), the first the default. */
+const CHEGADAS = [
+  { id: "helicoptero", rotulo: "Helicóptero", foto: "heli-0" },
+  { id: "limusine", rotulo: "Limusine", foto: "limo-0" },
+  { id: "tapete", rotulo: "Tapete vermelho", foto: null },
+  { id: "paraquedas", rotulo: "Paraquedas", foto: "paraquedas" },
 ] as const
 type Acao = { nome: string; rotulo: string }
 type Palco = { acoes: Acao[]; trocar(ref: string, o?: { cor?: string }): Promise<boolean>; tocar(acao: string): void; descartar(): void }
@@ -397,6 +404,22 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
                   }} />
                 </Grupo>
               })}
+              <Grupo titulo="Sua chegada no camarote">
+                <p className="text-[13px] text-muted">Os três com mais Σ na live sentam no camarote. É assim que você chega quando for um deles.</p>
+                <div role="group" aria-label="Sua chegada no camarote" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  {CHEGADAS.map(({ id, rotulo, foto }) => {
+                    const on = (CHEGADAS.find((c) => c.id === reacoes?.chegada) ?? CHEGADAS[0]).id === id
+                    return <Choice key={id} size="sm" className="flex-col gap-1 p-2" on={on} aria-pressed={on} onClick={() => aoEscolherReacao("chegada", id)}>
+                      <span aria-hidden="true" className="flex h-16 w-full items-center justify-center">
+                        {foto
+                          ? <span className="h-full w-full bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url(/stream/camarote/${foto}.webp)` }} />
+                          : <svg viewBox="0 0 96 48" className="h-full"><path d="M38 6h20l30 38H8z" fill="#8f1d3f" /><path d="M38 6h3L14 44H8zM55 6h3l30 38h-6z" fill="#ffd166" /></svg>}
+                      </span>
+                      <span className="text-sm leading-tight">{rotulo}</span>
+                    </Choice>
+                  })}
+                </div>
+              </Grupo>
               {torcida}
             </TabPanel>}
             {aba === "estilos" && <TabPanel id="estilos" idPrefix="criador" className="space-y-4">

@@ -30,6 +30,37 @@ import json, os, sys
 SOMBRA = "#b27a64"     # a nose's shade, warm: multiplied over any skin
 TRACO = "#9a604c"
 
+
+def placas():
+    """Une os mesmos vértices entre pedras vizinhas, com quinas e alturas irregulares."""
+    from random import Random
+    rng = Random(414)
+    linhas = []
+    for j in range(11):
+        y = -9.7 + j * 2.13
+        linhas.append([(-11.2 + i * 1.4 + rng.uniform(-.37, .37),
+                        y + (-1)**(j+i) * .35 + rng.uniform(-.23, .23)) for i in range(17)])
+
+    def traco(pts, cor, largura=0, alfa=1):
+        d = dict(forma="linha", em="testa", pts=pts, cor=cor, alfa=alfa)
+        if largura:
+            d["largura"] = largura
+        else:
+            d["fechado"] = True
+        return d
+
+    for j, (a, b) in enumerate(zip(linhas, linhas[1:])):
+        for i in range(j % 2, 15, 2):
+            p = a[i:i+3] + b[i:i+3][::-1]
+            # O topo pega luz, a face inferior fecha antes da fenda.
+            if rng.random() < .58:
+                yield traco(p, "#ce9d84", alfa=rng.choice([.27, .46, .65]))
+            yield traco([p[3], p[4], p[5], (p[4][0], p[4][1]-.25)], "#8e5b46", alfa=.66)
+            yield traco(p[5:] + p[:3], "#713a2c", .155)
+
+
+# drawn in this, a stroke is a tooth: the shader paints it white instead of in the skin's tone (personagem.js)
+DENTE = "#ff00ff"
 ROSTO = {
     "olhos": [
         {"id": "redondo", "nome": "Redondos", "padrao": True, "morfos": {}},
@@ -44,6 +75,7 @@ ROSTO = {
         {"id": "simples", "nome": "Normal", "padrao": True, "morfos": {}},
         {"id": "pequena", "nome": "Pequena", "padrao": True, "morfos": {"iris_pequena": 1}},
         {"id": "grande", "nome": "Grande", "padrao": True, "morfos": {"iris_grande": 1}},
+        {"id": "luminosa", "nome": "Luminosa", "padrao": False, "luminosa": True},
         {"id": "sem-brilho", "nome": "Sem brilho", "padrao": False, "morfos": {"Fcl_EYE_Highlight_Hide": 1}},
     ],
     "sobrancelha": [
@@ -77,6 +109,11 @@ ROSTO = {
         {"id": "narinas", "nome": "Narinas", "padrao": True, "desenho": [
             {"forma": "elipse", "em": "nariz", "dx": 0.09, "dy": 0.14, "rx": 0.045, "ry": 0.03, "rot": 20, "cor": TRACO,
              "alfa": 0.75, "espelho": True, "borrar": 0.01}]},
+        # a big round nose: the slider's own shape, further than the slider goes
+        {"id": "batata", "nome": "Batata", "padrao": False, "morfos": {"rosto_nariz": .5}, "desenho": [
+            {"forma": "elipse", "em": "nariz", "dy": -.05, "rx": .1, "ry": .07, "cor": "#ffffff", "alfa": .4, "modo": "screen", "borrar": .04},
+            {"forma": "linha", "em": "nariz", "espelho": True, "pts": [[.2, -.08], [.27, .05], [.2, .16], [.1, .15]], "largura": .035,
+             "cor": TRACO, "alfa": .7, "borrar": .01}]},
         {"id": "nenhum", "nome": "Sem nariz", "padrao": False, "desenho": []},
     ],
     "boca": [
@@ -108,6 +145,18 @@ ROSTO = {
                  {"forma":"linha","em":"boca","espelho":True,"pts":[[1.41*x,1.59*y] for x,y in pts],"cor":"#86354a","largura":.045}
                  for pts in [[[.29,0],[.27,.39]],[[.59,-.03],[.55,.31]],[[.89,-.10],[.83,.20]]]
              ]},
+        # an open grin, every upper tooth showing, full cheeks and a wide jaw
+        {"id": "sorrisao", "nome": "Sorrisão", "padrao": False,
+         "morfos": {"boca_larga": 1, "Fcl_MTH_Fun": .7, "rosto_bochecha": 2.6, "rosto_queixo": -2.4},
+         "desenho": [
+             {"forma": "linha", "em": "boca", "espelho": True, "fechado": True, "cor": "#6e2a2f", "modo": "source-over",
+              "pts": [[-.02, -.3], [.6, -.34], [1.1, -.5], [1.5, -.82], [1.38, -.1], [1.0, .5], [.5, .84], [-.02, .94]]},
+             {"forma": "linha", "em": "boca", "espelho": True, "fechado": True, "cor": DENTE, "modo": "source-over",
+              "pts": [[-.02, -.22], [.6, -.26], [1.08, -.41], [1.38, -.64], [1.22, -.05], [.9, .34], [.45, .55], [-.02, .62]]},
+         ] + [{"forma": "linha", "em": "boca", "espelho": True, "pts": p, "cor": "#a98f7c", "modo": "source-over", "largura": .03}
+              for p in ([[0, -.2], [0, .6]], [[.38, -.23], [.36, .55]], [[.74, -.29], [.69, .43]], [[1.06, -.39], [.99, .22]])]
+         + [{"forma": "linha", "em": "boca", "espelho": True, "pts": [[1.25, -1.9], [1.72, -1.3], [1.85, -.6], [1.72, .1]], "cor": TRACO,
+             "largura": .07, "alfa": .7}]},
         {"id": "batom", "nome": "Batom rubi", "padrao": False, "desenho": [
              {"forma":"linha","em":"boca","espelho":True,"fechado":True,"cor":"#c62449",
               "pts":[[-.01,-.09],[.19,-.17],[.54,-.06],[.83,-.14],[.49,.17],[.24,.26],[-.01,.26]]}]},
@@ -182,6 +231,8 @@ ROSTO = {
              "pts":[[-2.04,-11.2],[.52,-11.2],[.72,-5.6],[.63,-1.2],[.48,.02],
                     [.94,.88],[1.42,1.2],[1.23,1.95],[.36,1.52],[-.57,.46],
                     [-.83,-.82],[-1.07,-5.6]]}]},
+        {"id": "placas-de-rocha", "nome": "Placas de rocha", "padrao": False,
+         "corpo": True, "desenho": list(placas())},
     ],
 }
 
