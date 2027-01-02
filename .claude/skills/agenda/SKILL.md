@@ -9,7 +9,7 @@ Since 2026-11-13 the agenda is the one source of truth, and **Luan plans it hims
 `https://muanlartins.com.br/canal/agenda`, signed in with the channel's Twitch ("Planejar a agenda (conta do canal)" at
 the bottom of the page, or the link on `/perfil`). The page becomes the editor:
 
-- **The calendar:** five weeks from this one (no past weeks), each live a chip with its game's sign; clicking a day
+- **The calendar:** five weeks from this one (the arrow goes back to the first live), each live a chip with its game's sign; clicking a day
   opens it below. There's no fixed week (his call, 2026-11-14): a day he didn't plan has no live.
 - **The day:** a note for the day, its lives (time, game, title; blank = the game's default) and each one's **plano
   da live** (steps at a time or not: "15h · inhouse com a torcida"). A day off is a day with only a note. "Repetir em outros
@@ -26,6 +26,14 @@ the bottom of the page, or the link on `/perfil`). The page becomes the editor:
 editor offers "Conectar o calendário da Twitch" and saving changes only the site. Twitch's calendar only mirrors the
 agenda: changes made on Twitch's dashboard are undone by the next sync. With `NEXT_PUBLIC_PROFILE_API` on localhost
 (a local stand-in) the editor never touches Twitch.
+
+## The past
+
+Since 2027-01-01 no save loses a day gone by: `PUT /agenda` files the agenda's past days in the same item's `passado`
+(`arquivar` in agenda.mjs), read at `GET /agenda/passado`, and the editor can't change them. The calendar (visitors' and
+editor's, `components/site/agenda/calendar.tsx`) shows the lives that happened, not the ones planned: from their pages
+and OBS's stream times in the matches' files (`lib/past-lives-build.ts`), the Σ API's `GET /lives` for the ones since
+the release, and the kept plan for titles and games. A live planned that didn't happen doesn't show.
 
 ## What follows it
 

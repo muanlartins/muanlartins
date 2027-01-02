@@ -534,6 +534,7 @@ export const SHIPPED: Shipped[] = [
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
     news: [
+      { date: "2027-01-01", text: "Tabela com o rosto e o nome de cada um do time, e a próxima partida em destaque" },
       { date: "2026-12-31", text: "Times montados na mão e partidas desiguais, tipo 2v4" },
       { date: "2026-12-30", text: "Rodízio de duplas, todos contra todos, grupos, quem ganha fica e repescagem" },
       { date: "2026-12-29", text: "Pódio também nas partidas de dois times" },
@@ -953,6 +954,7 @@ export const SHIPPED: Shipped[] = [
     front: "canal",
     title: "Agenda das lives",
     text: "Cada live com horário, jogo e roteiro, no site, no calendário do celular e na Twitch.",
+    news: [{ date: "2027-01-01", text: "As lives que já passaram ficam no calendário, desde a primeira" }],
     href: "/canal/agenda",
     media: [
       media("agenda-editavel", "A agenda no site: o calendário com as lives de cada dia e o dia escolhido com a live dele"),

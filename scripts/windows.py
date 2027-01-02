@@ -61,6 +61,14 @@ VIDEOS = recordings_drive() / "Videos" if Path("/mnt/c/Windows").exists() else h
 #                            and Shorts\Partes);
 #   Shorts\, Comentados\      only the studio's takes, where OBS's Shorts and Vídeo profiles record, and their edits.
 LIVES = VIDEOS / "Lives"
+
+# Where the game alone is recorded ("Gravar jogo" and its plays' clips, "Lance … jogo.mkv") since
+# 2027-01-01: on C:'s SSD, because D: couldn't take the three recordings and a clip per goal at once (its
+# queue full at ~11 MB/s, OBS skipping frames until the filter went off). Only the day's: `videos.py --apply` files it
+# in LIVES, on D:, and lances.py takes each clip away once it has its copies.
+JOGO = home() / "Videos" / "Live-hoje"
+# The plays Luan chose to keep, from the Jogadas tab (lances.py): one light MP4 each, never cleaned by a script.
+GUARDADOS = home() / "Videos" / "Lances guardados"
 PARTES = VIDEOS / "Partes"
 
 
