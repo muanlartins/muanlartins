@@ -13,7 +13,7 @@ import { criarEtiquetas, criarPlateia } from "./plateia.js"
 import { criarPodio } from "./podio.js"
 import { criarConvite, criarGrito, el, mostrar } from "./tela.js"
 import { chaoPrimeiro } from "./ultimodepe/alcapao.js"
-import { CONVITE, criarBatatinha, MEIO } from "./ultimodepe/batatinha.js"
+import { CHAMADA, CONVITE, criarBatatinha, MEIO } from "./ultimodepe/batatinha.js"
 import { criarBiscoito } from "./ultimodepe/biscoito.js"
 import { criarNumeros, num } from "./ultimodepe/numero.js"
 import { vestirAgasalho } from "./ultimodepe/roupa.js"
@@ -207,7 +207,7 @@ export async function montar({ c, som, hud, sala, foto }) {
       sons?.valsa()
       plateia.humor("espera")
       convidar(NOME)
-      c.desliza(...CONVITE, 1.1)
+      c.desliza(...CHAMADA, 1.1)
     },
     async prova(j) {
       const i = j.provas.indexOf(j.prova) + 1
@@ -375,7 +375,8 @@ export async function montar({ c, som, hud, sala, foto }) {
       if (m.t === "passo" && jogo && atual?.nome === jogo.prova) atual.recado(m)
     },
     gente: (l) => plateia.gente(l, [...corrida.keys()]),
-    lobby: CONVITE,
+    lobby: () => (jogo?.fase === "chamada" ? CHAMADA : CONVITE),
+    soConta: true,
     vazio() {
       visto = ""
       jogo = null

@@ -17,6 +17,7 @@ const MURO = -11.3
 const BX = 4 // clear of the tree, from behind the runners
 const BZ = 1.7
 export const CONVITE = [[-0.7, 2.0, -1.6], [-0.7, 1.2, -9.5], 40]
+export const CHAMADA = [[-1.95, 2.0, -1.6], [-1.95, 1.2, -9.5], 40] // all of them clear of the invitation
 // TODO(Luan): rascunho
 const SILABAS = ["Ba", "ta", "ti", "nha", "fri", "ta", "um,", "dois,", "três!"]
 const PALAVRA = [4, 6, 7, 8] // where a word begins

@@ -170,7 +170,7 @@
         if (palco3d?.nome !== nome) return void abrir3d(nome)
         palco3d.cena.gente?.(gente)
         const inscricoes = j?.fase === "chamada" && inscritosDe(j)
-        lobby.por({ gente, querem, jogam: inscricoes || null })
+        lobby.por({ gente, querem, jogam: inscricoes || null, soConta: palco3d.cena.soConta })
         const esperando = !j || (DA_SALA.includes(j.nome) && j.fase === "chamada")
         if (!esperando) lobby.desligar()
         if (j) palco3d.cena.mudou(j)

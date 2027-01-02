@@ -11,7 +11,8 @@ const MAX = 2 * CABEM
 const LIVRE = 0.23 // tan of half the angle left between the invitation and the list, at FOV
 const FOV = 30
 
-/** { ligar(c, larga), desligar(), por({ gente, querem, jogam }) }: `jogam`, who is in the game being called; the others only watch. */
+/** { ligar(c, larga), desligar(), por({ gente, querem, jogam }) }: `jogam`, who is in the game being called; the others
+ *  only watch. `soConta`: the scene shows them, each with a name, so there the list is only how many. */
 export function criarLobby(palco) {
   const caixa = el("div", "l-lista")
   const titulo = el("h2", "cortado")
@@ -25,8 +26,8 @@ export function criarLobby(palco) {
   let novos = []
   const linhas = new Map()
 
-  function por({ gente = [], querem = [], jogam = null }) {
-    agora = { gente, querem, jogam }
+  function por({ gente = [], querem = [], jogam = null, soConta = false }) {
+    agora = { gente, querem, jogam, soConta }
     if (!c) return
     if (conhecidos) novos.push(...gente.filter((g) => !conhecidos.has(g)))
     conhecidos = new Set(gente)
@@ -34,6 +35,7 @@ export function criarLobby(palco) {
     const ordem = [...antes, ...gente.filter((g) => !antes.includes(g))]
     const cabem = ordem.length > MAX ? ordem.slice(0, MAX - 1) : ordem
     titulo.textContent = jogam ? `No jogo: ${jogam.length}` : `Na sala: ${gente.length}`
+    caixa.classList.toggle("so-conta", soConta && Boolean(jogam))
     caixa.classList.toggle("duas", cabem.length > CABEM)
     mostrar(caixa, gente.length > 0)
     for (const [l, e] of linhas) if (!cabem.includes(l)) e.remove(), linhas.delete(l)
