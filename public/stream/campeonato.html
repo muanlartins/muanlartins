@@ -3284,6 +3284,7 @@
       import { ESPECIAIS } from "./torcedor3d/elenco.js"
       import { carregarAliados, definirNicks, ehDele, virado } from "./lados-do-jogo.js"
       import { emblema, rankDe } from "./rank/rank-rl.js"
+      import { doPosJogo, NO_POS } from "./jogadas-escolha.js"
       import { decisiva, descrever, estiloDe, fonte, ladosDe } from "./torneio.js"
       import { desenharTabela } from "./tabela.js"
       import { contextoDoJogo, criarComentarista } from "./comentarista.js"
@@ -4570,21 +4571,18 @@
       }
 
       // --- The best plays ---------------------------------------------------------------------------------------------
-      /** This match's plays, oldest first: its goals and epic saves, at most 8 (the saves go first). */
+      /** This match's plays, oldest first: its goals and epic saves, at most 8 (the saves go first), with
+       *  Luan's say in the dock's Jogadas tab over it (jogadas-escolha.js). */
       // A match Luan watched has its clips marked with it (`campeonato`); one he played (2026-12-05) has the clips of
       // his stand's goals and saves, a private match's, saved between its start and a little after its end.
       async function buscarLances(p) {
         if (params.get("demo") === "campeao" && !params.has("lances")) return []
         const marcada = (l) => (p.guids ? p.guids.has(l.campeonato) : l.campeonato === p.guid)
         const daPartida = (l) => marcada(l) || (!l.campeonato && l.modo === "Partida privada" && p.inicio && l.em >= p.inicio && l.em <= p.fim + 10000)
-        const MAX = p.tipo === "serie" ? 12 : 8
         try {
           const r = await fetch(`${LANCES}/lances`, { cache: "no-store" })
           if (!r.ok) return []
-          // a demolition's clip is the referee's VAR's (arbitro.html), not a play
-          const lista = (await r.json()).filter((l) => daPartida(l) && l.url && l.tipo !== "demolicao").sort((a, b) => a.em - b.em)
-          while (lista.length > MAX) lista.splice(Math.max(0, lista.findIndex((l) => l.tipo !== "gol")), 1)
-          return lista
+          return doPosJogo((await r.json()).filter(daPartida), NO_POS[p.tipo === "serie" ? "serie" : "partida"])
         } catch {
           return []
         }
