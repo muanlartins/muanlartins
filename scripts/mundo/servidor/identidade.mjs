@@ -25,10 +25,10 @@ export function criarTwitch({ clientId, canal = null, conhece = () => false, per
   const podeAgora = (conta) => {
     const t = agora()
     if (vezes.size > 2000) for (const [c, b] of vezes) if (b.cheio(t)) vezes.delete(c)
-    if (!vezes.has(conta)) vezes.set(conta, new Balde(8, 1 / 5, t))
+    if (!vezes.has(conta)) vezes.set(conta, new Balde(8, 1 / 10, t))
     return vezes.get(conta).tirar(t)
   }
-  /** What the channel says of them: { fora, segue }. Two entries at once share the question; a no is remembered only for a moment. */
+  /** What the channel says of them: { fora, segue }. Two entries at once share the question; a ban is remembered for a minute, and "doesn't follow" never, since they may have just done it. */
   function doCanal(id, conta) {
     const t = agora(), a = achados.get(conta)
     if (a && a.ate > t) return a.r
@@ -36,7 +36,7 @@ export function criarTwitch({ clientId, canal = null, conhece = () => false, per
     const item = { ate: t + 10e3 }
     const velha = (e) => { if (conhece(conta)) return null; throw e }
     item.r = Promise.all([canal.banidos([id]).then((l) => { const sim = l.has(id); lembrados?.por(conta, sim); return sim }, (e) => lembrados?.tem(conta) || velha(e)), canal.segue(id).catch(velha)])
-      .then(([fora, segue]) => { item.ate = agora() + (fora ? 60e3 : segue === false ? 10e3 : 0); return { fora, segue } }, (e) => { achados.delete(conta); throw e })
+      .then(([fora, segue]) => { item.ate = agora() + (fora ? 60e3 : 0); return { fora, segue } }, (e) => { achados.delete(conta); throw e })
     achados.set(conta, item)
     return item.r
   }

@@ -62,6 +62,18 @@ parar o mês todo. O plano só com IPv6, mais barato, não serve: ele não alcan
 O segredo do CloudFront conferido por uma Lambda também custa: segredo errado, sempre diferente, chama a Lambda toda vez.
 Por isso o limite por IP fica no WAF, antes dela.
 
+## Revisão de 2027-01-01
+
+Uma revisão independente do servidor achou 10 problemas, nenhum crítico, todos provados rodando ou lendo o código. Todos foram
+corrigidos, e os do servidor têm teste em `contas.test.mjs`: bloquear o dono pra ficar imune; gastar a cota da Twitch pra um banido entrar; bloquear pra não
+ser denunciado; encher as denúncias; móvel que sai do catálogo prender o dono da casa; o menu agir na pessoa errada; gastar a
+franquia com mensagens pesadas; expulsão perdida numa falha de disco; queda ao mudar o modo do mês; giro sem limite.
+
+- **Um ataque ainda gasta franquia:** o de teste somou 3,6 MB por segundo na conta do mês, o que acabaria com 1 TB em uns 3 dias.
+  Não vira cobrança: com 90% o mundo passa pra modo visita. Segurar isso é papel do CloudFront, do WAF e do firewall.
+- Quem foi expulso ou banido ainda pode olhar como fantasminha, sem conta. O Luan ainda não decidiu se quer isso.
+- `ir` leva a qualquer ponto das ilhas. Nenhum prêmio pode depender só de onde a pessoa está.
+
 ## No dia do deploy
 
 1. Lightsail de US$ 5 em `us-east-1` e o alerta da AWS de US$ 10 pra US$ 15 (os dois com o OK do Luan, 2027-01-01).

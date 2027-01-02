@@ -23,7 +23,7 @@ const inteiro = (n, ate) => Number.isInteger(n) && n >= 0 && n < ate
 
 export class Mundo {
   constructor({ registro, contas = new Contas(null), moradores = [], data = Date.now, aoDenunciar = () => {}, aoErrar = () => {}, dono = null, maxMembros = 100, maxFantasmas = 40, agora = () => performance.now() }) {
-    Object.assign(this, { registro, contas, casas: new Casas(contas), maxMembros, maxFantasmas, agora, data, aoDenunciar })
+    Object.assign(this, { registro, contas, casas: new Casas(contas), maxMembros, maxFantasmas, agora, data, aoDenunciar, aoErrar })
     this.salas = Object.fromEntries(Object.keys(SALAS).map((id) => [id, { id, regra: SALAS[id], membros: new Set(), fantasmas: new Set(), ditos: 0 }]))
     this.abertas = new Map() // account → the room of a house with somebody in it
     this.membros = new Map() // short id → person
