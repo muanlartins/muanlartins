@@ -240,6 +240,7 @@
       import { createHat } from "./gorro.js"
       import { criarLancheNaMao } from "./lanche-na-mao.js"
       import { criarTreno } from "./treno.js"
+      import { criarBombaNaCamera } from "./bomba/camera.js"
       import { sinos } from "./filtros/papai-noel/sinos.js"
       import { criarQuadro, SEGURA } from "./quadro.js"
       import { vigia as criarVigia } from "./filtros/cinema/gesto.js"
@@ -2281,6 +2282,15 @@
         sinos(ctx, g, 3.2)
       }
       if (q.has("treno-fundo")) treno.ligar(true)
+      // ---------- the Bomba (bomba/tempo.js) ----------
+      // The Efeitos dock's "Bomba nuclear", told to every source at once: here the bomb on his head, the
+      // explosion behind him, his hair and the ash, over any filter or none.
+      const bomba = criarBombaNaCamera({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, renderer, uniforms, GLSL_COMMON, VERT, quad, toScreen, sacudir: shake, deslocar })
+      addEventListener("muanlartins-bomba", ({ detail }) => {
+        if (detail?.cancelar) bomba.parar()
+        else if (detail?.preparar) bomba.preparar(() => sinal("pronto", { filtro: "bomba" }))
+        else bomba.tocar(detail)
+      })
       // On his own head, in the face's centimetres: the brim's centre (up, forward), how far it leans back (°) and
       // its size; ?gorro=9,-3.5,-10,0.96 to tune (all four, or it's just "on").
       const HAT_AT = (q.get("gorro") || "").split(",").map(Number)
@@ -3049,7 +3059,7 @@
         // Only watching for Absolute Cinema's gesture (no filter, nothing else on him): the hands a few times a
         // second and nothing drawn, so OBS's own camera under this source shows as it is (in a browser, with no
         // camera under it, the page goes on drawing his).
-        if (IN_OBS && mode === "nenhum" && !recorteQuer && !gorro.want && !gorro.visible && !treno.querCamera(now) && pop <= 0 && ballIn <= 0 && !agentList.some((a) => a.amt > 0) && !carList.some((c) => c.amt > 0)) {
+        if (IN_OBS && mode === "nenhum" && !recorteQuer && !gorro.want && !gorro.visible && !treno.querCamera(now) && !bomba.quer().camera && !bomba.visivel && pop <= 0 && ballIn <= 0 && !agentList.some((a) => a.amt > 0) && !carList.some((c) => c.amt > 0)) {
           if (!limpo) {
             renderer.setScissorTest(false)
             renderer.setViewport(0, 0, W, H)
@@ -3115,11 +3125,11 @@
             // and frost), and erasing his hair (agents) or his head (cars), with the background's check now and then.
             // While the hands are tracked, the mask asks at most ~12 times a second, leaving the GPU to the hands.
             const bodyEvery = ritmo.corpo ?? (handsOn && mode !== "pop" ? 80 : 0)
-            if ((mode === "pop" || pop > 0 || pq.corpo || (recorteQuer && !substitui) || treno.querMascara(now) || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
+            if ((mode === "pop" || pop > 0 || pq.corpo || (recorteQuer && !substitui) || treno.querMascara(now) || bomba.quer().mascara || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
             if (pq.tronco) want.tronco = true
             if ((lookErases || carOn) && ERASE) want.quadro = true
             if ((pq.fundo || ((lookErases || carOn) && ERASE)) && (plate.off === undefined || now - plate.at > 250)) want.fundo = true
-            if (mode === "bola" || ballIn > 0 || agentOn || carOn || pq.rosto || gorro.want || gorro.visible || lancheNaMao.quer(naAula())) want.rosto = now - rostoPedido >= (ritmo.rosto ?? RITMO)
+            if (mode === "bola" || ballIn > 0 || agentOn || carOn || pq.rosto || gorro.want || gorro.visible || bomba.quer().rosto || lancheNaMao.quer(naAula())) want.rosto = now - rostoPedido >= (ritmo.rosto ?? RITMO)
             if (pq.expressoes) want.expressoes = true
             // The shoulders ride the head between answers, so ~15 a second is plenty; Sage's barrier gesture reads the
             // arms, so as often as it can there.
@@ -3237,11 +3247,15 @@
         renderer.setScissorTest(true)
         if (substitui) {
           desenhar("substituir")
+          // (a character in the camera's place has no ash of his: only the bomb and the smoke)
+          bomba.atualizar(faceLm, now, false)
+          bomba.livre(renderer, ortho)
           fimDoQuadro(now)
           return
         }
         treno.atualizar(now, sfx.on ? sfx : null)
-        if (!IN_OBS || mode !== "nenhum" || uniforms.uRecorte.value > 0 || pop > 0 || ballIn > 0 || agentAmt > 0 || carAmt > 0 || gorro.visible || treno.visivel) renderer.render(baseScene, ortho)
+        bomba.atualizar(faceLm, now, uniforms.uRecorte.value > 0)
+        if (!IN_OBS || mode !== "nenhum" || uniforms.uRecorte.value > 0 || pop > 0 || ballIn > 0 || agentAmt > 0 || carAmt > 0 || gorro.visible || treno.visivel || bomba.visivel) renderer.render(baseScene, ortho)
         if (pop > 0) {
           updateShapes(dt, pop, pushes)
           renderer.clearDepth()
@@ -3254,6 +3268,7 @@
         desenhar("atras")
         // Santa's sleigh, behind him too, over a filter's own background (the consultório).
         treno.desenhar(renderer, ortho)
+        if (!(uniforms.uRecorte.value > 0)) bomba.atras(renderer, ortho)
         // The agents' clothes on the shoulders, then Luan's face and hands back over them.
         for (const a of ready) {
           if (a.modo === "fixo" && !a.pecas.ombros) continue
@@ -3317,8 +3332,13 @@
         // The abilities' particles, drawn by vfx into its own target, tone mapped over the box.
         if (vfxOn) renderer.render(vfx.compositeScene, ortho)
         desenhar("depoisFx")
+        bomba.sobre(renderer, ortho)
         // Cut out: everything drawn kept only where he is.
-        if (uniforms.uRecorte.value > 0) renderer.render(recorteScene, ortho)
+        if (uniforms.uRecorte.value > 0) {
+          renderer.render(recorteScene, ortho)
+          // (his hair on end stands out of the cut-out; its own mask keeps it behind him)
+          bomba.atras(renderer, ortho)
+        }
         // What a filter puts on him that sticks out past his body (the Juiz's wig), after the cut-out so it stays.
         desenhar("depoisRecorte")
         // His snack, after the cut-out: what sticks out of his hand isn't taken with the room's background.
@@ -3326,6 +3346,7 @@
           renderer.clearDepth()
           renderer.render(lancheNaMao.cena, headCam)
         }
+        bomba.livre(renderer, ortho)
 
         fimDoQuadro(now)
       }
@@ -3429,7 +3450,7 @@
       /** Opens or lets go of the camera for this frame. */
       function camera(now) {
         // (Cut out, in a scene's room, he's only this page's picture: the camera stays open with no filter on too.)
-        if (showing && (mode !== "nenhum" || recorteQuer || gorro.want || treno.querCamera(now) || lancheNaMao.quer(naAula()) || gestoCinema)) neededAt = now
+        if (showing && (mode !== "nenhum" || recorteQuer || gorro.want || treno.querCamera(now) || bomba.quer().camera || lancheNaMao.quer(naAula()) || gestoCinema)) neededAt = now
         const want = now - neededAt < SOLTA_MS
         if (video.currentTime !== frameSeen) {
           frameSeen = video.currentTime

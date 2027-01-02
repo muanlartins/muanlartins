@@ -155,6 +155,19 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "bomba-nuclear",
+    date: "2027-01-02",
+    front: "camera",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Bomba nuclear",
+    text: "Uma bomba cai na minha cabeça, falha e fica lá até eu mandar explodir. Sobra fuligem pra mim e pra torcida.",
+    credits: [{ by: "duolinggoo" }],
+    media: [
+      media("bomba-nuclear", "Luan na câmera com uma bomba equilibrada na cabeça, o visor em 00 e o recado “com carinho, o chat”, enquanto o jogo segue", { video: true }),
+      media("bomba-nuclear-fuligem", "Depois da explosão: Luan de cabelo arrepiado e coberto de cinza, e a torcida empoeirada dando nota"),
+    ],
+  },
+  {
     id: "camarote",
     date: "2027-01-02",
     front: "torcida",

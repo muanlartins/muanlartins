@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#23264a}</style><canvas id="c"></canvas>
+<script type="module">
+// The Bomba's explosion, drawn as volumes (ray marched: billows of noise over a mushroom's own shape, lit by a sun, the
+// sky and its own fire), one picture with alpha a frame; scripts/bomba/filmar.py turns them into the files the page plays.
+//   desenhar(cena, t, { passos }) : cena 0 the mushroom, 1 the dust wall coming at us and thinning out, 2 a puff (square)
+const q = new URLSearchParams(location.search)
+const W = +(q.get("w") || 960), H = q.has("quadrado") ? W : W * 9 / 16
+const c = document.getElementById("c"); c.width = W; c.height = H
+const g = c.getContext("webgl2", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false })
+// tiling noise in 3D: r a smooth value noise's fbm, g b a inverted cells at three sizes (the cauliflower)
+const N = 96, dados = new Uint8Array(N * N * N * 4)
+let sem = 7; const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647 }
+{
+  const celulas = (k) => { const p = new Float32Array(k * k * k * 3).map(() => rnd())
+    return (x, y, z) => { const X = x * k, Y = y * k, Z = z * k, xi = Math.floor(X), yi = Math.floor(Y), zi = Math.floor(Z); let m = 9
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let d = -1; d < 2; d++) {
+        const i = (((zi + d + k) % k) * k * k + ((yi + b + k) % k) * k + ((xi + a + k) % k)) * 3
+        const dx = xi + a + p[i] - X, dy = yi + b + p[i + 1] - Y, dz = zi + d + p[i + 2] - Z; const e = dx * dx + dy * dy + dz * dz; if (e < m) m = e }
+      return 1 - Math.min(1, Math.sqrt(m)) } }
+  const valor = (k) => { const p = new Float32Array(k * k * k).map(() => rnd()), s = (v) => v * v * (3 - 2 * v)
+    return (x, y, z) => { const X = x * k, Y = y * k, Z = z * k, xi = Math.floor(X), yi = Math.floor(Y), zi = Math.floor(Z), fx = s(X - xi), fy = s(Y - yi), fz = s(Z - zi)
+      const P = (a, b, d) => p[((zi + d) % k) * k * k + ((yi + b) % k) * k + ((xi + a) % k)], L = (a, b, t) => a + (b - a) * t
+      return L(L(L(P(0,0,0),P(1,0,0),fx),L(P(0,1,0),P(1,1,0),fx),fy),L(L(P(0,0,1),P(1,0,1),fx),L(P(0,1,1),P(1,1,1),fx),fy),fz) } }
+  const c1 = celulas(4), c2 = celulas(9), c3 = celulas(19), v1 = valor(5), v2 = valor(11), v3 = valor(23)
+  let o = 0
+  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x / N, Y = y / N, Z = z / N
+    dados[o++] = 255 * (v1(X,Y,Z) * .55 + v2(X,Y,Z) * .3 + v3(X,Y,Z) * .15); dados[o++] = 255 * c1(X,Y,Z); dados[o++] = 255 * c2(X,Y,Z); dados[o++] = 255 * c3(X,Y,Z) }
+}
+const tex = g.createTexture(); g.bindTexture(g.TEXTURE_3D, tex)
+g.texImage3D(g.TEXTURE_3D, 0, g.RGBA8, N, N, N, 0, g.RGBA, g.UNSIGNED_BYTE, dados); g.generateMipmap(g.TEXTURE_3D)
+for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T, g.TEXTURE_WRAP_R]) g.texParameteri(g.TEXTURE_3D, k, g.REPEAT)
+g.texParameteri(g.TEXTURE_3D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR)
+const FS = await (await fetch("nuvem.glsl", { cache: "no-store" })).text()
+const sh = (t, s) => { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(x)); return x }
+const P = g.createProgram(); g.attachShader(P, sh(g.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}"))
+g.attachShader(P, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(P))
+g.useProgram(P); g.bindVertexArray(g.createVertexArray()); const U = (n) => g.getUniformLocation(P, n)
+g.viewport(0, 0, W, H); g.enable(g.SCISSOR_TEST)
+// in strips, so the GPU is never held for long (Luan's desktop shares it)
+window.desenhar = async (cena, t, { passos = 150, faixas = 6 } = {}) => {
+  g.uniform2f(U("uR"), W, H); g.uniform1f(U("uT"), t); g.uniform1i(U("uCena"), cena); g.uniform1i(U("uPassos"), passos)
+  const px = new Uint8Array(4)
+  for (let i = 0; i < faixas; i++) { const a = Math.floor(H * i / faixas), b = Math.floor(H * (i + 1) / faixas); g.scissor(0, a, W, b - a); g.drawArrays(g.TRIANGLES, 0, 3); g.readPixels(0, a, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px) }
+}
+window.quadro = async (cena, t, o) => { await desenhar(cena, t, o); return c.toDataURL("image/png") }
+window.pronto = true
+if (q.has("t")) desenhar(+(q.get("cena") || 0), +q.get("t"))
+</script>
