@@ -413,6 +413,8 @@
       const OUTPUTS = 1 << 6
       const MEDIA = 1 << 8
       const SCENE_ITEMS = 1 << 7
+      const METERS = 1 << 16 // 20 a second: only on the air (ouvirAlertas)
+      const EVENTOS = GENERAL | SCENES | TRANSITIONS | OUTPUTS | MEDIA | SCENE_ITEMS
       const sha256 = async (text) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))))
       function connect() {
         const ws = new WebSocket("ws://127.0.0.1:4455")
@@ -420,13 +422,14 @@
         ws.onmessage = async ({ data }) => {
           const { op, d } = JSON.parse(data)
           if (op === 0) {
-            const identify = { rpcVersion: 1, eventSubscriptions: GENERAL | SCENES | TRANSITIONS | OUTPUTS | MEDIA | SCENE_ITEMS }
+            const identify = { rpcVersion: 1, eventSubscriptions: EVENTOS }
             if (d.authentication) {
               const { challenge, salt } = d.authentication
               identify.authentication = await sha256((await sha256(state.obsPassword + salt)) + challenge)
             }
             ws.send(JSON.stringify({ op: 1, d: identify }))
           } else if (op === 2) {
+            if (ready) return // the answer to ouvirAlertas' new list of events
             ready = true
             status()
             await setup()
@@ -449,6 +452,7 @@
             // A Lance ruim cut short (the dock reloaded, OBS reconnected) mustn't leave the camera huge on screen.
             lanceDesligado()
           } else if (op === 5) {
+            if (d.eventType === "InputVolumeMeters") return somDosAlertas(d.eventData.inputs)
             if (d.eventType === "CurrentProgramSceneChanged") {
               changed(d.eventData.sceneName)
               cortinaNaTroca(d.eventData.sceneName)
@@ -1199,6 +1203,7 @@
       let syncing = Promise.resolve()
       function onAir(live) {
         stateOnAir = live
+        ouvirAlertas(live)
         gravarSoOJogo()
         cameraSoNoAr()
         syncing = syncing.then(async () => {
@@ -1342,11 +1347,23 @@
       // Follows come from Twitch's own list, read every 5 s on the air (each 5 min off it). Its events aren't enough: on
       // 2027-01-01 they brought one of the live's ten follows, and its Alerts Box, on the same events, showed the same
       // one; the other nine were only in the list, read every 5 min then. A follow from the list that Twitch says nothing
-      // about in ESPERA_TWITCH goes on screen by us (pix.html, through `live:na-tela`), so it's never shown by both
-      // unless Twitch's comes after that.
+      // about in ESPERA_TWITCH goes on screen by us (pix.html, through `live:na-tela`), unless OBS
+      // heard the Alerts Box play since the follow (it can work while our events don't): never the two for one follow.
+      // One Twitch announces while ours still waits in pix.html's queue leaves the queue.
       const ESPERA_TWITCH = 6000
       const NA_TELA_MS = 10 * 60000 // older than this (the dock was closed) it's only in the Presença dock
       const pelaTwitch = new Set() // logins whose follow Twitch's event brought
+      const naFila = new Set() // logins we sent to the screen
+      const RELOGIOS_MS = 3000 // how far Twitch's clock and this PC's may be apart
+      let alertaTocou = 0 // when the Alerts Box was last heard
+      function ouvirAlertas(ligado) {
+        if (ready) obs.send(JSON.stringify({ op: 3, d: { eventSubscriptions: ligado ? EVENTOS | METERS : EVENTOS } }))
+      }
+      function somDosAlertas(inputs) {
+        // Each channel is [level, peak, peak before the fader].
+        const canais = inputs?.find((i) => i.inputName === "Alertas")?.inputLevelsMul ?? []
+        if (canais.some((c) => c[2] > 0.01)) alertaTocou = Date.now()
+      }
       let lendoSeguidores = false
       let seguidoresLidos = 0
       async function seguidoresDeHoje() {
@@ -1369,7 +1386,7 @@
             const em = Date.parse(f.followed_at)
             anotarAviso({ id: `segue:${f.user_login}`, tipo: "segue", nome: f.user_name, texto: "seguiu", em, via: "lista" })
             linhaCredito(`${f.user_name} seguiu`)
-            if (stateOnAir && Date.now() - em < NA_TELA_MS) setTimeout(() => pelaTwitch.has(f.user_login) || naTela(f), ESPERA_TWITCH)
+            if (stateOnAir && Date.now() - em < NA_TELA_MS) setTimeout(() => pelaTwitch.has(f.user_login) || alertaTocou > em - RELOGIOS_MS || naTela(f), ESPERA_TWITCH)
           }
           guardar()
           sinaisAoSite("segue", novos.map((f) => f.user_login))
@@ -1377,9 +1394,10 @@
           lendoSeguidores = false
         }
       }
-      function naTela(f) {
+      function naTela(f, tirar = false) {
+        naFila.add(f.user_login)
         try {
-          localStorage.setItem("live:na-tela", JSON.stringify({ id: `segue:${f.user_login}`, tipo: "segue", nome: f.user_name, em: Date.now() }))
+          localStorage.setItem("live:na-tela", JSON.stringify({ id: `segue:${f.user_login}`, tipo: "segue", tirar, nome: f.user_name, em: Date.now() }))
         } catch {}
       }
       // The clock runs in a worker: Chrome slows a hidden page's own timers down to one a minute, and a dock behind
@@ -1428,6 +1446,7 @@
         const quem = e.is_anonymous ? { login: null, nome: "Anônimo" } : { login: e.user_login, nome: e.user_name }
         if (tipo === "channel.follow") {
           pelaTwitch.add(e.user_login)
+          if (naFila.has(e.user_login)) naTela(e, true)
           if (c.seguidores.some((s) => s.login === e.user_login)) return
           c.seguidores.push({ ...quem, em: e.followed_at ?? agora })
           linhaCredito(`${e.user_name} seguiu`)

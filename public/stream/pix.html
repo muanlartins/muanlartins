@@ -856,8 +856,11 @@
       addEventListener("storage", ({ key, newValue }) => {
         if (key !== "live:na-tela" || !newValue) return
         try {
-          const { id, tipo, nome, em } = JSON.parse(newValue)
-          if (tipo === "segue" && nome && Date.now() - em < 30000) seguiu(nome, id)
+          const { id, tipo, nome, em, tirar } = JSON.parse(newValue)
+          // Twitch's own alert came after all: ours, if it's still waiting, goes.
+          const i = tirar ? fila.findIndex((f) => f.sk === id) : -1
+          if (i >= 0) fila.splice(i, 1)
+          if (!tirar && tipo === "segue" && nome && Date.now() - em < 30000) seguiu(nome, id)
         } catch {}
       })
       async function mostrarSeguidores(primeiro) {
