@@ -8,8 +8,10 @@
 // - "ritmo": the two play the same song's notes on their phones and the room counts the score itself, while the crowd
 //   votes for its favourite, who may be the other one (the dance battle; danca-notas.mjs has the songs);
 // - "quiz": everyone answers a question (quiz.mjs), read first ("leitura"), then open ("escolha");
-// - "bomba" (bomba.mjs) and "desenho" (desenho.mjs): whoever wants in signs up in the call; each has its own phases, told
-//   in its file, and this only hands them over.
+// - "bomba" (bomba.mjs), "desenho" (desenho.mjs), "stop" (stop.mjs) and "ultimodepe" (ultimodepe.mjs): whoever is on the page is in from
+//   the call, unless they say they only want to watch; each has its own phases, told in its file, and this only hands
+//   them over;
+// - "damas" (damas.mjs): two are called, as in a duel, and the game then has its own phases.
 //
 // A round's phases: "chamada" (the two are called) → "escolha" (segredo), "tocando" (ritmo) or "espera" → "sinal" (reflexo) →
 // "revelada" (decided; the screen is showing it) → "placar" (shown: now the phones may know) → the next round, or "fim".
@@ -22,7 +24,10 @@
 
 import { CONTAGEM, duracaoDe, musicaDe, notasDe, SOBRA, somar } from "./danca-notas.mjs"
 import * as Bomba from "./bomba.mjs"
+import * as Damas from "./damas.mjs"
 import * as Desenho from "./desenho.mjs"
+import * as UltimoDePe from "./ultimodepe.mjs"
+import * as Stop from "./stop.mjs"
 import { classificar, limparConjunto, pontuar } from "./quiz.mjs"
 
 export class Recusa extends Error {}
@@ -43,11 +48,16 @@ export const JOGOS = {
   quiz: { tipo: "quiz" },
   bomba: { tipo: "bomba" },
   desenho: { tipo: "desenho" },
+  stop: { tipo: "stop" },
+  ultimodepe: { tipo: "ultimodepe" },
+  damas: { tipo: "damas", ate: 1, dupla: true },
 }
-const PROPRIOS = { bomba: Bomba, desenho: Desenho }
+const PROPRIOS = { bomba: Bomba, desenho: Desenho, stop: Stop, ultimodepe: UltimoDePe, damas: Damas }
 const proprio = (jogo) => PROPRIOS[jogo?.tipo]
-/** Whether people sign up for it in the call. */
-export const temInscricao = (nome) => Object.hasOwn(PROPRIOS, nome)
+/** Whether the whole room is in it from the call. */
+export const temInscricao = (nome) => Object.hasOwn(PROPRIOS, nome) && !JOGOS[nome].dupla
+/** Whether every answer is news to the whole room: the phones play these in real time. */
+export const aoVivo = (jogo) => Boolean(proprio(jogo))
 export const ATE_MAX = 5
 /** The phone times its own shot; the trip there and back may take this long, and no more is believed. */
 export const VIAGEM = 1_500
@@ -79,8 +89,13 @@ const estaNoJogoDosDois = (jogo, login) => Boolean(jogo) && (jogo.lutadores.incl
  */
 export function mexer(jogo, { faz, login, para, celular }, agora, sorte = Math.random) {
   if (!jogo) recusar("fase")
-  if (faz === "tirar") return tirarDoJogo(jogo, login, agora, sorte)
-  if (faz === "por" && temInscricao(jogo.nome)) return proprio(jogo).por(jogo, login, recusar, celular)
+  if (faz === "tirar") {
+    const sem = tirarDoJogo(jogo, login, agora, sorte)
+    // (being on the page is being in: without this, a phone that reconnects would put them back)
+    return jogo.fase === "chamada" && temInscricao(jogo.nome) ? { ...sem, tirados: [...new Set([...(jogo.tirados ?? []), login])] } : sem
+  }
+  if (faz === "por" && temInscricao(jogo.nome)) return proprio(jogo).por(jogo.tirados ? { ...jogo, tirados: jogo.tirados.filter((l) => l !== login) } : jogo, login, recusar, celular)
+  if (faz === "vida" && jogo.tipo === "ultimodepe") return UltimoDePe.por(jogo, login, recusar)
   if (faz === "vida" && jogo.tipo === "bomba") return Bomba.vida(jogo, login, recusar)
   if (faz === "pular" && jogo.tipo === "bomba") return Bomba.pular(jogo, agora, sorte, recusar)
   if (faz === "trocar" && jogo.lutadores.includes(login)) {
@@ -95,6 +110,7 @@ export function mexer(jogo, { faz, login, para, celular }, agora, sorte = Math.r
 function tirarDoJogo(jogo, login, agora, sorte) {
   if (jogo.tipo === "bomba") return Bomba.tirar(jogo, login, agora, sorte)
   if (jogo.tipo === "desenho") return Desenho.tirar(jogo, login, agora, recusar)
+  if (proprio(jogo)) return proprio(jogo).tirar(jogo, login, agora)
   return trocarLogin(jogo, login, null)
 }
 
@@ -113,8 +129,8 @@ export function trocarLogin(jogo, de, para) {
 const lado = (jogo, login) => jogo.lutadores.indexOf(login)
 
 /** A new game: between two people, a quiz with its set (`conjunto`, from the table), or one people sign up for, with
- *  those who were already waiting to play (`inscritos`; `celulares`, which of them are on a phone) and, in the drawing, its `tema`. */
-export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, celulares, tema }, agora) {
+ *  those who are here to play (`inscritos`; `celulares`, which of them are on a phone) and, in the drawing, its `tema`. */
+export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, celulares, tema, minutos }, agora) {
   const regra = Object.hasOwn(JOGOS, nome) ? JOGOS[nome] : recusar("jogo")
   if (temInscricao(nome)) return PROPRIOS[nome].abrir({ id, inscritos, celulares, tema }, agora)
   if (regra.tipo === "quiz") {
@@ -126,7 +142,7 @@ export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, cel
   }
   const dois = (Array.isArray(lutadores) ? lutadores : []).map((l) => String(l).toLowerCase())
   if (dois.length !== 2 || dois[0] === dois[1] || !dois.every((l) => LOGIN.test(l) || ANONIMO.test(l))) recusar("lutadores")
-  return {
+  const duelo = {
     id: String(id),
     nome,
     tipo: regra.tipo,
@@ -141,6 +157,7 @@ export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, cel
     prontos: {},
     ...(regra.tipo === "ritmo" && { musica: musicaDe(id).id }),
   }
+  return regra.tipo === "damas" ? Damas.armar(duelo, { minutos }) : duelo
 }
 
 /** The next round opens. */
@@ -154,9 +171,10 @@ export function comecar(jogo, agora, sorte = Math.random) {
   return { ...jogo, rodada: jogo.rodada + 1, fase: reflexo ? "espera" : "escolha", respostas: {}, resultado: null, sinal: null, fecha: reflexo ? null : agora + tempo }
 }
 
-/** The signal of the western duel; in a quiz, the question's options open; in the drawing, one more letter. */
+/** The signal of the western duel; in a quiz, the question's options open; in the drawing, one more letter; in STOP, the writing. */
 export function sinal(jogo, agora, sorte = Math.random) {
   if (jogo?.tipo === "desenho") return Desenho.sinal(jogo, sorte, recusar)
+  if (jogo?.tipo === "stop") return Stop.sinal(jogo, agora, recusar)
   if (jogo?.fase === "leitura") return { ...jogo, fase: "escolha", sinal: agora, fecha: agora + perguntaDe(jogo).tempo * 1000 }
   if (jogo?.fase !== "espera") recusar("fase")
   return { ...jogo, fase: "sinal", sinal: agora, fecha: agora + JOGOS[jogo.nome].tempo }
@@ -185,8 +203,10 @@ function juntarToques(jogo, antes, dado, agora) {
  *  dance, { rodada, toques: { [note]: [dt, held] }, ate } as the song goes, and { rodada, pronto: true } before it. */
 export function responder(jogo, login, dado, agora, sorte) {
   if (!jogo || dado.jogo !== jogo.id || dado.rodada !== jogo.rodada) recusar("rodada")
+  if (jogo.fase === "chamada" && dado.pronto === true && jogo.tirados?.includes(login)) return jogo
   if (jogo.tipo === "bomba") return Bomba.responder(jogo, login, dado, agora, sorte ?? Math.random, recusar)
   if (jogo.tipo === "desenho") return Desenho.responder(jogo, login, dado, agora, recusar)
+  if (proprio(jogo)) return proprio(jogo).responder(jogo, login, dado, agora, sorte ?? Math.random, recusar)
   const i = lado(jogo, login)
   const gravar = (valor) => ({ ...jogo, respostas: { ...jogo.respostas, [login]: valor } })
   const jaFoi = Object.hasOwn(jogo.respostas, login)
@@ -274,6 +294,9 @@ export function fechar(jogo, agora, sorte = Math.random) {
   return { ...jogo, fase: "revelada", fecha: null, resultado, pontos }
 }
 
+/** The stream's word on one of STOP's answers. */
+export const julgar = (jogo, dado) => (jogo?.tipo === "stop" ? Stop.julgar(jogo, dado, recusar) : recusar("fase"))
+
 /** Closes a drawing as if it never was: no points, and the picture goes. */
 export const anular = (jogo, agora) => (jogo?.tipo === "desenho" ? Desenho.fechar(jogo, agora, null, recusar, true) : recusar("fase"))
 
@@ -337,4 +360,20 @@ export function paraOJogador(jogo, login, agora) {
   const pontos = mostrou || !resultado ? jogo.pontos : jogo.pontos.map((p, k) => p - (resultado.vencedor === k ? 1 : 0))
   // the dance's own notes come back too: a phone reloaded in the middle of the song goes on from them
   return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, eu: lado(jogo, login), minha: jogo.respostas[login] ?? null, resultado: mostrou ? resultado : null, prontos: lutadores.map((l) => Boolean(jogo.prontos?.[l])), ...(tipo === "ritmo" && { musica: jogo.musica }) }
+}
+
+/** Whoever turns up while the game is still being called is in it too; full, or started, they watch. */
+export function chegar(jogo, login, celular) {
+  if (jogo?.fase !== "chamada" || !proprio(jogo) || !temInscricao(jogo.nome) || estaNoJogo(jogo, login) || jogo.tirados?.includes(login)) return jogo
+  try {
+    return responder(jogo, login, { jogo: jogo.id, rodada: jogo.rodada, pronto: true, celular }, 0)
+  } catch (e) {
+    if (e instanceof Recusa) return jogo
+    throw e
+  }
+}
+/** Whether an answer that didn't change the phase is only between these and the screen: login → its phone hears of it. */
+export function soEntre(jogo, login) {
+  if (jogo.tipo === "ultimodepe" && jogo.fase !== "chamada") return (quem) => UltimoDePe.interessa(jogo, login, quem)
+  return null
 }

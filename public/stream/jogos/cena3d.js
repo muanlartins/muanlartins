@@ -121,8 +121,8 @@ class Ator {
   }
 }
 
-export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, h = 1080 }) {
-  const render = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" })
+export function criarCena3d({ canvas, api, escala = 1, chapeu = null, contorno = 0.0065, w = 1920, h = 1080 }) {
+  const render = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: "high-performance" })
   render.setPixelRatio(1)
   render.setSize(w, h, false)
   render.shadowMap.enabled = true
@@ -199,7 +199,7 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
     const promessa = (async () => {
       if (!looks.has(login)) looks.set(login, await quemE(login, api ? { api } : {}))
       const q = looks.get(login)
-      const b = criarVivo(figurino ? await figurino(q.personagem, login) : q.personagem, { escala, cor: q.cor, chapeu: q.chapeu ?? chapeu, contorno: 0.0065 * escala })
+      const b = criarVivo(figurino ? await figurino(q.personagem, login) : q.personagem, { escala, cor: q.cor, chapeu: q.chapeu ?? chapeu, contorno: contorno * escala })
       if (!(await b.pronto)) return null
       const a = new Ator(login, b)
       a.medir()
@@ -378,6 +378,8 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
     a.raiz.traverse((o) => (o.castShadow = false))
   }
   const desenhos = new Set()
+  /** How a frame is drawn: a scene with a light and a grade of its own (the draughts' square) puts its own here. */
+  let pintar = () => render.render(cena, camera)
   function quadro(agora) {
     if (parado) return
     requestAnimationFrame(quadro)
@@ -385,7 +387,7 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
     ultimo = agora
     passo(dt)
     esconderFora()
-    render.render(cena, camera)
+    pintar(relogio.t)
     for (const a of fora.splice(0)) a.raiz.visible = true
     for (const f of desenhos) f()
     quadros++
@@ -399,6 +401,7 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
     THREE, render, cena, camera, cam, relogio, medida, gente,
     cenario, sombras, semSombra, vestir, pessoa, atores, sair, looks,
     fase, anima, espera, corte, desliza, segue, confete, estouro, solta,
+    pintar: (f) => (pintar = f),
     treme: (f = 1) => (cam.treme = Math.max(cam.treme, f)),
     aCada: (f) => (passos.add(f), () => passos.delete(f)),
     depois: (f) => (desenhos.add(f), () => desenhos.delete(f)),

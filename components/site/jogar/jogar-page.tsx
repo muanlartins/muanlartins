@@ -3,16 +3,19 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { abrirAudio, tocar, useSomLiberado, useTituloPiscando } from "@/components/site/jogar/avisos"
 import { BombaScreen } from "@/components/site/jogar/bomba-screen"
+import { DamasScreen } from "@/components/site/jogar/damas-screen"
 import { DancaJogo, DancaPronto } from "@/components/site/jogar/danca-screen"
 import { DesenhoScreen } from "@/components/site/jogar/desenho-screen"
 import { MAOS } from "@/components/site/jogar/maos"
 import { QuizScreen } from "@/components/site/jogar/quiz-screen"
+import { UltimoDePeScreen } from "@/components/site/jogar/ultimodepe-screen"
+import { StopScreen } from "@/components/site/jogar/stop-screen"
 import { Aviso, Mao, Tecla, Tela, Tempo, useTeclado, useTeclas, vibrar } from "@/components/site/jogar/tela"
 import { PageIntro } from "@/components/site/page-intro"
 import { Button, EmptyState, Field, Input, Lattice, SignInButton } from "@/components/site/ui"
 import { jogar as T } from "@/content/jogar"
 import { keptToken, signIn } from "@/lib/profile"
-import { type Answer, type Duel, type Guest, openRoom, type Option, type Room, type RoomState, ROOM_START, SALA_API } from "@/lib/sala"
+import { type Answer, type DraughtsGame, type Duel, type Guest, openRoom, type Option, type Room, type RoomState, ROOM_START, SALA_API } from "@/lib/sala"
 import { cn } from "@/lib/utils"
 
 const nada = () => () => {}
@@ -148,7 +151,14 @@ function Sala({ quem, onSignedOut, onChangeName }: { quem: string | Guest; onSig
   if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "quiz" && room) return <QuizScreen key={s.jogo.id} jogo={s.jogo} answer={room.answer} />
   if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "bomba" && room) return <BombaScreen key={s.jogo.id} jogo={s.jogo} room={room} login={s.login} digita={s.digita} />
   if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "desenho" && room) return <DesenhoScreen key={s.jogo.id} jogo={s.jogo} room={room} login={s.login} palpites={s.palpites} />
-  if (s.link === "ligada" && s.aberta && s.jogo && "lutadores" in s.jogo && room) return <Jogo key={`${s.jogo.id}:${s.jogo.rodada}`} jogo={s.jogo} answer={room.answer} fila={<Fila s={s} want={room.want} />} />
+  if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "stop" && room) return <StopScreen key={s.jogo.id} jogo={s.jogo} room={room} login={s.login} />
+  if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "ultimodepe" && room) return <UltimoDePeScreen key={s.jogo.id} jogo={s.jogo} room={room} login={s.login} />
+  if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "damas" && room) {
+    const fila = <Fila s={s} want={room.want} />
+    if (s.jogo.fase === "chamada" && s.jogo.eu >= 0) return <DamasChamado key={s.jogo.id} jogo={s.jogo} answer={room.answer} />
+    return <DamasScreen key={s.jogo.id} jogo={s.jogo} answer={room.answer} fila={fila} />
+  }
+  if (s.link === "ligada" && s.aberta && s.jogo && "lutadores" in s.jogo && s.jogo.tipo !== "damas" && room) return <Jogo key={`${s.jogo.id}:${s.jogo.rodada}`} jogo={s.jogo} answer={room.answer} fila={<Fila s={s} want={room.want} />} />
   const naSala = s.link === "ligada" && s.aberta && room
   const lugar = s.quero ? s.querem.indexOf(s.login ?? "") + 1 : 0
   const caixa = !s.aberta ? T.closed : lugar ? { title: lugar === 1 ? T.line.first : T.line.place.replace("{n}", String(lugar)), text: T.line.text } : T.waiting
@@ -162,6 +172,12 @@ function Sala({ quem, onSignedOut, onChangeName }: { quem: string | Guest; onSig
           {naSala && (
             <div className="mt-8">
               <Fila s={s} want={room.want} />
+              <p className="mt-6 text-[15px]">
+                {s.assiste ? T.room.watching : T.room.ready}{" "}
+                <button type="button" onClick={() => room.watch(!s.assiste)} className="min-h-11 font-medium underline underline-offset-4">
+                  {s.assiste ? T.room.play : T.room.watch}
+                </button>
+              </p>
             </div>
           )}
           {s.link === "ligada" && s.login && <p className="mt-6 text-[13px] text-paper/80">{s.login}</p>}
@@ -243,17 +259,35 @@ function useTelaAcesa(on: boolean) {
   }, [on])
 }
 
-/** One round, over the whole screen: nothing else to touch by mistake. */
-function Jogo({ jogo, answer, fila }: { jogo: Duel; answer: (a: Answer) => boolean; fila: React.ReactNode }) {
-  const { fase, tipo, eu } = jogo
-  const luta = eu >= 0
-  const chamado = fase === "chamada" && luta
+/** Being called: the page rings, vibrates and blinks its title until they say they're there. */
+function useChamado(chamado: boolean, pronto: boolean) {
   useEffect(() => {
     if (!chamado) return
     tocar("chamado")
     vibrar([200, 100, 200, 100, 400])
   }, [chamado])
-  useTituloPiscando(chamado && !jogo.prontos[eu] ? T.calledTab : null)
+  useTituloPiscando(chamado && !pronto ? T.calledTab : null)
+}
+
+/** Called to the draughts' table. */
+function DamasChamado({ jogo, answer }: { jogo: DraughtsGame; answer: (a: Answer) => boolean }) {
+  useChamado(true, jogo.prontos[jogo.eu])
+  return (
+    <Tela>
+      <p className="text-center text-[13px] text-paper/80">{T.names.damas}</p>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center" aria-live="polite">
+        <Chamado jogo={jogo} answer={answer} />
+      </div>
+    </Tela>
+  )
+}
+
+/** One round, over the whole screen: nothing else to touch by mistake. */
+function Jogo({ jogo, answer, fila }: { jogo: Duel; answer: (a: Answer) => boolean; fila: React.ReactNode }) {
+  const { fase, tipo, eu } = jogo
+  const luta = eu >= 0
+  const chamado = fase === "chamada" && luta
+  useChamado(chamado, jogo.prontos[eu])
   const escolhe = fase === "escolha" && luta
   useEffect(() => {
     if (!escolhe) return
@@ -285,7 +319,7 @@ function Jogo({ jogo, answer, fila }: { jogo: Duel; answer: (a: Answer) => boole
 }
 
 /** Called: who against, how it's played, and the button that tells the live they're here (and turns the sound on). */
-function Chamado({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
+function Chamado({ jogo, answer }: { jogo: Duel | DraughtsGame; answer: (a: Answer) => boolean }) {
   const teclado = useTeclado()
   const [tocou, setTocou] = useState(false)
   const outro = jogo.lutadores[1 - jogo.eu]

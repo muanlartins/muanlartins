@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { abrirAudio, tocar, useTituloPiscando } from "@/components/site/jogar/avisos"
+import { SoAssistir, useChamada } from "@/components/site/jogar/chamada"
 import { abrirTeclado, Aviso, Tela, Tempo, useDedo, useEspaco, vibrar } from "@/components/site/jogar/tela"
 import { jogar } from "@/content/jogar"
 import type { BombGame, Room, Typing } from "@/lib/sala"
@@ -24,6 +25,7 @@ export function BombaScreen({ jogo, room, login, digita }: { jogo: BombGame; roo
   const dedo = useDedo()
   const fechado = minhaVez && dedo && !aberto
   useTituloPiscando(minhaVez ? T.yoursTab : null)
+  useChamada(jogar.names.bomba, fase === "chamada" && eu >= 0)
   useEffect(() => {
     if (!minhaVez) return
     tocar("vale")
@@ -75,7 +77,7 @@ export function BombaScreen({ jogo, room, login, digita }: { jogo: BombGame; roo
       </div>
       {fechado && <p className="mb-3 text-center text-2xl font-semibold motion-safe:animate-pulse">{T.tap}</p>}
       {/* one field, there before they're even in and until the end: a phone only opens its keyboard for a touch (the one
-          on "Entrar na roda"), and closes it if the field goes */}
+          on "Abrir o teclado"), and closes it if the field goes */}
       {(vivo || fase === "chamada") && fase !== "fim" && <Campo ref={campo} jogo={jogo} minha={minhaVez} room={room} escondido={!vivo} baixa={baixa} />}
     </Tela>
   )
@@ -83,28 +85,30 @@ export function BombaScreen({ jogo, room, login, digita }: { jogo: BombGame; roo
 
 function Entrada({ jogo, room, campo, dedo, baixa }: { jogo: BombGame; room: Room; campo: React.RefObject<HTMLInputElement | null>; dedo: boolean; baixa: boolean }) {
   const dentro = jogo.eu >= 0
-  const cheia = !dentro && jogo.roda.length >= RODA_MAX
+  const cheia = jogo.roda.length >= RODA_MAX
   return (
     <div className={cn("flex w-full flex-col text-center", baixa ? "gap-2.5" : "gap-5")}>
-      <p className={cn("font-medium", baixa ? "text-3xl" : "text-5xl", "tracking-[-0.03em] text-balance")}>{dentro ? T.in : T.call}</p>
-      <p className="mx-auto max-w-[24rem] text-[17px]">{dentro ? (dedo ? T.inHintPhone : T.inHint) : cheia ? T.full : T.how}</p>
-      {dedo && !dentro && !cheia && !baixa && <p className="text-[15px]">{T.morePhone}</p>}
-      <button
-        type="button"
-        aria-pressed={dentro}
-        disabled={cheia}
-        onClick={() => {
-          abrirAudio()
-          room.answer({ pronto: !dentro })
-          // from this touch on the keyboard's up, and it stays up for their turns
-          if (dentro) campo.current?.blur()
-          else abrirTeclado(campo.current)
-          vibrar(40)
-        }}
-        className={cn("cut px-6 font-medium disabled:opacity-40", baixa ? "py-3 text-xl" : "py-6 text-2xl", dentro ? "bg-navy text-paper" : "bg-ouro text-navy")}
-      >
-        {dentro ? T.leave : T.join}
-      </button>
+      <p className={cn("font-medium", baixa ? "text-3xl" : "text-5xl", "tracking-[-0.03em] text-balance")}>{T.call}</p>
+      <p className="text-2xl font-medium">{dentro ? jogar.room.in : jogar.room.watching}</p>
+      <p className="mx-auto max-w-[24rem] text-[17px]">{!dentro && cheia ? T.full : T.how}</p>
+      {/* a phone only opens its keyboard for a touch: from this one on it's up, and it stays up for their turns */}
+      {dentro && dedo && (
+        <>
+          {!baixa && <p className="text-[15px]">{T.morePhone} {T.inHintPhone}</p>}
+          <button
+            type="button"
+            onClick={() => {
+              abrirAudio()
+              abrirTeclado(campo.current)
+              vibrar(40)
+            }}
+            className={cn("cut bg-ouro px-6 font-medium text-navy", baixa ? "py-3 text-xl" : "py-6 text-2xl")}
+          >
+            {T.keyboard}
+          </button>
+        </>
+      )}
+      <SoAssistir dentro={dentro} cheia={cheia} room={room} baixa={baixa} />
       <p className="text-[15px]">{com(T.ring, { n: jogo.roda.length })}</p>
       <p className={cn("text-[15px] break-words text-paper/85", baixa && "truncate")}>{jogo.roda.map((p) => p.login).join(", ")}</p>
     </div>

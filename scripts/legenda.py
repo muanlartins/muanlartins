@@ -19,7 +19,10 @@ most, the latest first (one still waiting is dropped when a newer one comes); an
 
     GET /legendas?fala=pt&em=en     the captions, as server-sent events: {"texto", "final"}; the newest stand's
                                     languages are the ones used (both default to pt)
-    GET /legendas?ouvinte=1         the same, without choosing the languages (the AI commentator hears him so)
+    GET /legendas?ouvinte=1         the same, without choosing the languages (the AI commentator hears him so), and
+                                    {"voz": true|false, "firme"} as soon as he starts and stops talking, from the
+                                    microphone's level alone: the words come a second later, too late to fall silent for
+                                    him. "firme" comes half a second in, when it's more than an "aham"
     GET /                           says it's up
 
 Setup of the translator, once: llama.cpp's Windows CUDA 12.4 build (github.com/ggml-org/llama.cpp releases,
@@ -73,6 +76,9 @@ LONGEST = 8.0  # a line ends after this long even without a pause
 PAUSE = 0.5  # this much quiet at the end of the line ends it…
 SHORTEST = 1.0  # …once it's at least this long
 QUIET = 500  # RMS of 16-bit samples: NVIDIA Broadcast leaves silence near 0
+CHUNK = RATE // 10 * 2  # bytes in a tenth of a second, what his voice is looked for in
+VOICE_ON, VOICE_OFF = 3, 4  # he's talking once 3 of the last 4 tenths are loud, and no longer after 4 quiet ones
+VOICE_FIRM = 5  # of the last 6 loud: really talking, not an "aham" or a cough
 TRANSLATE_EVERY = 1.0  # seconds between translations of a line still being said (an ended line goes at once)
 # The overlays are served by the site; Chrome asks before a public page reaches a local address.
 ORIGINS = {"https://muanlartins.com.br", "https://muanlartins.com", "http://localhost:3000", "http://localhost:8130"}
@@ -83,6 +89,7 @@ INVENTED = re.compile(
     re.IGNORECASE)
 
 listeners: set[queue.Queue] = set()
+voice_listeners: set[queue.Queue] = set()  # those of them told of his voice too
 listeners_lock = threading.Lock()
 wanted = threading.Event()  # someone wants captions
 languages = ("pt", "pt")  # (spoken, captions), from the newest stand
@@ -94,6 +101,44 @@ def say(texto: str, final: bool, ms: int, original: str | None = None):
         for each in listeners:
             each.put(event)
     print(f"{'■' if final else '·'} {ms:4d} ms  {texto}" + (f"  ← {original}" if original else ""), flush=True)
+
+
+def tell_voice(talking: bool, firm: bool = False):
+    event = f"data: {json.dumps({'voz': talking, 'firme': firm})}\n\n".encode()
+    with listeners_lock:
+        for each in voice_listeners:
+            each.put(event)
+
+
+class Voice:
+    """Whether he's talking now, a tenth of a second of microphone at a time."""
+
+    def __init__(self, tell=tell_voice):
+        self.tell = tell
+        self.rest = b""
+        self.last = [False] * (VOICE_FIRM + 1)
+        self.talking = False
+        self.firm = False
+        self.told = 0  # tenths since it was last told: a listener that hears no more of it takes him as silent
+        self.stopped = threading.Event()  # set when he stops: the line can end now
+
+    def hear(self, pcm: bytes):
+        self.rest += pcm
+        while len(self.rest) >= CHUNK:
+            chunk, self.rest = self.rest[:CHUNK], self.rest[CHUNK:]
+            self.last = [*self.last[1:], rms(chunk) > QUIET]
+            self.told += 1
+            before = self.talking, self.firm
+            if not self.talking and sum(self.last[-VOICE_OFF:]) >= VOICE_ON:
+                self.talking = True
+            elif self.talking and not any(self.last[-VOICE_OFF:]):
+                self.talking = self.firm = False
+                self.stopped.set()
+            if self.talking and sum(self.last) >= VOICE_FIRM:
+                self.firm = True
+            if (self.talking, self.firm) != before or (self.talking and self.told >= 10):
+                self.told = 0
+                self.tell(self.talking, self.firm)
 
 
 def rms(pcm: bytes) -> float:
@@ -282,13 +327,22 @@ def caption(test):
             whisper = start_whisper()
             microphone = listen(test)
             heard = bytearray()
-            reader = threading.Thread(target=lambda: [heard.extend(chunk) for chunk in iter(lambda: microphone.stdout.read(3200), b"")],
-                                      daemon=True)
+            voice = Voice()
+
+            def read(source=microphone.stdout, heard=heard, voice=voice):
+                for chunk in iter(lambda: source.read(CHUNK), b""):
+                    heard.extend(chunk)
+                    voice.hear(chunk)
+
+            reader = threading.Thread(target=read, daemon=True)
             reader.start()
             print("ouvindo", flush=True)
             line_start = 0
             while wanted.is_set() and reader.is_alive():
-                time.sleep(STEP)
+                # the pause that ends a line is looked at when it comes, not at the next half second
+                if voice.stopped.wait(STEP):
+                    voice.stopped.clear()
+                    time.sleep(max(0.0, PAUSE - VOICE_OFF / 10) + 0.05)
                 line = bytes(heard[line_start:])
                 seconds = len(line) / 2 / RATE
                 if seconds < 0.5:
@@ -316,6 +370,7 @@ def caption(test):
             time.sleep(5)
         finally:
             stop(microphone)
+            tell_voice(False)
             stop(whisper)
             translator.drop()
             print("parado", flush=True)
@@ -359,6 +414,8 @@ class Request(BaseHTTPRequestHandler):
         mine = queue.Queue()
         with listeners_lock:
             listeners.add(mine)
+            if "ouvinte" in query:
+                voice_listeners.add(mine)
             wanted.set()
         try:
             while True:
@@ -372,6 +429,7 @@ class Request(BaseHTTPRequestHandler):
         finally:
             with listeners_lock:
                 listeners.discard(mine)
+                voice_listeners.discard(mine)
                 if not listeners:
                     wanted.clear()
 

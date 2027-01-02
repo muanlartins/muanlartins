@@ -1,0 +1,86 @@
+{
+  "v": 1,
+  "pele": "#eaab84",
+  "corpo": {
+    "forte": 0.4,
+    "cheinho": 0.6,
+    "altura": 1,
+    "barriga": 0.3
+  },
+  "rosto": {
+    "olhos": "fino",
+    "iris": "simples",
+    "sobrancelha": "reta",
+    "nariz": "batata",
+    "boca": "sorrisao",
+    "marcas": [],
+    "corOlhos": "#3b2a20",
+    "corSobrancelha": "#5d534a",
+    "olhosTam": -1,
+    "narizTam": -1,
+    "queixo": -0.5,
+    "bochecha": 0.9,
+    "cilios": "nenhum"
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-lambido",
+      "cores": [
+        "#77726d",
+        "#b5b1aa"
+      ]
+    },
+    "cima": {
+      "id": "paleto-com-colete",
+      "cores": [
+        "#2c3450",
+        "#3f63b8",
+        "#1c2338"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#2c3450",
+        "#1c2338"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#17181d",
+        "#17181d"
+      ]
+    },
+    "oculos": {
+      "id": "oculos-retangulares",
+      "cores": [
+        "#eceff4",
+        "#cdd3dd"
+      ]
+    }
+  },
+  "livre": [
+    {
+      "forma": "esfera",
+      "osso": "cabeca",
+      "pos": [
+        0,
+        0.048,
+        0.175
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "esc": [
+        0.034,
+        0.027,
+        0.027
+      ],
+      "cor": "#eaab84"
+    }
+  ],
+  "gorroAutomatico": false
+}

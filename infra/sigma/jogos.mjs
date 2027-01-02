@@ -17,13 +17,13 @@ export const INDICE = "#jogos"
 export const chave = (id) => `#jogo/${id}`
 export const ID_DO_JOGO = /^[\w-]{6,64}$/
 export const PASTA = "fotos-jogos"
-export const NOMES = ["jokenpo", "faroeste", "danca", "quiz", "bomba", "desenho"]
+export const NOMES = ["jokenpo", "faroeste", "danca", "quiz", "bomba", "desenho", "damas", "stop", "ultimodepe"]
 const FOTO_MAX = 1_500_000
 const ANONIMO = /^([\p{L}\p{N}_. -]{1,20}) \(anon\)$/u
 
 const inteiro = (x, max = 1e7) => (Number.isFinite(x) && x >= 0 ? Math.min(max, Math.round(x)) : null)
 const texto = (x, max) => filtrar(String(x ?? "").replace(/\p{C}/gu, "").trim().slice(0, max)).texto
-const NUMEROS = ["pontos", "certas", "palavras", "desenhos", "rodadas", "votos"]
+const NUMEROS = ["pontos", "certas", "palavras", "desenhos", "rodadas", "votos", "tomadas", "unicas", "paradas", "provas"]
 
 /** A record as it's kept, or null: { id, jogo, titulo?, total?, empate?, gente: [{ login | nome, lugar, … }] }, two people at least. */
 export function limpar(r) {
