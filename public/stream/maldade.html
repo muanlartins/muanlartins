@@ -34,7 +34,7 @@
   <body>
     <div class="stage">
       <canvas id="tela3d"></canvas>
-      <div id="hud"></div>
+      <div id="hud"><div class="m-carrega">Chamando a torcida…</div></div>
     </div>
     <script type="module">
       import { abrirPista } from "./jogos/maldade.js"
@@ -46,6 +46,7 @@
       }
       addEventListener("resize", caber)
       caber()
+      const carrega = document.querySelector(".m-carrega")
       window.__pista = await abrirPista({
         canvas: document.getElementById("tela3d"),
         hud: document.getElementById("hud"),
@@ -58,6 +59,7 @@
         volume: Number(p.get("volume") ?? 1),
         robo: p.has("robo") ? p.get("robo") || "certo" : null,
       })
+      carrega.remove()
     </script>
   </body>
 </html>

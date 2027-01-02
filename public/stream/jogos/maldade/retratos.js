@@ -1,8 +1,8 @@
 // The viewers on the far balcony as living pictures: each is drawn small on a sheet of their own, three people a frame
 // in turns (some fifteen times a second each, at 60), and shown as a card. Twelve whole characters cost three times the
 // rest of the scene, and this is a game of reflexes. The close shots show the real ones (aoVivo).
-const LADO = 288 // the card's pixels
-const METROS = 2.5 // what fits in it
+const LADO = 320 // the card's pixels
+const METROS = 3.0 // what fits in it
 export function criarRetratos(c, n) {
   const { THREE, render } = c
   const cols = Math.ceil(n / 2) || 1
