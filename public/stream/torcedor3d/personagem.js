@@ -106,7 +106,9 @@ void main(){
     float l = dot(base, vec3(0.299, 0.587, 0.114));
     base = clamp(mix(vec3(l), base, 1.08), 0.0, 1.0);
   } else if (uTipo == 1.0) {
-    base = clamp(base * uPeleNova / uPeleBase, 0.0, 1.0);
+    // pure magenta in a face option's drawing (rosto.py's DENTE) is a tooth: white whatever the skin's tone
+    float dente = smoothstep(0.35, 0.7, min(base.r, base.b) - base.g);
+    base = mix(clamp(base * uPeleNova / uPeleBase, 0.0, 1.0), vec3(1.0, 0.985, 0.95), dente);
     limiar = -0.25;
   } else if (uTipo == 3.0) {
     float l = dot(base, vec3(0.299, 0.587, 0.114));
