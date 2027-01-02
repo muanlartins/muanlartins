@@ -13,7 +13,13 @@ export function criarRetratos(c, n) {
   luz.position.set(1, 11, 3)
   estudio.add(luz)
   const cam = new THREE.OrthographicCamera(-METROS / 2, METROS / 2, METROS / 2, -METROS / 2, 0.1, 9)
-  const material = new THREE.MeshBasicMaterial({ map: folha.texture, transparent: true, premultipliedAlpha: true, depthWrite: false })
+  // the characters' own shader writes the screen's colours already: the card passes them on as they are
+  const material = new THREE.ShaderMaterial({
+    uniforms: { t: { value: folha.texture } },
+    vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform sampler2D t; varying vec2 u; void main(){ gl_FragColor = texture2D(t, u); }",
+    transparent: true, premultipliedAlpha: true, depthWrite: false,
+  })
   const todos = []
   let vivos = false
   let vez = 0

@@ -440,8 +440,9 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
       modo = "corte"
       retratos.aoVivo(true)
       const p = dono.pos
-      c.corte([p.x + 0.5, p.y + 1.15, p.z + 3.3], [p.x, p.y + 0.52, p.z], 33)
-      c.desliza([p.x + 0.2, p.y + 1.05, p.z + 2.8], [p.x, p.y + 0.56, p.z], 31, 2, "sai")
+      dono.olha(V(p.x, p.y + 0.8, p.z + 3))
+      c.corte([p.x + 0.4, p.y + 0.95, p.z + 2.6], [p.x, p.y + 0.4, p.z], 33)
+      c.desliza([p.x + 0.12, p.y + 0.9, p.z + 2.05], [p.x, p.y + 0.42, p.z], 33, 1.6, "sai")
       await ateApertar(1.8)
     } else await ateApertar(1.0, 0.3)
     mostrar(culpa, false)
@@ -456,6 +457,7 @@ export async function abrirPista({ canvas, hud, api, eu, quantos = 12, vidas: VI
     ele.cara("confiante")
     modo = "segue"
     retratos.aoVivo(false)
+    for (const a of gente.values()) a.olha(foco)
     camX = centro(j.x + 1.5)
     camY = 0
     frente = 1.5
