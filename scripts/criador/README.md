@@ -278,6 +278,8 @@ centimetres of the face (`base.json`'s `uv.cm`):
 Write the sizes as on a normal head; `rosto.py` scales them by the chibi head (`ESCALA`). `padrao: false` keeps an
 option out of the plain defaults (the strong ones: no nose, a pout, anime blush, dark circles).
 
+Para estender uma marca à pele visível dos braços, pernas e tronco, use `corpo: True` em `rosto.py`, como em `placas-de-rocha`. O kit repete o desenho duas vezes por eixo no mapa do corpo. Outras marcas na mesma receita continuam só no rosto.
+
 ### Máscaras removíveis
 
 O Luan aprovou esta divisão dos 110 personagens da galeria em 18/12/2026.
@@ -289,6 +291,8 @@ O Luan aprovou esta divisão dos 110 personagens da galeria em 18/12/2026.
 A máscara pode esconder a expressão. O rosto por baixo continua editável e o corpo inteiro acompanha os gestos. Em **Rosto → Tirar máscara**, saem a cobertura e os detalhes que pertencem a ela. O gorro do Sr. Su, o chapéu do Perry e os acessórios que o torcedor trocou ficam. Trocar a cobertura na aba de adereços também solta os detalhes originais.
 
 `MASCARAS` em `estilos.py` indica primeiro o encaixe da cobertura e depois os dos detalhes. O catálogo registra os IDs das peças para reconhecer também os códigos K1 já salvos. Ao conferir uma máscara, teste com e sem as peças, compare o rosto neutro, a piscada e o grito e rode a prova de corpo. Para novos personagens, prefira o rosto da casa. Reserve novas máscaras para releituras muito diferentes aprovadas pelo Luan.
+
+Em 01/01/2027, o Patrick Estrela passou a usar uma máscara removível a pedido do Luan. A ponta inclinada e os olhos ficam na peça `mascara-de-estrela`. O sorriso, a língua e as sardas ficam em `sorriso-de-estrela`. Exporte as duas juntas com `adereco.py` ao editar o perfil de `aderecos/_estrela.py`. A `bermuda-florida` de `pecas.py` recorta as flores no próprio tecido para acompanhar a barriga e as pernas. Mantenha as peças anteriores disponíveis para os códigos K1 salvos.
 
 ## Adding things
 

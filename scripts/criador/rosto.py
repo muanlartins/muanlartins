@@ -30,6 +30,35 @@ import json, os, sys
 SOMBRA = "#b27a64"     # a nose's shade, warm: multiplied over any skin
 TRACO = "#9a604c"
 
+
+def placas():
+    """Une os mesmos vértices entre pedras vizinhas, com quinas e alturas irregulares."""
+    from random import Random
+    rng = Random(414)
+    linhas = []
+    for j in range(11):
+        y = -9.7 + j * 2.13
+        linhas.append([(-11.2 + i * 1.4 + rng.uniform(-.37, .37),
+                        y + (-1)**(j+i) * .35 + rng.uniform(-.23, .23)) for i in range(17)])
+
+    def traco(pts, cor, largura=0, alfa=1):
+        d = dict(forma="linha", em="testa", pts=pts, cor=cor, alfa=alfa)
+        if largura:
+            d["largura"] = largura
+        else:
+            d["fechado"] = True
+        return d
+
+    for j, (a, b) in enumerate(zip(linhas, linhas[1:])):
+        for i in range(j % 2, 15, 2):
+            p = a[i:i+3] + b[i:i+3][::-1]
+            # O topo pega luz, a face inferior fecha antes da fenda.
+            if rng.random() < .58:
+                yield traco(p, "#ce9d84", alfa=rng.choice([.27, .46, .65]))
+            yield traco([p[3], p[4], p[5], (p[4][0], p[4][1]-.25)], "#8e5b46", alfa=.66)
+            yield traco(p[5:] + p[:3], "#713a2c", .155)
+
+
 ROSTO = {
     "olhos": [
         {"id": "redondo", "nome": "Redondos", "padrao": True, "morfos": {}},
@@ -182,6 +211,8 @@ ROSTO = {
              "pts":[[-2.04,-11.2],[.52,-11.2],[.72,-5.6],[.63,-1.2],[.48,.02],
                     [.94,.88],[1.42,1.2],[1.23,1.95],[.36,1.52],[-.57,.46],
                     [-.83,-.82],[-1.07,-5.6]]}]},
+        {"id": "placas-de-rocha", "nome": "Placas de rocha", "padrao": False,
+         "corpo": True, "desenho": list(placas())},
     ],
 }
 

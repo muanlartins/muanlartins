@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Tabuleiro falso</title>
+<!-- A stand-in for chess.com's game page, for teste/ponta-a-ponta.mjs: its layout, colours and pieces (from its own
+     image server), moves sliding, his own pieces dragged, highlights, legal-move dots, arrows and premoves. -->
+<style>
+  body { margin: 0; background: #302e2b; color: #fff; font: 600 14px "Segoe UI", Inter, Arial, sans-serif; display: flex; height: 100vh; }
+  nav { width: 140px; background: #262421; }
+  .coluna { margin: 12px 20px; display: flex; flex-direction: column; gap: 8px; }
+  .gente { height: 40px; width: var(--lado); display: flex; align-items: center; gap: 8px; }
+  .foto { width: 40px; height: 40px; background: linear-gradient(135deg, #7a9, #357); border-radius: 3px; }
+  .gente small { color: #b5b4b3; font-weight: 400; font-size: 14px; }
+  .relogio { margin-left: auto; width: 126px; height: 40px; border-radius: 3px; background: #262522; color: #8b8987; font: 700 24px/40px Montserrat, "DejaVu Sans", Arial; text-align: right; padding-right: 10px; box-sizing: border-box; }
+  .relogio.branco { background: #989795; color: #3b3937; }
+  .relogio.branco.anda { background: #fff; color: #262522; }
+  .relogio.anda { color: #fff; }
+  #t { position: relative; width: var(--lado); height: var(--lado); }
+  .casa, .p, .luz, .ponto { position: absolute; width: 12.5%; height: 12.5%; }
+  .p { background-size: 100%; z-index: 2; }
+  .p.anda { transition: left 0.15s, top 0.15s; z-index: 3; }
+  .luz { background: rgb(255 255 51 / 0.5); }
+  .luz.pre { background: rgb(244 42 50 / 0.5); }
+  .ponto::after { content: ""; position: absolute; inset: 33%; border-radius: 50%; background: rgb(0 0 0 / 0.14); }
+  .ponto.come::after { inset: 0; background: none; border: 8px solid rgb(0 0 0 / 0.14); }
+  .coord { position: absolute; font-size: 15px; z-index: 1; }
+  svg { position: absolute; inset: 0; z-index: 5; }
+  aside { flex: 1; margin: 12px; background: #262421; }
+  #fim { position: absolute; z-index: 9; left: 25%; top: 22%; width: 50%; height: 50%; background: #fff; color: #222; display: none; place-items: center; border-radius: 8px; }
+</style>
+<nav></nav>
+<div class="coluna">
+  <div class="gente"><div class="foto"></div><span id="ncima"></span><div class="relogio" id="rcima"></div></div>
+  <div id="t"><div id="fim">Partida encerrada</div></div>
+  <div class="gente"><div class="foto"></div><span id="nbaixo"></span><div class="relogio" id="rbaixo"></div></div>
+</div>
+<aside></aside>
+<script type="module">
+  import { Chess } from "/lib/chess.js"
+  const q = new URLSearchParams(location.search)
+  const PECAS = q.get("pecas") ?? "https://images.chesscomfiles.com/chess-themes/pieces/neo/150/"
+  const lado = +(q.get("lado") ?? 760)
+  const [CLARA, ESCURA] = (q.get("cores") ?? "ebecd0-739552").split("-").map((c) => "#" + c)
+  document.documentElement.style.setProperty("--lado", lado + "px")
+  const t = document.querySelector("#t")
+  const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
+  let minha = "w", pecas = {}, luzes = []
+  const xy = (casa) => {
+    const c = casa.charCodeAt(0) - 97, l = 8 - casa[1]
+    return minha === "w" ? [c, l] : [7 - c, 7 - l]
+  }
+  const por = (el, casa) => { const [c, l] = xy(casa); el.style.left = c * 12.5 + "%"; el.style.top = l * 12.5 + "%" }
+  const criar = (classe, casa) => { const el = document.createElement("div"); el.className = classe; if (casa) por(el, casa); t.append(el); return el }
+  for (let i = 0; i < 64; i++) {
+    const el = criar("casa")
+    const c = i % 8, l = i >> 3
+    Object.assign(el.style, { left: c * 12.5 + "%", top: l * 12.5 + "%", background: (c + l) % 2 ? ESCURA : CLARA })
+  }
+  function montar(fen) {
+    Object.values(pecas).forEach((p) => p.remove())
+    luzes.forEach((l) => l.remove())
+    document.querySelectorAll(".coord").forEach((c) => c.remove())
+    pecas = {}; luzes = []
+    const j = new Chess(fen)
+    for (const linha of j.board()) for (const p of linha) if (p) {
+      const el = criar("p", p.square)
+      el.style.backgroundImage = `url(${PECAS}${p.color}${p.type}.png)`
+      pecas[p.square] = el
+    }
+    for (let i = 0; i < 8; i++) {
+      const n = criar("coord"), a = criar("coord")
+      n.textContent = minha === "w" ? 8 - i : i + 1; n.style.cssText = `left:4px;top:${i * 12.5 + 0.5}%;color:${i % 2 ? CLARA : ESCURA}`
+      a.textContent = "abcdefgh"[minha === "w" ? i : 7 - i]; a.style.cssText = `left:${i * 12.5 + 10.6}%;top:97%;color:${i % 2 ? ESCURA : CLARA}`
+    }
+  }
+  const clicar = (ms) => ms < 20000 ? `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}.${Math.floor(ms / 100) % 10}` : `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`
+  const relogio = { w: 300000, b: 300000, anda: null }
+  function pintar() {
+    for (const [onde, cor] of [["baixo", minha], ["cima", minha === "w" ? "b" : "w"]]) {
+      const el = document.querySelector("#r" + onde)
+      el.textContent = clicar(relogio[cor])
+      el.className = `relogio ${cor === "w" ? "branco" : ""} ${relogio.anda === cor ? "anda" : ""}`
+    }
+  }
+  function mover(lance, seco) {
+    const el = pecas[lance.from]
+    const alvo = lance.flags.includes("e") ? lance.to[0] + lance.from[1] : lance.to
+    pecas[alvo]?.remove()
+    delete pecas[alvo]
+    delete pecas[lance.from]
+    pecas[lance.to] = el
+    el.classList.toggle("anda", !seco)
+    el.style.transform = ""
+    por(el, lance.to)
+    if (lance.promotion) el.style.backgroundImage = `url(${PECAS}${lance.color}${lance.promotion}.png)`
+    if (/[kq]/.test(lance.flags)) {
+      const l = lance.from[1], de = (lance.flags.includes("k") ? "h" : "a") + l, para = (lance.flags.includes("k") ? "f" : "d") + l
+      const torre = pecas[de]
+      delete pecas[de]; pecas[para] = torre
+      torre.classList.add("anda"); por(torre, para)
+    }
+    luzes.forEach((x) => x.remove())
+    luzes = [criar("luz", lance.from), criar("luz", lance.to)]
+    luzes.forEach((x) => t.insertBefore(x, t.children[64]))
+  }
+  async function arrastar(j, lance) {
+    const el = pecas[lance.from]
+    const pontos = j.moves({ square: lance.from, verbose: true }).map((m) => criar("ponto" + (m.captured ? " come" : ""), m.to))
+    el.classList.remove("anda")
+    el.style.zIndex = 4
+    const [a, b] = xy(lance.from), [c, d] = xy(lance.to), casa = lado / 8
+    // overshoots and hovers, as a hand does
+    const passos = 8
+    for (let i = 1; i <= passos; i++) {
+      const u = i / passos, torto = Math.sin(u * 3.14) * 30
+      el.style.transform = `translate(${(c - a) * casa * u + torto}px, ${(d - b) * casa * u - torto}px)`
+      await dormir(16)
+    }
+    el.style.zIndex = ""
+    pontos.forEach((p) => p.remove())
+  }
+  function seta(de, para) {
+    const [a, b] = xy(de), [c, d] = xy(para)
+    t.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 8 8"><path d="M${a + 0.5} ${b + 0.5}L${c + 0.5} ${d + 0.5}" stroke="rgb(255 170 0 / 0.8)" stroke-width="0.25"/></svg>`)
+  }
+  /** Plays a game: { cor, eu, outro, ratings, lances: [{ san, relogio }], ritmo }; window.verdade is what's on the board. */
+  window.jogar = async ({ cor, nomes, lances, ritmo = 350, fen }) => {
+    minha = cor
+    document.querySelector("#fim").style.display = "none"
+    document.querySelector("#nbaixo").innerHTML = `${nomes[cor][0]} <small>(${nomes[cor][1]})</small>`
+    const o = cor === "w" ? "b" : "w"
+    document.querySelector("#ncima").innerHTML = `${nomes[o][0]} <small>(${nomes[o][1]})</small>`
+    const j = new Chess(fen)
+    montar(j.fen())
+    Object.assign(relogio, { w: 300000, b: 300000, anda: null })
+    pintar()
+    window.verdade = { lances: [], quando: [], relogio: { ...relogio } }
+    await dormir(1500)
+    for (const [i, { san, relogio: ms }] of lances.entries()) {
+      const vez = j.turn()
+      relogio.anda = vez
+      const de = relogio[vez]
+      const inicio = performance.now()
+      const espera = ritmo * (0.5 + Math.random())
+      const ate = ms ?? de - espera
+      const conta = setInterval(() => { relogio[vez] = Math.max(ate, de - ((de - ate) * (performance.now() - inicio)) / espera); window.verdade.relogio = { w: relogio.w, b: relogio.b }; pintar() }, 50)
+      await dormir(espera)
+      const antes = new Chess(j.fen())
+      const lance = j.move(san)
+      if (vez === minha && i % 3) await arrastar(antes, lance)
+      if (i % 11 === 5) { seta("b1", "c3"); setTimeout(() => t.querySelectorAll("svg").forEach((s) => s.remove()), 500) }
+      mover(lance, vez === minha)
+      clearInterval(conta)
+      relogio[vez] = ate
+      pintar()
+      window.verdade.lances.push(lance.san)
+      window.verdade.quando.push(Date.now())
+      window.verdade.relogio = { w: relogio.w, b: relogio.b }
+    }
+    relogio.anda = null
+    pintar()
+    await dormir(700)
+    document.querySelector("#fim").style.display = "grid"
+  }
+  montar()
+  pintar()
+  window.pronto = true
+</script>
