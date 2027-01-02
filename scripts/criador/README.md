@@ -612,3 +612,9 @@ python3 scripts/criador/miniaturas.py "$KIT" mao-lamina-de-brasa cintura-cintura
 ```
 
 Confira o encaixe da ombreira ao acenar, as mãos nas palmas e a posição do cinturão no passinho.
+
+### Equipamento de vigia e íris luminosa
+
+Exporte `espada-de-vigia`, `escudo-de-vigia` e `gorro-de-vigia` com `adereco.py`. A espada e o escudo usam a pegada de punho e podem trocar de mão. O gorro comprime a franja sob a barra. Confira também o perfil para ver o espaço entre a nuca e a ponta do gorro.
+
+A opção `luminosa` de `rosto.py` usa a cor dos olhos na íris e na parte branca. As pálpebras continuam articuladas. Ao conferir, alterne a cor e teste a piscada e o grito. Gere as miniaturas de ambas as mãos, do gorro e da íris.

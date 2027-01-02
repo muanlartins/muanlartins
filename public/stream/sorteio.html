@@ -784,12 +784,20 @@
       .tt-bola {
         display: inline-flex;
         flex: none;
-        width: 40px;
-        height: 40px;
+        width: var(--px);
+        height: var(--px);
+      }
+      .tt-bola canvas,
+      .tt-bola .sem {
+        width: 100%;
+        height: 100%;
       }
       .tt-bola .sem {
-        width: 40px;
-        height: 40px;
+        display: grid;
+        place-items: center;
+        background: var(--navy);
+        border-radius: 50%;
+        font-size: calc(var(--px) * 0.45);
       }
       .terceiro h3 {
         margin: 0 0 8px;
@@ -963,7 +971,7 @@
     <script type="module">
       import { bola as bolaDe, lookDe, retrato } from "./fas3d.js"
       import { descrever, estiloDe } from "./torneio.js"
-      import { desenharTabela } from "./tabela.js"
+      import { desenharTabela, MAPA_NITIDO, nitido } from "./tabela.js"
       import { TIERS, emblema, rankDe, rankDoValor, valorDe } from "./rank/rank-rl.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
@@ -1451,10 +1459,11 @@
       }
       /** A style with a table (tabela.js): the classification beside the matches, under the champion once there's one. */
       function tabela(s) {
-        const bolinha = (login, nome) => {
+        const bolinha = (login, nome, px) => {
           const f = el("span", { className: "tt-bola" })
-          bolaEm(f, login, nome, 40)
-          return f
+          f.style.setProperty("--px", `${px}px`)
+          bolaEm(f, login, nome, px)
+          return nitido(f, login, px, () => carregar([login]).then(() => bolaDe(look(login))).then(() => bolaDe(look(login), MAPA_NITIDO)))
         }
         const caixa = el("div", { className: "caixa-tabela" }, desenharTabela(s, { bola: bolinha }))
         $("t-corpo").replaceChildren(...(s.campeao !== null ? [faixaDoCampeao(s)] : []), caixa)

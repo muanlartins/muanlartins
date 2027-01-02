@@ -95,6 +95,24 @@ export function limpar(a, hoje) {
   return { timeZone: FUSO, dates, games }
 }
 
+/** How many past days are kept, the newest: years of lives, well inside a DynamoDB item (400 KB). */
+export const PASSADO_MAX = 1000
+
+/**
+ * The days gone by, kept apart from the agenda (which is today on, so planning never carries them): `passado` with the
+ * agenda's days before `hoje` added, and the games those days' lives are of. { dates, games }, as the agenda has them.
+ */
+export function arquivar(passado, agenda, hoje) {
+  const dates = { ...passado?.dates }
+  const games = { ...passado?.games }
+  for (const [data, d] of Object.entries(agenda?.dates ?? {})) {
+    if (data >= hoje) continue
+    dates[data] = d
+    for (const l of d.lives) if (agenda.games?.[l.game]) games[l.game] = agenda.games[l.game]
+  }
+  return { dates: Object.fromEntries(Object.entries(dates).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-PASSADO_MAX)), games }
+}
+
 /** A day as it stands: { data, nota, lives } (none when it isn't planned). Lives as the agenda has them. */
 export function dia(agenda, data) {
   const d = agenda?.dates?.[data]

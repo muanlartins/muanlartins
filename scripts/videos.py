@@ -8,8 +8,8 @@ they are, and a copy of each ranked match's replay, named for its number in the 
     scripts/.venv/bin/python scripts/videos.py --clean --apply    # delete it
     python3 scripts/videos.py --done <date>                        # that day's material is used up
 
-OBS leaves "2026-11-05 14-10-55.mp4" (and the Source Record filters' "… câmera.mkv" and "… jogo.mkv") in
-Videos; they become Lives\\2026-11-05\\14-10-55 Live.mp4, 14-10-56 Câmera.mkv and 14-10-56 Jogo.mp4 (the game
+OBS leaves "2026-11-05 14-10-55.mp4" (and the Source Record filters' "… câmera.mkv" and "… jogo.mkv", the game's on
+the SSD since 2027-01-01: windows.py's JOGO) in Videos; they become Lives\\2026-11-05\\14-10-55 Live.mp4, 14-10-56 Câmera.mkv and 14-10-56 Jogo.mp4 (the game
 alone, no camera or overlays). The filter writes MKV, which survives OBS crashing or the disk filling up; the game's
 is remuxed to MP4 (no re-encoding, the same pictures) because RLR's studio plays it in the browser. The start time
 stays in the name: live.py reads it when the dock didn't log the recording. When OBS restarted mid-live (a crash,
@@ -50,7 +50,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from content import LIVES as PAGES, sessions
-from windows import LIVES, PARTES, VIDEOS, cortes_dir, home, shorts_dir
+from windows import JOGO, LIVES, PARTES, VIDEOS, cortes_dir, home, shorts_dir
 
 TIME_ZONE = ZoneInfo("America/Sao_Paulo")
 
@@ -79,9 +79,15 @@ PIECES = "partes.json"
 RESTART = timedelta(minutes=15)
 
 
+def loose():
+    """The files still loose where OBS leaves them, by name (so by date): Videos on the HD, and the game's folder on
+    the SSD (JOGO, since 2027-01-01)."""
+    return sorted((f for folder in (VIDEOS, JOGO) if folder.exists() for f in folder.iterdir()), key=lambda f: f.name)
+
+
 def recordings():
-    """(file, where it goes) for each OBS recording still loose in Videos."""
-    for file in sorted(VIDEOS.iterdir()):
+    """(file, where it goes) for each OBS recording still loose."""
+    for file in loose():
         found = LOOSE.match(file.name)
         # Source Record leaves an empty file when OBS opens a scene after recording stops: not a recording (main() deletes it).
         if file.is_file() and found and file.stat().st_size > 1_000_000:
@@ -382,10 +388,10 @@ def main():
         print(f"move  {source.name}  →  {target.relative_to(VIDEOS)}")
         if args.apply:
             target.parent.mkdir(parents=True, exist_ok=True)
-            source.rename(target)
+            shutil.move(source, target)  # from the SSD it's a copy, then the original goes
     # Source Record's near-empty files (OBS opening a scene after the recording stopped) are nothing: they go once
     # an hour old, so one OBS may still be writing stays.
-    for file in sorted(VIDEOS.iterdir()):
+    for file in loose():
         found = LOOSE.match(file.name)
         if found and file.is_file() and file.stat().st_size <= 1_000_000 and time.time() - file.stat().st_mtime > 3600 \
                 and (not args.day or found.group(1) == args.day):
