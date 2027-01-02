@@ -8,7 +8,6 @@ const NAVY = "#001447"
 const KLEIN = "#002fa7"
 const PAPEL = "#f4f5f7"
 const OURO = "#ffd166"
-const OURO_ESCURO = "#a8741a"
 const PRATA = "#d5dbe6"
 
 /** The ways in. The first is whoever never chose's. */
