@@ -1,6 +1,11 @@
 // Walking and looking: keys, mouse, one finger or two. It only says where one wants to go and from where one looks.
 //   WASD or arrows walk, Shift runs, Space jumps, E does what's near; the mouse's drag or the right stick's side of a phone
 //   turns the picture, the wheel comes closer, and a click on the floor walks there.
+/** On a touch screen, the whole of it and lying down; asked from a tap, and wherever it can't be, nothing changes. */
+export async function deitar() {
+  if (!matchMedia("(pointer: coarse)").matches || document.fullscreenElement) return
+  try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await screen.orientation.lock("landscape") } catch { /* an iPhone, or a tablet that stays as it is */ }
+}
 export function criarControle(tela, { livre, aoTocar, aoFazer, aoPular, agarrar, arrastar, soltar }) {
   const teclas = new Set(), c = { giro: 0, queda: 0.16, longe: 5.4, mexeu: -99, correr: false, x: 0, y: 0, parado: true }
   let agora = 0
@@ -16,6 +21,8 @@ export function criarControle(tela, { livre, aoTocar, aoFazer, aoPular, agarrar,
 
   // the stick appears where the thumb lands, on the left of a touch screen
   const alavanca = document.createElement("div"); alavanca.className = "alavanca"; alavanca.innerHTML = "<i></i>"; alavanca.hidden = true; document.body.append(alavanca)
+  const salto = document.createElement("button"); salto.className = "salto"; salto.hidden = true; salto.setAttribute("aria-label", "Pular"); salto.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 7-7 7 7M5 20l7-7 7 7"/></svg>'; document.body.append(salto)
+  salto.addEventListener("pointerdown", (e) => { e.preventDefault(); if (livre()) aoPular() })
   const dedos = new Map(); let pinca = 0
   tela.addEventListener("pointerdown", (e) => {
     if (!livre()) return
@@ -53,7 +60,7 @@ export function criarControle(tela, { livre, aoTocar, aoFazer, aoPular, agarrar,
   return Object.assign(c, {
     /** Where one wants to go now, in the picture's own right and forward: [right, forward], up to 1. */
     quer(dt) {
-      agora += dt
+      agora += dt; salto.hidden = !livre()
       if (!livre()) { teclas.clear(); return [0, 0] }
       let x = (teclas.has("d") ? 1 : 0) - (teclas.has("a") ? 1 : 0), y = (teclas.has("w") ? 1 : 0) - (teclas.has("s") ? 1 : 0)
       const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L }

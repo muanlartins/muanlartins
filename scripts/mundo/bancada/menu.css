@@ -34,9 +34,11 @@
 .alavanca::before { content: ""; position: absolute; inset: 14px; rotate: 45deg; border: 2px solid rgb(244 245 247 / .75); background: rgb(0 20 71 / .28) }
 .alavanca i { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; background: var(--papel); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%) }
 .alavanca[hidden] { display: none }
+.salto { position: fixed; z-index: 3; right: max(28px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); width: 76px; height: 76px; display: none; place-items: center; border: 0; padding: 0; background: rgb(0 20 71 / .84); color: var(--papel); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); touch-action: none }
+@media (pointer: coarse) { .salto:not([hidden]) { display: grid } body.chegando .salto { display: none } } .salto:active { background: var(--klein) }
 .aberto .atalhos { opacity: 0; translate: 0 16px } .aberto .atalhos button { pointer-events: none; visibility: hidden }
 .aberto :is(.lugar, .placa) { opacity: 0 }
-@media (hover: none) { .atalhos kbd { display: none } }
+@media (pointer: coarse) { :is(.atalhos, .fazer, .seguir) kbd { display: none } .fazer { padding: 0 22px } }
 
 /* names and balloons over heads */
 .nome { position: absolute; left: 0; top: 0; translate: -50% -100%; display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 13px; font-weight: 500; line-height: 20px; padding: 0 8px 0 5px; background: rgb(0 20 71 / .72); color: var(--papel); will-change: transform }

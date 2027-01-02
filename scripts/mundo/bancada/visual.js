@@ -384,6 +384,7 @@ export function criarAr({ H, fumacas, alvo }) {
     fragmentShader: `uniform vec3 uCor; varying float vK; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(uCor + 0.10 * (0.5 - gl_PointCoord.y), vK * 0.75 * smoothstep(1.0, 0.72, d)); }`,
   }))
   fumo.frustumCulled = false; fumo.visible = fumacas.length > 0; g.add(fumo)
+  g.altura = (h) => { u.uAltura.value = h }
   /** The chimneys changed: an island that came later. */
   g.fumar = (l) => { fumo.geometry.dispose(); fumo.geometry = fios(l); fumo.visible = l.length > 0 }
   g.hora = (h) => {
@@ -417,11 +418,16 @@ export function criarFinal(render, H) {
       k += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
       float a = mix(1.0, clamp(texture2D(t, vUv).a, 0.0, 1.0), furo); gl_FragColor = vec4(k * a, a); }`, { furo: { value: 0 }, t: { value: cheio.texture }, b: { value: null }, satura: { value: H.satura }, bloom: { value: 0.62 } })
   const rodar = (m, alvo) => { quadro.material = m; render.setRenderTarget(alvo); render.render(quadro, cam) }
-  const info = { chamadas: 0, triangulos: 0 }
+  const info = { chamadas: 0, triangulos: 0 }, preto = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); preto.needsUpdate = true
+  let brilha = true
   return {
     info,
     /** Where the scene wrote nothing (alpha 0), the page behind shows. */
     alvo: cheio,
+    /** How many samples smooth the edges, 0 to 4; and whether the lights glow. */
+    serrilha(n) { if (cheio.samples === n) return; cheio.samples = n; cheio.dispose() },
+    brilho(s) { brilha = s },
+    get amostras() { return cheio.samples },
     furo(s) { fim.uniforms.furo.value = s ? 1 : 0 },
     hora(h) { fim.uniforms.satura.value = h.satura },
     tamanho(w, h) { cheio.setSize(w, h); let x = w, y = h; for (let i = 0; i < N; i++) { x = Math.max(1, x >> 1); y = Math.max(1, y >> 1); desce[i].setSize(x, y); if (i < N - 1) sobe[i].setSize(x, y) } },
@@ -429,6 +435,7 @@ export function criarFinal(render, H) {
       render.setRenderTarget(cheio); render.render(cena, camera)
       info.chamadas = render.info.render.calls; info.triangulos = render.info.render.triangles
       const sombra = render.shadowMap.autoUpdate; render.shadowMap.autoUpdate = false
+      if (!brilha) { fim.uniforms.b.value = preto; rodar(fim, null); render.shadowMap.autoUpdate = sombra; return }
       for (let i = 0; i < N; i++) { const de = i ? desce[i - 1] : cheio; baixar.uniforms.t.value = de.texture; baixar.uniforms.px.value.set(1 / de.width, 1 / de.height); baixar.uniforms.primeiro.value = i ? 0 : 1; rodar(baixar, desce[i]) }
       let atual = desce[N - 1]
       for (let i = N - 2; i >= 0; i--) { subir.uniforms.t.value = atual.texture; subir.uniforms.u.value = desce[i].texture; subir.uniforms.px.value.set(1 / atual.width, 1 / atual.height); rodar(subir, sobe[i]); atual = sobe[i] }

@@ -244,7 +244,7 @@ cenas = criarCenas({ inteiras: q.has("inteiras") || !sufixo, cena, trazer: (n, r
 window.__cenas = cenas
 window.__plano = (nome) => { mirar(nome); quadro(0) }
 window.__olho = (p, a) => { camera.position.set(...p); camera.lookAt(...a); camera.updateMatrixWorld(); final.desenhar(jogo?.cena ?? cena, camera) } // a look from anywhere, the world standing still
-addEventListener("resize", ajustar)
+addEventListener("resize", () => { ajustar(); ar.altura(innerHeight) })
 const P = new THREE.Vector3()
 let t = 0
 function quadro(dt = 1 / 30) {
@@ -313,7 +313,19 @@ window.__chao = async () => {
 quadro()
 window.__aberto = true
 __carga(1); { const e = document.querySelector("#carga"); e.classList.add("sai"); setTimeout(() => e.remove(), 700) }
-if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); else if (!faltam.size) jogo.mundo.sentir((n - antes) / 1000); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
+if (q.has("medir") && jogo) {
+  const { criarMedicao } = await import("./medicao.js"), { deitar } = await import("./controle.js"), abriu = +(performance.now() / 1000).toFixed(1)
+  // each turns one thing off and returns how to put it back
+  const botoes = {
+    sombra: () => { render.shadowMap.autoUpdate = false; return () => (render.shadowMap.autoUpdate = true) },
+    grama: () => { const n = gramas.map((g) => g.geometry.instanceCount); for (const g of gramas) g.geometry.instanceCount = 0; return () => gramas.forEach((g, i) => (g.geometry.instanceCount = n[i])) },
+    brilho: () => { final.brilho(false); return () => final.brilho(true) },
+    serrilha: () => { const n = final.amostras; final.serrilha(0); return () => final.serrilha(n) },
+    gente: () => { const l = gente.filter((p) => p !== jogo.eu && !p.escondida); for (const p of l) p.escondida = true; return () => { for (const p of l) p.escondida = false } },
+    dpr: (v) => { const d = DPR; DPR = v; ajustar(); return () => { DPR = d; ajustar() } },
+  }
+  criarMedicao({ quadro: (dt) => { quadro(dt) }, render, final, botoes, jogo, q, deitar, abriu: () => abriu, pronto: async () => { while (!window.__pronto) await new Promise((r) => setTimeout(r, 200)) }, info: () => ({ desenhos: final.info.chamadas, triangulos: final.info.triangulos, pixels: [render.domElement.width, render.domElement.height] }) })
+} else if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); else if (!faltam.size) jogo.mundo.sentir((n - antes) / 1000); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
 await moradores?.vestirTodos()
 await Promise.all([trazer("bairro", bairro, GIRO), trazer("mirante", mirante, 0), cenas.chegar(jogo?.eu)])
 // the castle of floors, far in the sky behind everything (aincrad/blender/castelo.py): last to come, and no shadow

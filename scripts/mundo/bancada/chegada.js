@@ -1,6 +1,7 @@
 // The way in: the islands from afar with the door to the world, the fall through the clouds to the square, and Lumi and
 // Zosia, who come to meet whoever is new. Then three small things to do, and the world is theirs. The copy is a draft.
 import * as THREE from "three"
+import { deitar } from "./controle.js"
 
 const FALAS = [
   ["lumi", "Gente nova! Oi! Eu sou a Lumi."],
@@ -43,7 +44,7 @@ export function criarChegada(w) {
     entrar(olhando || r.visita, r.novo)
   }
   const recado = document.createElement("p"); recado.className = "recado"; recado.hidden = true; recado.setAttribute("role", "alert"); porta.append(recado)
-  b1.onclick = () => ligar(false); b2.onclick = () => ligar(true)
+  b1.onclick = () => { if (!w.semConta()) deitar(); ligar(false) }; b2.onclick = () => { deitar(); ligar(true) }
   // nobody falls into a world that's half there: the buttons come once every island has
   let chegou = false, barra = 0
   const vindo = porta.querySelector(".vindo")

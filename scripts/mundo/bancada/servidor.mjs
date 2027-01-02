@@ -2,7 +2,7 @@
 // characters (/personagens/) passed through and kept in memory. Only this machine reaches it.
 //   node scripts/mundo/bancada/servidor.mjs [port]
 import { createServer } from "node:http"
-import { readFile, readdir } from "node:fs/promises"
+import { appendFile, mkdir, readFile, readdir } from "node:fs/promises"
 import { extname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
@@ -15,6 +15,8 @@ const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 const MODELOS = process.env.MUNDO_MODELOS ?? join(process.env.HOME, ".local/share/muanlartins/mundo/modelos")
 // the kit's files being tried, in place of the site's (the gestures of capture, until they're published)
 const KIT = process.env.MUNDO_KIT ?? join(process.env.HOME, ".local/share/muanlartins/mundo/kit")
+// what each machine measured (medicao.js), a file a visit
+const MEDIDAS = process.env.MUNDO_MEDIDAS ?? join(process.env.HOME, ".local/share/muanlartins/mundo/medidas")
 const guardados = new Map()
 const apertados = new Map() // squeezed once, as the site's CDN will
 const apertar = promisify(gzip)
@@ -31,6 +33,12 @@ createServer(async (req, res) => {
   }
   try {
     if (pathname === "/perfil") return await responder(200, TIPOS[".html"], `<!doctype html><meta charset="utf-8"><title>Entrando</title><script type="module">import { voltar } from "/bancada/conta.js"; location.replace(voltar())</script>`) // the site's page, as far as signing in goes
+    if (pathname === "/medida" && req.method === "POST") {
+      let corpo = ""; for await (const b of req) { corpo += b; if (corpo.length > 2e4) return await responder(413, "text/plain", "") }
+      const m = JSON.parse(corpo); if (!/^\d{14}$/.test(m.sessao)) return await responder(400, "text/plain", "")
+      await mkdir(MEDIDAS, { recursive: true }); await appendFile(join(MEDIDAS, m.sessao + ".jsonl"), JSON.stringify(m) + "\n")
+      return await responder(200, "text/plain", "")
+    }
     if (pathname === "/lives.json") { // the lives the cinema shows: what the site already has of each
       const pasta = join(AQUI, "../../../content/lives"), dias = (await readdir(pasta)).filter((f) => /^\d{4}-\d\d-\d\d\w*\.json$/.test(f)).sort().reverse().slice(0, 16)
       const lives = await Promise.all(dias.map(async (f) => { const j = JSON.parse(await readFile(join(pasta, f), "utf8")); return { dia: j.date, video: j.video, dura: j.length, titulo: j.youtube?.title ?? j.youtube?.titulo ?? j.summary?.pt?.split(/[.:]/)[0] ?? j.date } }))
