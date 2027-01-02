@@ -6,6 +6,7 @@ import { join } from "node:path"
 import { criarAvisos } from "./avisos.mjs"
 import { criarCanal } from "./canal.mjs"
 import { criarSigma, criarTwitch, fichaDeTeste } from "./identidade.mjs"
+import { criarPerfis } from "./perfis.mjs"
 import { PADRAO, criarServidor } from "./rede.mjs"
 
 const E = process.env
@@ -20,11 +21,13 @@ const canal = clientId && E.MUNDO_CANAL_ID && arquivo && existsSync(arquivo) ? c
 if (proxy && !canal) throw new Error("Com o mundo aberto, faltam MUNDO_TWITCH_CLIENTE, MUNDO_CANAL_ID e a chave do canal (autorizar.mjs).")
 if (clientId && !canal) avisar("Sem a chave do canal: entra qualquer conta da Twitch, seguindo ou não, e ninguém é dono.")
 let servidor = null
+const perfis = E.MUNDO_PERFIL_API ? criarPerfis({ perfil: E.MUNDO_PERFIL_API, sigma: E.MUNDO_SIGMA_API }) : undefined
+const perfilDe = async (_, login) => (await perfis([login])).get(login)
 // the made-up accounts never work with Twitch on, and Twitch is always on where the world is open to others
-const identificar = clientId ? criarTwitch({ clientId, canal, conhece: (conta) => Boolean(servidor.contas.de(conta).primeira), lembrados: { tem: (c) => servidor.registro.banidos.has(c), por: (c, sim) => servidor.registro.banir(c, sim) }, ...(E.MUNDO_SIGMA_API && { sigmaDe: criarSigma({ api: E.MUNDO_SIGMA_API }) }) }) : fichaDeTeste
+const identificar = clientId ? criarTwitch({ clientId, canal, conhece: (conta) => Boolean(servidor.contas.de(conta).primeira), lembrados: { tem: (c) => servidor.registro.banidos.has(c), por: (c, sim) => servidor.registro.banir(c, sim) }, ...(perfis && { perfilDe }), ...(E.MUNDO_SIGMA_API && { sigmaDe: criarSigma({ api: E.MUNDO_SIGMA_API }) }) }) : perfis ? async (f) => { const r = await fichaDeTeste(f); return r && { ...r, ...(await perfilDe(null, r.nome).catch(() => null)) } } : fichaDeTeste
 
 servidor = criarServidor({
-  identificar, proxy, pasta, avisar, dono: canal && `tw:${canal.canal}`,
+  identificar, perfis, proxy, pasta, avisar, dono: canal && `tw:${canal.canal}`,
   origens: E.MUNDO_ORIGENS?.split(",").map((o) => o.trim()) ?? PADRAO.origens,
   chaveAdmin: E.MUNDO_ADMIN_CHAVE || null,
   limiteMes: numero("MUNDO_LIMITE_GB", 1000) * 1e9,

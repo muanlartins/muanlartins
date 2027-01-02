@@ -10,7 +10,9 @@ acontece na live acontece lá dentro, pra quem assiste pela Twitch e pra quem es
 3. **O mesmo controle.** O painel de hoje manda no lugar do mundo, com os mesmos botões e recados. Redesenhar os painéis vem depois, com tudo já no mundo.
 4. **Visitar o mundo na live** é jogo como outro qualquer: o navegador do Luan na tela e a câmera dele ligada. Não precisa de cena nova.
 5. **O chat da Twitch aparece no mundo**, mas o mundo tem chat próprio, de texto e de voz, com canal global e canal de perto. Ninguém é
-   teleportado porque falou: quem só está na Twitch e quem está no mundo são duas presenças diferentes.
+   teleportado porque falou.
+   **Cada pessoa é um personagem só** (Luan, 2027-01-02). Quem está na Twitch aparece sozinho no lugar que a live mostra e obedece ao chat. Quem entra no mundo
+   toma conta dele, e pode soltar de volta ("Seguir a live", tecla L): aí ele vai aonde a live for e faz o que o chat mandar, até a pessoa andar ou levantar.
 6. **O som é do lugar**, com imersão de jogo, e sai também na live.
 
 ## Como um lugar vira cena
@@ -40,10 +42,11 @@ O passo a passo, igual pra cada um:
 | Cortina, letreiro, luz que apaga, câmera do Luan, cartaz da sessão | pronto |
 | Agito da plateia | pronto; levanta todo mundo, sem separar por time |
 | Sons de cortina, projetor, intervalo e torcida | pronto, feitos no mundo; ninguém ouviu ainda |
-| Quem fala no chat se vira, com balão e refletor | falta: passo 2 |
-| `!torco`, as duas torcidas e o cabo de guerra | falta: passo 2 |
-| Painel da RLCS no cartaz | falta: passo 2 |
-| A plateia ser a torcida de verdade | falta: passo 2; hoje são 24 lugares com gente de exemplo |
+| Quem fala no chat se vira, com balão e refletor | pronto: levanta, vira pra câmera e fala, com emotes; linha apagada por moderador some. Falta o refletor |
+| `!pula`, `!danca`, `!comemora`, `!ola`, `!grito`, lanches (`!pipoca @fulano`) | pronto, sem o lanche na mão. Faltam `!banheiro`, `!soneca`, `!brinde`, `!bola`, os do camarote e a comemoração escolhida no perfil |
+| `!torco`, as duas torcidas e o cabo de guerra | falta; só a sessão da RLCS usa |
+| Painel da RLCS no cartaz | falta, junto com o `!torco` |
+| A plateia ser a torcida de verdade | pronto, com o personagem do perfil de cada um. São 24 lugares: sentam os que falaram há menos tempo e os de mais Σ |
 | Brilho da cor da sessão em volta da tela | falta, pequeno |
 
 **Quem está no mundo** vê a mesma cortina, a mesma etapa e o mesmo vídeo. Canal da Twitch e vídeo do YouTube passam direto. Janela, página, arquivo e fita
@@ -106,9 +109,9 @@ novo, pensado como quem opera um lugar e não uma cena: onde estou, que câmera 
 
 Um por vez, cada um aprovado antes do próximo.
 
-1. **Cinema com o painel de hoje.** Feito em 2027-01-02, pra ver.
-2. **A torcida de verdade dentro do mundo.** O personagem de cada pessoa do chat sentado no Cinema, com balão, comando e `!torco`. Serve a todos os
-   lugares, por isso vem antes deles. Precisa da sessão 4.
+1. **Cinema com o painel de hoje.** Feito em 2027-01-02; o Luan viu e é essa a ideia.
+2. **A torcida de verdade dentro do mundo.** O personagem de cada pessoa do chat sentado no Cinema, com balão e comando. Serve a todos os
+   lugares com assento, por isso vem antes deles. Feito em 2027-01-02, pra ver; o que falta está na tabela do Cinema.
 3. **Visitar o mundo na live.** Navegador e câmera, medido com o OBS e o Rocket League abertos. Precisa de um teste do Luan, fora do ar.
 4. **Lugares em que o Luan não está recortado dentro do cenário:** Teatro, Ringue, Festa, Podcast, Jogos, Análise, Oficina.
 5. **Lugares com o Luan dentro:** Terapia, Respiração, Aula, Tribunal. Aqui o encaixe da câmera dele é o trabalho.
@@ -121,6 +124,7 @@ Um por vez, cada um aprovado antes do próximo.
 
 ## Falta medir ou ver
 
+- A torcida com o chat de verdade numa live: até aqui as mensagens foram simuladas, com pessoas e personagens reais.
 - A página do Cinema dentro do OBS, com o som e a Twitch de verdade tocando. Até aqui foi só um Chromium sem janela: pronta em 4 s, perto de 5 ms por
   quadro com 24 pessoas.
 - Com o Rocket League aberto ao mesmo tempo.

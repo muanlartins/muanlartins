@@ -111,7 +111,7 @@ function molde(url) {
     const pintura = new THREE.Texture(imagem)
     Object.assign(pintura, { flipY: false, colorSpace: THREE.NoColorSpace, anisotropy: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, needsUpdate: true })
     return { cab, geos, pintura }
-  })())
+  })().catch((e) => { moldes.delete(url); throw e })) // asked for again, it may come
   return moldes.get(url)
 }
 

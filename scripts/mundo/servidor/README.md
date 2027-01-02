@@ -144,7 +144,13 @@ Também há `GET /admin/pessoas` e `GET /admin/estado`, com a mesma chave. `expu
 
 `POST /admin/cinema` diz o que passa no cinema: `{sessao, etapa, conteudo, agito}`, repetido a cada 20 s pela página da live, ou `null` pra encerrar. Todo mundo
 recebe `{t:"cinema", sessao}`, e quem chega depois recebe junto da `sala`. Sem notícia por um minuto, a sessão acaba. Só canal da Twitch e vídeo do YouTube
-passam; o resto vira "a live do canal" (`cinema.js`). É a única rota de admin que um navegador pode chamar, e só dos endereços de `MUNDO_ORIGENS`.
+passam; o resto vira "a live do canal" (`cinema.js`). Ela e `/admin/torcida` são as únicas rotas de admin que um navegador pode chamar, e só dos endereços de `MUNDO_ORIGENS`.
+
+`POST /admin/torcida` diz quem está no chat e o que falou: `{lugar, pessoas:[{login, id, ha}], falas:[{login, id, texto, emotes, m}], apagar:[{m} | {login, segundos} |
+{todos}]}`; `lugar: null` encerra, e um minuto sem notícia também (`torcida.mjs`). Cada um vira uma pessoa do mundo sentada ali, sem conexão própria e fora da conta
+de vagas. Quem entra com a mesma conta assume o corpo. `{t:"automatico", sim}` solta ou retoma os comandos; andar, levantar ou ir a outro lugar também retoma.
+Saem daqui `fala`, `faz`, `ola`, `calou`, `live` e `automatico`. Os personagens, o Σ e o grito vêm de `MUNDO_PERFIL_API` e `MUNDO_SIGMA_API`; sem elas, cada um é o
+padrão do próprio nome. As regras de quem é desenhado são as do site: `perfis.mjs` usa `public/stream/torcedor3d/elenco.js`, que vai junto no dia de publicar.
 
 ## Trocar quem diz quem é
 

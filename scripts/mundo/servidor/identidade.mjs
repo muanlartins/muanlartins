@@ -59,7 +59,7 @@ export function criarTwitch({ clientId, canal = null, conhece = () => false, per
       if (fora) return { banido: true }
       if (segue === false) return { visita: "seguir" }
     }
-    const [perfil, sigma] = await Promise.all([perfilDe(d.user_id).catch(() => null), sigmaDe(d.login).catch(() => null)])
+    const [perfil, sigma] = await Promise.all([perfilDe(d.user_id, d.login).catch(() => null), sigmaDe(d.login).catch(() => null)])
     return { conta, nome: d.login, visual: perfil?.visual ?? `KP:${d.login}`, sigma, ...(canal && { dono: d.user_id === canal.canal }), rever: async () => (await conferir(ficha))?.user_id === d.user_id }
   }
 }

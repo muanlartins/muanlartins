@@ -7,6 +7,8 @@ import { criarRotina, lugaresDoMirante, lugaresDoMundo } from "./rotina.js"
 const volta = (d) => Math.atan2(Math.sin(d), Math.cos(d))
 export const MODELOS = 28 // the sample residents baked so far: gente/g0…g27
 
+/** From the body as it was modelled to how tall it stands here, hat and all (measured on the picture). */
+const ALTURA = 0.76
 export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, novaLuz, acender, trem, eu = false, sozinhos = false }) {
   const mov = await carregarMovimentos("/modelos/movimentos.mundo")
   if (mov.clipes.nadar) mov.clipes.nadar.piso = mov.clipes.boiar.piso // a swimmer's and a floater's feet hang from the same water
@@ -21,9 +23,10 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
 
   // where people are being put: the islands, or the room one is in
   const palco = { cena, acender, chao }
+  /** `modelo`: a sample resident's name, or the address of somebody's own body. */
   async function nova(modelo) {
-    const luz = novaLuz(), g = await criarPessoa(`/modelos/gente/${modelo}.mundo`, mov, { luz })
-    const p = { g, luz, raiz: g.raiz, x: 0, z: 0, y: 0, giro: 0, altura: g.altura * 1.62, solto: 0, naLuz: [1e9, 0] }
+    const luz = novaLuz(), g = await criarPessoa(modelo.startsWith("/") ? modelo : `/modelos/gente/${modelo}.mundo`, mov, { luz })
+    const p = { g, luz, raiz: g.raiz, x: 0, z: 0, y: 0, giro: 0, altura: g.altura * ALTURA, solto: 0, naLuz: [1e9, 0] }
     palco.cena.add(g.raiz); p.dentro = palco.cena !== cena
     return p
   }
@@ -38,7 +41,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
     g.raiz.visible = de.raiz.visible; g.raiz.position.copy(de.raiz.position); g.raiz.rotation.copy(de.raiz.rotation)
     for (const o of [...de.raiz.children]) g.raiz.add(o)
     de.raiz.parent?.add(g.raiz); de.raiz.removeFromParent()
-    Object.assign(p, { g, raiz: g.raiz, altura: g.altura * 1.62, naLuz: [1e9, 0], modelo: null })
+    Object.assign(p, { g, raiz: g.raiz, altura: g.altura * ALTURA, naLuz: [1e9, 0], modelo: null })
     if (de.ultimo) g.tocar(de.ultimo[0], { ...de.ultimo[1], mistura: 0 })
     g.falando = de.falando
   }
@@ -49,7 +52,7 @@ export async function criarMoradores({ cena, chao, rua, giroDaRua, quantos, nova
   }
   /** Puts someone where their numbers say. */
   function assentar(p) {
-    p.raiz.position.set(p.x, p.y, p.z); p.raiz.rotation.set(p.tomba ?? 0, p.giro, p.rola ?? 0, "YXZ")
+    p.raiz.position.set(p.x, p.y + (p.acima ?? 0), p.z); p.raiz.rotation.set(p.tomba ?? 0, p.giro, p.rola ?? 0, "YXZ")
     if (Math.hypot(p.x - p.naLuz[0], p.z - p.naLuz[1]) > 0.3) { p.naLuz = [p.x, p.z]; palco.acender(p.luz, p.x, p.z) }
   }
   /** Standing still, or afloat. */

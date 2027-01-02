@@ -22,8 +22,9 @@ sem placa de vídeo. O modo "light", com o essencial do site pra quem não abre 
 
 ## 3. O mundo na live
 **Começada em 2027-01-02.** Não é uma cena a mais: cada cena da live vira um lugar do mundo, com o controle que já tem. O mapa completo e os 11 passos
-estão em [live.md](live.md). Feito o primeiro: o Cinema, comandado pelo painel de hoje e visto igual por quem está no mundo. Falta o Luan ver, e abrir no OBS
-fora do ar. O próximo passo, a torcida de verdade dentro do mundo, encosta na sessão 4.
+estão em [live.md](live.md). Feito o primeiro: o Cinema, comandado pelo painel de hoje e visto igual por quem está no mundo. Feito também o segundo: a
+torcida de verdade sentada no Cinema, obedecendo ao chat, e quem entra no mundo assume o próprio personagem ou o deixa seguir a live. Falta o Luan ver, e abrir
+no OBS fora do ar.
 **Cuidado especial:** o desempenho com o jogo aberto.
 
 ## 4. Casas, bichos e personagens

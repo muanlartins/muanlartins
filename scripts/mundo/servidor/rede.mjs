@@ -26,17 +26,20 @@ export const PADRAO = {
   filaCheia: 16 * 1024, filaMorta: 256 * 1024, filaCheiaPor: 10e3,
   varredura: 1000,
   dono: null, // the channel's account
+  perfis: undefined, // what the site knows of whoever is in the live's chat (perfis.mjs)
   avisos: null, // { denuncia, aviso }: where Luan hears about it (avisos.mjs)
   banidos: null, // async (accounts) => Set of the ones banned from the channel
   banidosCada: 2 * 60e3, reverCada: 50 * 60e3, // Twitch asks for every token to be checked each hour
 }
+/** What the live's own page tells the world, with the key. */
+const DA_LIVE = new Set(["/admin/cinema", "/admin/torcida"])
 const PEQUENA = 512 // bytes: every message but a house, and the most a stranger can send
 
 export function criarServidor(opcoes = {}) {
   const cfg = { ...PADRAO, ...opcoes }, { identificar } = cfg
   const agora = () => performance.now()
   const registro = new Registro(cfg.pasta), contas = new Contas(cfg.pasta)
-  const mundo = new Mundo({ registro, contas, aoDenunciar: (d) => cfg.avisos?.denuncia(d), aoErrar: (e) => (cfg.avisar ?? (() => {}))(`Erro com uma pessoa: ${e.stack}`), dono: cfg.dono, moradores: cfg.moradores, maxMembros: cfg.maxMembros, maxFantasmas: cfg.maxFantasmas, agora })
+  const mundo = new Mundo({ registro, contas, aoDenunciar: (d) => cfg.avisos?.denuncia(d), aoErrar: (e) => (cfg.avisar ?? (() => {}))(`Erro com uma pessoa: ${e.stack}`), perfis: cfg.perfis, dono: cfg.dono, moradores: cfg.moradores, maxMembros: cfg.maxMembros, maxFantasmas: cfg.maxFantasmas, agora })
   const orcamento = new Orcamento({ limite: cfg.limiteMes, arquivo: cfg.pasta && join(cfg.pasta, "bytes.json"), tls: cfg.tls, aoMudar: mudarModo })
   const avisar = cfg.avisar ?? (() => {})
   const ips = new Map(), conexoes = new Set(), soquetes = new Map() // socket → bytes already counted
@@ -47,7 +50,7 @@ export function criarServidor(opcoes = {}) {
 
   function doIp(chave) {
     let r = ips.get(chave)
-    if (!r) ips.set(chave, (r = { total: 0, tcp: 0, esperando: 0, fantasmas: 0, portas: new Balde(20, 0.5, agora()), http: new Balde(30, 1, agora()) }))
+    if (!r) ips.set(chave, (r = { total: 0, tcp: 0, esperando: 0, fantasmas: 0, portas: new Balde(20, 0.5, agora()), http: new Balde(30, 2, agora()) }))
     return r
   }
 
@@ -129,7 +132,7 @@ export function criarServidor(opcoes = {}) {
       // only the pong to this very ping counts: who sends but doesn't read is as gone as who went silent
       if (this.pingEm && t - this.pingEm > cfg.pongAte) return this.matar("sem_pong")
       if (!this.pingEm && t - this.ultimoPing > cfg.pingCada) { this.ping = randomBytes(4); this.pingEm = this.ultimoPing = t; this.escrever(quadro(PING, this.ping)) }
-      const limite = this.pessoa.fantasma ? cfg.ociosoFantasma : cfg.ociosoMembro * (this.pessoa.assento >= 0 ? 4 : 1)
+      const limite = this.pessoa.fantasma ? cfg.ociosoFantasma : cfg.ociosoMembro * (this.pessoa.automatico ? Infinity : this.pessoa.assento >= 0 ? 4 : 1)
       if (t - this.atividade > limite) return this.fechar(4004)
       if (this.rever && t - this.revisto > cfg.reverCada) { this.revisto = t; this.rever().then((vale) => { if (!vale) this.fechar(4001) }, () => { this.revisto = t - cfg.reverCada + 60e3 }) } // Twitch is down: in a minute
     }
@@ -181,9 +184,9 @@ export function criarServidor(opcoes = {}) {
     const endereco = ipDe(req, cfg.proxy)
     if (!endereco) return dizer(403, {})
     if (!doIp(chaveDoIp(endereco)).http.tirar(agora())) return dizer(429, {})
-    if (req.method === "GET" && pathname === "/estado") return dizer(200, { v: VERSAO, modo: orcamento.modo, hz: RITMO / mundo.lento, pessoas: mundo.membros.size, fantasmas: mundo.fantasmas.size, vagas: cfg.maxMembros - mundo.membros.size })
+    if (req.method === "GET" && pathname === "/estado") return dizer(200, { v: VERSAO, modo: orcamento.modo, hz: RITMO / mundo.lento, pessoas: mundo.quantos(), fantasmas: mundo.fantasmas.size, vagas: cfg.maxMembros - mundo.quantos(), torcida: mundo.torcida.figuras.size })
     // the live's page asks first whether it may send the key (the browser's own rule); only our pages hear yes, and only for this
-    if (req.method === "OPTIONS" && pathname === "/admin/cinema" && cfg.chaveAdmin && cfg.origens.includes(origin)) return res.writeHead(204, { "access-control-allow-origin": origin, "access-control-allow-headers": "x-mundo-admin, content-type", "access-control-allow-methods": "POST", "access-control-max-age": "600", vary: "origin", connection: "close" }).end()
+    if (req.method === "OPTIONS" && DA_LIVE.has(pathname) && cfg.chaveAdmin && cfg.origens.includes(origin)) return res.writeHead(204, { "access-control-allow-origin": origin, "access-control-allow-headers": "x-mundo-admin, content-type", "access-control-allow-methods": "POST", "access-control-max-age": "600", vary: "origin", connection: "close" }).end()
     if (pathname.startsWith("/admin/") && cfg.chaveAdmin && igual(req.headers["x-mundo-admin"], cfg.chaveAdmin)) return administrar(req, pathname, dizer)
     dizer(404, {})
   }
@@ -193,10 +196,11 @@ export function criarServidor(opcoes = {}) {
       return dizer(200, { modo: orcamento.modo, mes: orcamento.mes, entrada: orcamento.entrada, saida: orcamento.saida, extra: Math.round(orcamento.extra), limite: orcamento.limite, conexoes: conexoes.size, ...numeros })
     }
     if (req.method === "GET" && pathname === "/admin/pessoas") return dizer(200, [...mundo.membros.values()].map((p) => ({ i: p.i, conta: p.conta, nome: p.nome, sala: p.sala.id })))
-    if (req.method !== "POST" || !["/admin/expulsar", "/admin/cinema"].includes(pathname)) return dizer(404, {})
+    if (req.method !== "POST" || pathname !== "/admin/expulsar" && !DA_LIVE.has(pathname)) return dizer(404, {})
     let corpo = ""
-    try { for await (const d of req) if ((corpo += d).length > 1000) return req.destroy(); corpo = JSON.parse(corpo) } catch { return dizer(400, { erro: "JSON inválido" }) }
+    try { for await (const d of req) if ((corpo += d).length > (pathname === "/admin/torcida" ? 64e3 : 1000)) return req.destroy(); corpo = JSON.parse(corpo) } catch { return dizer(400, { erro: "JSON inválido" }) }
     if (pathname === "/admin/cinema") return mundo.passarNoCinema(corpo) ? dizer(200, { sessao: mundo.cinema }) : dizer(400, { erro: "Não é uma sessão." })
+    if (pathname === "/admin/torcida") return mundo.torcida.ouvir(corpo) ? dizer(200, { lugar: mundo.torcida.lugar, sentados: mundo.torcida.figuras.size }) : dizer(400, { erro: "Não é a torcida." })
     const conta = corpo?.conta ?? mundo.membros.get(corpo?.i)?.conta, horas = corpo?.horas ?? 24
     if (typeof conta !== "string" || !(horas > 0 && horas <= 24 * 3650)) return dizer(400, { erro: "Manda conta ou i, e horas." })
     dizer(200, { conta, horas, estava: mundo.expulsar(conta, horas) })

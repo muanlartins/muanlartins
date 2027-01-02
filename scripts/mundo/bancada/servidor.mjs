@@ -7,6 +7,7 @@ import { extname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { gzip } from "node:zlib"
+import { criarForno } from "../assar/forno.mjs"
 
 const AQUI = fileURLToPath(new URL(".", import.meta.url))
 const PUBLICO = join(AQUI, "../../../public")
@@ -20,6 +21,8 @@ const MEDIDAS = process.env.MUNDO_MEDIDAS ?? join(process.env.HOME, ".local/shar
 const guardados = new Map()
 const apertados = new Map() // squeezed once, as the site's CDN will
 const apertar = promisify(gzip)
+
+const PORTA = Number(process.argv[2] ?? 8190), corpo = criarForno({ modelos: MODELOS, porta: PORTA })
 
 createServer(async (req, res) => {
   const { pathname, search } = new URL(req.url, "http://x")
@@ -39,6 +42,7 @@ createServer(async (req, res) => {
       await mkdir(MEDIDAS, { recursive: true }); await appendFile(join(MEDIDAS, m.sessao + ".jsonl"), JSON.stringify(m) + "\n")
       return await responder(200, "text/plain", "")
     }
+    if (pathname.startsWith("/gente/")) { const c = await corpo(new URLSearchParams(search).get("de")); return await responder(c ? 200 : 404, "application/octet-stream", c ?? "") } // somebody's own character, baked when it's new
     if (pathname === "/lives.json") { // the lives the cinema shows: what the site already has of each
       const pasta = join(AQUI, "../../../content/lives"), dias = (await readdir(pasta)).filter((f) => /^\d{4}-\d\d-\d\d\w*\.json$/.test(f)).sort().reverse().slice(0, 16)
       const lives = await Promise.all(dias.map(async (f) => { const j = JSON.parse(await readFile(join(pasta, f), "utf8")); return { dia: j.date, video: j.video, dura: j.length, titulo: j.youtube?.title ?? j.youtube?.titulo ?? j.summary?.pt?.split(/[.:]/)[0] ?? j.date } }))
@@ -59,7 +63,7 @@ createServer(async (req, res) => {
       const g = guardados.get(chave)
       return await responder(g.code, g.tipo, g.corpo)
     }
-    const dosDois = /^\/servidor\/(lugares|assentos|trens|protocolo|cinema|bichos)\.js$/.exec(pathname); if (dosDois) return await responder(200, TIPOS[".js"], await readFile(join(AQUI, "../servidor", dosDois[1] + ".js"))) // what both sides read
+    const dosDois = /^\/servidor\/(lugares|assentos|trens|protocolo|cinema|torcida|bichos)\.js$/.exec(pathname); if (dosDois) return await responder(200, TIPOS[".js"], await readFile(join(AQUI, "../servidor", dosDois[1] + ".js"))) // what both sides read
     const raiz = pathname.startsWith("/bancada/") ? AQUI : pathname.startsWith("/assar/") ? join(AQUI, "../assar") : pathname.startsWith("/aincrad/") ? join(AQUI, "../aincrad") : pathname.startsWith("/modelos/") ? MODELOS : pathname.startsWith("/marca/") ? join(AQUI, "../../../brand/logo") : PUBLICO
     const rel = normalize(decodeURIComponent(pathname.replace(/^\/(bancada|assar|aincrad|modelos|marca)\//, "/")))
     if (rel.includes("..")) return await responder(403, "text/plain", "")

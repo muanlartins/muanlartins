@@ -178,6 +178,8 @@ site, pra quem não aguenta. Aparelho de teste: Galaxy S24 Ultra; o mais fraco a
 | `bancada/visual.js`, `texturas/` | luz, pintura, céu, grama, bloom |
 | `blender/`, `assar/` | os modelos, e o que se tira deles |
 | `aincrad/` | a torre |
+| `bancada/plateia.js`, `servidor/torcida.mjs`, `perfis.mjs` | o chat da Twitch virando gente no lugar da live |
+| `assar/forno.mjs`, `forno.js` | assa o personagem de cada pessoa na primeira vez que alguém a vê, e guarda em `modelos/gente/feitos/` |
 
 ## Rodar
 

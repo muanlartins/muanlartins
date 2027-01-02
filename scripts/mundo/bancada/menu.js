@@ -1,6 +1,7 @@
 // The world's quick menu: every page of the site as a shortcut to its place, opened with M wherever one is.
 // It draws and listens; what happens in the world is `mundo`'s (mundo.js). Everything in it works with the mouse, a
 // finger or the keyboard alone: arrows walk the icons and the panel, Enter picks, Escape steps back.
+import { MAX_BALOES, encherBalao, separarBaloes } from "/stream/baloes.js"
 import { icone } from "./icones.js"
 
 const ICONES = [["eu", "Eu"], ["mapa", "Mapa"], ["torcida", "Torcida"], ["falar", "Falar"], ["live", "Live"], ["ajustes", "Ajustes"]]
@@ -183,8 +184,22 @@ export function criarMenu({ mundo, som, eu, forma = "losango" }) {
       if (!e) { e = el(`<div class="nome${p.eu ? " eu" : ""}"><img src="${R(p.sigma).emblema}" alt="">${esc(p.nome)}</div>`); e.quem = p; etiquetas.set(i, e); nomes.append(e) }
       e.hidden = false; e.style.transform = `translate(${em[0].toFixed(1)}px, ${em[1].toFixed(1)}px)`
     },
-    falar(i, texto) { baloes.get(i)?.e.remove(); const e = el(`<div class="balao"><div>${esc(texto)}</div></div>`); nomes.append(e); baloes.set(i, { e, ate: performance.now() + 4200 }) },
-    balao(i, em) { const b = baloes.get(i); if (!b) return; if (performance.now() > b.ate) { b.e.remove(); baloes.delete(i); return } b.e.hidden = !em; if (em) b.e.style.transform = `translate(${em[0].toFixed(1)}px, ${em[1].toFixed(1)}px)` },
+    /** A line over somebody's head. `e`: Twitch's emotes · `m`: the message, for a moderator to take back. */
+    falar(i, texto, { e: emotes = "", m = "", dura = 4.2 } = {}) {
+      baloes.get(i)?.e.remove(); baloes.delete(i)
+      const e = el(`<div class="balao"><div></div></div>`), d = e.firstChild; encherBalao(d, texto, emotes, { max: 160 }); nomes.append(e)
+      baloes.set(i, { e, m, ate: performance.now() + dura * 1000, l: d.offsetWidth, a: d.offsetHeight })
+      if (baloes.size > MAX_BALOES + 3) { const [k, b] = baloes.entries().next().value; b.e.remove(); baloes.delete(k) }
+    },
+    /** Takes lines back: the message `m`, whoever is at `i`, or all of them. */
+    calar({ m, i }) { for (const [k, b] of baloes) if (m ? b.m === m : i !== undefined ? k === i : b.m !== "") { b.e.remove(); baloes.delete(k) } },
+    balao(i, em) { const b = baloes.get(i); if (!b) return; if (performance.now() > b.ate) { b.e.remove(); baloes.delete(i); return } b.e.hidden = !em; b.em = em },
+    /** After everybody's place is known: the oldest line stays over its head and the others make room. */
+    separar(topo = 8) {
+      const vistos = [...baloes.values()].filter((b) => b.em), caixas = vistos.map((b) => ({ x: Math.max(8, Math.min(innerWidth - b.l - 8, b.em[0] - b.l / 2)), y: b.em[1] - b.a - 12, w: b.l, h: b.a }))
+      separarBaloes(caixas, { topo, base: innerHeight - 8, folga: 12 })
+      caixas.forEach((c, k) => { const { e, em } = vistos[k]; e.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px)`; e.style.setProperty("--bico", `${Math.max(14, Math.min(c.w - 14, em[0] - c.x)).toFixed(0)}px`) })
+    },
   }
   return api
 }

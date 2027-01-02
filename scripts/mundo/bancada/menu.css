@@ -45,8 +45,8 @@
 .nome img { width: 16px; height: 16px; object-fit: contain }
 .nome.eu { background: var(--klein) }
 .balao { position: absolute; left: 0; top: 0; will-change: transform; z-index: 2 }
-.balao div { position: relative; translate: -50% calc(-100% - 12px); padding: 9px 16px; background: var(--papel); font-size: 17px; font-weight: 500; white-space: nowrap; animation: salta .4s var(--sai); filter: drop-shadow(0 4px 10px rgb(0 20 71 / .3)) }
-.balao div::after { content: ""; position: absolute; left: 50%; top: 100%; width: 16px; height: 9px; margin-left: -8px; background: var(--papel); clip-path: polygon(0 0, 100% 0, 50% 100%) }
+.balao div { position: relative; width: max-content; max-width: min(360px, 80vw); padding: 9px 16px; background: var(--papel); font-size: 17px; line-height: 1.25; font-weight: 500; overflow-wrap: anywhere; animation: salta .4s var(--sai); filter: drop-shadow(0 4px 10px rgb(0 20 71 / .3)) }
+.balao div::after { content: ""; position: absolute; left: var(--bico, 50%); top: 100%; width: 16px; height: 9px; margin-left: -8px; background: var(--papel); clip-path: polygon(0 0, 100% 0, 50% 100%) }
 @keyframes salta { from { opacity: 0; scale: .6; transform-origin: 50% 100% } 60% { scale: 1.06 } }
 
 /* arriving: the place's name across the middle */
@@ -213,3 +213,10 @@ html:has(.na-live), body.na-live { background: transparent } .na-live #tela > .n
 .fala .ouvir { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } .fala .seguir { transition: opacity .2s; opacity: .55 } .fala.pronta .seguir { opacity: 1; animation: espera 1.3s .25s ease-in-out infinite } .fala .seguir:hover { opacity: 1 }
 @keyframes espera { 50% { translate: 0 -4px } }
 @media (prefers-reduced-motion: reduce) { .fala.pronta .seguir { animation: none } }
+/* on the live, read from a sofa: bigger */
+.na-live .balao div { max-width: 460px; padding: 12px 20px; font-size: 26px }
+/* following the live, or at the controls */
+#tela .seguir { --k: 12px; position: absolute; left: 50%; bottom: 84px; translate: -50% 0; height: 44px; padding: 0 20px; background: rgb(0 20 71 / .82); color: var(--papel); font-weight: 500; white-space: nowrap; pointer-events: auto }
+#tela .seguir:hover { background: var(--klein) } #tela .seguir[aria-pressed="true"] { background: var(--klein) } .seguir kbd { margin-left: 10px; font: 500 13px/1 "Space Grotesk"; opacity: .7 }
+@media (pointer: coarse) { .seguir kbd { display: none } }
+@media (max-width: 760px) { #tela .seguir { bottom: max(156px, calc(env(safe-area-inset-bottom) + 156px)); font-size: 15px } }
