@@ -81,8 +81,9 @@
 
       Credits: with the same sign-in (and the scopes moderator:read:followers, channel:read:subscriptions and
       bits:read; a token from before them asks to connect again), the dock hears the day's follows, subs (new, resubs,
-      gifted), gifts, bits and raids over the same EventSub socket, and asks Twitch for the day's follows when it
-      opens, so a follow while it was closed still counts. The day (Brasília's) is kept in the dock's storage and goes
+      gifted), gifts, bits and raids over the same EventSub socket. Follows it also reads from Twitch's list, when it
+      opens and every 5 s on the air, as the events miss some (2027-01-01); one that Twitch's own alert left out goes
+      on screen in pix.html's band (`live:na-tela`). The day (Brasília's) is kept in the dock's storage and goes
       to encerramento.html, the "Fim" scene's board of who watched, as the event "muanlartins-creditos": every 5 s, like
       Partidas, and right as Fim goes on air. Each one is also a notice in the Presença dock (stream.js `anotarAviso`).
     -->
@@ -980,11 +981,18 @@
       }
 
       const form = (url, fields) =>
-        fetch(url, { method: "POST", body: new URLSearchParams({ client_id: CLIENT_ID, ...fields }) }).then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) }))
+        fetch(url, { method: "POST", body: new URLSearchParams({ client_id: CLIENT_ID, ...fields }) }).then(async (r) => ({ ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) }))
 
-      async function refreshToken() {
+      // One at a time: a public client's refresh token works once, so two calls that hit a 401 together would sign the
+      // dock out.
+      let renovando = null
+      const refreshToken = () => (renovando ??= renovar().finally(() => (renovando = null)))
+      async function renovar() {
         if (!tw.refresh) return false
-        const { ok, body } = await form("https://id.twitch.tv/oauth2/token", { grant_type: "refresh_token", refresh_token: tw.refresh })
+        const r = await form("https://id.twitch.tv/oauth2/token", { grant_type: "refresh_token", refresh_token: tw.refresh }).catch(() => null)
+        // No answer, or Twitch's own trouble: the token may still be good, the next call tries again.
+        if (!r || r.status >= 500 || r.status === 429) return false
+        const { ok, body } = r
         if (!ok) {
           // A public client's refresh token lasts 30 days: past that, sign in again.
           Object.assign(tw, { token: null, refresh: null })
@@ -999,12 +1007,15 @@
       /** Calls Helix, refreshing the token once when it has expired. Returns the JSON body, or null. */
       async function helix(method, path, body, retried = false) {
         if (!tw.token) return null
+        const usado = tw.token
         const r = await fetch(HELIX + path, {
           method,
-          headers: { "Client-Id": CLIENT_ID, Authorization: `Bearer ${tw.token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+          headers: { "Client-Id": CLIENT_ID, Authorization: `Bearer ${usado}`, ...(body ? { "Content-Type": "application/json" } : {}) },
           body: body ? JSON.stringify(body) : undefined,
-        })
-        if (r.status === 401 && !retried && (await refreshToken())) return helix(method, path, body, true)
+          signal: AbortSignal.timeout(15000),
+        }).catch(() => null)
+        if (!r) return null
+        if (r.status === 401 && !retried && (tw.token !== usado || (await refreshToken()))) return helix(method, path, body, true)
         if (r.status === 204) return {}
         const json = await r.json().catch(() => ({}))
         if (!r.ok) {
@@ -1043,7 +1054,12 @@
         if (!tw.token) return twStatus("Twitch desconectada: conecte abaixo")
         const me = await helix("GET", "/users")
         tw.user = me?.data?.[0]
-        if (!tw.user) return twStatus("Twitch desconectada: conecte abaixo")
+        if (!tw.user) {
+          if (!tw.token) return twStatus("Twitch desconectada: conecte abaixo")
+          // Signed in, but Twitch didn't answer (the network still waking up with the PC): again in a while.
+          setTimeout(startTwitch, 10000)
+          return twStatus("Twitch sem resposta: tentando de novo")
+        }
         await checarEscopos()
         seguidoresDeHoje()
         seguidoresAoSite()
@@ -1209,6 +1225,16 @@
         events = ws
         let alive = null
         let keepalive = 30
+        // What Twitch refused (or took back) is asked for again, waiting longer each time, while this socket is the one.
+        let espera = 15000
+        const assinar = async (tipos, transport) => {
+          const faltam = []
+          for (const t of tipos) if (!(await helix("POST", "/eventsub/subscriptions", { type: t[0], version: t[1], condition: t[2], transport }))) faltam.push(t)
+          if (!faltam.length) return resumo()
+          creditosStatus(`A Twitch não aceitou avisar de ${faltam.map(([t]) => t).join(", ")}. Tentando de novo.`)
+          setTimeout(() => events === ws && assinar(faltam, transport), espera)
+          espera = Math.min(espera * 2, 5 * 60000)
+        }
         // Twitch sends something at least every keepalive seconds; silence past that means the socket is dead.
         const watchdog = () => {
           clearTimeout(alive)
@@ -1220,32 +1246,27 @@
           if (type === "session_welcome") {
             keepalive = payload.session.keepalive_timeout_seconds ?? 30
             watchdog()
+            const transport = { method: "websocket", session_id: payload.session.id }
+            ws.transporte = transport
             // A reconnect carries the subscription over: only a fresh session needs it.
             if (previous && url !== "wss://eventsub.wss.twitch.tv/ws") return previous.close()
-            const transport = { method: "websocket", session_id: payload.session.id }
-            const sub = await helix("POST", "/eventsub/subscriptions", {
-              type: "channel.channel_points_custom_reward_redemption.add",
-              version: "1",
-              condition: { broadcaster_user_id: tw.user.id },
-              transport,
-            })
-            if (!sub) twStatus("Twitch: não deu para ouvir os resgates")
-            if (!escoposOk) return
-            const falhas = []
-            for (const [tipo, version, condition] of EVENTOS_CREDITOS(tw.user.id)) {
-              if (!(await helix("POST", "/eventsub/subscriptions", { type: tipo, version, condition, transport }))) falhas.push(tipo)
-            }
-            if (falhas.length) creditosStatus(`Créditos: não deu para ouvir ${falhas.join(", ")}`)
+            const resgates = ["channel.channel_points_custom_reward_redemption.add", "1", { broadcaster_user_id: tw.user.id }]
+            await assinar([resgates, ...(escoposOk ? EVENTOS_CREDITOS(tw.user.id) : [])], transport)
           } else if (type === "session_keepalive") {
             watchdog()
           } else if (type === "notification") {
             watchdog()
             if (metadata.subscription_type === "channel.channel_points_custom_reward_redemption.add") redeemed(payload.event)
             else creditar(metadata.subscription_type, payload.event)
+          } else if (type === "revocation") {
+            watchdog()
+            const { type: tipo, version, condition } = payload.subscription
+            if (ws.transporte) setTimeout(() => events === ws && assinar([[tipo, version, condition]], ws.transporte), 5000)
           } else if (type === "session_reconnect") {
             listen(payload.session.reconnect_url)
           }
         }
+        watchdog() // one that never says welcome, too
         ws.onclose = () => {
           clearTimeout(alive)
           if (events !== ws || !tw.token) return
@@ -1310,31 +1331,63 @@
 
       // Which scopes the token has: one from before the credits lacks three, and only signing in again adds them.
       async function checarEscopos() {
-        const r = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: `OAuth ${tw.token}` } }).catch(() => null)
+        let r = null
+        // Without an answer we'd take the scopes for missing and hear nobody: ask until there is one.
+        while (tw.token && !(r = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: `OAuth ${tw.token}` } }).catch(() => null))) await wait(5000)
         const v = r?.ok ? await r.json() : null
         escoposOk = Boolean(v && SCOPES_CREDITOS.every((s) => v.scopes?.includes(s)))
         resumo()
       }
 
-      // Today's follows from Twitch's list (newest first), for the ones that came while the dock was closed.
+      // Follows come from Twitch's own list, read every 5 s on the air (each 5 min off it). Its events aren't enough: on
+      // 2027-01-01 they brought one of the live's ten follows, and its Alerts Box, on the same events, showed the same
+      // one; the other nine were only in the list, read every 5 min then. A follow from the list that Twitch says nothing
+      // about in ESPERA_TWITCH goes on screen by us (pix.html, through `live:na-tela`), so it's never shown by both
+      // unless Twitch's comes after that.
+      const ESPERA_TWITCH = 6000
+      const NA_TELA_MS = 10 * 60000 // older than this (the dock was closed) it's only in the Presença dock
+      const pelaTwitch = new Set() // logins whose follow Twitch's event brought
+      let lendoSeguidores = false
+      let seguidoresLidos = 0
       async function seguidoresDeHoje() {
-        if (!tw.user || !escoposOk) return
-        const r = await helix("GET", `/channels/followers?broadcaster_id=${tw.user.id}&first=100`)
-        hojeEmDia()
-        let novos = 0
-        for (const f of r?.data ?? []) {
-          if (diaDe(f.followed_at) !== creditos.dia) break
-          if (creditos.seguidores.some((s) => s.login === f.user_login)) continue
-          creditos.seguidores.push({ login: f.user_login, nome: f.user_name, em: f.followed_at })
-          anotarAviso({ id: `segue:${f.user_login}`, tipo: "segue", nome: f.user_name, texto: "seguiu", em: Date.parse(f.followed_at) })
-          novos++
-        }
-        if (novos) {
+        if (!tw.user || !escoposOk || lendoSeguidores) return
+        lendoSeguidores = true
+        seguidoresLidos = Date.now()
+        try {
+          const r = await helix("GET", `/channels/followers?broadcaster_id=${tw.user.id}&first=100`)
+          hojeEmDia()
+          const novos = []
+          for (const f of r?.data ?? []) {
+            if (diaDe(f.followed_at) !== creditos.dia) break
+            if (creditos.seguidores.some((s) => s.login === f.user_login)) continue
+            creditos.seguidores.push({ login: f.user_login, nome: f.user_name, em: f.followed_at })
+            novos.push(f)
+          }
+          if (!novos.length) return
           creditos.seguidores.sort((a, b) => (a.em < b.em ? -1 : 1))
+          for (const f of novos.reverse()) {
+            const em = Date.parse(f.followed_at)
+            anotarAviso({ id: `segue:${f.user_login}`, tipo: "segue", nome: f.user_name, texto: "seguiu", em, via: "lista" })
+            linhaCredito(`${f.user_name} seguiu`)
+            if (stateOnAir && Date.now() - em < NA_TELA_MS) setTimeout(() => pelaTwitch.has(f.user_login) || naTela(f), ESPERA_TWITCH)
+          }
           guardar()
+          sinaisAoSite("segue", novos.map((f) => f.user_login))
+        } finally {
+          lendoSeguidores = false
         }
       }
-      setInterval(seguidoresDeHoje, 5 * 60000)
+      function naTela(f) {
+        try {
+          localStorage.setItem("live:na-tela", JSON.stringify({ id: `segue:${f.user_login}`, tipo: "segue", nome: f.user_name, em: Date.now() }))
+        } catch {}
+      }
+      // The clock runs in a worker: Chrome slows a hidden page's own timers down to one a minute, and a dock behind
+      // another one may be hidden.
+      const relogio = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 5000)"], { type: "text/javascript" })))
+      relogio.onmessage = () => {
+        if (stateOnAir || Date.now() - seguidoresLidos > 5 * 60000) seguidoresDeHoje()
+      }
 
       // The site shows only people (infra/sigma/reais.mjs): whoever follows the channel ("segue") or subscribed, gifted
       // or cheered ("apoio") is one. The Σ API takes them with the channel's own token, 100 at a time, and keeps each
@@ -1374,10 +1427,11 @@
         const agora = new Date().toISOString()
         const quem = e.is_anonymous ? { login: null, nome: "Anônimo" } : { login: e.user_login, nome: e.user_name }
         if (tipo === "channel.follow") {
+          pelaTwitch.add(e.user_login)
           if (c.seguidores.some((s) => s.login === e.user_login)) return
           c.seguidores.push({ ...quem, em: e.followed_at ?? agora })
           linhaCredito(`${e.user_name} seguiu`)
-          anotarAviso({ id: `segue:${e.user_login}`, tipo: "segue", nome: e.user_name, texto: "seguiu" })
+          anotarAviso({ id: `segue:${e.user_login}`, tipo: "segue", nome: e.user_name, texto: "seguiu", em: Date.parse(e.followed_at) || Date.now(), via: "evento" })
         } else if (tipo === "channel.subscribe" || tipo === "channel.subscription.message") {
           const tier = Number(e.tier) / 1000 || 1
           const ja = c.inscritos.find((s) => s.login === e.user_login)

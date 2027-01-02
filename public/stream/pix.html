@@ -67,6 +67,11 @@
       channel's notes with the sender's 3D character making it rain (the ninja for one sent without Twitch). ?chuva=0
       leaves it out.
 
+      A follow Twitch's own alert left out (since 2027-01-01: that day it showed one of ten) plays in the band too, in the
+      same queue: the Efeitos dock finds it in the followers' list and writes it in `live:na-tela`. Three or more waiting
+      share one band, and one that comes in a scene without this page (Já volto) waits for the next scene, 10 min at most.
+
+      ?demo=segue: follows, one and then four at once;
       ?demo: a made-up Pix every 12 s, without the API, to place the source;
       ?demo=letra: the lyrics alone, frozen on a line, to place them;
       ?demo=natal: a Christmas goal with its tree, a present every 12 s and a sub drawn every third.
@@ -485,13 +490,19 @@
       // "Jogo" and "Lance ruim" since 2026-11-24 (one of each for every game, efeitos.html); the rest are the archived collection's.
       const PALCO = ["Jogo", "Lance ruim", "RL + chat", "Valorant + chat", "Diversos + chat", "Celeste + chat · Diversos", "Lance ruim · RL",
         "Lance ruim · Valorant", "Lance ruim · Diversos"]
+      const SEM_ESTA_PAGINA = ["Começando", "Já volto", "Fim"]
+      let foraDaTela = false
       const cena = (nome) => {
+        foraDaTela = SEM_ESTA_PAGINA.includes(nome)
         $(".stage").classList.toggle("coluna", PALCO.includes(nome) || params.get("canto") === "coluna")
         canto.style.visibility = nome === "Conversa" ? "hidden" : ""
       }
       cena()
       window.obsstudio?.getCurrentScene?.((scene) => cena(scene?.name))
-      addEventListener("obsSceneChanged", (event) => cena(event.detail?.name))
+      addEventListener("obsSceneChanged", (event) => {
+        cena(event.detail?.name)
+        proximo() // a follow may have waited for a scene that shows it
+      })
 
       const reais = (c) => (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       // How the voice says an amount: "5 reais e 50 centavos".
@@ -509,7 +520,7 @@
       const ESTILOS = { funk: "Funk", sertanejo: "Sertanejo", pagode: "Pagode", forro: "Forró", rock: "Rock", rap: "Rap", eletronica: "Eletrônica", pop: "Pop" }
       // Ready to play: a plain Pix, a song made, or one that couldn't be (it plays as a plain alert), or one the dock
       // asked to play now without its song ("Tocar só o anúncio": a refused song waited up to 10 min, 2026-12-15).
-      const pronto = (p) => !p.musica || p.pular || p.musica.estado === "pronta" || p.musica.estado === "falhou"
+      const pronto = (p) => (p.seguidor ? !foraDaTela : !p.musica || p.pular || p.musica.estado === "pronta" || p.musica.estado === "falhou")
 
       // Chrome only plays after a click (OBS needs none): the page says so while it's muted.
       const som = new AudioContext()
@@ -537,12 +548,14 @@
           o.stop(t + 0.5)
         })
       }
-      function tocar(buffer) {
+      function tocar(buffer, volume = 1) {
         return new Promise((fim) => {
           if (!buffer) return fim()
           const fonte = som.createBufferSource()
           fonte.buffer = buffer
-          fonte.connect(som.destination)
+          const ganho = som.createGain()
+          ganho.gain.value = volume
+          fonte.connect(ganho).connect(som.destination)
           fonte.onended = fim
           fonte.start()
         })
@@ -745,6 +758,7 @@
             return
           }
           if (pix.ouvir) return await soAMusica(pix.ouvir)
+          if (pix.seguidor) return await mostrarSeguidores(pix)
           // A Pix of the Christmas goal shows its present in the band, and hangs it on the tree when the band goes.
           const em = pix.sk.slice(0, 24)
           const comPresente = !!natalDesde && pix.sk >= natalDesde
@@ -830,6 +844,49 @@
         fila.push({ sk: id, quando: "agora", ouvir: pedido })
         proximo()
       })
+      // --- A follow Twitch's alert left out (`live:na-tela`, from the Efeitos dock) ---------------------------------
+      const SEGUIDOR_MS = 10 * 60000
+      let somSeguidor = null
+      const seguiu = (nome, id) => {
+        if (vistos.has(id)) return
+        vistos.set(id, Date.now())
+        fila.push({ sk: id, quando: "agora", seguidor: nome, desde: Date.now() })
+        proximo()
+      }
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key !== "live:na-tela" || !newValue) return
+        try {
+          const { id, tipo, nome, em } = JSON.parse(newValue)
+          if (tipo === "segue" && nome && Date.now() - em < 30000) seguiu(nome, id)
+        } catch {}
+      })
+      async function mostrarSeguidores(primeiro) {
+        const outros = fila.filter((f) => f.seguidor)
+        // One or two go one by one; from three on, all together.
+        const juntos = outros.length >= 2 ? [primeiro, ...outros] : [primeiro]
+        if (juntos.length > 1) for (const o of outros) fila.splice(fila.indexOf(o), 1)
+        const nomes = juntos.filter((f) => Date.now() - f.desde < SEGUIDOR_MS).map((f) => f.seguidor)
+        if (!nomes.length) return
+        somSeguidor ??= fetch("sons/seguidor.mp3").then(async (r) => (r.ok ? decodificar(await r.arrayBuffer()) : null)).catch(() => null)
+        const buffer = await somSeguidor
+        if (!buffer) somSeguidor = null
+        mostrarPresente(null, null)
+        $(".rotulo").textContent = nomes.length > 1 ? `${nomes.length} novos seguidores` : "Novo seguidor"
+        $(".nome").textContent = nomes.length > 1 ? nomes.slice(0, 2).join(", ") : nomes[0]
+        $(".mensagem").textContent = nomes.length > 2 ? `e ${nomes.slice(2).join(", ")}` : ""
+        $(".mensagem").scrollTop = 0
+        $(".mensagem").classList.remove("rolando")
+        const segundos = nomes.length > 1 ? 10 : 7
+        const alerta = $(".alerta")
+        alerta.style.setProperty("--dura", `${segundos}s`)
+        alerta.classList.remove("tocando", "mini")
+        void alerta.offsetWidth
+        alerta.classList.add("tocando")
+        tocar(buffer, 0.7) // as loud as in Twitch's Alerts Box
+        await esperar(segundos * 1000)
+        alerta.classList.remove("tocando")
+      }
+
       async function soAMusica(o) {
         const m = o.musica
         const buffer = await fetch(m.url)
@@ -1068,6 +1125,9 @@
         letra.style.setProperty("--topo", `${Math.round(132 + $(".faixa").offsetHeight * 0.55 + 14)}px`)
         mostrarLinha("Presta atenção na jogada que o Luan vai fazer!", "Ele tá com a bola, tá livre o caminho!")
         letra.classList.add("ativa")
+      } else if (params.get("demo") === "segue") {
+        seguiu("Dioskouroi", "demo1")
+        setTimeout(() => ["nagi2rl_", "patinador_11", "jogadasinteligentes", "beatbox0913"].forEach((n, i) => seguiu(n, `demo${i + 2}`)), 3000)
       } else if (params.get("demo") === "natal") {
         // A Christmas goal with its tree, a Pix every 12 s hanging its present, and a gift sub drawn every third.
         const agora = Date.now()
