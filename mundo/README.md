@@ -104,6 +104,13 @@ pra 42 a 50 na Festa e na praça. Baixar a resolução quase não muda nada: **q
 | Escola · Festa | 3,6 · 4,5 | 2,0 · 2,1 |
 | Memória da página | 497 a 561 MB | 326 a 347 MB |
 
+Depois dos cortes, no mesmo celular: 60 cravados nos seis lugares, a Festa também. O teto da tela é 60 quase sempre (às vezes 120), então a
+folga só aparece jogando. O tempo por quadro medido "sem a tela" quase não mudou (uns 28 ms): o celular baixa o próprio ritmo quando sobra,
+e esse número não serve pra comparar versões nele. Vale o de quadros por segundo.
+
+**A entrada:** 18 MB (eram 33). Numa internet simulada de 16 Mb/s, entra-se em 21 s (eram 31). Até tudo chegar, só vem inteiro o lugar onde a
+pessoa está (`chegando`, em `cenas.js`); a casa da Festa e os terrenos perto vêm logo depois.
+
 - Cada ilha é dividida em pedaços de 20 m ao carregar (`bancada/fatias.js`), e só se desenha o que aparece ou faz sombra.
 - Praça, Vizinhança e Mirante também têm versão leve de longe (`GRANDES`, em `ilha.html`; `blender/longe.sh`). A inteira vem a 24 m da beira.
 - A casa da Festa do mundo é `modelos/festa-leve/` (`blender/festa-leve.sh`), com metade dos triângulos; a da live não muda.

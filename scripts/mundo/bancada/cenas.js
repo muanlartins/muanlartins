@@ -9,8 +9,9 @@ import { ILHAS, lugarEm } from "../servidor/lugares.js"
 import { queAbrem } from "./visual.js"
 
 const CHEIA = 42, VOLTA = 60 // metres from the island's edge: when its whole ground comes, and when the light one is back
+const JA = 4 // metres: while the world is still arriving, only what one is standing at comes whole; the rest waits its turn
 const PERTO = 26, LONGE = 90 // metres from the building's edge: when its room is fetched, and when it's no longer drawn
-export function criarCenas({ inteiras = false, cena, trazer, aquecer, novo, criar, M, ler, alinhar, hora }) {
+export function criarCenas({ inteiras = false, chegando = () => false, cena, trazer, aquecer, novo, criar, M, ler, alinhar, hora }) {
   let H = hora
   const todas = Object.entries(ILHAS).map(([id, i]) => {
     const raiz = new THREE.Group(); raiz.position.set(i.x, 0, i.z); cena.add(raiz)
@@ -37,7 +38,7 @@ export function criarCenas({ inteiras = false, cena, trazer, aquecer, novo, cria
     /** Grounds and buildings, the nearest first. */
     async chegar({ x = 0, z = 0 } = {}) { for (const c of [...todas].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))) {
       await vestirCasca(c)
-      if (inteiras || borda(c, x, z) < CHEIA) { await completar(c); c.cheio.visible = true } // one is already there: straight to the whole one
+      if (inteiras || borda(c, x, z) < JA) { await completar(c); c.cheio.visible = true } // one is already there: straight to the whole one
       if (!c.pronta) await trazer("ilha-" + c.id, c.leve, { leve: true })
     } },
     /** A room still on its way: one waits at its door. */
@@ -48,13 +49,14 @@ export function criarCenas({ inteiras = false, cena, trazer, aquecer, novo, cria
     passo(dt, eu, camera) {
       t += dt
       const id = eu ? lugarEm(eu.x, eu.z) : null, c = id ? por[id] : null
+      const cedo = chegando(), perto = cedo ? JA : PERTO, cheia = cedo ? JA : CHEIA
       const antes = aqui; aqui = c?.interior ? c : null
       if (antes && antes !== aqui) antes.interior.sair()
       for (const k of todas) {
         const d = Math.min(eu ? beira(k, eu.x, eu.z) : 1e9, beira(k, camera.position.x, camera.position.z))
-        if (d < PERTO || (k.id === "festa" && d < PERTO * 2)) buscar(k)
+        if (d < perto || (k.id === "festa" && d < perto * 2)) buscar(k)
         const e = Math.min(eu ? borda(k, eu.x, eu.z) : 1e9, borda(k, camera.position.x, camera.position.z))
-        if (e < CHEIA && k.leve.children.length) completar(k)
+        if (e < cheia && k.leve.children.length) completar(k)
         if (k.pronta) { const inteira = !k.leve.children.length || e < (k.cheio.visible ? VOLTA : CHEIA); k.cheio.visible = inteira; k.leve.visible = !inteira }
         const quer = k === aqui ? 1 : 0, a = k.abre.value
         a.x = quer ? Math.min(1, a.x + dt / 0.75) : Math.max(0, a.x - dt / 0.6)

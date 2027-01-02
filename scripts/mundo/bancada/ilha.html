@@ -257,7 +257,7 @@ async function aquecer(grupo) {
 // a place's room, built when somebody comes near it
 const INTERIORES = (await import("./interiores.js"))
 const criarLugar = async (nome, mundo) => nome === "festa" ? (await import("./festa.js")).criarFesta(INTERIORES.INTERIORES.festa, { pessoas: () => gente, aoPorta: (p, abre) => jogo?.aoPorta?.(p, abre), pintura, hora: H, alinhar, mundo }) : nome === "ginasio" ? (await import("./ginasio.js")).criarGinasio(INTERIORES.INTERIORES.ginasio, { pintura, hora: H, render, mov: moradores?.mov ?? (await (await import("./gente.js")).carregarMovimentos("/modelos/movimentos.mundo")), novaLuz: luzDaGente, mundo }) : INTERIORES.criarInterior(nome, { ler, pintura, hora: H, alinhar, final, mundo, abrirTela: (...a) => jogo?.abrirTela(...a), verRoadmap: () => jogo?.verRoadmap(), som: () => jogo?.som })
-cenas = criarCenas({ inteiras: INTEIRAS, cena, trazer: (n, raiz, modo) => trazer(n, raiz, 0, modo), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
+cenas = criarCenas({ inteiras: INTEIRAS, chegando: () => !window.__pronto, cena, trazer: (n, raiz, modo) => trazer(n, raiz, 0, modo), criar: criarLugar, aquecer, novo: (c, I) => jogo?.chegouLugar(c, I), M, ler, alinhar, hora: H })
 window.__cenas = cenas; window.__final = { final, render }
 window.__plano = (nome) => { mirar(nome); quadro(0) }
 window.__olho = (p, a) => { camera.position.set(...p); camera.lookAt(...a); camera.updateMatrixWorld(); final.desenhar(jogo?.cena ?? cena, camera) } // a look from anywhere, the world standing still
