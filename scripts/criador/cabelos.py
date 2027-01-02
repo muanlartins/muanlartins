@@ -385,6 +385,32 @@ def penteado_para_tras(m):
     costeletas(m, .085)
 
 
+def lambido(m):
+    """Combed flat to the back with gel: a high forehead, thick strands from the hairline over the crown, the sides
+    pulled back over the ears, a full nape. The second colour is the darker streaks (grey hair's)."""
+    def linha(az):
+        a = abs(az)
+        if a < 48: return 62 + 3 * math.cos(math.radians(az * 3.7))   # the temples recede a little
+        if a < 72: return 59 + (a - 48) / 24 * 34
+        if a < 100: return 93 + (a - 72) / 28 * 3
+        return 96 + 30 * math.sin(math.radians(min(90, (a - 100) * 1.5)))
+
+    calota(m, linha, folga=.008)
+    # over the top, from the hairline to the crown's far side
+    for i in range(15):
+        az = (i - 7) * 7.5
+        mecha(m, az, linha(az) + 1, .215 - abs(i - 7) * .004, .0165, .0115, rumo=Vector((az / 420, 1, .55)),
+              rigidez=.93, ponta=5, passos=18, margem=.008, afasta=.004, mat=int(i % 4 == 1))
+    # the sides, back over the ears
+    for s in (-1, 1):
+        for i in range(6):
+            mecha(m, s * (57 + i * 3), 62 + i * 6, .15, .0135, .007, rumo=Vector((s * .1, 1, -.10 - i * .03)),
+                  rigidez=.95, ponta=4, passos=16, margem=.007, mat=int(i % 3 == 2))
+    for i in range(13):
+        az = 108 + i * 12
+        mecha(m, az, 78, .075 + .006 * math.sin(i * 2), .021, .008, rigidez=.45, ponta=3, margem=.007, mat=int(i % 4 == 1))
+
+
 def franja_de_heroi(m):
     calota(m, linha_padrao(66, 98, 128))
     for az, comp, rumo in [(-45,.095,-45),(-22,.089,-38),(2,.12,-34),
@@ -1161,6 +1187,7 @@ ESTILOS = {
     "cabelo-nuca-em-leque": dict(nome="Nuca em leque", f=nuca_em_leque),
     "cabelo-mechas-desfiadas": dict(nome="Mechas desfiadas", f=mechas_desfiadas),
     "cabelo-penteado-em-v": dict(nome="Penteado em V", f=penteado_em_v),
+    "cabelo-lambido": dict(nome="Lambido pra trás", f=lambido),
     "cabelo-para-tras": dict(nome="Mechas para trás", f=penteado_para_tras),
     "cabelo-franja-partida": dict(nome="Franja partida", f=franja_de_heroi),
     "cabelo-pontas-altas": dict(nome="Pontas altas", f=pontas_altas),

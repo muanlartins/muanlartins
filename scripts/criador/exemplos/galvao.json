@@ -1,49 +1,50 @@
 {
   "v": 1,
-  "pele": "#f3c8a8",
+  "pele": "#eaab84",
   "corpo": {
-    "forte": 0.3,
-    "cheinho": 0.3,
+    "forte": 0.4,
+    "cheinho": 0.6,
     "altura": 1,
-    "barriga": 0.25
+    "barriga": 0.3
   },
   "rosto": {
     "olhos": "fino",
     "iris": "simples",
-    "sobrancelha": "alta",
-    "nariz": "sombra",
-    "boca": "larga",
+    "sobrancelha": "reta",
+    "nariz": "batata",
+    "boca": "sorrisao",
     "marcas": [
       "rugas-de-mestre"
     ],
-    "corOlhos": "#4a3324",
-    "corSobrancelha": "#7d8491",
-    "olhosTam": 0,
-    "narizTam": 0.6,
-    "queixo": 0.35,
-    "bochecha": 0.5
+    "corOlhos": "#3b2a20",
+    "corSobrancelha": "#6f665d",
+    "olhosTam": -0.7,
+    "narizTam": -1,
+    "queixo": -0.5,
+    "bochecha": 0.9,
+    "cilios": "nenhum"
   },
   "pecas": {
     "cabelo": {
-      "id": "cabelo-lateral",
+      "id": "cabelo-lambido",
       "cores": [
-        "#c3c8d1",
-        "#8e95a3"
+        "#b3b1ad",
+        "#86827d"
       ]
     },
     "cima": {
       "id": "paleto-com-colete",
       "cores": [
-        "#1d3f9c",
+        "#5f6f96",
         "#f4f5f7",
-        "#002fa7"
+        "#3a4768"
       ]
     },
     "baixo": {
       "id": "calca",
       "cores": [
-        "#1b2340",
-        "#10162b"
+        "#4a587c",
+        "#3a4768"
       ]
     },
     "pes": {
@@ -53,14 +54,35 @@
         "#17181d"
       ]
     },
-    "orelhas": {
-      "id": "fone-microfone",
+    "oculos": {
+      "id": "oculos-retangulares",
       "cores": [
-        "#f4f5f7",
-        "#001447"
+        "#eceff4",
+        "#cdd3dd"
       ]
     }
   },
-  "livre": [],
+  "livre": [
+    {
+      "forma": "esfera",
+      "osso": "cabeca",
+      "pos": [
+        0,
+        0.048,
+        0.175
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "esc": [
+        0.034,
+        0.027,
+        0.027
+      ],
+      "cor": "#eaab84"
+    }
+  ],
   "gorroAutomatico": false
 }
