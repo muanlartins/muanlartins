@@ -13,7 +13,7 @@ const modeloDe = (nome) => { let h = 2166136261; for (const c of nome) h = Math.
 export async function criarRede({ porta = 8191, ficha = null, moradores, chao, eu, trem, lugar = null, aoFalar, aoEntrar, aoAviso, aoBicho, aoMudar, aoSerPosto, aoCasa, assentosDaCasa }) {
   const { gente } = moradores, pessoas = new Map()
   let ws = null, hz = P.HZ, epoca = 0, mandado = "", resto = 0, tentativas = 0, vivo = true, sentado = -1, espera = null, olhou = 0, sozinho = false
-  const r = { pessoas, estado: "ligando", texto: "", fantasmas: 0, fantasma: !ficha, P, L, bloqueadas: [], sairam: [], dono: false, emCasa: new Map() }
+  const r = { pessoas, estado: "ligando", texto: "", fantasmas: 0, fantasma: !ficha, P, L, bloqueadas: [], sairam: [], dono: false, cinema: null, emCasa: new Map() }
   const mudar = (estado, texto = "") => { r.estado = estado; r.texto = texto; aoMudar?.() }
   const pedir = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)) }
 
@@ -47,8 +47,8 @@ export async function criarRede({ porta = 8191, ficha = null, moradores, chao, e
   // ---------------------------------------------------------------- the line
   const receber = {
     bemvindo(m) { hz = m.hz; r.eu = m.i; r.bloqueadas = m.bloqueados; r.fantasma = m.fantasma; r.dono = Boolean(m.dono); tentativas = 0; aoEntrar?.(m); mudar("dentro") },
-    sala(m) { r.sala = m.sala; r.emCasa.clear(); sentado = m.a ?? -1; for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; if (m.trens) trem.situar(m.trens); aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
-    trens: (m) => trem.situar(m.lista),
+    sala(m) { r.sala = m.sala; r.emCasa.clear(); sentado = m.a ?? -1; for (const i of [...pessoas.keys()]) saiu(i); epoca = m.epoca; r.fantasmas = m.fantasmas; if (m.trens) trem.situar(m.trens); if (m.sala === "centro") r.cinema = m.cinema ?? null; aoSerPosto?.(m, "entrada"); for (const d of m.pessoas) entrou(d) },
+    trens: (m) => trem.situar(m.lista), cinema: (m) => { r.cinema = m.sessao },
     entrou: (m) => entrou(m.p), saiu: (m) => saiu(m.i),
     viajou(m) { const p = pessoas.get(m.i); if (p?.raiz) pular(p, m) },
     chegou(m) { epoca = m.epoca; aoSerPosto?.(m, "viagem") },

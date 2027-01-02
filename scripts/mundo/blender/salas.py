@@ -24,30 +24,29 @@ def parede_cinema(larg, extra=None, vigas=None):
             bola(0.13, (x, 0.24, 2.86), "lampada", (1, 0.8, 0.8), 14); luz(x, 0.55, 2.9, "#ffb36b", 2.7)
         if extra: extra()
     return f
-def cortina(x0, x1, y0, y1, n, cor="coral2|nada", z=0.0, amp=0.09):
-    """Cloth in folds, from side to side."""
-    vs, fs, m = [], [], n * 8
-    for j in range(7):
-        t = j / 6; y = y0 + (y1 - y0) * t
-        for i in range(m + 1): a = i / m; vs.append(tuple(P(x0 + (x1 - x0) * a, z + math.sin(a * n * TAU) * amp * (1.15 - 0.35 * t), y)))
-    for j in range(6):
+def cortina_cinema(w, h, n=13):
+    """Velvet in deep folds, hung from its outer edge (x 0) to the middle (x w): the page slides it by its width."""
+    vs, fs, m, linhas = [], [], n * 14, 9
+    for j in range(linhas):
+        t = j / (linhas - 1)
+        for i in range(m + 1):
+            a = i / m; x = a * n * TAU; vs.append((a * w, math.sin(x + 0.5 * math.sin(x)) * 0.13 * (1.12 - 0.4 * t) + 0.02 * math.sin(a * 37 + t * 1.3), t * h))
+    for j in range(linhas - 1):
         for i in range(m): k = j * (m + 1) + i; fs.append((k, k + 1, k + m + 2, k + m + 1))
-    me = bpy.data.meshes.new("cortina"); me.from_pydata(vs, [], fs); me.update(); o = objeto("cortina", me); suave(o); me.materials.append(M(cor)); o["aberto"] = 1
+    o = malha("cortina", vs, fs, M("coral2|nada")); o["aberto"] = 1; s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = 0.03; aplicar(o); suave(o); return o
 def palco_cinema():
     L, A = 6.6, 3.71; y = 0.62
     cx(CW - 1.0, 1.1, 0.34, (0, 0.55, 0), "madeira|tabua", 0.06, segs=3); cx(CW - 0.96, 0.05, 0.2, (0, 1.1, 0.06), "dourado", 0.02, segs=2); solido(0, 0.55, CW, 1.2)
     marca("tela", (0, 0.24, y + A / 2), tipo="cinema", larg=L, alto=A)
     for s in (-1, 1): cx(0.16, 0.14, A + 0.3, (s * (L / 2 + 0.07), 0.24, y - 0.15), "navy|nada", 0.04, segs=3)
     for yy in (y - 0.15, y + A): cx(L + 0.3, 0.14, 0.16, (0, 0.24, yy), "navy|nada", 0.04, segs=3)
-    for s in (-1, 1):
-        cortina(s * (L / 2 + 0.05), s * (CW / 2 - 0.15), 0.34, 4.5, 6, z=0.42); torno(curva([(0.62, 0), (0.66, 0.05), (0.62, 0.1)], 3), (s * (L / 2 + 1.2), 0.42, 1.9), "dourado", 24, achatar=0.3)
     for i in range(7): # the swags on top
         x = -CW / 2 + (i + 0.5) * CW / 7; vs, fs = [], []
         for j in range(7):
             for k in range(13):
-                a = k / 12; t = j / 6; vs.append(tuple(P(x + (a - 0.5) * CW / 7 * 1.04, 0.52 + math.sin(t * 15) * 0.045 + math.sin(a * math.pi) * 0.08, 4.62 - t * (0.22 + 0.55 * math.sin(a * math.pi)))))
+                a = k / 12; t = j / 6; vs.append(tuple(P(x + (a - 0.5) * CW / 7 * 1.04, 0.78 + math.sin(t * 15) * 0.045 + math.sin(a * math.pi) * 0.08, 4.72 - t * (0.1 + 0.27 * math.sin(a * math.pi)))))
         for j in range(6):
-            for k in range(12): q = j * 13 + k; fs.append((q, q + 1, q + 14, q + 13))
+            for k in range(12): q = j * 13 + k; fs.append((q, q + 13, q + 14, q + 1))
         me = bpy.data.meshes.new("sanefa"); me.from_pydata(vs, [], fs); me.update(); o = objeto("sanefa", me); suave(o); me.materials.append(M("coral2|nada")); o["aberto"] = 1
     for i in range(11): bola(0.07, (-4.5 + i * 0.9, 1.06, 0.4), "lampada", (1, 0.8, 0.8), 10)
     for x in (-3, 0, 3): luz(x, 1.5, 0.5, "#ffe0a0", 3.0)
@@ -96,7 +95,8 @@ def cinema():
     return dict(piso=piso_cinema, n=lambda: grupo(parede_cinema(CW, palco_cinema), (0, -CD / 2, 0)),
         s=lambda: grupo(parede_cinema(CW, lambda: (porta_dupla(0, "coral"), cartaz(-3.3, "ceu", i_bola), cartaz(3.3, "navy", i_taca)), [-2.0, 2.0]), (0, CD / 2, 0), math.pi),
         o=lambda: grupo(parede_cinema(CD, lambda: (cartaz(-1.7, "navy", i_coracao), cartaz(2.1, "menta", i_bola)), lado), (-CW / 2, 0, 0), math.pi / 2),
-        l=lambda: grupo(parede_cinema(CD, lambda: (cartaz(1.7, "rosa", i_coracao), cartaz(-2.1, "lilas", i_taca)), [-x for x in lado]), (CW / 2, 0, 0), -math.pi / 2))
+        l=lambda: grupo(parede_cinema(CD, lambda: (cartaz(1.7, "rosa", i_coracao), cartaz(-2.1, "lilas", i_taca)), [-x for x in lado]), (CW / 2, 0, 0), -math.pi / 2),
+        cortinaE=lambda: grupo(lambda: cortina_cinema(5.9, 4.24), (-5.88, -CD / 2 + 0.5, 0.33)), cortinaD=lambda: grupo(lambda: cortina_cinema(5.9, 4.24), (5.88, -CD / 2 + 0.5, 0.33), math.pi))
 
 # ---------------------------------------------------------------- the arcade
 FW, FD, FH = 11.0, 9.0, 3.9

@@ -154,7 +154,8 @@ let noite = H.lampadas
 const S0 = c(H.sombra).lerp(c("#ffffff"), 0.08), L0 = c(H.luz)
 function acender(l, x, z) { const c = cenas?.em(x, z); if (c) return c.interior.sala.acender(l, x, z); LM.em(x, z, LAMPADA).multiplyScalar(noite * 0.55); l.uSombra.value.copy(S0).add(LAMPADA); l.uCorLuz.value.copy(L0).add(LAMPADA) }
 const rua = (x, z) => { const v = bairro.localToWorld(new THREE.Vector3(x, 0, z)); return [v.x, v.z] }
-const nG = Number(q.get("gente") ?? 34)
+const CENA = q.get("cena") // on the live: one place and nothing else (televisao.js)
+const nG = CENA ? 1 : Number(q.get("gente") ?? 34)
 let moradores = null, chao = null
 if (nG > 0) {
   const [{ carregarChao }, { criarMoradores }] = await Promise.all([import("./chao.js"), import("./moradores.js")])
@@ -271,7 +272,7 @@ function quadro(dt = 1 / 30) {
   ceu.position.copy(camera.position)
   segundo += dt; relogio.segundo = segundo; trem.passo(segundo)
   jogo?.passo(dt)
-  if (!jogo?.dentro) cenas.passo(dt, jogo && !jogo.semCorpo ? jogo.eu : null, camera)
+  if (!jogo?.dentro) cenas.passo(dt, jogo?.tv ? jogo.tv.estou : jogo && !jogo.semCorpo ? jogo.eu : null, camera)
   ar.visible = !cenas.aqui || cenas.aqui.id === "festa" // no petals under a roof
   camera.updateMatrixWorld()
   moradores?.viver(dt, { segundo, camera, olhos: jogo?.olhos, so: jogo?.dentro ? jogo.eu : null, falta: faltam.size ? falta : null })
@@ -279,7 +280,7 @@ function quadro(dt = 1 / 30) {
   for (const o of SIGMAS) { o.rotation.y = Math.sin(t * 0.45) * 0.3; o.position.y = Math.sin(t * 0.9) * 0.08 }
   for (const o of CRISTAIS) { o.rotation.y = t * 0.25; o.position.y = Math.sin(t * 0.8) * 0.1 }
   alvo.copy(camera.position).add(camera.getWorldDirection(P).multiplyScalar(18))
-  seguirSol(); grandes(jogo && !jogo.semCorpo && !jogo.dentro ? jogo.eu : null)
+  if (!CENA) seguirSol(); if (!CENA) grandes(jogo && !jogo.semCorpo && !jogo.dentro ? jogo.eu : null)
   for (const g of gramas) { const u = g.userData; g.visible = Math.hypot(camera.position.x - u.meio.x, camera.position.z - u.meio.z) - u.raio < 78 } // past that every blade is already flat
   final.desenhar(jogo?.cena ?? cena, camera)
   jogo?.escrever()
@@ -344,6 +345,11 @@ if (q.has("medir") && jogo) {
   criarMedicao({ quadro: (dt) => { quadro(dt) }, render, final, botoes, jogo, q, deitar, abriu: () => abriu, pronto: async () => { while (!window.__pronto) await new Promise((r) => setTimeout(r, 200)) }, info: () => ({ desenhos: final.info.chamadas, triangulos: final.info.triangulos, pixels: [render.domElement.width, render.domElement.height] }) })
 } else if (!navigator.webdriver) { let antes = performance.now(); render.setAnimationLoop((n) => { if (!jogo) controle.update(); else if (!faltam.size) jogo.mundo.sentir((n - antes) / 1000); quadro(Math.min(0.1, (n - antes) / 1000)); antes = n }) }
 await moradores?.vestirTodos()
+if (CENA) { // the world outside stays out: no island, no train, no sky
+  for (const o of [ilha, ceu, ...cenas.todas.map((c) => c.raiz)]) o.visible = false
+  while (!jogo.tv) await new Promise((r) => setTimeout(r, 50))
+  faltam.clear(); await new Promise((r) => setTimeout(r, 300)); jogo.tv.pronto()
+} else {
 const [, oBairro, oMirante] = GRANDES, trazerGrande = (g) => (INTEIRAS ? inteirar(g) : aliviar(g))
 await Promise.all([trazerGrande(oBairro), trazerGrande(oMirante), cenas.chegar(jogo?.eu)])
 // the castle of floors, far in the sky behind everything (aincrad/blender/castelo.py): last to come, and no shadow
@@ -354,5 +360,6 @@ await Promise.all([trazerGrande(oBairro), trazerGrande(oMirante), cenas.chegar(j
 }
 if (!INTEIRAS) await aliviar(GRANDES[0])
 ar.fumar(fumacas); jogo?.mundo.mapear()
+}
 window.__pronto = true
 </script>

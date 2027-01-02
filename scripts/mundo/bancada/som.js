@@ -65,6 +65,11 @@ export function criarSom({ contexto = null } = {}) {
       f.frequency.setValueAtTime(800, t); f.frequency.exponentialRampToValueAtTime(2300, t + 0.14); f.frequency.exponentialRampToValueAtTime(900, t + 0.42)
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.44); o.connect(f).connect(g).connect(menu); o.start(t); o.stop(t + 0.46)
     },
+    // the cinema: velvet on its rail, a projector starting, the chime of the break, a room that cheers
+    cortina: () => { sopro(1.8, 420, 1050, 0.5); setTimeout(() => saida && sopro(1.5, 1900, 2700, 0.12), 90) },
+    projetor: () => { for (let i = 0; i < 64; i++) setTimeout(() => saida && baque(1900 + (i % 2) * 800, 0.025, 0.2 * Math.min(1, i / 10) * (1 - i / 64) ** 1.4), i * 42) },
+    intervalo: () => { nota(659.3, 0, 1.9, 0.3); nota(523.3, 0.55, 2.2, 0.3) },
+    torcida: () => { sopro(2.6, 700, 1300, 0.34); sopro(2.2, 1700, 2600, 0.14); palmas() },
     martelo: () => { for (const q of [0, 0.34, 0.68]) { nota(150, q, 0.16, 0.5); nota(310, q, 0.07, 0.3) } },
     frase: () => { nota(880, 0, 0.18, 0.17); nota(1318.5, 0.06, 0.25, 0.17) },
   }

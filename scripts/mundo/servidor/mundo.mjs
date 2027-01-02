@@ -7,6 +7,7 @@ import { Balde } from "./guardas.mjs"
 import { Casas, ENTRADA, REGRA, assentos, cabe, limpar } from "./casas.mjs"
 import { Contas } from "./contas.mjs"
 import { bichoVale } from "./bichos.js"
+import { VALE, sessaoPublica } from "./cinema.js"
 
 const PERTO = 12 // metres: people up to PERTO in every snapshot, up to MEIO in every 2nd, the rest in every 5th
 const CADA = HZ / RITMO // ticks between two snapshots
@@ -135,7 +136,7 @@ export class Mundo {
     for (const o of vejo) this.conhecer(p, o)
     sala[p.fantasma ? "fantasmas" : "membros"].add(p)
     p.fila.push({
-      t: "sala", sala: sala.id, lugar, ...(sala.id === "centro" && { trens: this.trens.lista(this.agora() / 1000) }), ...(sala.casa && { casa: this.fichaCasa(sala, p) }), ...this.posicao(p), ...(p.assento >= 0 && { a: p.assento }), pessoas: vejo.map((o) => this.ficha(o)), fantasmas: sala.fantasmas.size,
+      t: "sala", sala: sala.id, lugar, ...(sala.id === "centro" && { trens: this.trens.lista(this.agora() / 1000), ...(this.cinema && { cinema: this.cinema }) }), ...(sala.casa && { casa: this.fichaCasa(sala, p) }), ...this.posicao(p), ...(p.assento >= 0 && { a: p.assento }), pessoas: vejo.map((o) => this.ficha(o)), fantasmas: sala.fantasmas.size,
       moradores: this.moradores.filter((d) => d.sala === sala.id && d.conta !== p.conta && (p.fantasma || !this.registro.separados(p.conta, d.conta))).map((d) => this.fichaMorador(d)),
     })
     if (sala.id === "centro") for (const o of this.membros.values()) if (o !== p && this.estaEmCasa(o) && this.seVeem(p, o)) p.fila.push({ t: "emcasa", i: o.i, sim: true, nome: o.nome })
@@ -275,6 +276,16 @@ export class Mundo {
     p.fila.push({ t: "chegou", lugar, ...this.posicao(p) })
     if (!p.fantasma) for (const o of this.aoRedor(p)) if (o.conhecidos.has(p.i)) { this.conhecer(o, p); o.fila.push({ t: "viajou", i: p.i, x: r2(p.x), z: r2(p.z), giro: r2(p.giro) }) }
   }
+  /** What the live says is on at the cinema, told to everybody when it changes. False when it isn't a session. */
+  passarNoCinema(d) {
+    const s = d === null ? null : sessaoPublica(d)
+    if (d !== null && !s) return false
+    this.cinemaEm = this.agora()
+    if (JSON.stringify(s) === JSON.stringify(this.cinema ?? null)) return true
+    this.cinema = s
+    for (const q of ["membros", "fantasmas"]) for (const o of this.salas.centro[q]) o.fila.push({ t: "cinema", sessao: s })
+    return true
+  }
   noTrem(t) { const r = []; for (let a = ASSENTOS.length + t * 8; a < ASSENTOS.length + t * 8 + 8; a++) { const p = this.assentos.get(a); if (p) r.push(p) } return r }
   avisarTrens() { const m = { t: "trens", lista: this.trens.lista(this.agora() / 1000) }; for (const q of ["membros", "fantasmas"]) for (const o of this.salas.centro[q]) o.fila.push(m) }
   passarTrens() {
@@ -323,6 +334,7 @@ export class Mundo {
   /** Every few seconds: forget what no longer matters. */
   faxina() {
     const agora = this.agora()
+    if (this.cinema && agora - this.cinemaEm > VALE) this.passarNoCinema(null) // the live went quiet
     for (const [i, r] of this.recentes) if (agora - r.em > RECENTE) this.recentes.delete(i)
     for (const m of [this.retorno, this.denuncias]) for (const [c, b] of m) if (b.cheio(agora)) m.delete(c)
     for (const p of this.todos()) for (const [i, em] of p.viu) if (agora - em > RECENTE) p.viu.delete(i)

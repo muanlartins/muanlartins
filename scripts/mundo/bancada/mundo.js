@@ -15,6 +15,8 @@ import { PARADAS } from "../servidor/trens.js"
 import { PRONTAS } from "./catalogo.js"
 import { criarCamera } from "./camera.js"
 import { criarPlaca } from "./estadio.js"
+import { criarTelevisao } from "./televisao.js"
+import { sessaoPublica } from "../servidor/cinema.js"
 import * as Conta from "./conta.js"
 import { TIPOS as BICHOS, carregarBichos, criarBicho } from "./bichos.js"
 
@@ -106,7 +108,7 @@ export async function ligarMundo({ carregado = () => 1, cena, camera, moradores,
     return { p: pos.clone().addScaledVector(f, 4.1).addScaledVector(direita, 0.2).setY(pos.y + 1.3), a: pos.clone().addScaledVector(direita, 1.25).setY(pos.y + 0.98), f: 36 }
   }
   const agoraCam = { p: new THREE.Vector3(), a: new THREE.Vector3(), f: 48 }
-  let gatas = null, chegada = null, filme = null, carinhos = 0
+  let gatas = null, chegada = null, filme = null, tv = null, carinhos = 0
   let bicho = null, voo = null, aqui = "praca", agora = 0, abertoParaMim = false, viagem = null
   const por = (k) => { camera.position.copy(k.p); camera.lookAt(k.a); if (camera.fov !== k.f) { camera.fov = k.f; camera.updateProjectionMatrix() } }
   const voar = (ate, s, arco = 0, fim) => { voo = { de: { p: agoraCam.p.clone(), a: agoraCam.a.clone(), f: agoraCam.f }, ate, t: 0, s, arco, fim } }
@@ -346,13 +348,42 @@ export async function ligarMundo({ carregado = () => 1, cena, camera, moradores,
     Object.assign(agoraCam, seguindo()); por(agoraCam); menu.chegada(dentro.nome, cama ? "Bom te ver de novo" : dentro.sub); relogio()
   })
   criarPlaca(cena)
+  // ---------------------------------------------------------------- the cinema's session: what the live is showing there (cinema.js)
+  const naSala = (id) => { const c = cenas.por[id], [x0, z0, x1, z1] = c.sala; return gente.filter((p) => (p !== eu || !tv) && !p.foi && !p.escondida && !p.dentro && p.raiz.visible !== false && p.x > c.origem[0] + x0 && p.x < c.origem[0] + x1 && p.z > c.origem[2] + z0 && p.z < c.origem[2] + z1) }
+  const festejando = new Map()
+  /** The audience on its feet for a while, each at their own moment. */
+  function agitar(s = 5) { for (const p of naSala("cinema")) if (p !== eu && !festejando.has(p) && (p.banco || p.sentado)) festejando.set(p, { t: -Math.random() * 0.45, s, clipe: p.g.clipe, y: p.y, x: p.x, z: p.z, giro: p.giro }) }
+  function festejar(dt) {
+    for (const [p, f] of festejando) {
+      if (p.foi || (p.remoto && !p.banco)) { festejando.delete(p); continue }
+      const antes = f.t; f.t += dt
+      if (antes < 0 && f.t >= 0) { f.de_pe = true; p.g.tocar(["pular_de_alegria", "vibrar", "bater_palmas"][Math.floor(Math.random() * 3)], { mistura: 0.25 }) }
+      if (f.t > f.s && f.de_pe) { f.de_pe = false; p.g.tocar(f.clipe, { mistura: 0.35 }) }
+      // up means off the cushion and onto the floor in front of it
+      const k = f.t < 0 ? 0 : Math.min(1, f.t / 0.3) * Math.max(0, Math.min(1, (f.s + 0.4 - f.t) / 0.4)), chaoDali = cenas.por.cinema.origem[1]
+      p.x = f.x + Math.sin(f.giro) * 0.3 * k; p.z = f.z + Math.cos(f.giro) * 0.3 * k; p.y = f.y + (chaoDali - f.y) * k; moradores.assentar(p)
+      if (f.t > f.s + 0.4) festejando.delete(p)
+    }
+  }
+  let ouvida = "", olhada = 0
+  /** In the world: what the server says is on or, with no server, what this browser's own live page says. */
+  function ouvirCinema(dt) {
+    if (tv || (olhada -= dt) > 0) return; olhada = 0.5
+    const s = cenas.por.cinema.interior?.sessao; if (!s) return
+    let d = null
+    if (comServidor) d = rede?.cinema ?? null
+    else try { const e = JSON.parse(localStorage.getItem("cinema:estado") ?? "null"), p = JSON.parse(localStorage.getItem("cinema:sessao") ?? "null"); if (e?.noAr && Date.now() - e.em < 10e3) d = sessaoPublica({ ...p, sessao: e.sessao, etapa: e.etapa, conteudo: e.conteudo, agito: p?.agito ?? 0 }) } catch { /* nothing is on */ }
+    s.volume(som.volume()); const t = JSON.stringify(d); if (t === ouvida) return
+    const primeira = ouvida === ""; ouvida = t; s.aplicar(d, { quieto: primeira })
+  }
   const PLATEIA = { cinema: 9, fliperama: 4, oficina: 2, festa: 22, ginasio: 30, tribunal: 8, escola: 7, teatro: 11, estudio: 3, analise: 5, consultorio: 2 }
   /** A place's room is up: with no server, some of the residents are in there. */
   async function chegouLugar(c, I) {
+    if (I.sessao) { I.sessao.aoAgito ??= () => { som.tocar("torcida"); agitar() }; I.sessao.aoApagar = () => { for (const p of naSala(c.id)) { p.naLuz = [1e9, 0]; if (p.k === -3) moradores.assentar(p) } } }
     if (comServidor) return
     const id = c.id, acaso = (i, a) => Math.sin(i * a) * 1e4 % 1
     const quem = I.gente ? I.gente.map((g, i) => [g, acaso(i, 47.3) - (/danca|passinho/.test(g.clipe) ? 2 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(([g]) => ({ x: g.x + c.origem[0], z: g.z + c.origem[2], y: g.alto + c.origem[1], giro: g.giro, clipe: g.clipe, borda: g.borda }))
-      : I.sala.assentos.map((b, i) => [b, acaso(i + id.length, 91.7)]).sort((a, b) => a[1] - b[1]).slice(0, PLATEIA[id]).map(([b], i) => ({ x: b.x, z: b.z, y: b.base + b.alto, giro: b.giro, clipe: i % 3 ? "sentado_quieto" : id === "cinema" ? "sentado_comendo" : "sentado_falando" }))
+      : I.sala.assentos.map((b, i) => [b, acaso(i + id.length, 91.7)]).sort((a, b) => a[1] - b[1]).slice(0, q.has("cena") ? 24 : PLATEIA[id]).map(([b], i) => ({ x: b.x, z: b.z, y: b.base + b.alto, giro: b.giro, clipe: i % 3 ? "sentado_quieto" : id === "cinema" ? "sentado_comendo" : "sentado_falando" }))
     for (const [i, g] of quem.entries()) { // one at a time: whoever comes near never feels it
       const p = await moradores.nova("g" + ((i * 5 + id.length) % 28)); Object.assign(p, { k: -3, em_: id, sentado: true, base: c.origem[1], nome: NOMES[(i * 3 + id.length) % NOMES.length], sigma: [320, 1480, 90, 5100, 760, 40, 2200, 410, 9800][i % 9], x: g.x, z: g.z, y: g.y, giro: g.giro })
       p.g.tocar(p.g.tem?.(g.clipe) === false ? "em_pe" : g.clipe, { borda: g.borda }); moradores.assentar(p); gente.push(p)
@@ -523,7 +554,10 @@ export async function ligarMundo({ carregado = () => 1, cena, camera, moradores,
   carregarBichos().then(() => {
     verBicho()
     gatas = criarGatas({ cena, chao: fora, acender, novaLuz })
-    if (q.has("camera")) { for (const o of [eu.raiz]) o.visible = false; virarLuz(); eu.raiz.visible = false; eu.fora = true; filme = criarCamera({ gente: gente.filter((p) => p !== eu), chao: fora, perto, quantos: () => { const n = gente.filter((p) => p !== eu && !p.foi && !p.escondida && !p.dentro).length; return `${n} ${n === 1 ? "pessoa" : "pessoas"} no mundo agora` } }) }
+    if (q.has("cena")) {
+      eu.raiz.visible = false; eu.fora = true; som.acordar()
+      criarTelevisao({ nome: q.get("cena"), cenas, q, porta: comServidor ? Number(q.get("servidor")) || 8191 : null, som, agitar, plateia: () => naSala(q.get("cena")).length }).then((t) => { filme = tv = t }).catch((e) => console.error(e.message))
+    } else if (q.has("camera")) { for (const o of [eu.raiz]) o.visible = false; virarLuz(); eu.raiz.visible = false; eu.fora = true; filme = criarCamera({ gente: gente.filter((p) => p !== eu), chao: fora, perto, quantos: () => { const n = gente.filter((p) => p !== eu && !p.foi && !p.escondida && !p.dentro).length; return `${n} ${n === 1 ? "pessoa" : "pessoas"} no mundo agora` } }) }
     else if (q.has("chegada") || (!navigator.webdriver && !q.has("direto"))) {
       let caiu = 0
       eu.raiz.visible = false; if (bicho) bicho.raiz.visible = false
@@ -631,11 +665,11 @@ aoEntrar: (m) => { eusou = m; virei(m) },
   /** Every frame, before the picture. */
   function passo(dt) {
     agora += dt
-    moverEu(dt)
+    if (!tv) moverEu(dt)
     if (!dentro && dt) aoEntrar(dt)
     mostrarTrem(dt); sopro.value = agora; soprar()
     rede?.passo(dt, { calado: Boolean(viagem || eu.lugar || eu.salto || (eu.sentado && (!dentro?.casa || dentro.rede)) || passando), fora: dentro?.casa && !dentro.rede ? dentro.volta.pos : null })
-    if (dt) bichinhos(dt)
+    if (dt) { bichinhos(dt); ouvirCinema(dt); festejar(dt) }
     if (dt) gatas?.passo(dt, camera)
     if (eu.caindo) { // the beam one comes down in
       const c = eu.caindo; c.t += dt; feixe.visible = true; eu.raiz.visible = c.t > c.s; feixe.material.uniforms.k.value = Math.max(0, 1 - Math.abs(c.t - c.s) / 0.8); if (c.t > c.s + 0.9) { eu.caindo = null; feixe.visible = false; bicho?.juntar() }
@@ -653,7 +687,7 @@ aoEntrar: (m) => { eusou = m; virei(m) },
     }
     feixe.material.uniforms.t.value = agora
     const cena_ = filme?.passo(dt) ?? chegada?.passo(dt)
-    if (cena_) { Object.assign(agoraCam, cena_); por(agoraCam); if (filme) eu.raiz.visible = false }
+    if (cena_) { Object.assign(agoraCam, cena_); por(agoraCam); if (filme) eu.raiz.visible = false; tv?.enquadrar(camera) }
     else if (voo) {
       voo.t += dt
       const k = macio(Math.min(1, voo.t / voo.s)); let { de, ate } = voo
@@ -679,13 +713,13 @@ aoEntrar: (m) => { eusou = m; virei(m) },
     const perto = ([id, l]) => id !== "casa" && Math.hypot(l.pos.x - eu.x, l.pos.z - eu.z) < 5, naDela = ([id]) => ILHAS[id] && Math.hypot((eu.x - ILHAS[id].x) / ILHAS[id].rx, (eu.z - ILHAS[id].z) / ILHAS[id].rz) < 1
     const ali = livre() && !dentro ? Object.entries(LUGARES).find(perto) ?? Object.entries(LUGARES).find(naDela) : null
     if (ali && ali[0] !== aqui) { aqui = ali[0]; relogio(); menu.chegada(ali[1].nome, ali[1].sub) }
-    const livres = ajustes.nomes === "sim" && !menu.aberto && !viagem && !zona()?.filme
+    const livres = ajustes.nomes === "sim" && !menu.aberto && !viagem && (tv || !zona()?.filme)
     gente.forEach((p, i) => {
-      const d = p.raiz.position.distanceTo(camera.position), em = d < 22 ? naTela(p, p.altura + 0.16) : null
+      const d = p.raiz.position.distanceTo(camera.position), sentada = Boolean(p.banco || (p.sentado && !festejando.has(p))), em = d < 22 ? naTela(p, tv ? 0.42 : p.altura * (sentada ? 0.66 : 1) + 0.16) : null
       menu.nome(i, p, livres && Boolean(dentro) === Boolean(p.dentro) && !p.foi && !p.escondida && i && p.raiz.visible && d < 11 ? em : null); menu.balao(i, p.raiz.visible && (!i || Boolean(dentro) === Boolean(p.dentro)) ? em : null)
     })
   }
   menu.aoFazer = fazer
-  const api = { aoPorta: (p, abre) => som.tocar("porta", abre), passo, escrever, gente, get cena() { return dentro?.sala.cena ?? cena }, get dentro() { return dentro }, chegouLugar, abrirTela, verRoadmap, entrar: () => pontos.find((p) => p.texto === "Entrar em casa").fazer(), casa, menu, mundo, som, eu, controle, pontos, olhos: eu, parar: () => { voo = null }, get voando() { return Boolean(voo || viagem) }, get bicho() { return bicho }, get gatas() { return gatas }, get chegada() { return chegada } }
+  const api = { get tv() { return tv }, agitar, aoPorta: (p, abre) => som.tocar("porta", abre), passo, escrever, gente, get cena() { return dentro?.sala.cena ?? cena }, get dentro() { return dentro }, chegouLugar, abrirTela, verRoadmap, entrar: () => pontos.find((p) => p.texto === "Entrar em casa").fazer(), casa, menu, mundo, som, eu, controle, pontos, olhos: eu, parar: () => { voo = null }, get voando() { return Boolean(voo || viagem) }, get bicho() { return bicho }, get gatas() { return gatas }, get chegada() { return chegada } }
   return api
 }

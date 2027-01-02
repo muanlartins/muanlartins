@@ -4,10 +4,11 @@
 import * as THREE from "three"
 import { criarSala } from "./sala.js"
 import { criarCenario } from "./cenarios.js"
+import { criarSessao } from "./cinema.js"
 import { c } from "./visual.js"
 
 export const INTERIORES = {
-  cinema: { nome: "Cinema", sub: "Escolha uma live e sente", w: 12, d: 11, luz: 0.5, longe: 7.6, queda: 0.42, lugar: "cinema-dentro", acao: "Escolher a live", volta: "cinema" },
+  cinema: { nome: "Cinema", sub: "Pega um lugar e sente", w: 12, d: 11, luz: 0.5, longe: 7.6, queda: 0.42, lugar: "cinema-dentro", acao: "Escolher a live", volta: "cinema" },
   fliperama: { nome: "Fliperama", sub: "Chega numa máquina e aperta E", w: 11, d: 9, luz: 0.62, longe: 6.8, queda: 0.44, lugar: "fliperama-dentro", volta: "fliperama" },
   oficina: { nome: "Oficina", sub: "O que está sendo feito e o que vem aí", w: 11, d: 9, luz: 0.7, longe: 6.8, queda: 0.44, lugar: "oficina-dentro", acao: "Ver o que vem aí", volta: "oficina" },
   festa: { nome: "Casa da Festa", sub: "Chega aí, a porta tá aberta", longe: 6.4, queda: 0.52, lugar: "festa-dentro", volta: "festa" }, // festa.js
@@ -109,7 +110,7 @@ export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, 
       const m = MAQUINAS[u.jogo]
       sala.pontos.push({ x: onde.x + virado.x * 0.75, z: onde.z + virado.z * 0.75, r: 1, texto: m ? `Jogar ${m.nome}` : "Essa máquina chega em breve", fazer: m && (() => abrirTela(m)) })
     }
-    if (u.tipo === "cinema") { mesa = telao(); grande = new THREE.Mesh(new THREE.PlaneGeometry(u.larg, u.alto), mesa.mat); o.add(grande); mesa.escrever("Em cartaz: as lives do canal", "Escolha uma e sente onde quiser") }
+    if (u.tipo === "cinema") { mesa = telao(); grande = new THREE.Mesh(new THREE.PlaneGeometry(u.larg, (u.larg * 9) / 16), mesa.mat); o.add(grande); mesa.escrever("Em cartaz: as lives do canal", "Escolha uma e sente onde quiser") }
   }
   const AX = { n: [0, -1, k.d / 2], s: [0, 1, k.d / 2], o: [-1, 0, k.w / 2], l: [1, 0, k.w / 2] }
   for (const o of modelo.children) { const a = AX[o.name]; if (!a) continue; sala.paredes.push({ o, nx: a[0], nz: a[1], longe: a[2] }); o.traverse((m) => { if (m.isMesh) m.castShadow = false }) }
@@ -117,29 +118,14 @@ export async function criarInterior(nome, { ler, pintura, hora, alinhar, final, 
   luzes.push({ p: new THREE.Vector3(0, 2.6, 0.5), cor: c("#ffdcc0"), raio: 7, forca: 0.35 }); sala.luzes(luzes); sala.obstaculos(solidos, pisos)
   const cenario = marcas.some((o) => ["visor", "ponto"].includes(o.userData.tipo)) ? criarCenario(nome, { sala, modelo, marcas, som }) : null
 
-  // ---------------------------------------------------------------- the live on the screen: YouTube's own player, behind the picture
-  let filme = null, visto = -1
-  const quadro = document.createElement("iframe"); quadro.className = "filme"; quadro.allow = "autoplay; encrypted-media"; quadro.hidden = true; quadro.tabIndex = -1; quadro.title = "A live na tela do cinema"
-  if (grande) document.body.append(quadro)
-  const Q = new THREE.Vector3(), L = 1280, A = 720
-  /** The player laid exactly over the screen's four corners. */
-  function encaixar(camera) {
-    const { width: w, height: h } = grande.geometry.parameters, p = []
-    for (const [x, y] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { Q.set((x * w) / 2, (y * h) / 2, 0); grande.localToWorld(Q); Q.project(camera); if (Q.z > 1) return (quadro.style.visibility = "hidden"); p.push([(Q.x * 0.5 + 0.5) * innerWidth, (0.5 - Q.y * 0.5) * innerHeight]) }
-    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = p, dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3, D = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / D, i = (dx1 * sy - sx * dy1) / D
-    quadro.style.visibility = "visible"
-    quadro.style.transform = `matrix3d(${[(x1 - x0 + g * x1) / L, (y1 - y0 + g * y1) / L, 0, g / L, (x3 - x0 + i * x3) / A, (y3 - y0 + i * y3) / A, 0, i / A, 0, 0, 1, 0, x0, y0, 0, 1].join()})`
-  }
+  const panos = nome === "cinema" ? ["cortinaE", "cortinaD"].map((n) => modelo.getObjectByName(n)) : []
+  const sessao = grande ? criarSessao({ sala, grande, mesa, panos, final, som }) : null
+  let antes = null, visto = -1
   return {
-    ...k, id: nome, sala, porta, grande, get filme() { return filme },
-    passar(live) {
-      filme = live
-      if (!live) { quadro.hidden = true; quadro.removeAttribute("src"); mesa.furo(false); final.furo(false); return }
-      const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => mesa.escrever(live.titulo, live.quando, i); i.src = `https://i.ytimg.com/vi/${live.video}/hqdefault.jpg`; mesa.escrever(live.titulo, live.quando)
-      quadro.src = `https://www.youtube-nocookie.com/embed/${live.video}?autoplay=1&controls=0&rel=0&modestbranding=1&playsinline=1&disablekb=1`; quadro.hidden = false; mesa.furo(true); final.furo(true)
-    },
+    ...k, id: nome, sala, porta, grande, sessao, get filme() { return sessao?.passando }, get acao() { return sessao?.noAr ? null : k.acao },
+    passar: (live) => sessao?.passar(live),
     /** Going out: what's on stops. */
-    sair() { if (filme) this.passar(null) },
-    passo(camera, seg, eu) { sala.passo(camera, seg); cenario?.passo(seg, eu); const q = Math.floor(seg * 12); if (q !== visto) { visto = q; for (const t of telas) t.desenhar(seg) } if (filme) encaixar(camera) },
+    sair() { sessao?.sair() },
+    passo(camera, seg, eu) { const dt = Math.min(0.1, Math.max(0, seg - (antes ?? seg))); antes = seg; sala.passo(camera, seg); cenario?.passo(seg, eu); const q = Math.floor(seg * 12); if (q !== visto) { visto = q; for (const t of telas) t.desenhar(seg) } sessao?.passo(dt, camera, eu) },
   }
 }

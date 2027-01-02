@@ -182,6 +182,8 @@ export function criarServidor(opcoes = {}) {
     if (!endereco) return dizer(403, {})
     if (!doIp(chaveDoIp(endereco)).http.tirar(agora())) return dizer(429, {})
     if (req.method === "GET" && pathname === "/estado") return dizer(200, { v: VERSAO, modo: orcamento.modo, hz: RITMO / mundo.lento, pessoas: mundo.membros.size, fantasmas: mundo.fantasmas.size, vagas: cfg.maxMembros - mundo.membros.size })
+    // the live's page asks first whether it may send the key (the browser's own rule); only our pages hear yes, and only for this
+    if (req.method === "OPTIONS" && pathname === "/admin/cinema" && cfg.chaveAdmin && cfg.origens.includes(origin)) return res.writeHead(204, { "access-control-allow-origin": origin, "access-control-allow-headers": "x-mundo-admin, content-type", "access-control-allow-methods": "POST", "access-control-max-age": "600", vary: "origin", connection: "close" }).end()
     if (pathname.startsWith("/admin/") && cfg.chaveAdmin && igual(req.headers["x-mundo-admin"], cfg.chaveAdmin)) return administrar(req, pathname, dizer)
     dizer(404, {})
   }
@@ -191,9 +193,10 @@ export function criarServidor(opcoes = {}) {
       return dizer(200, { modo: orcamento.modo, mes: orcamento.mes, entrada: orcamento.entrada, saida: orcamento.saida, extra: Math.round(orcamento.extra), limite: orcamento.limite, conexoes: conexoes.size, ...numeros })
     }
     if (req.method === "GET" && pathname === "/admin/pessoas") return dizer(200, [...mundo.membros.values()].map((p) => ({ i: p.i, conta: p.conta, nome: p.nome, sala: p.sala.id })))
-    if (req.method !== "POST" || pathname !== "/admin/expulsar") return dizer(404, {})
+    if (req.method !== "POST" || !["/admin/expulsar", "/admin/cinema"].includes(pathname)) return dizer(404, {})
     let corpo = ""
     try { for await (const d of req) if ((corpo += d).length > 1000) return req.destroy(); corpo = JSON.parse(corpo) } catch { return dizer(400, { erro: "JSON inválido" }) }
+    if (pathname === "/admin/cinema") return mundo.passarNoCinema(corpo) ? dizer(200, { sessao: mundo.cinema }) : dizer(400, { erro: "Não é uma sessão." })
     const conta = corpo?.conta ?? mundo.membros.get(corpo?.i)?.conta, horas = corpo?.horas ?? 24
     if (typeof conta !== "string" || !(horas > 0 && horas <= 24 * 3650)) return dizer(400, { erro: "Manda conta ou i, e horas." })
     dizer(200, { conta, horas, estava: mundo.expulsar(conta, horas) })

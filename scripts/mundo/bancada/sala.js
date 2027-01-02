@@ -32,10 +32,11 @@ function criarTela() {
   return { mat, passo(s) { const q = Math.floor(s * 12); if (q !== ja) { ja = q; desenhar(s) } } }
 }
 
+const ACIMA = 0.012 // the room's floor over the island's, which lies at the very same height and would show through it
 /** `mundo`: { cena, origem, area } for a room that stands in the world: no sky nor sun of its own; built at the origin, then `pousar()`. */
 export function criarSala({ pintura, hora, w, d, meiaLuz = 0, mundo = null }) {
   const [OX, OY, OZ] = mundo?.origem ?? [0, 0, 0]
-  let H = porDentro(hora, meiaLuz)
+  let H = porDentro(hora, meiaLuz), cheia = H, apagada = 0
   const cena = mundo ? new THREE.Group() : new THREE.Scene(), ceu = mundo ? null : criarCeu({ H: hora, pintura }); if (ceu) cena.add(ceu)
   if (meiaLuz && ceu) { ceu.visible = false; cena.background = c("#170c33") } // no windows: the dark all round
   const sol = new THREE.DirectionalLight(0xffffff, 1); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024)
@@ -109,10 +110,12 @@ export function criarSala({ pintura, hora, w, d, meiaLuz = 0, mundo = null }) {
     /** Into its place in the world: its seats and what can be done in it with it. */
     pousar() {
       for (const o of cena.children.filter((o) => o.isLight)) o.removeFromParent() // the world's sun is the only one
-      cena.position.set(OX, OY, OZ); mundo.cena.add(cena); cena.updateMatrixWorld(true)
+      cena.position.set(OX, OY + ACIMA, OZ); mundo.cena.add(cena); cena.updateMatrixWorld(true)
       for (const b of [...s.assentos, ...s.pontos]) { b.x += OX; b.z += OZ; b.base = OY }
     },
-    hora(h) { H = porDentro(h, meiaLuz); M.hora(H); ceu?.hora(h); aVista(h); daGente() },
+    /** The house lights, 0 on to 1 down: what's on the screen is what lights the room. */
+    penumbra(k) { apagada = k; H = { ...cheia, luz: cheia.luz.clone().multiplyScalar(1 - 0.5 * k), sombra: cheia.sombra.clone().lerp(c("#4a5fb0"), 0.35 * k).multiplyScalar(1 - 0.45 * k), lampadas: cheia.lampadas * (1 - 0.62 * k), brilho: 1 + (cheia.brilho - 1) * (1 - k) }; M.hora(H); daGente() },
+    hora(h) { H = cheia = porDentro(h, meiaLuz); if (apagada) s.penumbra(apagada); else M.hora(H); ceu?.hora(h); aVista(h); daGente() },
     passo(camera, seg) {
       ceu?.position.copy(camera.position); tela.passo(seg)
       for (const p of paredes) p.o.visible = (camera.position.x - OX) * p.nx + (camera.position.z - OZ) * p.nz < p.longe - 0.1
