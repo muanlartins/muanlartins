@@ -162,8 +162,9 @@ export function criarVidro(R, set) {
 
   // ---------- the shots ----------
   const GERAL = () => [[0, 3.6, 6.4], [0, 0.2, zDaFila(0) * 0.55 - 0.8], 38]
-  const deFrente = (z, mais = 0) => [[0.25, 2.25, z + 5.1 + mais], [0, 0.55, z + 0.55], 32]
-  const deBaixo = (p) => [[p.x * 0.4 + 1.6, -1.5, p.z + 3], [p.x, 0.3, p.z], 36]
+  const deFrente = (z, mais = 0) => [[0.25, 2.35, z + 5.1 + mais], [0, 0.36, z + 0.6], 32]
+  /** Their face, while the glass makes up its mind. */
+  const suspense = (p, a) => [[p.x * 0.5, a.altura * 0.95 + 0.15, p.z + 1.2 + a.altura * 1.35], [p.x, a.altura * 0.6, p.z], 32]
 
   return {
     set,
@@ -265,7 +266,9 @@ export function criarVidro(R, set) {
         r.naPonte = fila + 1
         sons?.calar()
         a.tocar("em_pe", { transicao: 0.15 })
-        c.corte(...deBaixo(p))
+        c.corte(...suspense(p, a))
+        const [so, sa] = suspense(p, a)
+        c.desliza([so[0], so[1], so[2] - 0.3], sa, 31, SUSPENSE, "linear")
         const malha = paineis[fila][lado].malha
         await c.anima(SUSPENSE, (_, k) => (malha.position.y = -0.02 - Math.abs(Math.sin(k * 16)) * 0.012))
         malha.position.y = -0.02
@@ -279,8 +282,8 @@ export function criarVidro(R, set) {
           a.onde = "caindo"
           sons?.queda()
           const g0 = a.giro
-          c.desliza([p.x * 0.4 + 0.9, 4.2, p.z + 1.9], [p.x, -4, p.z], 44, 0.5, "sai")
-          await c.anima(1.5, (_, k) => ((a.pos.y = -14 * k * k), (a.giro = g0 + k * 3)), { fica: true })
+          c.corte([p.x + 0.35, 3.1, p.z + 1.5], [p.x, -3, p.z], 46)
+          await c.anima(1.7, (_, k) => ((a.pos.y = -11 * k ** 2.2), (a.giro = g0 + k * 3)), { fica: true })
           R.sumir(r)
           som?.oh(1)
           gritar(`${login} caiu`, "virou", 1300)
@@ -290,7 +293,7 @@ export function criarVidro(R, set) {
           paineis[fila][lado].malha.material.color.set("#ffd166")
           paineis[fila][lado].borda.material.color.set("#ffd166")
           a.cara("grito").tocar(um(["vibrar", "alegria"]), { transicao: 0.15 })
-          c.corte(...deFrente(p.z - 0.3, -0.9))
+          c.corte(...deFrente(p.z - 0.1, -0.3))
           som?.aplauso(1.8, 0.7)
           gritar("Aguentou!", "ganhou", 1000)
           await c.espera(1.15)
@@ -316,7 +319,8 @@ export function criarVidro(R, set) {
         const brilha = j?.fase === "vez" ? 0.62 + 0.38 * Math.sin(t * 5) : 0.8
         paineis[filaAgora].forEach((p, k) => {
           p.borda.material.opacity = brilha
-          const q = c.naTela([k ? MEIO : -MEIO, 0.05, zDaFila(filaAgora) + 0.55])
+          const q = c.naTela([k ? MEIO : -MEIO, 0.05, zDaFila(filaAgora) + 0.3])
+          q.y = Math.min(q.y, 955)
           const s = limitar(1.05 - Math.abs(c.cam.olho.z - zDaFila(filaAgora) - 4.2) * 0.07, 0.55, 1.05)
           placas[k].e.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, 0) scale(${s.toFixed(3)})`
         })

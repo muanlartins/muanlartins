@@ -22,7 +22,7 @@
 .u-cortina.vai { clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%); }
 .u-cortina .n { margin: 0; color: var(--ouro); font-size: 84px; line-height: 1; font-weight: 700; }
 .u-cortina h2 { margin: 0; font-size: 168px; line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; text-align: center; }
-.u-regra { position: absolute; left: 50%; bottom: 56px; max-width: 1500px; padding: 16px 48px 22px; background: var(--navy); color: var(--paper); font-size: 50px; line-height: 1.15; font-weight: 600; text-align: center; opacity: 0; transform: translate(-50%, 60px); transition: opacity 0.25s, transform 0.4s var(--ease); width: max-content; }
+.u-regra { position: absolute; left: 50%; bottom: 56px; max-width: 1500px; text-wrap: balance; padding: 16px 48px 22px; background: var(--navy); color: var(--paper); font-size: 50px; line-height: 1.15; font-weight: 600; text-align: center; opacity: 0; transform: translate(-50%, 60px); transition: opacity 0.25s, transform 0.4s var(--ease); width: max-content; }
 .u-regra.vai { opacity: 1; transform: translate(-50%, 0); }
 .u-placar { position: absolute; right: 70px; top: 50px; display: flex; align-items: baseline; gap: 22px; color: var(--paper); text-shadow: 0 6px 0 var(--navy), 0 0 30px rgb(2 10 48 / 0.6); opacity: 0; transition: opacity 0.25s; }
 .u-placar.vai { opacity: 1; }

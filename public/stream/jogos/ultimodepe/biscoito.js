@@ -18,8 +18,8 @@ export function criarBiscoito(R, set) {
   const marca = set.de("biscoito")[0]
   const molde = set.soltos.cavalete
   const mesas = new Map() // login → its easel, biscuit and needle
-  const disco = new THREE.CylinderGeometry(marca.r, marca.r, 0.055, 56).rotateX(Math.PI / 2)
-  const tampa = new THREE.CircleGeometry(marca.r, 56).translate(0, 0, 0.029)
+  const disco = new THREE.CylinderGeometry(marca.r, marca.r, 0.04, 56).rotateX(Math.PI / 2)
+  const tampa = new THREE.CircleGeometry(marca.r, 56).translate(0, 0, 0.021)
   const lado = new THREE.MeshBasicMaterial({ color: "#a8641c" })
   const cabo = new THREE.MeshBasicMaterial({ color: "#1f49d8" })
   const ferro = new THREE.MeshBasicMaterial({ color: "#eef1f7" })
@@ -30,18 +30,31 @@ export function criarBiscoito(R, set) {
   // ---------- the biscuit's face, drawn ----------
   function massa(g) {
     const m = g.createRadialGradient(q(-0.3), q(-0.35), 10, q(0), q(0), TELA / 2)
-    m.addColorStop(0, "#f6bd60")
-    m.addColorStop(0.75, "#e39a3a")
-    m.addColorStop(1, "#bd7322")
+    m.addColorStop(0, "#e59a34")
+    m.addColorStop(0.86, "#d98a28")
+    m.addColorStop(0.9, "#b9691a")
+    m.addColorStop(1, "#c97c22")
     g.fillStyle = m
     g.fillRect(0, 0, TELA, TELA)
-    g.fillStyle = "rgb(255 236 190 / .5)"
-    for (let i = 0; i < 40; i++) {
+    // hardened sugar: bubbles, each a dark ring with a glint, and a long shine across
+    for (let i = 0; i < 90; i++) {
       const r = Math.sqrt(((i * 7919) % 97) / 97) * 0.93
+      const [x, y, k] = [q(Math.cos(i * 2.4) * r), q(Math.sin(i * 2.4) * r), 1 + ((i * 31) % 7) * 0.45]
+      g.fillStyle = "rgb(140 72 10 / .28)"
       g.beginPath()
-      g.arc(q(Math.cos(i * 2.4) * r), q(Math.sin(i * 2.4) * r), 1.4 + (i % 4) * 0.5, 0, 7)
+      g.arc(x, y, k, 0, 7)
+      g.fill()
+      g.fillStyle = "rgb(255 226 160 / .4)"
+      g.beginPath()
+      g.arc(x - k * 0.3, y - k * 0.3, k * 0.4, 0, 7)
       g.fill()
     }
+    g.strokeStyle = "rgb(255 232 176 / .32)"
+    g.lineCap = "round"
+    g.lineWidth = TELA * 0.035
+    g.beginPath()
+    g.arc(TELA / 2, TELA / 2, TELA * 0.4, Math.PI * 1.08, Math.PI * 1.42)
+    g.stroke()
   }
   const linha = (g, l, fecha) => {
     g.beginPath()
@@ -102,8 +115,8 @@ export function criarBiscoito(R, set) {
     placa.add(new THREE.Mesh(disco, lado), new THREE.Mesh(tampa, new THREE.MeshBasicMaterial({ map: mapa })))
     const agulha = new THREE.Group()
     agulha.add(new THREE.Mesh(geoFerro, ferro), new THREE.Mesh(geoCabo, cabo))
-    grupo.add(cavalete, placa, agulha)
-    c.cena.add(grupo)
+    grupo.add(cavalete, placa)
+    c.cena.add(grupo, agulha)
     const m = { grupo, placa, agulha, mapa, g: tela.getContext("2d"), forma, pontos: contorno(forma), feito: new Uint8Array(PONTOS), ultimo: null, corte: 0, trincas: 0, semente: (r.p.numero * 17) % PONTOS, ponta: V(0, 0, 0), onde: 0, mao: 0, corta: false, pronto: false, quebrado: false }
     mesas.set(r.p.login, m)
     atualizar(r, m)
@@ -115,6 +128,7 @@ export function criarBiscoito(R, set) {
     if (!m) return
     mesas.delete(login)
     m.grupo.removeFromParent()
+    m.agulha.removeFromParent()
     m.cacos?.forEach((x) => (x.malha.removeFromParent(), x.malha.geometry.dispose()))
     m.placa.children[1].material.dispose()
     m.mapa.dispose()
@@ -139,7 +153,9 @@ export function criarBiscoito(R, set) {
     return Array.from({ length: n }, (_, i) => {
       const f = Math.floor(i / cols)
       const nesta = Math.min(cols, n - f * cols)
-      return V(((i % cols) - (nesta - 1) / 2) * vao, 0, 2.3 - f * 1.5)
+      // (each row in the gaps of the one before)
+      const meio = f % 2 && nesta === cols ? 0.25 : f && nesta === cols ? -0.25 : 0
+      return V(((i % cols) - (nesta - 1) / 2 + (filas > 1 ? (f ? meio : nesta === cols ? -0.25 : 0) : 0)) * vao, 0, 2.3 - f * (filas > 3 ? 1.5 : 1.85))
     })
   }
   let quantos = 0
@@ -156,7 +172,7 @@ export function criarBiscoito(R, set) {
     a.onde = "cozinha"
     a.solto = false
     a.raiz.visible = true
-    a.pos.set(r.lugar.x, 0, r.lugar.z - 0.47)
+    a.pos.copy(atras(r, a))
     a.giro = 0
     a.olha(null)
     a.cara("neutro").tocar("em_pe", { de: sorte(0, 2) })
@@ -164,13 +180,19 @@ export function criarBiscoito(R, set) {
     if (!forma) return
     const m = mesas.get(r.p.login) ?? mesa(r, forma)
     m.grupo.position.copy(r.lugar)
-    m.grupo.rotation.y = 0
+    m.grupo.scale.setScalar(porte(a))
     a.antes = (dt, t) => trabalhar(r, a, m, dt, t)
     etiquetas.por(a, r.p.login, { classe: quantos > 8 ? "miuda" : "" })
   }
+  /** A short one gets a small stand; everybody is behind theirs, not in it. */
+  const porte = (a) => limitar(a.altura / 1.15, 0.66, 1)
+  const atras = (r, a) => V(r.lugar.x, 0, r.lugar.z - 0.94 * porte(a))
   const E = V(0, 0, 0)
   const D = V(0, 0, 0)
   const alvo = V(0, 0, 0)
+  const P = V(0, 0, 0)
+  const CIMA = V(0, 1, 0)
+  const DA_MAO = V(-0.07, 0.19, -0.19)
   /** The hands: one steadies the biscuit, the other drives the needle where the phone has it. */
   function trabalhar(r, a, m, dt, t) {
     const livre = m.quebrado || m.pronto || a.onde !== "cozinha" || R.jogo()?.fase !== "recorta"
@@ -181,14 +203,18 @@ export function criarBiscoito(R, set) {
     m.placa.localToWorld(alvo)
     m.ponta.lerp(alvo, m.ponta.lengthSq() ? 1 - Math.exp(-dt * 12) : 1)
     m.agulha.visible = m.mao > 0.3 && !m.quebrado
-    m.agulha.position.copy(m.ponta).sub(m.grupo.position)
-    m.agulha.rotation.set(-0.42, 0, -0.5)
+    m.agulha.position.copy(m.ponta)
+    // it points at the hand that holds it, as far as that is
+    const palma = a.maoD.getWorldPosition(P).sub(m.ponta)
+    const longe = palma.length()
+    m.agulha.quaternion.setFromUnitVectors(CIMA, palma.normalize())
+    m.agulha.scale.set(1, limitar(longe / 0.27, 0.6, 1.9), 1)
     if (m.mao < 0.02) return a.boneco.alcancar({ peso: { L: 0, R: 0 } }), a.boneco.curvar(0)
-    D.copy(m.ponta).add(V(0.13, 0.25, -0.1))
-    E.set(-marca.r * 0.86, marca.r * 0.34, 0.02)
+    D.copy(m.ponta).add(DA_MAO)
+    E.set(marca.r * 0.86, marca.r * 0.34, 0.02)
     m.placa.localToWorld(E)
     a.boneco.alcancar({ L: E, R: D, peso: { L: m.mao, R: m.mao }, poloL: [1, -0.6, -0.3], poloR: [1, -0.5, -0.3] })
-    a.boneco.curvar(0.2 * m.mao + (m.corta ? Math.sin(t * 1.7 + r.i) * 0.03 : 0))
+    a.boneco.curvar(0.42 * m.mao + (m.corta ? Math.sin(t * 1.7 + r.i) * 0.03 : 0))
   }
 
   function quebrar(r) {
@@ -245,9 +271,14 @@ export function criarBiscoito(R, set) {
     const m = centro()
     const d = Math.max(3.1, (m.largo + 1.7) / 2 / (Math.tan((34 * Math.PI) / 360) * 1.777)) + mais
     const fundo = m.zf - m.zt
-    return [[m.x, 1.55 + d * 0.13 + fundo * 0.28, m.zf + d], [m.x, 0.58 + fundo * 0.06, m.zf - 0.3 - fundo * 0.42], 34]
+    return [[m.x, 1.55 + d * 0.13 + fundo * 0.28, m.zf + d], [m.x, 0.58 + fundo * 0.06, m.zf - 0.5 - fundo * 0.42], 34]
   }
-  const perto = (r) => [[r.lugar.x + 0.5, 1.28, r.lugar.z + 1.75], [r.lugar.x, 0.56, r.lugar.z - 0.2], 34]
+  /** One of them; over the heads in front, for the rows behind. */
+  const perto = (r) => {
+    const { x, z } = r.lugar
+    const h = r.a?.altura ?? 1
+    return z > 2.2 ? [[x + 0.5, h * 0.55 + 1, z + 1.1 + h * 0.75], [x, h * 0.6, z - 0.45], 36] : [[x + 0.2, h * 0.5 + 1.25, z + 0.55 + h * 0.5], [x, h * 0.6, z - 0.5], 48]
+  }
   const GERAL = [[0.4, 3.3, 9.6], [0, 1.15, -1.5], 34]
 
   /** Round the table: everybody, then somebody close, whoever has most to tell. */
@@ -266,7 +297,7 @@ export function criarBiscoito(R, set) {
         ultimo = r
         const [o, a, f] = perto(r)
         c.corte(o, a, f)
-        c.desliza([o[0] - 0.9, o[1] + 0.05, o[2] - 0.1], a, f - 3, 3.2, "linear")
+        c.desliza([2 * a[0] - o[0], o[1] + 0.05, o[2] - 0.1], a, f - 3, 3.2, "linear")
         await c.espera(3)
       }
     }
@@ -356,6 +387,9 @@ export function criarBiscoito(R, set) {
         for (const x of fora) {
           const ac = x.a
           if (fora.length < 5) c.desliza([ac.pos.x * 0.9, 1.9, ac.pos.z + 3.9], [ac.pos.x, 0.5, ac.pos.z + 0.2], 34, 0.3, "sai")
+          // their stand goes down first, out of the way
+          const g = mesas.get(x.p.login)?.grupo
+          if (g) c.anima(0.3, (k) => ((g.position.y = -1.1 * k), k >= 1 && (g.visible = false)), { suave: "entra", fica: true })
           const some = R.eliminar(x, alcapoes, ritmo)
           await c.espera(fora.length < 5 ? 1.5 * ritmo : 0.32)
           if (fora.length < 5) await some
@@ -371,7 +405,7 @@ export function criarBiscoito(R, set) {
       c.desliza(o, a, f, 0.8)
       for (const r of voltam) {
         if (!r.a || !r.lugar) continue
-        await alcapoes.devolver(r.a, V(r.lugar.x, 0, r.lugar.z - 0.47), { plateia, som: sons })
+        await alcapoes.devolver(r.a, atras(r, r.a), { plateia, som: sons })
       }
     },
     passo(dt, t) {

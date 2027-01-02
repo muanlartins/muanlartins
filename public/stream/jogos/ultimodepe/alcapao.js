@@ -21,7 +21,7 @@ export function criarAlcapoes({ c, cores }) {
     for (let i = 0; i < p.count; i++) {
       const k = Math.max(0, 1 + p.getY(i) / FUNDO) ** 1.6
       const lado = 0.75 + 0.25 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) + 2)
-      cor.set([0.3 * k * lado, 0.22 * k * lado, 0.2 * k * lado + 0.02], i * 3)
+      cor.set([0.16 * k * k * lado, 0.085 * k * k * lado, 0.05 * k * k * lado + 0.004], i * 3)
     }
     poco.setAttribute("color", new THREE.BufferAttribute(cor, 3))
   }
