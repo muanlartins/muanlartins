@@ -21,7 +21,8 @@
          then the epic saves, then the rest, shown in the order they happened, each its last 9 s at 1.25× (?segundos=,
          ?velocidade=), a wipe between them, what it was at the bottom left. The picture and the sound are
          jogadas.html's, under the camera (jogadas.js: why apart). Only his own plays, the team's only on a day he has
-         none, never the viewers' matches he narrated (they're Campeonato's post-game's).
+         none, never the viewers' matches he narrated (they're Campeonato's post-game's), unless he says otherwise in
+         the dock's Jogadas tab (jogadas-escolha.js has the pick, jogadas-painel.js the tab).
       2. The goodbye: "Quem esteve hoje", everyone in today's live (the Σ API's GET /live, only people), most minutes
          first, each with their fan's face and their numbers as viewers (Luan: "foca nas estatísticas dos viewers,
          quanto assistiu, o rank de sigma, há quanto tempo tá com a gente"): their Σ rank's emblem and name, their
@@ -595,6 +596,7 @@
     <script src="jogadas.js"></script>
     <script type="module">
       import { lookDe, retrato } from "./fas3d.js"
+      import { doFim } from "./jogadas-escolha.js"
 
       const $ = (id) => document.getElementById(id)
       const DEMO = params.has("demo")
@@ -637,23 +639,11 @@
       const j = jogadas({ cena: CENA })
       j.parar()
 
-      /** His own plays (the team's on a day he has none), never a viewers' match's nor the other side's. */
-      function escolher(todos) {
-        if (!Array.isArray(todos)) return []
-        const doTime = todos.filter((l) => !l.campeonato && !l.deles && l.url && l.tipo !== "demolicao")
-        const meus = doTime.filter((l) => l.meu)
-        return meus.length ? meus : doTime
-      }
-      /** The best TOP: goals by speed, then epic saves, then the rest; shown in the order they happened. */
-      function melhores(lista) {
-        const peso = (l) => (l.tipo === "gol" ? 1000 + (l.kmh ?? 0) : l.epica ? 500 : 100) + (l.meu ? 50 : 0)
-        return [...lista].sort((a, b) => peso(b) - peso(a)).slice(0, TOP).sort((a, b) => a.em - b.em)
-      }
       async function buscarLances() {
         if (!TOP) return []
         try {
           const r = await fetch(`${LANCES}/lances${DIA_LANCES ? `?dia=${DIA_LANCES}` : ""}`, { cache: "no-store" })
-          return r.ok ? melhores(escolher(await r.json())) : []
+          return r.ok ? doFim(await r.json(), TOP) : []
         } catch {
           return []
         }
@@ -701,7 +691,7 @@
         let pronto = j.carregar(lista[0], opcoes)
         $("abertura-linha").innerHTML = `${lista.length} ${lista.length === 1 ? "lance" : "lances"} <span class="accent">· os meus</span>`
         await Promise.all([lendo, pronto.then(() => $("carregando").classList.add("pronto"))])
-        const limite = performance.now() + 75_000
+        const limite = performance.now() + Math.max(75, lista.length * 12) * 1000 // he may have pinned more than TOP
         let mostrados = 0
         for (let i = 0; i < lista.length && performance.now() < limite; i++) {
           const carregado = await pronto
