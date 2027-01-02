@@ -17,6 +17,7 @@ export interface Participante {
   certas?: number
   palavras?: number
   desenhos?: number
+  tomadas?: number
   rodadas?: number
   votos?: number
   /** The bomb's: their longest word. */

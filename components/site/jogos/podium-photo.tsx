@@ -20,6 +20,7 @@ function feitos(j: JogoGuardado, p: Participante) {
     p.palavras !== undefined && T.palavras(p.palavras),
     p.maior && T.maior(p.maior),
     p.desenhos !== undefined && T.desenhos(p.desenhos),
+    p.tomadas !== undefined && T.tomadas(p.tomadas),
     p.rodadas !== undefined && T.rodadas(p.rodadas),
     p.votos !== undefined && T.votos(p.votos),
   ]

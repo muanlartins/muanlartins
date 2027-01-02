@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="jogos/jokenpo.css" />
     <link rel="stylesheet" href="jogos/bomba.css" />
     <link rel="stylesheet" href="jogos/desenho.css" />
+    <link rel="stylesheet" href="jogos/damas.css" />
     <link rel="stylesheet" href="jogos/lobby.css" />
     <style>
       .stage { background: var(--klein); overflow: hidden; }
@@ -80,7 +81,7 @@
 
       // ---------- the 3D scenes ----------
       const aoVivo = Boolean(window.obsstudio)
-      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js"), bomba: () => import("./jogos/bomba.js"), desenho: () => import("./jogos/desenho.js") }
+      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js"), bomba: () => import("./jogos/bomba.js"), desenho: () => import("./jogos/desenho.js"), damas: () => import("./jogos/damas.js") }
       const DA_SALA = ["quiz", "bomba", "desenho"] // the whole room plays: nobody is picked to be called
       let auto = true
       // before noArDa: in OBS, with the scene already on, it calls back at once
@@ -117,7 +118,7 @@
         tela.hidden = false
         const modulo = await CENAS_3D[nome]()
         const { natal } = await import("./torcedor3d/vestir.js")
-        const c = criarCena3d({ canvas: tela, api: local ? "/api" : null, escala: modulo.ESCALA ?? 1, chapeu: natal() ? "gorro" : null })
+        const c = criarCena3d({ canvas: tela, api: local ? "/api" : null, escala: modulo.ESCALA ?? 1, contorno: modulo.CONTORNO, chapeu: natal() ? "gorro" : null })
         if (!som && !params.has("mudo")) {
           const { abrirSom } = await import("./jogos/som.js")
           som = await abrirSom({ volume: Number(params.get("volume") ?? 1) }).catch(() => null)
@@ -197,14 +198,14 @@
       function contar() {
         if (!sala || (local && !aoVivo)) return
         const e = sala.estado
-        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, tracos: null, registro: registro.estado.atual, jogo: e.jogo && { roda: e.jogo.roda?.map(({ login, vidas }) => ({ login, vidas })), artistas: e.jogo.artistas, artista: e.jogo.artista, nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores, inscritos: e.jogo.artistas ?? e.jogo.roda?.map((p) => p.login), vez: e.jogo.artista ?? e.jogo.roda?.[e.jogo.vez]?.login }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
+        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, tracos: null, registro: registro.estado.atual, jogo: e.jogo && { roda: e.jogo.roda?.map(({ login, vidas }) => ({ login, vidas })), artistas: e.jogo.artistas, artista: e.jogo.artista, nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, prontos: e.jogo.prontos, total: e.jogo.total, lutadores: e.jogo.lutadores, inscritos: e.jogo.artistas ?? e.jogo.roda?.map((p) => p.login), vez: e.jogo.artista ?? e.jogo.roda?.[e.jogo.vez]?.login ?? e.jogo.vez }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
       }
       setInterval(contar, 1500)
       addEventListener("storage", (ev) => {
         if (ev.key !== "jogos:comando" || !ev.newValue || !sala) return
         const m = JSON.parse(ev.newValue)
         if (Date.now() - m.em > 5000) return
-        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto, tema: m.tema })
+        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto, tema: m.tema, minutos: m.minutos })
         else if (m.acao === "cena") escolher(m.jogo)
         else if (m.acao === "vincular") sala.vincular(m.de, m.para)
         else if (m.acao === "tirar") sala.tirar(m.de)

@@ -9,7 +9,8 @@
 //   votes for its favourite, who may be the other one (the dance battle; danca-notas.mjs has the songs);
 // - "quiz": everyone answers a question (quiz.mjs), read first ("leitura"), then open ("escolha");
 // - "bomba" (bomba.mjs) and "desenho" (desenho.mjs): whoever wants in signs up in the call; each has its own phases, told
-//   in its file, and this only hands them over.
+//   in its file, and this only hands them over;
+// - "damas" (damas.mjs): two are called, as in a duel, and the game then has its own phases.
 //
 // A round's phases: "chamada" (the two are called) → "escolha" (segredo), "tocando" (ritmo) or "espera" → "sinal" (reflexo) →
 // "revelada" (decided; the screen is showing it) → "placar" (shown: now the phones may know) → the next round, or "fim".
@@ -22,6 +23,7 @@
 
 import { CONTAGEM, duracaoDe, musicaDe, notasDe, SOBRA, somar } from "./danca-notas.mjs"
 import * as Bomba from "./bomba.mjs"
+import * as Damas from "./damas.mjs"
 import * as Desenho from "./desenho.mjs"
 import { classificar, limparConjunto, pontuar } from "./quiz.mjs"
 
@@ -43,11 +45,14 @@ export const JOGOS = {
   quiz: { tipo: "quiz" },
   bomba: { tipo: "bomba" },
   desenho: { tipo: "desenho" },
+  damas: { tipo: "damas", ate: 1, dupla: true },
 }
-const PROPRIOS = { bomba: Bomba, desenho: Desenho }
+const PROPRIOS = { bomba: Bomba, desenho: Desenho, damas: Damas }
 const proprio = (jogo) => PROPRIOS[jogo?.tipo]
 /** Whether people sign up for it in the call. */
-export const temInscricao = (nome) => Object.hasOwn(PROPRIOS, nome)
+export const temInscricao = (nome) => Object.hasOwn(PROPRIOS, nome) && !JOGOS[nome].dupla
+/** Whether every answer is news to the whole room: the phones play these in real time. */
+export const aoVivo = (jogo) => Boolean(proprio(jogo))
 export const ATE_MAX = 5
 /** The phone times its own shot; the trip there and back may take this long, and no more is believed. */
 export const VIAGEM = 1_500
@@ -114,7 +119,7 @@ const lado = (jogo, login) => jogo.lutadores.indexOf(login)
 
 /** A new game: between two people, a quiz with its set (`conjunto`, from the table), or one people sign up for, with
  *  those who were already waiting to play (`inscritos`; `celulares`, which of them are on a phone) and, in the drawing, its `tema`. */
-export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, celulares, tema }, agora) {
+export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, celulares, tema, minutos }, agora) {
   const regra = Object.hasOwn(JOGOS, nome) ? JOGOS[nome] : recusar("jogo")
   if (temInscricao(nome)) return PROPRIOS[nome].abrir({ id, inscritos, celulares, tema }, agora)
   if (regra.tipo === "quiz") {
@@ -126,7 +131,7 @@ export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, cel
   }
   const dois = (Array.isArray(lutadores) ? lutadores : []).map((l) => String(l).toLowerCase())
   if (dois.length !== 2 || dois[0] === dois[1] || !dois.every((l) => LOGIN.test(l) || ANONIMO.test(l))) recusar("lutadores")
-  return {
+  const duelo = {
     id: String(id),
     nome,
     tipo: regra.tipo,
@@ -141,6 +146,7 @@ export function abrir({ id, jogo: nome, lutadores, ate, conjunto, inscritos, cel
     prontos: {},
     ...(regra.tipo === "ritmo" && { musica: musicaDe(id).id }),
   }
+  return regra.tipo === "damas" ? Damas.armar(duelo, { minutos }) : duelo
 }
 
 /** The next round opens. */
@@ -187,6 +193,7 @@ export function responder(jogo, login, dado, agora, sorte) {
   if (!jogo || dado.jogo !== jogo.id || dado.rodada !== jogo.rodada) recusar("rodada")
   if (jogo.tipo === "bomba") return Bomba.responder(jogo, login, dado, agora, sorte ?? Math.random, recusar)
   if (jogo.tipo === "desenho") return Desenho.responder(jogo, login, dado, agora, recusar)
+  if (jogo.tipo === "damas") return Damas.responder(jogo, login, dado, agora, sorte, recusar)
   const i = lado(jogo, login)
   const gravar = (valor) => ({ ...jogo, respostas: { ...jogo.respostas, [login]: valor } })
   const jaFoi = Object.hasOwn(jogo.respostas, login)
