@@ -58,7 +58,7 @@ import {
   desenharItem, desenharTimtim, desenharVoltoJa, desenharZzz, migalhasDe, saborDe, tipoDe,
 } from "./arquibancada-vida.js"
 import {
-  BEBIDAS_VIP, GARCOM, ITENS_VIP, SEGURANCA, VEICULOS, chegadaDe, desenharBandejaDePrata, desenharBinoculo, desenharFlash, desenharOculosEscuros,
+  BEBIDAS_VIP, GARCOM, ITENS_VIP, SEGURANCA, VEICULOS, chegadaDe, COM_BINOCULO, COM_OCULOS, desenharBandejaDePrata, desenharFlash,
   desenharReservado, desenharVeiculo, veiculoPronto,
 } from "./camarote.js"
 import { SEQUENCIAS, posesDe, quadroDe } from "./torcedor3d/sequencias.js"
@@ -73,7 +73,7 @@ const POSES_DO_VENDEDOR = ["parado", "brinde#4", ...posesDe("anda")]
 const PRECISA = {
   telefone: () => ["telefone"], conversa: (v) => (v.lado > 0 ? ["conversaD", "riD"] : ["conversaE", "riE"]), come: () => ["morde"],
   dorme: () => ["dorme", "espreguica"], espreguica: () => ["espreguica"], olhando: () => ["olhando"], nervoso: () => ["nervoso"],
-  emburrado: () => ["emburrado"], champanhe: () => ["brinde"], binoculo: () => ["morde"], fora: () => ["anda"], ri: (v) => [v.lado > 0 ? "riD" : "riE"], brinde: () => ["morde", "brinde"], pede: () => ["brinde"],
+  emburrado: () => ["emburrado"], champanhe: () => ["brinde"], binoculo: () => ["binoculo"], fora: () => ["anda"], ri: (v) => [v.lado > 0 ? "riD" : "riE"], brinde: () => ["morde", "brinde"], pede: () => ["brinde"],
 }
 /** A celebration (the profile's `fes`) as a sequence; the handstand has none (the picture itself turns over). */
 const FILME_DA_FESTA = { pula: "pula", danca: "danca", gira: "gira", acena: "acena", palmas: "palmas", bananeira: "pula" }
@@ -612,7 +612,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     if (arranjo.vip && (!guarda.fotos || Math.abs(guarda.px / (arranjo.vip.k * dpr) - 1) > 0.01) && sentados.every(fotosDe)) {
       const px = arranjo.vip.k * dpr
       return {
-        look: comPersonagem(vestir(torcedorDe(null, "seguranca"), { natal: false }), SEGURANCA, "normal"), poses: ["parado", "olhaD", "olhaE", ...posesDe("nega")], px, valido: () => true,
+        look: { ...comPersonagem(vestir(torcedorDe(null, "seguranca"), { natal: false }), SEGURANCA, "normal"), veste: COM_OCULOS }, poses: ["parado", "olhaD", "olhaE", ...posesDe("nega")], px, valido: () => true,
         guardar(fotos) {
           soltar(guarda.fotos)
           Object.assign(guarda, { fotos, px })
@@ -875,7 +875,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     const v = f.versao
     const px = pxDe(f)
     return {
-      look: lookPara(f), poses: posesDe(nome), px, valido: vale(f, v),
+      look: nome === "binoculo" ? { ...lookPara(f), veste: COM_BINOCULO } : lookPara(f), poses: posesDe(nome), px, valido: vale(f, v),
       guardar(fotos) {
         soltar(f.seqs.get(nome)?.fotos)
         f.seqs.set(nome, { fotos, px, feito: v, usou: performance.now() })
@@ -1736,11 +1736,14 @@ export function criarArquibancada(tela, opcoes = {}) {
       m.prop = { item: "garrafa", mao: "R", ergue: sobe }
       if (t < ESTOURA_EM - 450) m.dy = Math.sin(t / 28) * 2.4
     } else if (v.tipo === "binoculo") {
-      const sobe = suave(0, 1, Math.min(t / 420, (v.ate - agora) / 420))
-      filmeEm(m, f, "morde", sobe)
-      m.prop = { item: "binoculo", sobe }
-      m.dx = Math.sin(t / 1300) * 0.12 * f.k * sobe
-      m.rot = Math.sin(t / 1300) * 0.035 * sobe
+      // up to the eyes, then after the play from side to side, its glance stopping now and then
+      const sobe = entre(Math.min(t, v.ate - agora) / 480, 0, 1)
+      const olha = Math.sin(t / 1500) + 0.35 * Math.sin(t / 640)
+      const q = seqDe(f, "binoculo")
+      if (q) {
+        m.pose = `binoculo#${sobe < 1 ? Math.floor(sobe * 5.99) : 6 + Math.round(entre(5 + 4.2 * olha * suave(480, 1100, Math.min(t, v.ate - agora)), 0, 10))}`
+        q.usou = agora
+      }
     } else if (v.tipo === "dorme") {
       filme(m, f, "dorme", t)
       m.zzz = true
@@ -2031,14 +2034,7 @@ export function criarArquibancada(tela, opcoes = {}) {
   function desenharProp(f, foto, x, pe, k, m, agora) {
     const a = foto.ancoras ?? {}
     const em = (nome) => (a[nome] ? naTela(foto, a[nome], x, pe, k, m) : null)
-    if (m.prop?.item === "binoculo") {
-      const boca = em("boca")
-      const topo = em("cabeca")
-      if (boca && topo) {
-        const s = m.prop.sobe
-        desenharBinoculo(g, boca.x + (topo.x - boca.x) * 0.4, boca.y + (topo.y - boca.y) * 0.4 * s + (1 - s) * 1.3 * k, k * 0.82 * (0.5 + 0.5 * s), agora)
-      }
-    } else if (m.prop) {
+    if (m.prop) {
       const p = m.prop
       const R = em("maoR")
       const L = em("maoL")
@@ -2253,14 +2249,6 @@ export function criarArquibancada(tela, opcoes = {}) {
     }
     const m = { dx: 0, dy: 0, sobe: menos ? 0 : Math.sin(agora / 760) * 0.7, rot: 0, pivo: 2, luz: 1, alpha: caixa.op }
     desenharFoto(foto, x, pe, k, m)
-    const a = foto.ancoras ?? {}
-    if (a.boca && a.cabeca) {
-      const b = naTela(foto, a.boca, x, pe, k, m)
-      const c = naTela(foto, a.cabeca, x, pe, k, m)
-      g.globalAlpha = caixa.op
-      desenharOculosEscuros(g, b.x + (c.x - b.x) * 0.4, b.y + (c.y - b.y) * 0.4, k * 0.82, lado)
-      g.globalAlpha = 1
-    }
     g.fillStyle = NAVY
     g.fillRect(W / 2 + caixa.w / 2, baixo - VIP_DEGRAU, vip.guarda, VIP_DEGRAU)
     guarda.topo = { x, y: pe - 4.5 * k }

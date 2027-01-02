@@ -1,6 +1,6 @@
 // The VIP box's own things (Luan, 2027-01-01: "amenidades específicas de camarote", "chegar de helicóptero, ter bebidas
 // premiadas"): how whoever wins a seat arrives (CHEGADAS, chosen on /perfil as `chegada`), the security guard at its
-// rope, the waiter with the silver tray, their drinks, the bottle and the gold opera glasses. Only what's drawn and who
+// rope, the waiter with the silver tray, their drinks, the bottle and what they wear for it. Only what's drawn and who
 // they are: who does what, and when, is arquibancada3d.js's ("O camarote"). Units as in arquibancada-vida.js.
 import { codigoDe } from "./torcedor3d/receita.js"
 
@@ -27,7 +27,11 @@ export const CORES_VIP = { coquetel: ["#ff7a59", OURO, PAPEL], fumegante: ["#7b4
 
 const corpo = (feminino, forte) => ({ feminino, forte, cheinho: 0, altura: 1, cabeca: 1, barriga: 0, quadril: 0, pernas: 0, compacto: 0 })
 const rosto = (olhos, boca, marcas = []) => ({ olhos, iris: "simples", sobrancelha: "reta", cilios: "nenhum", nariz: "ponto", boca, marcas, corOlhos: "#3b2a20", corSobrancelha: "#17181d", olhosTam: 0, narizTam: 0, queixo: 0, bochecha: 0 })
-/** The guard (dark suit; the shades and the earpiece are drawn over the picture) and the waiter. */
+/** The box's own 3D props (scripts/camarote/aderecos/), worn for their pictures only: a look's `veste` (personagem.js). */
+const PECAS = new URL("./camarote/pecas.json", import.meta.url).href
+export const COM_OCULOS = { de: PECAS, pecas: { oculos: { id: "oculos-escuros", cores: ["#15171f", "#161c2e", "#8fa6d8"] } } }
+export const COM_BINOCULO = { de: PECAS, pecas: { mao: { id: "binoculo", cores: ["#f0b83c", "#123a9c", "#f7f1e4"] }, mao2: undefined } }
+/** The guard (a dark suit, and the shades of COM_OCULOS) and the waiter. */
 export const SEGURANCA = codigoDe({
   v: 1, pele: "#8d5a3a", corpo: corpo(0, 1), rosto: rosto("sereno", "reta"),
   pecas: {
@@ -129,39 +133,6 @@ export function desenharItemVip(g, item, mordido = 0) {
     return true
   }
   return false
-}
-
-/** The gold opera glasses over somebody's eyes. (x, y): between the eyes; u: px a unit; a glint crosses now and then. */
-export function desenharBinoculo(g, x, y, u, agora) {
-  g.save()
-  g.translate(x, y)
-  g.scale(u, u)
-  poli(g, [[-0.25, -0.14], [0.25, -0.14], [0.25, 0.12], [-0.25, 0.12]], OURO_ESCURO, 0.07)
-  for (const s of [-1, 1]) {
-    poli(g, [[s * 0.1, -0.3], [s * 0.72, -0.38], [s * 0.72, 0.38], [s * 0.1, 0.3]], OURO, 0.08)
-    bola(g, s * 0.44, 0, 0.44, OURO, 0.08)
-    bola(g, s * 0.44, 0, 0.31, "#16306e", 0.05)
-    poli(g, [[s * 0.44 - 0.2, 0.02], [s * 0.44 - 0.02, -0.2], [s * 0.44 + 0.08, -0.2], [s * 0.44 - 0.14, 0.1]], "rgba(255,255,255,.75)")
-  }
-  const b = (agora % 2600) / 500
-  if (b < 1) {
-    const r = 0.5 * Math.sin(Math.PI * b)
-    poli(g, [[0.62, -0.35 - r], [0.62 + r * 0.18, -0.35 - r * 0.18], [0.62 + r, -0.35], [0.62 + r * 0.18, -0.35 + r * 0.18], [0.62, -0.35 + r], [0.62 - r * 0.18, -0.35 + r * 0.18], [0.62 - r, -0.35], [0.62 - r * 0.18, -0.35 - r * 0.18]], "#fff")
-  }
-  g.restore()
-}
-
-/** The guard's shades and earpiece. (x, y): between the eyes, `lado` -1..1 how far the head is turned. */
-export function desenharOculosEscuros(g, x, y, u, lado = 0) {
-  g.save()
-  g.translate(x + lado * 0.3 * u, y)
-  g.scale(u * (1 - 0.18 * Math.abs(lado)), u)
-  poli(g, [[-1.15, -0.16], [1.15, -0.16], [1.15, -0.04], [-1.15, -0.04]], "#0c0f18")
-  for (const s of [-1, 1]) {
-    poli(g, [[s * 0.1, -0.24], [s * 0.94, -0.24], [s * 0.88, 0.2], [s * 0.68, 0.32], [s * 0.3, 0.3], [s * 0.14, 0.12]], "#0c0f18", 0.06)
-    poli(g, [[s * 0.52 - 0.26, -0.12], [s * 0.52 - 0.06, -0.12], [s * 0.52 - 0.22, 0.14], [s * 0.52 - 0.3, 0.1]], "rgba(133,167,255,.6)")
-  }
-  g.restore()
 }
 
 /** The waiter's silver tray, held level: (x, y) its top middle. */

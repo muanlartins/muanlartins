@@ -1,0 +1,32 @@
+[
+ {
+  "id": "oculos-escuros",
+  "slot": "oculos",
+  "nome": "Óculos escuros",
+  "arquivo": "oculos-escuros.glb",
+  "cores": [
+   "#15171f",
+   "#161c2e",
+   "#8fa6d8"
+  ],
+  "encaixe": {
+   "ponto": "rosto"
+  },
+  "padrao": false
+ },
+ {
+  "id": "binoculo",
+  "slot": "mao",
+  "nome": "Binóculo de ópera",
+  "arquivo": "binoculo.glb",
+  "cores": [
+   "#f0b83c",
+   "#123a9c",
+   "#f7f1e4"
+  ],
+  "encaixe": {
+   "ponto": "rosto"
+  },
+  "padrao": false
+ }
+]

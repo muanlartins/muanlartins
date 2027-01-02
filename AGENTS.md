@@ -212,7 +212,11 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   A guard (`SEGURANCA`) stands at its right end, has room of his own in the row, opens the rope and turns away whoever
   asks for the box's things without a seat there. A waiter (`GARCOM`) serves the three every 4 to 7 minutes, and now and
   then a glass is "premiada": a drink for the whole stand. Its commands are `!champanhe`, `!rodada` (a drink for everyone
-  and a toast, 2 minutes between two) and `!binoculo`. No Σ and no prizes come from any of it. Beside the box everyone
+  and a toast, 2 minutes between two) and `!binoculo`. No Σ and no prizes come from any of it. **What a character wears or holds
+  is never drawn over their picture** (Luan, same day, on the guard's shades and the opera glasses: "não é parte do
+  personagem… horrível"): both are 3D props of the box's own (`scripts/camarote/aderecos/`, `camarote/pecas.json`),
+  put on the character for those pictures by a look's `veste` (`personagem.js`), the glasses in both hands
+  (`levarAosOlhos`). Beside the box everyone
   keeps their side (`ladosDoCamarote`), so one coming or going never makes the row cross over.
 - **The stand's life** (leila_m_30's idea, 2026-12-18; Luan: more life and naturalness than sitting and cheering,
   "não virar bagunça", never pulling the eye off the game): wherever `arquibancada3d.js` draws a stand (the game band,

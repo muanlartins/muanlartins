@@ -4,6 +4,7 @@
 // even at any size (the depth steps, the silhouette and where two parts meet), the picture drawn 2 to 4 times larger
 // and halved. Each one is a folder, public/personagens/<id>/: torcedor.glb (meshopt + WebP) and personagem.json
 // (name, skin, eyes, brows). An ES module like boneco.js: bundled by the site with npm's three.
+import { doisOssos } from "./bracos.js"
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
@@ -303,12 +304,13 @@ export const ALTURA_BASE = 0.96 / 1.73 // every fan on the same body scale (the 
 export const REF_RECEITA = /^(K1:[A-Za-z0-9_-]{8,6000}|KP:[a-z0-9_]{1,25})$/
 export const ehReceita = (ref) => typeof ref === "string" && REF_RECEITA.test(ref)
 
-async function carregarReceita(ref) {
+async function carregarReceita(ref, veste = null) {
   const [K, R] = await Promise.all([import("./kit.js"), import("./receita.js")])
-  const kit = await K.carregarKit()
+  const kit = veste ? await K.juntarPecas(veste.de) : await K.carregarKit()
   const padrao = ref.startsWith("KP:")
   const receita = padrao ? R.receitaPadrao(ref.slice(3), kit.catalogo) : R.receitaDoCodigo(ref)
   if (!receita) return null
+  if (veste) Object.assign(receita.pecas, structuredClone(veste.pecas))
   if (!padrao) await K.completarCatalogo?.(kit, receita)
   const preparada = await K.prepararReceita(kit, receita)
   // a ready-made character (elenco.js's PRONTOS) takes the team's colour on its shirt, as the plain default does
@@ -713,13 +715,71 @@ function aparar(c) {
 }
 
 let estudio = null
-async function copiaDoEstudio(id, cor, chapeu) {
-  const dados = await carregar(id)
+const vestidas = new Map()
+function carregarVestida(id, veste) {
+  const chave = `${id}|${JSON.stringify(veste)}`
+  if (!vestidas.has(chave)) {
+    vestidas.set(chave, carregarReceita(id, veste).catch((e) => {
+      console.error("personagem: veste", e)
+      vestidas.delete(chave)
+      return null
+    }))
+    if (vestidas.size > 12) vestidas.delete(vestidas.keys().next().value)
+  }
+  return vestidas.get(chave)
+}
+
+/**
+ * A prop modelled at the eyes (the VIP box's opera glasses, scripts/camarote/aderecos/binoculo.py) held in both hands:
+ * at the eyes (`k` 1), or on its way up from the chest (0), the arms reaching its sides wherever it is, so the hands
+ * never let go of it. In the units of the prop's own frame (the eyes' middle, half an eye; x the character's left).
+ */
+function levarAosOlhos(corpo, id, k) {
+  let peca = null
+  corpo.traverse((o) => { if (o.isMesh && o.userData.adereco === id) peca ??= o })
+  while (peca && peca.matrixAutoUpdate) peca = peca.parent
+  if (!peca) return
+  const repouso = (peca.userData.repouso ??= peca.matrix.clone())
+  const baixo = 1 - k
+  peca.matrix.copy(repouso).multiply(new THREE.Matrix4().makeTranslation(0, -5.2 * baixo, 1.6 * baixo)).multiply(new THREE.Matrix4().makeRotationX(0.5 * baixo))
+  corpo.updateMatrixWorld(true)
+  const v = () => new THREE.Vector3()
+  const no = (n) => corpo.getObjectByName(n)
+  const eixo = (x, y, z) => new THREE.Vector3(x, y, z).transformDirection(peca.matrixWorld)
+  for (const [lado, s] of [["L", 1], ["R", -1]]) {
+    const [braco, ante, mao, medio, indicador, minimo] = ["UpperArm", "LowerArm", "Hand", "Middle1", "Index1", "Little1"].map((n) => no(`J_Bip_${lado}_${n}`))
+    if (!braco || !ante || !mao || !medio || !indicador || !minimo) continue
+    const pega = new THREE.Vector3(s * 2.55, -0.55, 2.0).applyMatrix4(peca.matrixWorld)
+    const polo = new THREE.Vector3(s * 0.55, -1, 0.15).transformDirection(corpo.matrixWorld)
+    // the hand as it should lie: fingers up over the barrel and forwards, the palm on its side
+    const dedos = eixo(-s * 0.3, 0.8, 0.5)
+    const palma = eixo(-s, 0.25, 0)
+    palma.addScaledVector(dedos, -palma.dot(dedos)).normalize()
+    const meia = mao.getWorldPosition(v()).distanceTo(medio.getWorldPosition(v())) * 0.75
+    doisOssos(braco, ante, mao, pega.clone().addScaledVector(dedos, -meia).addScaledVector(palma, -meia * 0.3), polo)
+    const f = medio.getWorldPosition(v()).sub(mao.getWorldPosition(v())).normalize()
+    const a = minimo.getWorldPosition(v()).sub(indicador.getWorldPosition(v()))
+    a.addScaledVector(f, -a.dot(f)).normalize()
+    const base = (x, y) => new THREE.Matrix4().makeBasis(x, y, v().crossVectors(x, y))
+    const alvo = s > 0 ? v().crossVectors(dedos, palma) : v().crossVectors(palma, dedos)
+    const gira = new THREE.Quaternion().setFromRotationMatrix(base(dedos, alvo).multiply(base(f, a).transpose()))
+    const pai = mao.parent.getWorldQuaternion(new THREE.Quaternion()).invert()
+    mao.quaternion.copy(pai.multiply(gira.multiply(mao.getWorldQuaternion(new THREE.Quaternion()))))
+    // the fingers round the barrel
+    for (const d of ["Index", "Middle", "Ring", "Little"])
+      for (const [n, q] of [[1, 0.45], [2, 0.6], [3, 0.4]])
+        no(`J_Bip_${lado}_${d}${n}`)?.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s * q))
+  }
+  corpo.updateMatrixWorld(true)
+}
+
+async function copiaDoEstudio(id, cor, chapeu, veste = null) {
+  const dados = await (veste && ehReceita(id) ? carregarVestida(id, veste) : carregar(id))
   if (!dados) return null
   // December's hat, for a creator's character only (`chapeu`: "gorro" or "elfo")
   const modeloChapeu = dados.receita && chapeu ? await chapeuDeNatal(chapeu) : null
   estudio ??= { desenho: criarDesenho(document.createElement("canvas")), copias: new Map() }
-  const chave = `${id}|${cor}|${modeloChapeu ? chapeu : ""}`
+  const chave = `${id}|${cor}|${modeloChapeu ? chapeu : ""}|${veste ? JSON.stringify(veste) : ""}`
   let copia = estudio.copias.get(chave)
   if (!copia) {
     copia = montar(dados, { cor, chapeu: modeloChapeu })
@@ -744,10 +804,11 @@ async function copiaDoEstudio(id, cor, chapeu) {
  * @param {{ altura?: number, quadro?: string, cor?: string, chapeu?: string | null, giroFixo?: number, respiro?: (() => Promise<void>) | null }} [opcoes]
  *   A sequence's pictures ("pula#3", sequencias.js) whose arms or jump leave the frame (`folga`) come wider and taller, as
  *   canvas.desvio [x, y] (where the canvas starts in the frame, negative) and canvas.moldura [W, H] (the frame) say.
+ *   `veste`: a scene's own props on a recipe for these pictures only ({ de: its pecas.json, pecas: { slot: { id, cores } } }).
  *   `respiro`: awaited between two pictures, so a long set never holds the GPU in one go.
  */
-export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor = "", chapeu = null, giroFixo, respiro = null } = {}) {
-  const copia = await copiaDoEstudio(id, cor, chapeu)
+export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor = "", chapeu = null, giroFixo, respiro = null, veste = null } = {}) {
+  const copia = await copiaDoEstudio(id, cor, chapeu, veste)
   if (!copia) return null
   const f = QUADROS[quadro] ?? QUADROS.inteiro
   const H0 = Math.max(16, Math.round(altura)), W0 = Math.round(H0 * f.aspecto)
@@ -793,6 +854,7 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
     copia.expressao(exp)
     copia.corpo.rotation.y = giroFixo ?? giro
     copia.corpo.updateMatrixWorld(true)
+    if (bracos?.binoculo !== undefined) levarAosOlhos(copia.corpo, "binoculo", bracos.binoculo)
     const retrato = quadro === "cabeca" && H <= 256
     const guardar = []
     if (quadro === "cabeca") copia.corpo.traverse(o => {

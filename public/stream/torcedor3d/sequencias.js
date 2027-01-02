@@ -50,6 +50,9 @@ export const SEQUENCIAS = {
   morde: bracos(6, ["no_telefone", 0], "R", { exp: (k) => (k > 0.65 ? "gole" : "sorriso") }),
   // a glass raised, as high as a cheer's arm
   brinde: bracos(6, ["comemora", 0.24], "R", { exp: (k) => (k > 0.4 ? "grito" : "sorriso"), folga: true }),
+  // the VIP box's opera glasses, in both hands (the look's `veste` has them on): up to the eyes, then following the play
+  // from one side to the other
+  binoculo: { n: 17, fps: 12, laco: false, quadro: (i) => (i < 6 ? ["parado", 0, "sorriso", 0, { binoculo: suave(i / 5) }] : ["parado", 0, "sorriso", -0.32 + (i - 6) * 0.064, { binoculo: 1 }]) },
   // "valeu": a thumb up
   joia: filme("sim", 0.3, 1.9, 11, { fps: 8, laco: false }),
   nega: filme("nao", 0, 2.5, 14, { fps: 7, laco: false, exp: "triste" }),
