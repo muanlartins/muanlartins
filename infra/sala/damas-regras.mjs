@@ -1,0 +1,1 @@
+../../public/stream/jogos/damas/regras.js
