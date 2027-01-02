@@ -35,7 +35,7 @@ export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
         if (m.t === "tracos" || !deste) estado.tracos = { jogo: m.jogo, rodada: m.rodada, lotes: m.t === "tracos" ? m.lotes : [m.lote] }
         else estado.tracos.lotes.push(m.lote)
         return aoOuvir(m)
-      } else if (m.t === "digita" || m.t === "palpite") return aoOuvir(m)
+      } else if (m.t === "digita" || m.t === "palpite" || m.t === "passo") return aoOuvir(m)
       else if (m.t === "presentes") Object.assign(estado, { gente: m.gente, querem: m.querem ?? [], anonimos: m.anonimos ?? [] })
       else if (m.t === "tirados") estado.tirados = m.lista
       else if (m.t === "vinculo") estado.vinculo = { de: m.de, para: m.para, erro: m.erro, em: Date.now() }
@@ -71,6 +71,8 @@ export function ligar({ url, chave, aoMudar, aoOuvir = () => {} }) {
     /** Someone without Twitch plays as the login `para` ("" undoes it); anyone leaves the room. */
     vincular: (de, para) => s.readyState === 1 && s.send(JSON.stringify({ t: "vincular", de, para })),
     tirar: (de) => s.readyState === 1 && s.send(JSON.stringify({ t: "tirar", de })),
+    /** The stream's word on a STOP answer: `como` { sim: true | false | null } or { esconder: true }. */
+    julgar: (cat, chave, como) => s.readyState === 1 && estado.jogo && s.send(JSON.stringify({ t: "julgar", jogo: estado.jogo.id, cat, chave, ...como })),
     novo: (jogo, lutadores, mais = {}) => s.readyState === 1 && s.send(JSON.stringify({ t: "acao", acao: "abrir", id: crypto.randomUUID(), jogo, lutadores, ...mais })),
   }
 }

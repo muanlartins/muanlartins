@@ -20,6 +20,11 @@ export interface Participante {
   tomadas?: number
   rodadas?: number
   votos?: number
+  /** STOP's: answers nobody else gave, and how many times they shouted it. */
+  unicas?: number
+  paradas?: number
+  /** Último de Pé's: how many of the three trials they got through. */
+  provas?: number
   /** The bomb's: their longest word. */
   maior?: string
 }

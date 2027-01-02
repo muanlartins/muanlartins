@@ -11,7 +11,8 @@ const MAX = 2 * CABEM
 const LIVRE = 0.23 // tan of half the angle left between the invitation and the list, at FOV
 const FOV = 30
 
-/** { ligar(c, larga), desligar(), por({ gente, querem }) } */
+/** { ligar(c, larga), desligar(), por({ gente, querem, jogam }) }: `jogam`, who is in the game being called; the others
+ *  only watch. `soConta`: the scene shows them, each with a name, so there the list is only how many. */
 export function criarLobby(palco) {
   const caixa = el("div", "l-lista")
   const titulo = el("h2", "cortado")
@@ -25,14 +26,16 @@ export function criarLobby(palco) {
   let novos = []
   const linhas = new Map()
 
-  function por({ gente = [], querem = [] }) {
-    agora = { gente, querem }
+  function por({ gente = [], querem = [], jogam = null, soConta = false }) {
+    agora = { gente, querem, jogam, soConta }
     if (!c) return
     if (conhecidos) novos.push(...gente.filter((g) => !conhecidos.has(g)))
     conhecidos = new Set(gente)
-    const ordem = [...querem, ...gente.filter((g) => !querem.includes(g))]
+    const antes = jogam ?? querem
+    const ordem = [...antes, ...gente.filter((g) => !antes.includes(g))]
     const cabem = ordem.length > MAX ? ordem.slice(0, MAX - 1) : ordem
-    titulo.textContent = `Na sala: ${gente.length}`
+    titulo.textContent = jogam ? `No jogo: ${jogam.length}` : `Na sala: ${gente.length}`
+    caixa.classList.toggle("so-conta", soConta && Boolean(jogam))
     caixa.classList.toggle("duas", cabem.length > CABEM)
     mostrar(caixa, gente.length > 0)
     for (const [l, e] of linhas) if (!cabem.includes(l)) e.remove(), linhas.delete(l)
@@ -43,10 +46,10 @@ export function criarLobby(palco) {
         e.append(el("b"), el("span", "n", l), el("span", "q"))
         linhas.set(l, e)
       }
-      const vez = i < querem.length
+      const vez = !jogam && i < querem.length
       e.classList.toggle("quer", vez)
       e.children[0].textContent = vez ? `${i + 1}º` : ""
-      e.children[2].textContent = vez ? "quer jogar" : ""
+      e.children[2].textContent = vez ? "quer jogar" : jogam && i >= jogam.length ? "assistindo" : ""
       if (lista.children[i] !== e) lista.insertBefore(e, lista.children[i] ?? null)
     })
     lista.querySelector(".mais")?.remove()
@@ -108,7 +111,7 @@ export function criarLobby(palco) {
     if (g?.length) return filmar(g)
     alvo = []
     fila = grupos()
-    c.corte(...larga)
+    c.corte(...larga())
   }
   function etiquetar() {
     for (const [a, e] of etiquetas) if (!alvo.includes(a)) e.remove(), etiquetas.delete(a)
@@ -128,15 +131,16 @@ export function criarLobby(palco) {
 
   return {
     por,
-    /** `aberta`: the scene's own wide shot for this; without one, the shot it's on, moved to the middle of what the list leaves. */
+    /** `aberta`: the scene's own wide shot for this (or a function that gives it, for one that follows who's there); without one, the shot it's on, moved to the middle of what the list leaves. */
     ligar(cena, aberta) {
       if (c === cena) return
       this.desligar()
       c = cena
       palco.append(caixa, nomes)
       const { olho, alvo: mira, fov } = c.cam
-      larga = aberta ?? [[olho.x - mira.x, olho.y, olho.z], [0, mira.y, mira.z], fov]
-      c.corte(...larga)
+      const parada = [[olho.x - mira.x, olho.y, olho.z], [0, mira.y, mira.z], fov]
+      larga = typeof aberta === "function" ? aberta : () => aberta ?? parada
+      c.corte(...larga())
       resta = 2.5 // the first round comes soon
       por(agora)
       solta = [

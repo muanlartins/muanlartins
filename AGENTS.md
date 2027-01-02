@@ -505,6 +505,17 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   and at the end every drawing in a gold frame) and a São João (`bomba.js`: straw hats round the bonfire, a junina bomb
   thrown from hand to hand). `jogos/plateia.js` keeps a room of people in places with their name labels, `jogos/roupa.js`
   what the wardrobes share. No Σ comes from any of these games for now.
+  **Who's in them** (Luan, 2027-01-01: "melhor controle em relação aos jogadores"): the dock's Jogos tab lists who is in
+  the game and who is in the room, with what can be done to each at that moment: put in or take out mid-game, a life back,
+  pass the bomb's turn, swap one of the two called, lower a hand, out of the room for the day (a Twitch login too) and
+  let back in (`jogador`, `baixar`, `perdoar` in `infra/sala/sala.mjs`; `mexer` in `motor.mjs`).
+  **Every game that ends is kept** (same day: "deixar o momento registrado… tipo como uma foto do pódio"):
+  `public/stream/jogos/registro.js` sends who played, each one's place and what they did to the Σ API
+  (`infra/sigma/jogos.mjs`: `POST /jogo`, public `GET /jogos`), and `jogos/foto.js` the picture of the podium, each scene
+  calling the `foto` it's given at its winner's moment; pictures live in the bucket's `pt/fotos-jogos/`, which deploy's
+  sync leaves alone. The dock's "Tirar do site" hides one (and undoes it). The site shows them in the Museu's Jogos room
+  (`/canal/museu#jogos`, `components/site/jogos/`, `lib/jogos.ts`) and each viewer's "Jogos da live" showcase. The bomb's
+  podium is a set of its own, `arraial_podio` (`scripts/jogos/blender/`).
   Since 2027-01-01: each hit in the drawing takes 10 s off the clock (Tales's idea), never below 15 s left and never off the
   others' points; its theme is picked on the dock (`tema`; the list is `TEMAS`, sent by the room, and `SO_ESCOLHIDOS` stay out
   of the mix). **On a phone** (Luan's aunt couldn't draw or type in time): the phone says so on entering (`celular`) and gets 20 s more to draw and 5 s more
@@ -532,6 +543,27 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   sync leaves alone. The dock's "Tirar do site" hides one (and undoes it). The site shows them in the Museu's Jogos room
   (`/canal/museu#jogos`, `components/site/jogos/`, `lib/jogos.ts`) and each viewer's "Jogos da live" showcase. The bomb's
   podium is a set of its own, `arraial_podio` (`scripts/jogos/blender/`).
+  **STOP and Último de Pé** (Luan, 2027-01-01; tests in `infra/sala/turma.test.mjs`). **Being on `/jogar` is being in**
+  ("já não tem a abertura de inscrições só da pessoa estar na página?"): calling a game for the whole room takes everybody
+  with the page open, who asked to play first; "Só assistir" opts out. `stop` (`stop.mjs`, its category bank
+  `stop-categorias.mjs`): up to 20, four rounds of a letter and five categories, 75 s (95 with a phone at the table);
+  whoever fills all five shouts STOP and the rest get 5 s. Each category's answers then go up one at a time: the room votes
+  against (never one's own), the stream judges on the dock (Vale, Não vale, Esconder, the next categories' answers listed
+  ahead so a bad one never shows), 10 points alone and 5 repeated. **Último de Pé**
+  (`ultimodepe.mjs`, up to 24) is three trials in a row until one is left: the batatinha frita (a finger held walks, the cat
+  turns on "três", seven songs), the biscuit (the finger is the needle along a shape, the third crack breaks it, 40 s;
+  a mouse gets a thinner line than a finger, and every crack thins it) and the glass bridge (the way across lights up once,
+  on the phones of who is standing; then one jumps at a time, from memory, the slowest with the biscuit first. Who crosses
+  wins, the others standing follow in the biscuit's order; only who is out votes on the side, blind, and the vote or luck
+  pushes at 10 s). **It is memory because Luan found pure luck pointless** (2027-01-01). Fewer than two
+  through a trial and the best of the fallen come back. **The phone judges itself**: it knows the song, so the live's delay
+  never costs anyone (400 ms of grace), and `passo` only tells the screen what each finger is doing. The bridge's answer
+  goes only to who is standing, while it lights up (`luzes`), never to the screen: the live and the votes would tell it. The scene is `ultimodepe.js` and a module a trial in `ultimodepe/`, each in its own
+  set (`campo.py`, `cozinha.py`, `ponte.py`); whoever is out drops through a trapdoor (`alcapao.js`, a hole drawn by stencil)
+  and is next seen in the crowd. **The name, the giant tin cat, the blue tracksuits, the biscuits' shapes, the sets and the
+  tunes are ours, and nothing of any show's goes in**; no Σ on props either (Luan: "nem tudo precisa ter sigma").
+  The cat's song is sung by `scripts/jogos/voz/batatinha.py`. Both end on `jogos/podio.js`. STOP's camera works its own shots out
+  (`enquadrar`): the desks in use, as close as the part of the picture the page leaves free allows.
 - `infra/site.yml` and `.github/workflows/deploy.yml`: hosting and release. The APIs' code is `infra/perfil/`, `infra/sigma/` and `infra/pix/`, one Lambda each, with `infra/comum/` (the Twitch sign-in check, which a warm function remembers for five minutes, the HTTP helpers and the stream's key) linked into each as `./comum`, a symlink CI turns into files when it zips them. `node --test infra/perfil/index.test.mjs` runs the profile API's routes against a table in memory (`infra/perfil/discord.test.mjs` the Discord server's automations, `infra/comum/agenda.test.mjs` the agenda's rules, `infra/sigma/texto.test.mjs` the `!sigma` line, `infra/sigma/duelo.test.mjs` the duel's records, `infra/sigma/dedicatorias.test.mjs` the stand's dedications, `infra/sigma/corrida.test.mjs` the race's records, `infra/sigma/pareamento.test.mjs` the viewers' matches, `infra/sigma/torneio.test.mjs` their formats, `infra/sigma/lives.test.mjs` each live kept (through the real `POST /presenca`, over `infra/sigma/local/dynamo.mjs`, DynamoDB in memory), `scripts/corrida-motor.test.mjs` the race's engine, `scripts/duelo-motor.test.mjs` the ball duel's engine, `scripts/torcedor3d.test.mjs` the 3D fan's modules, `scripts/torcedor/torcedor.test.mjs` its agents' kit, `scripts/cinema-gesto.test.mjs` Absolute Cinema's gesture, `scripts/criador.test.mjs` the creator's recipes), and `node --import ./infra/pix/local/registrar.mjs --test infra/pix/index.test.mjs` the Pix API (songs above all) against DynamoDB, S3 and Lambda in memory (`infra/pix/local/aws.mjs`) and a fake Google; CI runs both before building. `node infra/pix/local/servidor.mjs` serves the real Pix API on http://localhost:8130 over the same stand-ins (`--google` for the real one, which costs), for trying `/pix`, `/mural`, the overlay and the dock with `NEXT_PUBLIC_PIX_API` / `?api=` (its header has the commands); `local/` stays out of the Lambda's zip.
 - `handoff/`: the plan and the Mac pilot (Pix alerts, voices, crowd, captions) handed to the Windows session that runs the stream. Start there.
 

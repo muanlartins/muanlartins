@@ -114,6 +114,23 @@ export function criarPlateia({ c, som, lugares, max = 24, olhar, aoChegar = () =
       a.onde = "indo"
       if (await pular(a, V(livre.x, livre.y, livre.z), { giro: livre.giro, ...opts })) if (a.onde === "indo") sossegar(a)
     },
+    /** Other places for everybody (another set): whoever is at home is at the new one at once. */
+    mudarLugares(novos) {
+      lugares = novos
+      let i = 0
+      for (const l of ocupado.keys()) {
+        ocupado.set(l, novos[i % novos.length])
+        const a = c.gente.get(l)?.ator
+        if (a) a.lugar = novos[i % novos.length]
+        if (a?.onde === "casa") sossegar(a)
+        i++
+      }
+    },
+    /** At their own place at once, without the jump: the camera isn't looking. */
+    emCasa(a) {
+      a.salto = (a.salto ?? 0) + 1
+      sossegar(a)
+    },
     /** Back to their own place. */
     async casa(a, opts = {}) {
       if (a.onde === "casa") return
@@ -131,7 +148,7 @@ export function criarEtiquetas({ c, hud, sobe = 0.05 }) {
   const caixa = el("div", "etiquetas")
   hud.append(caixa)
   const todas = new Map()
-  function por(a, conteudo, { seg = Infinity, classe = "", chave = "nome", peso = 0 } = {}) {
+  function por(a, conteudo, { seg = Infinity, classe = "", chave = "nome", peso = 0, em = null } = {}) {
     const id = `${a.login}|${chave}`
     let e = todas.get(id)
     if (conteudo === null) return e?.e.remove(), void todas.delete(id)
@@ -141,6 +158,7 @@ export function criarEtiquetas({ c, hud, sobe = 0.05 }) {
       todas.set(id, e)
     }
     e.a = a
+    e.em = em // somewhere of its own (a desk's front), not over their head
     e.e.replaceChildren(conteudo)
     e.e.className = `etiqueta ${classe}`
     e.w = e.h = null
@@ -156,7 +174,7 @@ export function criarEtiquetas({ c, hud, sobe = 0.05 }) {
         todas.delete(id)
         continue
       }
-      const p = c.naTela([a.pos.x, a.pos.y + a.altura + sobe, a.pos.z])
+      const p = c.naTela(e.em ?? [a.pos.x, a.pos.y + a.altura + sobe, a.pos.z])
       e.w ??= e.e.offsetWidth
       e.h ??= e.e.offsetHeight
       const x = Math.min(1910 - e.w / 2, Math.max(10 + e.w / 2, p.x))
