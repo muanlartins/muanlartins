@@ -1,5 +1,5 @@
 # The Pista da maldade's set (Luan against every viewer): a night game show. One stretch of 16 m, which the page repeats
-# (`modulo`): the long pool of foam, the dark slatted wall, and high on it the balcony the viewers watch from, out of the
+# (`modulo_piscina`, `modulo_fundo`): the long pool of foam, the dark slatted wall, and high on it the balcony the viewers watch from, out of the
 # runner's way. And in a row apart, the pieces the page builds the track with: the padded blocks and the viewers' traps.
 # Measures are the rules' (public/stream/jogos/maldade/regras.js): a cell is a metre, the runner goes along z = 0.
 import math, os, random
@@ -7,13 +7,15 @@ from base import P, caixa, cilindro, esfera, tubo, malha, mat, em, marca, contor
 import bpy
 from pecas import Monte, letra, painel, spot, trelica, juntos, origem
 
-GRUPOS = {"fundo": 4096, "pecas": 3072}
-SOLTOS = ("fundo", "pecas")
+GRUPOS = {"piscina": 2560, "fundo": 3072, "pecas": 2560}  # one more at 4096 runs past the memory ceiling
+SOLTOS = ("piscina", "fundo", "pecas")
 CAMERAS = [("larga", (0, 14.5, 3.9), (0, 0, 3.3), 36), ("camarote", (1.5, 1.5, 6.9), (0, -5, 6.1), 32),
            ("pecas1", (-9, 37, 2.6), (-9, 30, 0.9), 30), ("pecas2", (3, 37, 2.6), (3, 30, 0.9), 30), ("pecas3", (15, 37.5, 3), (15, 30, 1.2), 30)]
 MUNDO = ((0.05, 0.09, 0.30), 0.14)
 AR = (0.026, 0.040, 0.125)
-EXPOR = {"fundo": 1.45, "pecas": 1.5}
+EXPOR = {"piscina": 1.3, "fundo": 0.95, "pecas": 1.5}  # the wall well under the track, which has to read over it
+MARGEM = {"pecas": 0.005}
+SANGRA = 14
 PESO = [("parede", 0.5), ("ripa", 0.6), ("teto", 0.1), ("espuma", 0.8), ("trelica", 0.25), ("tanque", 0.3), ("acolchoado", 1.3), ("lamina", 1.5), ("cabeca", 1.5)]
 FONTE = os.path.expanduser("~/.local/share/muanlartins/podio/SG-Bold.ttf")
 L = 16.0
@@ -27,6 +29,17 @@ def ms():
         papel=mat("papel", "#eef1fb", "cal"), ouro=mat("ouro", "#ffc94d", "metal"), aco=mat("aco", "#7582b4", "metal"), aco2=mat("aco2", "#cdd6f2", "metal"), preto=mat("preto", "#0a1130", "couro", escala=9),
         coral=mat("coral", "#ff5a4a", "couro", escala=7), coral2=mat("coral2", "#c93226", "couro", escala=7), madeira=mat("madeira", "#c98a4b", "madeira", cor2="#9a6231"),
         carpete=mat("carpete", "#1a2f86", "tecido"), led=mat("led", "#cfe0ff", "emissao", forca=4.0), ledk=mat("ledk", "#4f7dff", "emissao", forca=4.0), ledo=mat("ledo", "#ffd07a", "emissao", forca=4.5))
+
+
+def fechar(nome, antes):
+    """The stretch as one piece, and a copy on each side for its light to go on past the seams."""
+    o = juntos(f"modulo_{nome}", antes)
+    origem(o, (0, 0, 0))
+    em("copias")
+    for s in (-1, 1):
+        c = bpy.data.objects.new("copia", o.data)
+        bpy.data.collections["copias"].objects.link(c)
+        c.location.x = s * L
 
 
 def modulo(m):
@@ -52,6 +65,9 @@ def modulo(m):
         for i in range(8):
             caixa("borda", 1.98, 0.3, 0.34, (-7 + i * 2, z, Y - 0.1), m["papel"] if i % 2 else m["klein2"], bevel=0.08, segs=4)
     caixa("luz_borda", L, 0.03, 0.04, (0, ZT + 0.05, Y + 0.02), m["ledk"])
+    fechar("piscina", antes)
+    em("fundo")
+    antes = set(bpy.data.objects)
     # ------------------------------------------------ the wall behind: quiet, for the runner to read over it
     W = -5.2
     malha("parede", [(-L / 2, W, -1.3), (L / 2, W, -1.3), (L / 2, W, 5.4), (-L / 2, W, 5.4)], [(0, 1, 2, 3)], m["navy"], liso=False)
@@ -64,7 +80,7 @@ def modulo(m):
         caixa("luz_pilar", 0.05, 0.03, 4.6, (x, W + 0.765, -0.2), m["ledk"])
         caixa("cinta", 0.62, 0.62, 0.16, (x, W + 0.5, 4.55), m["ouro"], bevel=0.03)
     # ------------------------------------------------ the balcony: two steps, a padded rail, bulbs under it
-    for f, (z, y) in enumerate(((-4.35, 5.25), (-5.45, 5.8))):
+    for f, (z, y) in enumerate(((-4.35, 5.45), (-5.45, 6.08))):
         caixa("tablado", L, 1.12, 0.16, (0, z, y - 0.16), m["carpete"])
         caixa("frente", L, 0.06, 0.55, (0, z + 0.57, y - 0.56), m["navy2"])
         caixa("luz_degrau", L, 0.03, 0.03, (0, z + 0.605, y - 0.07), m["led"])
@@ -74,22 +90,16 @@ def modulo(m):
     for i in range(16):
         caixa("gomo", 0.94, 0.16, 0.5, (-7.5 + i, -3.66, 4.78), m["klein2"] if i % 2 else m["papel"], bevel=0.07, segs=4)
         esfera("lampada", 0.06, (-7.5 + i, -3.6, 4.66), m["ledo"], segs=10)
-    tubo("corrimao", [(-L / 2, -3.72, 5.78), (L / 2, -3.72, 5.78)], 0.045, m["ouro"], 12)
+    tubo("corrimao", [(-L / 2, -3.72, 5.6), (L / 2, -3.72, 5.6)], 0.035, m["ouro"], 12)
     for i in range(16):
-        cilindro("balaustre", 0.022, 0.44, (-7.5 + i, -3.72, 5.34), m["ouro"], 10)
+        cilindro("balaustre", 0.022, 0.26, (-7.5 + i, -3.72, 5.34), m["ouro"], 10)
     malha("parede_alta", [(-L / 2, -6.1, 5.6), (L / 2, -6.1, 5.6), (L / 2, -6.1, 10.5), (-L / 2, -6.1, 10.5)], [(0, 1, 2, 3)], m["navy"], liso=False)
     for i in range(8):
         caixa("aleta", 1.3, 0.14, 3.6, (-7 + i * 2, -5.98, 6.6), m["klein"] if i % 2 else m["navy2"], bevel=0.05)
         caixa("luz_aleta", 0.05, 0.05, 3.2, (-6 + i * 2, -5.98, 6.8), m["ledo"] if i % 4 == 1 else m["ledk"])
     # the beam the hammers hang from
     trelica("trelica", (-L / 2, 0, 7.55), (L / 2, 0, 7.55), m["aco"], passo=0.5)
-    o = juntos("modulo", antes)
-    origem(o, (0, 0, 0))
-    em("copias")
-    for s in (-1, 1):
-        c = bpy.data.objects.new("copia", o.data)
-        bpy.data.collections["copias"].objects.link(c)
-        c.location.x = s * L
+    fechar("fundo", antes)
 
 
 def peca(nome, x, fn, eixo=(0, 0, 0)):
@@ -213,7 +223,7 @@ def pecas(m):
 
 def construir():
     m = ms()
-    em("fundo")
+    em("piscina")
     modulo(m)
     em("pecas")
     pecas(m)
@@ -223,7 +233,7 @@ def luzes():
     for k in (-1, 0, 1):
         o = k * L
         for x in (-6, -2, 2, 6):
-            spot((o + x, -2.6, 9.4), (o + x, -4.8, 5.3), 420, "#fff0d6", 52, 0.9, 0.15)
+            spot((o + x, -2.6, 9.4), (o + x, -4.8, 5.5), 760, "#fff0d6", 52, 0.9, 0.15)
             spot((o + x, -4.0, -0.6), (o + x, -5.1, 4.5), 46, "#4f7dff", 80, 1.0, 0.1)
         for x in (-4, 4):
             painel((o + x, 1.5, 9.0), (o + x, 0, -0.7), 520, "#dfe7ff", 7.5, 2.0)

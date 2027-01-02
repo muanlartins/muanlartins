@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  The Pista da maldade (Luan, 2027-01-01): him against every viewer. He runs the track with the controller; before each
+  round each viewer leaves a trap on it, and they pile up. Whoever's trap gets him is shown celebrating.
+
+  First step, to feel the run: the viewers are robots of this page, and nothing of it is on the site or in OBS. To try it:
+    python3 scripts/analise/servidor.py 8990   →   http://localhost:8990/stream/maldade.html
+  Keyboard: arrows or A/D, space or ↑ to jump, X or Shift to dash. Controller: stick or d-pad, A to jump, X/B/RB/RT to dash.
+
+  ?eu=<login> · ?gente=12 · ?vidas=10 · ?rodadas=4 · ?volume=1 · ?robo plays by itself (?robo=torto: badly)
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pista da maldade</title>
+    <link rel="stylesheet" href="stream.css" />
+    <link rel="stylesheet" href="jogos/quiz.css" />
+    <link rel="stylesheet" href="jogos/danca.css" />
+    <link rel="stylesheet" href="jogos/maldade.css" />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: var(--navy); }
+      .stage { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; background: var(--navy); }
+      #tela3d { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="stage">
+      <canvas id="tela3d"></canvas>
+      <div id="hud"></div>
+    </div>
+    <script type="module">
+      import { abrirPista } from "./jogos/maldade.js"
+      const p = new URLSearchParams(location.search)
+      const palco = document.querySelector(".stage")
+      const caber = () => {
+        const k = Math.min(innerWidth / 1920, innerHeight / 1080)
+        palco.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`
+      }
+      addEventListener("resize", caber)
+      caber()
+      window.__pista = await abrirPista({
+        canvas: document.getElementById("tela3d"),
+        hud: document.getElementById("hud"),
+        api: "/api",
+        eu: p.get("eu") ?? "muanlartins",
+        quantos: Number(p.get("gente") ?? 12),
+        vidas: Number(p.get("vidas") ?? 10),
+        rodadas: Number(p.get("rodadas") ?? 4),
+        volume: Number(p.get("volume") ?? 1),
+        robo: p.has("robo") ? p.get("robo") || "certo" : null,
+      })
+    </script>
+  </body>
+</html>

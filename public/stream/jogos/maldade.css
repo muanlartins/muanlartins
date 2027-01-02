@@ -1,0 +1,28 @@
+/* The Pista da maldade's page pieces (maldade.js). The bottom strip lies over the foam, off the runner's way. */
+.m-pe { position: absolute; left: 44px; right: 44px; bottom: 26px; display: flex; align-items: flex-end; gap: 14px; }
+.m-caixa { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 6px 26px 8px; background: var(--navy); color: var(--paper); font-size: 30px; font-weight: 600; white-space: nowrap; }
+.m-vidas { background: var(--paper); color: var(--navy); }
+.m-vidas b { font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.m-vidas svg { width: 34px; height: 38px; }
+.m-vidas.perdeu { animation: m-perdeu 0.5s; }
+@keyframes m-perdeu { 0% { scale: 1.25; background: var(--loss); color: var(--paper); } 100% { scale: 1; } }
+.m-viloes { margin-left: auto; }
+.m-viloes:empty { display: none; }
+.m-viloes span { display: flex; align-items: center; gap: 10px; }
+.m-viloes span + span { padding-left: 18px; border-left: 2px solid rgb(133 167 255 / 0.4); }
+.m-viloes b { color: var(--ouro); font-variant-numeric: tabular-nums; }
+.m-dono { position: absolute; left: 0; top: 0; max-width: 190px; overflow: hidden; text-overflow: ellipsis; padding: 1px 9px 3px; background: rgb(0 20 71 / 0.88); color: var(--paper); font-size: 21px; font-weight: 600; white-space: nowrap; }
+.m-dono.nova { background: var(--ouro); color: var(--navy); }
+.m-culpa { position: absolute; left: 50%; bottom: 130px; padding: 16px 54px 24px; background: var(--paper); color: var(--navy); text-align: center; white-space: nowrap; opacity: 0; transform: translate(-50%, 60px); transition: opacity 0.15s, transform 0.3s var(--ease); }
+.m-culpa.vai { opacity: 1; transform: translate(-50%, 0); }
+.m-culpa p { margin: 0; font-size: 32px; font-weight: 600; color: var(--klein); }
+.m-culpa b { display: block; font-size: 92px; line-height: 1; font-weight: 700; }
+.m-carta { position: absolute; left: 50%; top: 50%; min-width: 900px; padding: 46px 80px 54px; background: var(--paper); color: var(--navy); text-align: center; opacity: 0; transform: translate(-50%, -42%); transition: opacity 0.25s, transform 0.4s var(--ease); pointer-events: none; }
+.m-carta.vai { opacity: 1; transform: translate(-50%, -50%); }
+.m-carta h1 { margin: 0; font-size: 104px; line-height: 1; font-weight: 700; }
+.m-carta p { margin: 18px 0 0; font-size: 34px; font-weight: 500; }
+.m-carta ol { margin: 26px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.m-carta li { display: flex; justify-content: space-between; padding: 8px 24px 10px; background: var(--navy); color: var(--paper); font-size: 32px; font-weight: 600; }
+.m-carta li b { color: var(--ouro); }
+.m-topo { position: absolute; left: 50%; top: 34px; padding: 6px 34px 10px; background: var(--ouro); color: var(--navy); font-size: 36px; font-weight: 700; white-space: nowrap; opacity: 0; transform: translate(-50%, -40px); transition: opacity 0.2s, transform 0.3s var(--ease); }
+.m-topo.vai { opacity: 1; transform: translate(-50%, 0); }

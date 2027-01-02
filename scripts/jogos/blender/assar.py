@@ -7,7 +7,8 @@
 # A set's module: construir(), luzes(), CAMERAS [(nome, olho, alvo, lente)], GRUPOS {colecao: tamanho}, and optionally
 # SOLTOS (collections whose objects stay apart, each at its own origin, for the page to repeat or move), COPIAS (only
 # cast their shadows), EXPOR {colecao: exposure}, AR (the air's colour in the shadows), MUNDO (colour, strength), PESO
-# [(prefix, texel weight)].
+# [(prefix, texel weight)], MARGEM {colecao: the gap between islands} and SANGRA (small pieces seen from afar bleed
+# into one another without room between them).
 import importlib, json, math, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 S = os.path.join(AQUI, "..", "..")
@@ -33,6 +34,7 @@ os.makedirs(SAIDA, exist_ok=True)
 os.makedirs(CACHE, exist_ok=True)
 K = float(opt("--k", "1"))
 SOLTOS = getattr(C, "SOLTOS", ())
+SANGRA = getattr(C, "SANGRA", 6)  # pixels of colour past each island's edge
 C.construir()
 sc = bpy.context.scene
 malhas = lambda c: [o for o in bpy.data.collections[c].objects if o.type == "MESH"]
@@ -98,7 +100,7 @@ for c in C.GRUPOS:
             bmesh.ops.delete(bm, geom=[f for f in bm.faces if (r @ f.normal).z < -0.99 and (mw @ f.calc_center_median()).z < 0.02], context="FACES_ONLY")
         bm.to_mesh(o.data)
         bm.free()
-    uv_.desdobrar(grupos[c], 0.0008)
+    uv_.desdobrar(grupos[c], getattr(C, "MARGEM", {}).get(c, 0.0008))
     print("uv", c, uv_.cobertura(grupos[c], C.GRUPOS[c]), flush=True)
 if "--so-uv" in args:
     sys.exit(0)
@@ -122,7 +124,7 @@ def passes(nome, obs, tam):
             o.select_set(True)
         bpy.context.view_layer.objects.active = obs[0]
         kw = {"pass_filter": filtro} if filtro else {}
-        bpy.ops.object.bake(type=tipo, margin=6, use_clear=True, uv_layer="assado", **kw)
+        bpy.ops.object.bake(type=tipo, margin=SANGRA, use_clear=True, uv_layer="assado", **kw)
         a = np.empty(tam * tam * 4, np.float32)
         img.pixels.foreach_get(a)
         out[passe] = a.reshape(tam, tam, 4)[..., :3].astype(np.float16)
