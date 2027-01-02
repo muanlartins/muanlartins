@@ -6,6 +6,7 @@
 //
 // Everything here is drawn on the stand's own canvas in its units: `k` is the pixels of one unit of the fan's frame
 // (a bust is 4.6 units tall), so a snack keeps its size against a face however many people there are.
+import { CORES_VIP, ITENS_VIP, desenharItemVip } from "./camarote.js"
 import { codigoDe } from "./torcedor3d/receita.js"
 
 const NAVY = "#001447"
@@ -44,7 +45,7 @@ export function saborDe(texto) {
   return null
 }
 export const tipoDe = (item) => String(item).split(":")[0]
-export const bebida = (item) => tipoDe(item) === ACHOCOLATADO || ITENS[tipoDe(item)]?.jeito === "bebe"
+export const bebida = (item) => tipoDe(item) === ACHOCOLATADO || (ITENS[tipoDe(item)] ?? ITENS_VIP[tipoDe(item)])?.jeito === "bebe"
 const corDoSuco = (item) => SABORES[String(item).split(":")[1]]?.[1] ?? SABORES.laranja[1]
 
 // The beer's ID check. A draw, never the viewer's real age: nobody is asked it, nothing is kept (the page says so too).
@@ -341,7 +342,7 @@ export function desenharItem(g, completo, x, y, u, { mordido = 0, alpha = 1, rot
   } else if (item === "celular") {
     poli(g, [[-0.42, -0.85], [0.42, -0.85], [0.42, 0.85], [-0.42, 0.85]], "#1b1f2c")
     poli(g, [[-0.32, -0.7], [0.32, -0.7], [0.32, 0.62], [-0.32, 0.62]], "#85a7ff")
-  }
+  } else desenharItemVip(g, item, mordido)
   g.restore()
 }
 
@@ -357,7 +358,7 @@ export const MIGALHAS = {
   achocolatado: ["#8a4f2a", "#b8763f", PAPEL],
 }
 /** An item's own (a juice's are its flavour's). */
-export const migalhasDe = (item) => (tipoDe(item) === "suco" ? [corDoSuco(item), corDoSuco(item), PAPEL] : MIGALHAS[tipoDe(item)] ?? MIGALHAS.pipoca)
+export const migalhasDe = (item) => (tipoDe(item) === "suco" ? [corDoSuco(item), corDoSuco(item), PAPEL] : MIGALHAS[tipoDe(item)] ?? CORES_VIP[tipoDe(item)] ?? MIGALHAS.pipoca)
 
 /**
  * A vendor's tray hanging at their chest: a box of their colour with its snacks standing in it and its name on the

@@ -50,6 +50,7 @@ export const PEOPLE = {
   nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
   lufe_0407: { name: "Lufe", where: "twitch", login: "lufe_0407", url: "https://www.twitch.tv/lufe_0407" },
   talveztales: { name: "TalvezTales", where: "twitch", login: "talveztales", url: "https://www.twitch.tv/talveztales" },
+  duolinggoo: { name: "Duolingo", where: "twitch", login: "duolinggoo", url: "https://www.twitch.tv/duolinggoo" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -153,6 +154,21 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "camarote",
+    date: "2027-01-02",
+    front: "torcida",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Camarote",
+    text: "Os três com mais Σ na live ganham sofá, segurança e garçom no meio da arquibancada, e chegam de helicóptero, limusine, tapete vermelho ou paraquedas.",
+    href: "/canal/comandos",
+    credits: [{ by: "duolinggoo" }],
+    media: [
+      media("camarote-helicoptero", "O camarote no meio da arquibancada: um torcedor desce do helicóptero no sofá, com o segurança de óculos escuros do lado", { video: true }),
+      media("camarote-limusine", "A limusine branca para na frente do camarote e o torcedor sai pelo teto solar", { video: true }),
+      media("camarote-binoculo", "Dois torcedores do camarote acompanham o jogo de binóculo, com o segurança na corda"),
+    ],
+  },
   {
     id: "xadrez-na-praca",
     date: "2027-01-01",
