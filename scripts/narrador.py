@@ -116,7 +116,8 @@ def ler(texto: str, tts: str, ritmo: str, destino: Path) -> int:
 
 def ler_ja(texto: str, ritmo: str, destino: Path) -> int:
     """The same for a line said in the heat of a match (the AI commentator's): the readers race, each starting a little
-    after the last, and the first to finish is taken, as interpretacao.py does."""
+    after the last, and the first to finish is taken, as interpretacao.py does. Two ask at once since 2027-01-01: the
+    same line took him from 1.1 to 3.6 s, and nothing tells which."""
     async def tentar(espera, quem):
         await asyncio.sleep(espera)
         som = bytearray()
@@ -126,7 +127,7 @@ def ler_ja(texto: str, ritmo: str, destino: Path) -> int:
         return bytes(som), quem
 
     async def corrida():
-        tarefas = [asyncio.create_task(tentar(*x)) for x in ((0, "pt-BR-AntonioNeural"), (1.2, "pt-BR-AntonioNeural"), (2, RESERVA), (5, RESERVA))]
+        tarefas = [asyncio.create_task(tentar(*x)) for x in ((0, "pt-BR-AntonioNeural"), (0.15, "pt-BR-AntonioNeural"), (1.5, RESERVA), (4, RESERVA))]
         try:
             erro = None
             for feita in asyncio.as_completed(tarefas, timeout=12):
