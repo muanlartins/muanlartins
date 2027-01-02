@@ -1020,8 +1020,8 @@ const BOTS = new Set([
 
 /**
  * The live's notices for the Presença dock (follow, sub, gift, bits, raid, Pix), in the storage OBS's docks and
- * sources share: the Efeitos dock files Twitch's, pix.html each Pix as it plays. { id, tipo, nome, texto, em }, the
- * newest last. The same `id` again (a Pix repeated, a sub and then its message) updates the notice where it is.
+ * sources share: the Efeitos dock files Twitch's, pix.html each Pix as it plays. { id, tipo, nome, texto, em, visto,
+ * via }, the newest last: `em` is when it happened, `visto` when we heard, `via` how (a follow's "evento" or "lista"). The same `id` again (a Pix repeated, a sub and then its message) updates the notice where it is.
  */
 const AVISOS = "live:avisos"
 const AVISOS_MS = 12 * 3600000
@@ -1033,11 +1033,11 @@ function avisosDaLive() {
     return []
   }
 }
-function anotarAviso({ id, tipo, nome, texto, em = Date.now() }) {
+function anotarAviso({ id, tipo, nome, texto, em = Date.now(), via }) {
   const lista = avisosDaLive()
   const ja = lista.find((a) => a.id === id)
   if (ja) Object.assign(ja, { nome, texto })
-  else lista.push({ id, tipo, nome, texto, em })
+  else lista.push({ id, tipo, nome, texto, em, visto: Date.now(), via })
   lista.sort((a, b) => a.em - b.em)
   try {
     localStorage.setItem(AVISOS, JSON.stringify(lista.slice(-100)))

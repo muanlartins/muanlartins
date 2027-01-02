@@ -76,7 +76,8 @@ reel render during the live cost 14% of frames), so heavy work runs gently:
 ## Before he goes live: free space
 
 OBS records on the recordings HD, `D:\Videos` (since 2026-12-11: an external 1 TB WD by USB; `scripts/windows.py`
-has `VIDEOS`). Check:
+has `VIDEOS`), except the game alone and its plays' clips, on the SSD since 2027-01-01 (`C:\Users\muanl\Videos\Live-hoje`,
+`JOGO` there; ~50 GB a live). Check:
 
 - **The HD is plugged in and seen:** `powershell.exe -c "Get-Volume D"` shows it, and in WSL
   `python3 -c "import sys; sys.path.insert(0,'scripts'); import windows; print(windows.VIDEOS.exists())"` says True (it
