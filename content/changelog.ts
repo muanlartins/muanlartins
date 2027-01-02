@@ -205,7 +205,7 @@ export const SHIPPED: Shipped[] = [
       { date: "2026-12-31", text: "Fila pra quem quer jogar, a sala aparece de perto na live com o nome de todo mundo, e a sua página toca e vibra quando te chamam." },
     ],
     media: [
-      media("jogos-celular-maldade", "A pista da maldade: o personagem do Luan corre entre o martelo e o piso falso, com o nome de quem deixou cada um, e a torcida assiste da galeria"),
+      media("jogos-celular-maldade", "A pista da maldade: o personagem do Luan passa embaixo do martelo de camiscf, com mola e piso falso logo adiante, e a torcida corre junto na galeria"),
       media("jogos-celular-ultimodepe", "Último de Pé: a gata gigante de corda se vira com os olhos acesos e a galera de agasalho numerado congela no pátio"),
       media("jogos-celular-vidro", "A ponte de vidro, no circo à noite: um pula por vez, de memória, e quem caiu vota no lado"),
       media("jogos-celular-stop", "O STOP na redação do jornal: cada um na sua mesa, batendo as respostas na máquina de escrever"),
