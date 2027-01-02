@@ -394,3 +394,18 @@ test("the room: on the bridge a vote is between its owner, the screen and who's 
   await sala.receber(vota, { t: "resposta", jogo: "g", rodada, lado: 1 })
   assert.deepEqual([ultima("tv", "jogo").jogo.votos, ultima(vez, "jogo").jogo.votos, ultima(vota, "jogo").jogo.voto, recebeu[outro].length], [[0, 1], [0, 1], 1, antes])
 })
+
+test("whoever the stream takes out while it's being called stays out, until it puts them back", () => {
+  for (const jogo of ["stop", "ultimodepe", "bomba", "desenho"]) {
+    const quem = (j) => ["ana", "bia", "caio"].filter((l) => M.estaNoJogo(j, l))
+    let j = abrir(jogo, ["ana", "bia", "caio"])
+    j = M.mexer(j, { faz: "tirar", login: "ana" }, 0)
+    assert.deepEqual(quem(j), ["bia", "caio"], jogo)
+    assert.deepEqual(quem(M.chegar(j, "ana", true)), ["bia", "caio"], jogo) // the phone reconnected
+    assert.deepEqual(quem(r(j, "ana", { pronto: true })), ["bia", "caio"], jogo)
+    j = M.mexer(j, { faz: "por", login: "ana" }, 0)
+    assert.deepEqual(quem(j), ["ana", "bia", "caio"], jogo)
+    j = r(j, "ana", { pronto: false })
+    assert.deepEqual(quem(M.chegar(j, "ana", true)), ["ana", "bia", "caio"], jogo) // left on their own: they may come back
+  }
+})

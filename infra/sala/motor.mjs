@@ -84,8 +84,12 @@ const estaNoJogoDosDois = (jogo, login) => Boolean(jogo) && (jogo.lutadores.incl
  */
 export function mexer(jogo, { faz, login, para, celular }, agora, sorte = Math.random) {
   if (!jogo) recusar("fase")
-  if (faz === "tirar") return tirarDoJogo(jogo, login, agora, sorte)
-  if (faz === "por" && temInscricao(jogo.nome)) return proprio(jogo).por(jogo, login, recusar, celular)
+  if (faz === "tirar") {
+    const sem = tirarDoJogo(jogo, login, agora, sorte)
+    // (being on the page is being in: without this, a phone that reconnects would put them back)
+    return jogo.fase === "chamada" && temInscricao(jogo.nome) ? { ...sem, tirados: [...new Set([...(jogo.tirados ?? []), login])] } : sem
+  }
+  if (faz === "por" && temInscricao(jogo.nome)) return proprio(jogo).por(jogo.tirados ? { ...jogo, tirados: jogo.tirados.filter((l) => l !== login) } : jogo, login, recusar, celular)
   if (faz === "vida" && jogo.tipo === "ultimodepe") return UltimoDePe.por(jogo, login, recusar)
   if (faz === "vida" && jogo.tipo === "bomba") return Bomba.vida(jogo, login, recusar)
   if (faz === "pular" && jogo.tipo === "bomba") return Bomba.pular(jogo, agora, sorte, recusar)
@@ -193,6 +197,7 @@ function juntarToques(jogo, antes, dado, agora) {
  *  dance, { rodada, toques: { [note]: [dt, held] }, ate } as the song goes, and { rodada, pronto: true } before it. */
 export function responder(jogo, login, dado, agora, sorte) {
   if (!jogo || dado.jogo !== jogo.id || dado.rodada !== jogo.rodada) recusar("rodada")
+  if (jogo.fase === "chamada" && dado.pronto === true && jogo.tirados?.includes(login)) return jogo
   if (jogo.tipo === "bomba") return Bomba.responder(jogo, login, dado, agora, sorte ?? Math.random, recusar)
   if (jogo.tipo === "desenho") return Desenho.responder(jogo, login, dado, agora, recusar)
   if (proprio(jogo)) return proprio(jogo).responder(jogo, login, dado, agora, sorte ?? Math.random, recusar)
@@ -353,7 +358,7 @@ export function paraOJogador(jogo, login, agora) {
 
 /** Whoever turns up while the game is still being called is in it too; full, or started, they watch. */
 export function chegar(jogo, login, celular) {
-  if (jogo?.fase !== "chamada" || !proprio(jogo) || estaNoJogo(jogo, login)) return jogo
+  if (jogo?.fase !== "chamada" || !proprio(jogo) || estaNoJogo(jogo, login) || jogo.tirados?.includes(login)) return jogo
   try {
     return responder(jogo, login, { jogo: jogo.id, rodada: jogo.rodada, pronto: true, celular }, 0)
   } catch (e) {
