@@ -953,6 +953,7 @@ export const SHIPPED: Shipped[] = [
     front: "canal",
     title: "Agenda das lives",
     text: "Cada live com horário, jogo e roteiro, no site, no calendário do celular e na Twitch.",
+    news: [{ date: "2027-01-01", text: "As lives que já passaram ficam no calendário, desde a primeira" }],
     href: "/canal/agenda",
     media: [
       media("agenda-editavel", "A agenda no site: o calendário com as lives de cada dia e o dia escolhido com a live dele"),

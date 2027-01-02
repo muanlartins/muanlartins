@@ -1151,7 +1151,7 @@
         }
         const sessao = current()
         const n = sessao.matches.findIndex((m) => m.id === match.guid)
-        const marca = { tipo, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode, ...dados }
+        const marca = { tipo, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode, jogo: match.guid ?? undefined, ...dados }
         const houve = Date.now()
         const timer = setTimeout(() => {
           if (tipo === "demolicao") demolicaoPendente = null

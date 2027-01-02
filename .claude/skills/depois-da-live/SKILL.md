@@ -192,7 +192,9 @@ and `14-32-10 VAR jogo.mkv`: shots for a short (the game one is clean, without o
 moment after each of our goals and our team's saves) are deleted by the plays' server (`scripts/lances.py`) as soon as it has made
 the pages' copies (Luan, 2026-12-13: "apagá-los após o uso"); only one it never got to (the server was down) goes to
 `Videos\Lives\<date>\Lances\15-47-01 Lance.mkv`. The reels take the game from `Jogo.mp4`; the plays' times stay
-two days in `~/.cache/muanlartins/lances/<date>.json`. If Luan has a recording open in a browser (RLR's
+60 days in `~/.cache/muanlartins/lances/<date>.json`, and the ones Luan kept in the dock's Jogadas tab are in
+`C:\Users\muanl\Videos\Lances guardados\`. The game's file comes from `C:\Users\muanl\Videos\Live-hoje\` since
+2027-01-01 (`JOGO` in `windows.py`); `videos.py` takes it from there. If Luan has a recording open in a browser (RLR's
 studio), moving it breaks that page's copy: tell him to add it again from the new place.
 
 ## 1b. Who played with him (Rocket League days)
