@@ -126,6 +126,9 @@ SOURCE_RECORD_AV1 = {"encoder": "nvenc_av1", "profile": "main"}
 # Where OBS records, the recordings HD since 2026-12-11 (scripts/windows.py has why): the profile's RecFilePath and these
 # Source Record filters (the game's, its Lances, the camera's).
 VIDEOS = "D:\\Videos"
+# The games' own file and its plays' clips go to C:'s SSD since 2027-01-01 (scripts/windows.py's JOGO has why); the
+# stream's recording and the camera stay on the HD.
+JOGO = "C:\\Users\\muanl\\Videos\\Live-hoje"
 
 
 # The game also goes to a file of its own while recording, without camera or overlays (the Source Record plugin), for
@@ -136,7 +139,7 @@ def capture(name, window=None, replay=SEM_REPLAY):
     return source("game_capture", name, {**what, "capture_cursor": False, "allow_transparency": False, "capture_audio": True},
                   mixers=EVERYWHERE | TRACK_GAME, filters=[
         source("source_record_filter", "Gravar jogo", {
-            "record_mode": 3, "path": VIDEOS, "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss jogo",
+            "record_mode": 3, "path": JOGO, "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss jogo",
             "rec_format": "mkv", "rate_control": "CQP", "cqp": 22, "keyint_sec": 2,
             "different_audio": False, **SOURCE_RECORD_AV1, **ENCODER_LEVE, **replay}),
     ])
@@ -547,6 +550,14 @@ ring.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 games = browser("Tela · Jogos", "jogos.html")
 games["settings"]["reroute_audio"] = True
 games.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# His chess.com game on the live (2027-01-01; Luan: "uma cena de uma praça jogando xadrez na praça conectado com o
+# chess.com"): the flat board, and the same game at a table in a square in 3D (xadrez.html), run from the Sala dock's
+# Xadrez tab. The camera goes under the page, in the flat board's hole; the square covers it. The game comes from the
+# bridge on this PC (scripts/xadrez/ponte.mjs).
+chess = browser("Tela · Xadrez", "xadrez.html")
+chess["settings"]["reroute_audio"] = True
+chess.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+in_chess = {"pos": (1080, 192), "bounds": (792, 446)}
 # "Oficina" (oficina.html; Luan, 2026-12-14: "o estúdio de criação / programação do canal"): what the channel is having
 # made, a tile a bench, since 2026-12-27 a mosaic over his camera at the bottom left (until then a 3D workshop with a
 # talking host, in two pages with him cut out between them). A sound's preview is the page's, through OBS.
@@ -580,7 +591,7 @@ court.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # the Efeitos dock asking it to hold. Permission 2 lets a page that opened already on the air ask which scene is on
 # (getCurrentScene). What a page kept only in memory went to the sources' shared storage with it (the Tribunal's cell,
 # the Terapia's patient); the Campeonato stays alive (its post-game lives in memory, and it's mostly HTML).
-LOAD_ON_AIR = (party, court_back, court, cinema, theatre, analysis, ring, games, workshop, classroom, therapy, podcast)
+LOAD_ON_AIR = (party, court_back, court, cinema, theatre, analysis, ring, games, chess, workshop, classroom, therapy, podcast)
 for page in LOAD_ON_AIR:
     page["settings"].update(shutdown=True, webpage_control_level=2)
     SOURCE_SETTINGS.setdefault(page["name"], ({}, {}))[0].update(shutdown=True, webpage_control_level=2)
@@ -606,6 +617,9 @@ pix_in_podcast = (pix, {"pos": (410, 170), "crop": PIX_BAND})
 # The Cinema's over the seats, never over the screen (only while they play).
 alerts_in_cinema = [(alerts, {"pos": (321, 846), "bounds": (830, 151)})] if alerts else []
 pix_in_cinema = (pix, {"pos": (321, 846), "crop": PIX_BAND, "bounds": (830, 234)})
+# The chess's over the list of moves, never over the board or a clock. No captions there: their band covers his pieces.
+alerts_in_chess = [(alerts, {"pos": (1080, 690), "bounds": (792, 144)})] if alerts else []
+pix_in_chess = (pix, {"pos": (1080, 660), "crop": PIX_BAND, "bounds": (792, 224)})
 # The ball duel (duelo.html, 2026-11-15) and the marble race (corrida.html, 2026-11-17), Lucca's ideas: since
 # 2026-11-20 (Luan: the game scenes were getting crowded) both play in Conversa, taking turns in one box under the
 # camera, inside its overlay (conversa.html holds each in an iframe); until then the duel had a source of its own in the
@@ -693,6 +707,8 @@ scenes = [
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
     scene("Jogos", (games, {}), (camera, in_games), (filters, {**in_games, "scale_filter": "area"}),
           *alerts_in_podcast, pix_in_podcast, (rain, {})),
+    scene("Xadrez", (camera, in_chess), (filters, {**in_chess, "scale_filter": "area"}), (chess, {}),
+          *alerts_in_chess, pix_in_chess, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
@@ -702,7 +718,7 @@ scenes = [
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. The Cinema hears neither until he
 # shows one (Brave's sound with "Cinema · Janela", Discord's for a call watching along).
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Oficina": {"Discord"}, "Tribunal": {"Discord"}, "Respiração": {"Discord"},
-          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}, "Teatro": {"Discord", "Navegador"}, "Análise": {"Navegador"}, "Ringue": {"Discord", "Navegador"}, "Jogos": {"Discord", "Navegador"}}
+          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}, "Teatro": {"Discord", "Navegador"}, "Análise": {"Navegador"}, "Ringue": {"Discord", "Navegador"}, "Jogos": {"Discord", "Navegador"}, "Xadrez": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
     if each["name"] in CAPTIONS_IN:
@@ -750,7 +766,7 @@ collection = {
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, portals, game_chat_overlay,
                          various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, referee, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
-                         cinema, cinema_window, theatre, analysis, ring, games, captions, curtain] + apps + sounds
+                         cinema, cinema_window, theatre, analysis, ring, games, chess, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,
@@ -1130,15 +1146,15 @@ def replay_buffer_off():
 
 
 def record_paths(live):
-    """The Source Record filters already in OBS ("Gravar jogo", "Gravar câmera") record in VIDEOS: merge only adds what's
-    missing, so a filter made when they wrote to C:\\Users\\muanl\\Videos keeps that path (2026-12-11). Returns them."""
+    """The Source Record filters already in OBS record where they should, "Gravar jogo" in JOGO and "Gravar câmera" in
+    VIDEOS: merge only adds what's missing, so a filter keeps the path it was made with. Returns what it moved."""
     moved = []
     for src in live["sources"]:
         for f in src.get("filters", []):
-            path = f.get("settings", {}).get("path", "")
-            if f.get("id") == "source_record_filter" and path.lower().startswith("c:\\users\\muanl\\videos"):
-                f["settings"]["path"] = VIDEOS + path[len("C:\\Users\\muanl\\Videos"):]
-                moved.append(f"{src['name']} · {f['name']}")
+            certa = JOGO if f.get("name") == "Gravar jogo" else VIDEOS
+            if f.get("id") == "source_record_filter" and f.get("settings", {}).get("path", "") != certa:
+                f.setdefault("settings", {})["path"] = certa
+                moved.append(f"{certa}: {src['name']} · {f['name']}")
     return moved
 
 
@@ -1229,7 +1245,7 @@ def apply(dry=False):
         raise SystemExit("Atalhos que o OBS já usa:\n" + "\n".join(taken) + "\nTroque as teclas em obs.py e rode de novo.")
     if dry:
         live = json.loads(LIVE.read_text(encoding="utf-8"))
-        added = merge(live, collection) + [f"gravação em {VIDEOS}: {name}" for name in record_paths(live)]
+        added = merge(live, collection) + [f"gravação em {name}" for name in record_paths(live)]
         print("\n".join(added) or "nada novo na coleção")
         print("(nada foi escrito: --dry-run)")
         return
@@ -1241,7 +1257,7 @@ def apply(dry=False):
     shutil.copy(OBS / "user.ini", OBS / f"user.ini.antes-{stamp}")
     live = json.loads(LIVE.read_text(encoding="utf-8"))
     added = merge(live, collection)
-    added += [f"gravação em {VIDEOS}: {name}" for name in record_paths(live)]
+    added += [f"gravação em {name}" for name in record_paths(live)]
     LIVE.write_text(json.dumps(live, ensure_ascii=False, indent=4), encoding="utf-8")
     sons = Path("/mnt/c/Users/muanl/Documents/muanlartins-obs/sons")
     sons.mkdir(parents=True, exist_ok=True)

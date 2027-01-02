@@ -153,6 +153,18 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "xadrez-na-praca",
+    date: "2027-01-01",
+    front: "cenas",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Xadrez na praça",
+    text: "Minhas partidas do chess.com na live, num tabuleiro de praça em 3D com a torcida em volta da mesa.",
+    media: [
+      media("xadrez-na-praca", "A mesa de xadrez na praça: os dois jogadores debruçados no tabuleiro, o relógio entre eles e a torcida em volta"),
+      media("xadrez-na-praca-cima", "O tabuleiro visto de cima, com as peças de madeira e latão e as mãos dos dois na beirada"),
+    ],
+  },
+  {
     id: "jogar-na-live",
     date: "2026-12-30",
     front: "comunidade",
@@ -945,6 +957,7 @@ export const SHIPPED: Shipped[] = [
     front: "canal",
     title: "Agenda das lives",
     text: "Cada live com horário, jogo e roteiro, no site, no calendário do celular e na Twitch.",
+    news: [{ date: "2027-01-01", text: "As lives que já passaram ficam no calendário, desde a primeira" }],
     href: "/canal/agenda",
     media: [
       media("agenda-editavel", "A agenda no site: o calendário com as lives de cada dia e o dia escolhido com a live dele"),

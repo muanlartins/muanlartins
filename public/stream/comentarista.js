@@ -111,7 +111,7 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
     /** A match's state, now and then; the service asks for the match itself when it doesn't know it yet. */
     async estado(id, comecando) {
       if (!ligado || !id || contando) return
-      const r = await enviar({ tipo: "estado", partida: id, ...resumo() })
+      const r = await enviar({ tipo: "estado", partida: id, ...resumo(), pode: livre() })
       if (!r?.conte) return
       contando = true
       try {

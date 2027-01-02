@@ -316,6 +316,12 @@ PECAS["calca-de-punho"] = dict(PECAS["calca-fofa"], nome="Calça com punho no jo
     cortes=[barra(.6, acima=False), *perna(.56)], cobre={"tronco":[.6,1], "perna":[0,.55]})
 
 
+PECAS["bermuda-florida"] = dict(
+    PECAS["bermuda"], nome="Bermuda florida", padrao=False, tipo="florida",
+    cores=["#c5df36", "#95b632", "#ad79c3"],
+)
+
+
 def copia_do_corpo(nome):
     me = BODY.data.copy()
     ob = bpy.data.objects.new(nome, me)
@@ -516,9 +522,9 @@ def vestir(ob, d, cadeia_da_face):
             p.material_index = int(cad[0] != BRACO and c.z < z_tronco(.25))
         else:
             p.material_index = int(faixa and not d.get("sem_debrum"))
-    if d.get("tipo") in ("atletica", "cavaleiro", "gala", "cauda", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
+    if d.get("tipo") in ("florida", "atletica", "cavaleiro", "gala", "cauda", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("atletica", "cavaleiro", "gala", "cauda", "duo", "quimono", "bicolor", "losangos", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
+    if d.get("tipo") in ("florida", "atletica", "cavaleiro", "gala", "cauda", "duo", "quimono", "bicolor", "losangos", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -535,7 +541,34 @@ def paineis_da_roupa(ob, d):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
                                plane_co=ponto, plane_no=normal)
     vertical = Vector((0, 0, 1))
-    if d["tipo"] == "atletica":
+    if d["tipo"] == "florida":
+        # Recorte a flor no tecido para que acompanhe o volume e a flexão da coxa.
+        # Cada corte só precisa atingir as faces ao longo de uma aresta da pétala.
+        for x, z, fase in ((-.082, .883, .2), (.067, .738, -.35), (.10, .964, .34), (-.126, .612, .1)):
+            pontos = []
+            for i in range(20):
+                a = i * math.pi / 10
+                r = (.52, .91, 1, .91)[i % 4]
+                pontos.append((x + .052*r*math.cos(a+fase), z + .078*r*math.sin(a+fase)))
+            bordas = list(zip(pontos, pontos[1:] + pontos[:1]))
+            for (x1, z1), (x2, z2) in bordas:
+                faces = [f for f in bm.faces if any(v.co.x >= min(x1, x2) for v in f.verts)
+                         and any(v.co.x <= max(x1, x2) for v in f.verts)
+                         and any(v.co.z >= min(z1, z2) for v in f.verts)
+                         and any(v.co.z <= max(z1, z2) for v in f.verts)]
+                arestas = {e for f in faces for e in f.edges}
+                vertices = {v for e in arestas for v in e.verts}
+                bmesh.ops.bisect_plane(bm, geom=faces+list(arestas)+list(vertices),
+                                       plane_co=(x1, 0, z1), plane_no=Vector((z2-z1, 0, x1-x2)).normalized(),
+                                       dist=1e-6)
+            for f in bm.faces:
+                c = f.calc_center_median()
+                if abs(c.x - x) <= .052 and abs(c.z - z) <= .078 and sum(
+                    (z1 > c.z) != (z2 > c.z) and c.x < x1 + (c.z-z1)*(x2-x1)/(z2-z1)
+                    for (x1, z1), (x2, z2) in bordas
+                ) % 2:
+                    f.material_index = 2
+    elif d["tipo"] == "atletica":
         # Shallow chevrons model the lower edge of each muscle in a third shade.
         # Only split the front of the shirt. The back and sleeves stay continuous.
         def corte(x, z, inclinacao):

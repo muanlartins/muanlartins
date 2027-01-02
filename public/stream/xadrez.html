@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Xadrez · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source "Tela · Xadrez", 1920×1080. Luan's chess.com game on the live (Luan, 2027-01-01: "a partida do
+      chess.com aparece ali programaticamente na cena pra todo mundo ver"), as scripts/xadrez/ponte.mjs reads it from
+      the picture of his tab: the board from his side, both players with their clocks, the last moves and the result.
+      That flat view is the main one. Behind it, the same game at a table in a square in 3D (xadrez/praca.js), Luan and
+      the opponent moving the pieces by hand with the chat standing round, shown from four cameras by the dock's Xadrez
+      tab or by itself (xadrez/diretor.js).
+
+      The camera goes UNDER this page, in the hole at 1080, 192, 792 × 446: the square covers it. Never an evaluation or a hint while a game is on: he sees the
+      live, and chess.com's fair play rules are about exactly that.
+
+      ?ponte= another bridge (default http://127.0.0.1:8821); ?demo plays a sample game by itself
+      (?plano= mesa, praca, rosto, cima: that shot and no other; ?noite; ?sem3d).
+    -->
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/" } }
+    </script>
+    <style>
+      body { background: transparent; }
+      /* the camera's hole */
+      .ground { background: var(--navy); clip-path: polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, 1080px 192px, 1872px 192px, 1872px 638px, 1080px 638px, 1080px 192px); }
+      #tela { position: absolute; inset: 0; width: 1920px; height: 1080px; opacity: 0; transition: opacity 0.4s var(--ease); }
+      .plana { position: absolute; inset: 0; transition: opacity 0.4s var(--ease); }
+      .na-praca #tela { opacity: 1; }
+      .na-praca .plana { opacity: 0; }
+      .hud { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s var(--ease); }
+      .na-praca .hud { opacity: 1; }
+      .hud .gente { top: auto; bottom: 48px; width: 600px; height: 104px; }
+      .hud #eu3 { left: 48px; }
+      .hud #outro3 { left: auto; right: 48px; }
+      .hud .nome { font-size: 32px; }
+      .hud .nome small { font-size: 24px; }
+      .hud .relogio { width: 176px; font-size: 56px; }
+      .hud .relogio.pouco { font-size: 50px; }
+      .hud .presas { height: 28px; }
+      .hud .presas svg { width: 28px; height: 28px; margin-right: -10px; }
+      .lance3 { position: absolute; left: 50%; bottom: 48px; height: 104px; min-width: 200px; padding: 0 32px; transform: translateX(-50%); display: grid; place-items: center; font-size: 56px; font-weight: 700; background: var(--ouro); color: var(--navy); }
+      .lance3:empty { display: none; }
+      .hud .fim3 { position: absolute; left: 50%; top: 48px; transform: translateX(-50%); padding: 16px 40px; text-align: center; background: var(--klein); font-size: 32px; font-weight: 500; white-space: nowrap; }
+      .hud .fim3:empty { display: none; }
+      .hud .fim3 strong { display: block; font-size: 80px; line-height: 1; letter-spacing: -0.02em; }
+      .hud .fim3.vitoria { background: var(--ouro); color: var(--navy); }
+      .hud .fim3.derrota { background: var(--loss); }
+      .balao { position: absolute; left: 0; top: 0; width: max-content; max-width: 420px; overflow-wrap: anywhere; padding: 12px 20px; font-size: 26px; line-height: 1.25; font-weight: 500; background: var(--paper); color: var(--navy); }
+      .balao b { display: block; font-size: 19px; color: var(--klein); }
+      .mesa { position: absolute; left: 48px; top: 48px; width: 984px; height: 984px; box-shadow: 0 0 0 10px var(--klein), 0 24px 60px rgb(0 0 0 / 0.35); }
+      .tabuleiro > div { position: absolute; inset: 0; }
+      .casas { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
+      .casas .clara { background: #dfe7fb; }
+      .casas .escura { background: #5d82dc; }
+      .tabuleiro b { position: absolute; font-size: 22px; font-weight: 700; line-height: 1; }
+      .tabuleiro b.escura { color: #4468c4; }
+      .tabuleiro b.clara { color: #eef2fd; }
+      .luz, .peca { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; }
+      .luz.de { background: rgb(255 209 102 / 0.5); }
+      .luz.para { background: rgb(255 209 102 / 0.72); }
+      .luz.xeque { background: radial-gradient(circle, rgb(220 40 45 / 0.95) 20%, rgb(220 40 45 / 0.5) 60%, transparent 75%); animation: xeque 0.9s var(--ease) infinite alternate; }
+      @keyframes xeque { to { opacity: 0.55; } }
+      .peca.anda { transition: transform 0.24s var(--ease); }
+      .peca.caiu { transition: opacity 0.3s; opacity: 0; }
+      .peca svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 3px rgb(0 20 71 / 0.35)); }
+      svg.peca-w { fill: #fff; stroke: #001447; }
+      svg.peca-b { fill: #0a1f5c; stroke: #000a26; }
+      svg[class^="peca-"] { stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+      .risco { fill: none; }
+      .peca-w .olho { fill: #001447; stroke: none; }
+      .peca-b .olho { fill: #cfdcff; stroke: none; }
+      .peca-b .risco { stroke: #85a7ff; }
+
+      .gente { position: absolute; left: 1080px; width: 792px; height: 120px; display: flex; align-items: stretch; background: var(--klein); }
+      #outro { top: 48px; }
+      #eu { top: 912px; }
+      .cor { width: 20px; flex: none; }
+      .cor.w { background: #fff; }
+      .cor.b { background: #000a26; }
+      .quem { flex: 1; min-width: 0; padding: 14px 20px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+      .nome { display: flex; align-items: baseline; gap: 14px; font-size: 38px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+      .nome span { overflow: hidden; text-overflow: ellipsis; }
+      .nome em { font-style: normal; font-size: 22px; padding: 2px 8px; background: var(--ouro); color: var(--navy); }
+      .nome small { font-size: 28px; font-weight: 500; color: #cfdcff; }
+      .presas { display: flex; height: 34px; }
+      .presas svg { width: 34px; height: 34px; margin-right: -12px; flex: none; }
+      .presas svg.outra { margin-left: 16px; }
+      .presas .peca-b { stroke: #85a7ff; }
+      .relogio { width: 232px; flex: none; display: grid; place-items: center; font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; background: rgb(0 20 71 / 0.55); color: rgb(244 245 247 / 0.75); }
+      .relogio:empty { display: none; }
+      .relogio.anda { background: var(--paper); color: var(--klein); }
+      .relogio.pouco { font-size: 64px; }
+      .relogio.anda.pouco { background: var(--loss); color: var(--paper); }
+
+      #camera { position: absolute; left: 1080px; top: 192px; width: 792px; height: 446px; }
+      body:not(.no-obs) #camera { background: #000d33; }
+      .lances { position: absolute; left: 1080px; top: 662px; width: 792px; height: 226px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+      .lances p { margin: 0; height: 56px; display: grid; grid-template-columns: 90px 1fr 1fr; align-items: center; font-size: 34px; font-weight: 600; border-top: 1px solid rgb(133 167 255 / 0.25); }
+      .lances p i { font-style: normal; font-weight: 500; color: var(--klein-claro); font-size: 28px; }
+      .lances .ultimo { justify-self: start; margin-left: -12px; padding: 2px 12px; background: var(--ouro); color: var(--navy); }
+
+      .espera, .fim { position: absolute; display: grid; place-content: center; text-align: center; opacity: 0; transition: opacity 0.4s var(--ease); }
+      .visivel { opacity: 1; }
+      .espera { inset: 0; background: rgb(0 20 71 / 0.72); font-size: 48px; font-weight: 700; }
+      /* over the moves, never the board: the final position is what everyone wants to look at */
+      .fim { left: 1080px; top: 662px; width: 792px; height: 226px; background: var(--klein); gap: 6px; transform: translateY(24px); transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); }
+      .fim.visivel { transform: none; }
+      .fim strong { font-size: 112px; line-height: 1; letter-spacing: -0.02em; }
+      .fim span { font-size: 40px; font-weight: 500; }
+      .fim.vitoria { background: var(--ouro); color: var(--navy); }
+      .fim.derrota { background: var(--loss); }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-sem-neve>
+      <canvas id="tela" width="1920" height="1080"></canvas>
+      <div class="plana">
+      <div class="ground"></div>
+      <div class="mesa">
+        <div id="tabuleiro" style="position: absolute; inset: 0"></div>
+        <div class="espera visivel">Esperando a partida</div>
+      </div>
+      <div class="gente" id="outro"></div>
+      <div id="camera"></div>
+      <div class="lances"></div>
+      <div class="gente" id="eu"></div>
+      <div class="fim"><strong></strong><span></span></div>
+      </div>
+      <div class="hud">
+        <div id="baloes"></div>
+        <div class="gente" id="eu3"></div>
+        <div class="lance3"></div>
+        <div class="gente" id="outro3"></div>
+        <div class="fim3"></div>
+      </div>
+      <div id="chat" hidden></div>
+    </main>
+    <script src="stream.js"></script>
+    <script type="module">
+      import { desenhar, tabuleiro } from "./xadrez/tabuleiro.js"
+      import { criarDiretor } from "./xadrez/diretor.js"
+      import { criarSons } from "./xadrez/sons.js"
+      import { encherBalao, separarBaloes } from "./baloes.js"
+      const DEMO = params.has("demo")
+      document.body.classList.toggle("no-obs", !!window.obsstudio)
+      const aoMudarAr = []
+      const ar = noArDa(/^xadrez$/i, (sim) => aoMudarAr.forEach((f) => f(sim)))
+      const carregamento = carga(ar).passo("Abrindo a praça", 0.05)
+      const API = params.get("api") ?? (location.hostname === "muanlartins.com.br" ? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com" : "/api")
+      const ler = (k) => { try { return JSON.parse(localStorage.getItem(k) ?? "null") } catch { return null } }
+      const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+      let config = { auto: true, noite: false, som: true, adversario: "", ...(DEMO ? {} : ler("xadrez:config")) }
+      const $ = (s) => document.querySelector(s)
+      const quadro = tabuleiro($("#tabuleiro"))
+      quadro.montar("8/8/8/8/8/8/8/8")
+      frame($("#camera"), { band: 10 })
+      const texto = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+      const ORDEM = "pnbrq"
+      let estado = null
+
+      /** What `cor` has taken, cheapest first. */
+      function presas(cor) {
+        const levou = estado.lances.filter((l) => l.cor === cor && l.captura).map((l) => l.captura).sort((a, b) => ORDEM.indexOf(a) - ORDEM.indexOf(b))
+        return levou.map((p, i) => desenhar(p, cor === "w" ? "b" : "w").replace('class="', `class="${i && levou[i - 1] !== p ? "outra " : ""}`)).join("")
+      }
+
+      function cartao(el, cor, padrao) {
+        const j = estado.jogadores[cor]
+        el.innerHTML = `<div class="cor ${cor}"></div><div class="quem"><div class="nome">${j.titulo ? `<em>${texto(j.titulo)}</em>` : ""}<span>${texto(j.nome ?? padrao)}</span>${j.rating ? `<small>${j.rating}</small>` : ""}</div><div class="presas">${presas(cor)}</div></div><div class="relogio" data-cor="${cor}"></div>`
+      }
+
+      // the knight's N, the bishop's B… as the pieces are called in Portuguese
+      const PT = { N: "C", B: "B", R: "T", Q: "D", K: "R" }
+      const pt = (san) => (san ?? "").replace(/[NBRQK]/g, (c) => PT[c])
+      function lances() {
+        const linhas = []
+        const comeca = estado.inicioFen?.split(" ")[1] === "b" ? 1 : 0
+        estado.lances.forEach((l, i) => {
+          const n = Math.floor((i + comeca) / 2)
+          linhas[n] ??= { n: n + 1 }
+          linhas[n][l.cor] = l.san
+        })
+        const ultimo = estado.lances.at(-1)?.cor
+        $(".lances").innerHTML = linhas.slice(-4).map((l, i, v) => `<p><i>${l.n}.</i>${["w", "b"].map((c) => `<span class="${i === v.length - 1 && c === ultimo ? "ultimo" : ""}">${pt(l[c])}</span>`).join("")}</p>`).join("")
+        $(".lance3").textContent = estado.fase === "nenhuma" ? "" : pt(estado.lances.at(-1)?.san)
+      }
+
+      function relogios() {
+        if (!estado) return
+        const tempos = {}
+        for (const el of document.querySelectorAll(".relogio")) {
+          const cor = el.dataset.cor
+          const r = estado.relogio[cor]
+          // the clocks start with each side's first move
+          const anda = estado.fase === "jogando" && estado.vez === cor && estado.lances.length > 1
+          const ms = r ? Math.max(0, r.ms - (anda ? Math.min(3000, Math.max(0, Date.now() - r.em)) : 0)) : null
+          const s = Math.floor((ms ?? 0) / 1000)
+          const minutos = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+          const certo = ms === null ? "" : ms < 20000 ? `${minutos}.${Math.floor(ms / 100) % 10}` : minutos
+          if (el.textContent !== certo) el.textContent = certo
+          el.classList.toggle("anda", anda)
+          el.classList.toggle("pouco", ms !== null && ms < 20000)
+          tempos[cor] = { texto: certo, anda, pouco: ms !== null && ms < 20000 }
+        }
+        const outra = estado.minhaCor === "w" ? "b" : "w"
+        if (praca?.visivel && tempos[outra]) praca.marcar([tempos[estado.minhaCor], tempos[outra]])
+      }
+      setInterval(relogios, 100)
+
+      function resultado() {
+        const r = estado.resultado
+        const el = $(".fim")
+        el.classList.toggle("visivel", !!r)
+        if (!r) return void ($(".fim3").textContent = estado.fase === "nenhuma" ? "Esperando a partida" : "", $(".fim3").className = "fim3")
+        const ganhei = r.vencedor === estado.minhaCor
+        el.className = `fim visivel ${!r.vencedor ? "" : ganhei ? "vitoria" : "derrota"}`
+        $(".fim strong").textContent = !r.vencedor ? "EMPATE" : ganhei ? "VITÓRIA" : "DERROTA"
+        $(".fim span").textContent = `por ${r.motivo}`
+        $(".fim3").className = el.className.replace("fim visivel", "fim3")
+        $(".fim3").innerHTML = el.innerHTML
+      }
+
+      // ---------- the square ----------
+      let praca = null, pronta = false, plano = "2d", descansa = 0 // pronta: everyone is in, it can be shown
+      const diretor = criarDiretor()
+      const sons = criarSons({ volume: () => (config.som && ar.sim && !params.has("mudo") ? 1 : 0) })
+      function ir(qual) {
+        if (qual !== "2d" && !pronta) return
+        const estava = plano
+        plano = qual
+        clearTimeout(descansa)
+        if (qual === "2d") {
+          document.body.classList.remove("na-praca")
+          // the GPU rests once the square has faded
+          descansa = setTimeout(() => plano === "2d" && (praca.visivel = false), 500)
+        } else {
+          praca.visivel = true
+          praca.ir(qual, estava === "2d" ? 0 : 1.7)
+          document.body.classList.add("na-praca")
+        }
+        contar()
+      }
+      const FIXO = params.get("plano")
+      function dirigir(agora) {
+        if (!pronta || !estado || FIXO || !config.auto) return 0
+        const v = diretor.olhar(estado, agora)
+        if (v && v.plano !== plano) ir(v.plano)
+        else if (v) praca.ir(v.plano, 1.7)
+        return v?.espera ?? 0
+      }
+      setInterval(() => dirigir(Date.now()), 500)
+      let sentado = null
+      function sentarOutro() {
+        const nome = config.adversario || estado?.jogadores[estado.minhaCor === "w" ? "b" : "w"]?.nome || "desconhecido"
+        if (nome === sentado || !praca) return
+        sentado = nome
+        return praca.sentar("d", config.adversario ? { login: nome } : { semente: nome, nome })
+      }
+
+      function mostrar(novo) {
+        estado = novo
+        $(".espera").classList.toggle("visivel", novo.fase === "nenhuma")
+        if (novo.fen) quadro.mostrar(novo)
+        const outra = novo.minhaCor === "w" ? "b" : "w"
+        for (const t of ["", "3"]) {
+          cartao($(`#outro${t}`), outra, "Adversário")
+          cartao($(`#eu${t}`), novo.minhaCor, "muanlartins")
+        }
+        const espera = dirigir(Date.now())
+        praca?.seguir(novo, { pelaMao: plano !== "2d", espera })
+        sentarOutro()
+        lances()
+        relogios()
+        resultado()
+      }
+
+      // ---------- the dock (xadrez/painel.js) ----------
+      let ponte = DEMO
+      function contar() {
+        if (DEMO) return
+        guardar("xadrez:cena", { noAr: !!window.obsstudio && ar.sim, plano, auto: config.auto, fase: estado?.fase ?? "nenhuma", leitura: estado?.leitura, ponte, roda: praca?.naRoda.size ?? 0, tresD: pronta, corrido: praca && plano === "2d" && Object.values(estado?.relogio ?? {}).some((r) => r?.ms < 30e3), em: Date.now() })
+      }
+      if (!DEMO) {
+        setInterval(contar, 1500)
+        let visto = ler("xadrez:comando")?.id
+        addEventListener("storage", (ev) => {
+          if (ev.key === "xadrez:config") {
+            config = { ...config, ...ler("xadrez:config") }
+            praca?.noite(config.noite)
+            if (config.auto) diretor.assumir(plano, Date.now())
+            sentarOutro()
+            contar()
+          }
+          if (ev.key !== "xadrez:comando") return
+          const c = ler("xadrez:comando")
+          if (!c || c.id === visto) return
+          visto = c.id
+          if (c.acao === "plano") ir(c.plano)
+          if (c.acao === "reagir") {
+            praca?.reagir(c.tipo)
+            sons.reacao({ palmas: "aplauso", festa: "festa", susto: "susto", suspense: "oh" }[c.tipo])
+          }
+        })
+        const entrou = (sim) => sim && guardar("sala:cena", { cena: "xadrez", em: Date.now() })
+        aoMudarAr.push(entrou)
+        entrou(ar.sim && !!window.obsstudio)
+      }
+
+      // ---------- the chat, over whoever said it ----------
+      const baloes = []
+      function falou({ user, name, text, emotes, quando }) {
+        if (!praca || Date.now() - quando > 20000) return
+        if (user !== CHANNEL) praca.chamar([user])
+        if (plano === "2d" || plano === "cima") return
+        const el = document.createElement("div"), corpo = document.createElement("span")
+        el.className = "balao"
+        el.append(Object.assign(document.createElement("b"), { textContent: name }), corpo)
+        encherBalao(corpo, text, emotes, { max: 110 })
+        $("#baloes").append(el)
+        baloes.push({ el, user, ate: performance.now() + 4500 + Math.min(text.length, 110) * 40 })
+        while (baloes.length > 3) baloes.shift().el.remove()
+      }
+      function porBaloes(agora, v) {
+        const caixas = []
+        for (const b of [...baloes]) {
+          if (agora > b.ate) { b.el.remove(); baloes.splice(baloes.indexOf(b), 1); continue }
+          const p = praca.cabeca(b.user, v)
+          const t = p && praca.projetar(v.setY(v.y + 0.34))
+          const fora = !t || t.atras || t.x < 0 || t.x > 1920
+          b.el.style.opacity = fora ? 0 : 1
+          if (fora) continue
+          const w = b.el.offsetWidth, h = b.el.offsetHeight
+          caixas.push({ b, x: Math.max(24, Math.min(1896 - w, t.x - w / 2)), y: t.y - h, w, h })
+        }
+        for (const c of separarBaloes(caixas, { topo: 24, base: 900 })) c.b.el.style.transform = `translate(${c.x}px, ${c.y}px)`
+      }
+
+      async function abrirPraca() {
+        await cortinaFechada()
+        const [{ criarPraca }, { Vector3 }] = await Promise.all([import("./xadrez/praca.js"), import("three")])
+        await document.fonts.load('700 124px "Space Grotesk"').catch(() => {})
+        const p = await criarPraca({ tela: $("#tela"), api: API, carregamento, segurar: segurarDesenho, sons })
+        p.noite(config.noite || params.has("noite"), true)
+        if (estado) p.seguir(estado, { pelaMao: false })
+        praca = p
+        await Promise.all([p.sentar("e", { login: CHANNEL }), sentarOutro() ?? p.sentar("d", { semente: "desconhecido" })])
+        if (estado) p.seguir(estado, { pelaMao: false })
+        const roda = DEMO ? ["duolinggoo", "leila_m_30", "neilahm", "mukkal13", "lufe_0407", "woody_fdp", "srsu_", "erikmd01", "ana", "bia", "caio", "davi", "edu", "fabi", "gui"] : naLive().slice(0, 15)
+        await p.chamar(roda)
+        await p.aquecer()
+        const v = new Vector3()
+        requestAnimationFrame(function passo(agora) {
+          requestAnimationFrame(passo)
+          if (p.quadro(agora, ar.sim)) porBaloes(agora, v)
+        })
+        pronta = true
+        if (FIXO) ir(FIXO)
+        else if (plano === "2d") setTimeout(() => plano === "2d" && (p.visivel = false), 800)
+        chat($("#chat"), { aoFalar: falou })
+        setInterval(() => !DEMO && p.chamar(naLive().slice(0, 15)), 60000)
+        contar()
+      }
+      window.__xadrez = { get praca() { return praca }, ir, falou, mostrar, diretor, get plano() { return plano } }
+      if (params.has("sem3d")) carregamento.pronta()
+      else abrirPraca().catch((e) => console.error("praça", e)).finally(() => carregamento.pronta())
+
+      if (DEMO) import("./xadrez/demo.js").then((d) => d.tocar(mostrar, params))
+      else {
+        const fonte = new EventSource(`${params.get("ponte") ?? "http://127.0.0.1:8821"}/eventos`)
+        fonte.onopen = () => { ponte = true; contar() }
+        fonte.onerror = () => { ponte = false; contar() }
+        fonte.addEventListener("partida", ({ data }) => mostrar(JSON.parse(data)))
+      }
+    </script>
+  </body>
+</html>
