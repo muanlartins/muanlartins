@@ -1,22 +1,23 @@
 # STOP's newsroom at night: four rows of desks going up to the back wall, a typewriter, a green lamp and papers on each,
-# everyone standing at theirs; over them a split-flap board (the letter: the page's), the wall clock (its hands: the
+# everyone sitting at theirs (the chair's top, the typewriter's carriage and its sheet are loose: the page moves them); over them a split-flap board (the letter: the page's), the wall clock (its hands: the
 # page's), tall windows on the city, shelves of bound volumes at the sides and a mezzanine for who only watches.
 import math, os, random
 from base import caixa, cilindro, esfera, malha, mat, em, marca, contorno_plano, P
 import bpy
-from pecas import Monte, letra, luz, painel, spot, juntos, origem, cano as tubo, sigma
+from pecas import Monte, letra, luz, painel, spot, juntos, origem, cano as tubo
 
-GRUPOS = {"chao": 2048, "mesas": 4096, "coisas": 4096, "fundo": 4096, "longe": 1024, "podio": 1024}
-SOLTOS = ("podio",)
-CAMERAS = [("podio", (1.2, 24.5, 1.9), (0, 20, 0.5), 32), ("geral", (0, 11.4, 4.1), (0, -2, 2.05), 34), ("perto", (-1.5, 4.2, 2.2), (-1.2, -1, 1.2), 32), ("quadro", (0, 3, 4.6), (0, -7, 4.2), 34), ("esq", (1, 3, 3), (-7, -4, 2.6), 26), ("cima", (5, 9, 8), (0, -3, 1), 28)]
+GRUPOS = {"chao": 2048, "mesas": 4096, "coisas": 4096, "fundo": 4096, "longe": 1024, "podio": 1024, "pecas": 2048}
+SOLTOS = ("podio", "pecas")
+CAMERAS = [("podio", (1.2, 24.5, 1.9), (0, 20, 0.5), 32), ("geral", (0, 11.4, 4.1), (0, -2, 2.05), 34), ("perto", (1.4, 3.2, 1.9), (-0.3, 0.3, 0.85), 30), ("lado", (-3.4, -0.3, 1.5), (-0.3, 0.2, 0.7), 30), ("costas", (0.9, -2.6, 2.3), (-0.3, 0.4, 0.75), 30), ("quadro", (0, 3, 4.6), (0, -7, 4.2), 34), ("esq", (1, 3, 3), (-7, -4, 2.6), 26), ("cima", (5, 9, 8), (0, -3, 1), 28)]
 MUNDO = ((0.14, 0.2, 0.5), 0.35)
 AR = (0.05, 0.04, 0.10)
-EXPOR = {"chao": 1.7, "mesas": 1.75, "coisas": 1.8, "fundo": 1.75, "longe": 1.9, "podio": 1.7}
+EXPOR = {"chao": 1.7, "mesas": 1.75, "coisas": 1.8, "fundo": 1.75, "longe": 1.9, "podio": 1.7, "pecas": 1.9}
 PESO = [("piso", 0.5), ("parede", 0.5), ("letra", 1.5), ("maquina", 1.3), ("papel", 1.0), ("livro", 0.8)]
 FONTE = os.path.expanduser("~/.local/share/muanlartins/podio/SG-Bold.ttf")
 rnd = random.Random(10)
 MS = {}
 ZF = -7.6  # the back wall
+CADEIRA = 0.5  # the seat's middle, behind the desk's
 
 
 def ms():
@@ -31,21 +32,82 @@ def ms():
         **{f"l{i}": mat(f"livro{i}", c, "couro", escala=10) for i, c in enumerate(("#8e2430", "#1f4a8a", "#2f6b46", "#b5813a", "#5a3470", "#33384f"))})
 
 
+ROLO = (-0.02, 0.2)  # the carriage's roller: how far from the desk's middle (towards us), how high over its top
+
+
 def maquina(x, z, y, m):
-    """A typewriter seen from its back (the room faces us): body, carriage, the sheet coming up, its keys on the far side."""
-    caixa("maquina", 0.46, 0.36, 0.13, (x, z, y), m, bevel=0.035)
-    caixa("maquina", 0.4, 0.2, 0.1, (x, z + 0.06, y + 0.12), m, bevel=0.035)
-    tubo("maquina", [(x - 0.27, z + 0.05, y + 0.25), (x + 0.27, z + 0.05, y + 0.25)], 0.042, MS["preto"], 14)
+    """A low portable seen from its back (the room faces us): body, ribbon spools, its keys on the far side. No carriage:
+    that's a loose piece (`carro`), so the page can step it along."""
+    caixa("maquina", 0.44, 0.2, 0.15, (x, z + 0.03, y + 0.012), m, bevel=0.04)
+    caixa("maquina", 0.44, 0.24, 0.07, (x, z - 0.17, y + 0.012), m, bevel=0.03)
     for s in (-1, 1):
-        cilindro("maquina", 0.05, 0.03, (x + s * 0.285, z + 0.05, y + 0.25), MS["cromo"], 16, rz=math.pi / 2, base=False)
-    tubo("maquina", [(x - 0.27, z + 0.03, y + 0.27), (x - 0.34, z - 0.06, y + 0.31)], 0.011, MS["cromo"], 6)
-    malha("papel", [(x - 0.15, z + 0.06, y + 0.26), (x + 0.15, z + 0.06, y + 0.26), (x + 0.15, z + 0.12, y + 0.47), (x - 0.15, z + 0.12, y + 0.47)], [(0, 1, 2, 3)], MS["papel"], liso=False)
-    malha("papel", [(x - 0.15, z + 0.055, y + 0.26), (x + 0.15, z + 0.055, y + 0.26), (x + 0.15, z + 0.115, y + 0.47), (x - 0.15, z + 0.115, y + 0.47)], [(3, 2, 1, 0)], MS["papel2"], liso=False)
-    k = Monte(0.006, 1)
-    for f in range(3):
-        for i in range(8):
-            k.soma(0.032, 0.032, 0.022, (x - 0.15 + i * 0.043 + (f % 2) * 0.01, z - 0.1 - f * 0.045, y + 0.14 - f * 0.018))
+        cilindro("maquina", 0.058, 0.022, (x + s * 0.13, z - 0.06, y + 0.155), MS["cromo"], 20, bevel=0.006)
+        cilindro("maquina", 0.02, 0.014, (x + s * 0.13, z - 0.06, y + 0.177), MS["preto"], 12)
+        for d in (-0.2, 0.08):
+            cilindro("maquina", 0.022, 0.014, (x + s * 0.18, z + d, y), MS["preto"], 10)
+    # the maker's plate and the vents on its back
+    caixa("latao", 0.15, 0.008, 0.034, (x, z + 0.132, y + 0.085), MS["latao"], bevel=0.003)
+    v = Monte(0.0, 1)
+    for k in range(9):
+        v.soma(0.02, 0.006, 0.008, (x - 0.12 + k * 0.03, z + 0.131, y + 0.055))
+    v.objeto("maquina", MS["preto"])
+    # the rail the carriage runs on
+    caixa("maquina", 0.5, 0.05, 0.014, (x, z + ROLO[0], y + 0.157), MS["cromo"], bevel=0.004)
+    k = Monte(0.007, 1)
+    for f in range(4):
+        for i in range(9 - (f == 3) * 4):
+            k.soma(0.032, 0.03, 0.016, (x - 0.172 + (f == 3) * 0.086 + i * 0.043 + (f % 2) * 0.012, z - 0.115 - f * 0.043, y + 0.118 - f * 0.012))
     k.objeto("tecla", MS["tecla"])
+
+
+def carro(x, z, y, n):
+    """The carriage, its middle at the origin: roller, knobs, the lever at the typist's left (our right)."""
+    em("pecas")
+    antes = set(bpy.data.objects)
+    z, y = z + ROLO[0], y + ROLO[1]
+    caixa("maquina", 0.4, 0.07, 0.022, (x, z, y - 0.03), MS["cromo"], bevel=0.006)
+    tubo("maquina", [(x - 0.21, z, y), (x + 0.21, z, y)], 0.03, MS["preto"], 18)
+    for s in (-1, 1):
+        caixa("maquina", 0.018, 0.085, 0.06, (x + s * 0.2, z, y - 0.032), MS["cromo"], bevel=0.005)
+        cilindro("maquina", 0.032, 0.03, (x + s * 0.235, z, y), MS["preto"], 18, rz=math.pi / 2, base=False, bevel=0.006)
+    tubo("maquina", [(x - 0.17, z + 0.012, y + 0.036), (x + 0.17, z + 0.012, y + 0.036)], 0.006, MS["cromo"], 6)
+    tubo("maquina", [(x + 0.21, z - 0.03, y + 0.02), (x + 0.245, z - 0.07, y + 0.045), (x + 0.26, z - 0.12, y + 0.06)], 0.009, MS["cromo"], 8)
+    esfera("maquina", 0.015, (x + 0.26, z - 0.12, y + 0.06), MS["cromo"], segs=10)
+    origem(juntos(f"carro{n}", antes), (x, z, y))
+
+
+def folha(x, z, y):
+    """The sheet in it, one unit tall from the roller up (the page stretches it as the lines go), bent away from the typist."""
+    em("pecas")
+    antes = set(bpy.data.objects)
+    z, y = z + ROLO[0] + 0.022, y + ROLO[1]
+    for s, m in ((1, MS["papel2"]), (-1, MS["papel"])):
+        vs = [(x + u * 0.135, z + 0.06 * (q / 5) ** 1.5 + s * 0.002, y + 0.17 * q / 5) for q in range(6) for u in (-1, 1)]
+        fs = [(2 * q, 2 * q + 1, 2 * q + 3, 2 * q + 2) for q in range(5)]
+        malha("papel", vs, fs if s > 0 else [tuple(reversed(f)) for f in fs], m, liso=False)
+    origem(juntos("folha", antes), (x, z, y))
+
+
+def cadeira(x, z, y):
+    """A typist's chair: what goes up and down with who sits on it (the seat's top at the origin), drawn at 0.46."""
+    em("pecas")
+    antes = set(bpy.data.objects)
+    h = y + 0.46
+    caixa("mesa", 0.46, 0.42, 0.05, (x, z, h - 0.1), MS["mesa2"], bevel=0.02)
+    caixa("couro", 0.44, 0.4, 0.06, (x, z, h - 0.06), MS["couro"], bevel=0.028)
+    cilindro("latao", 0.03, 0.32, (x, z, h - 0.41), MS["latao"], 16)
+    for s in (-1, 1):
+        tubo("latao", [(x + s * 0.13, z - 0.18, h - 0.06), (x + s * 0.14, z - 0.26, h + 0.02), (x + s * 0.13, z - 0.25, h + 0.3)], 0.014, MS["latao"], 8)
+    n = 8
+    vs = [(x + 0.23 * math.sin(a) * 1.0, z - 0.3 + 0.1 * (1 - math.cos(a)) + d, h + 0.16 + q) for d in (0, 0.035) for q in (0, 0.2) for a in [(-0.5 + k / n) * 2.0 for k in range(n + 1)]]
+    W = n + 1
+    fs = []
+    for k in range(n):
+        a, b, c, d = k, k + W, k + 2 * W, k + 3 * W
+        fs += [(a, b, b + 1, a + 1), (c, c + 1, d + 1, d), (b, d, d + 1, b + 1), (a, a + 1, c + 1, c)]
+    fs += [(0, 2 * W, 3 * W, W), (n, W + n, 3 * W + n, 2 * W + n)]
+    malha("couro", vs, fs, MS["couro"], liso=False)
+    origem(juntos("cadeira", antes), (x, z, h))
 
 
 def abajur(x, z, y):
@@ -60,7 +122,7 @@ def abajur(x, z, y):
 
 
 def mesa(x, z, y, i):
-    """A desk for one, its front closed: whoever's at it stands behind."""
+    """A desk for one, its front closed, and the foot of its chair: whoever's at it sits behind."""
     em("mesas")
     w, d, h = 1.5, 0.62, 0.74
     caixa("mesa", w, 0.05, h - 0.05, (x, z + d / 2 - 0.05, y), MS["mesa2"])
@@ -74,6 +136,18 @@ def mesa(x, z, y, i):
     maquina(x, z, t, MS[("maq", "maq3", "maq2")[i % 3]])
     lado = -1 if i % 2 else 1
     abajur(x + lado * 0.56, z + 0.08, t)
+    zc = z - CADEIRA
+    for k in range(5):
+        a = k * 2 * math.pi / 5 + 0.3
+        tubo("latao", [(x, zc, y + 0.1), (x + 0.25 * math.cos(a), zc + 0.25 * math.sin(a), y + 0.055)], 0.018, MS["cromo"], 8)
+        esfera("maquina", 0.03, (x + 0.25 * math.cos(a), zc + 0.25 * math.sin(a), y + 0.03), MS["preto"], segs=10)
+    cilindro("latao", 0.036, 0.16, (x, zc, y + 0.08), MS["latao"], 16)
+    if i in (2, 7):  # the loose ones, lit where they stand: a carriage for each side the lamp is on
+        carro(x, z, t, i % 2)
+        if i == 2:
+            folha(x, z, t)
+            cadeira(x, zc, y)
+        em("coisas")
     o = -lado * 0.53
     q = Monte(0.0, 1)
     for k in range(rnd.randint(4, 9)):
@@ -87,7 +161,7 @@ def mesa(x, z, y, i):
         for k in range(4):
             a = k * 1.6
             tubo("lapis", [(x + o * 0.62 + 0.015 * math.cos(a), z + 0.18 + 0.015 * math.sin(a), t + 0.03), (x + o * 0.62 + 0.04 * math.cos(a), z + 0.18 + 0.04 * math.sin(a), t + 0.19)], 0.007, MS[("verm", "azul", "ouro", "creme")[k]], 6)
-    marca("mesa", (x, z - 0.62, y), 0.0, i=i, tampo=round(t, 3), mz=round(z, 3))
+    marca("mesa", (x, z - CADEIRA, y), 0.0, i=i, tampo=round(t, 3), mz=round(z, 3))
 
 
 def janela(x, w=1.9, y0=2.2, h=3.2):
@@ -209,7 +283,7 @@ def construir():
     i = 0
     for k, (z, y) in enumerate(FILAS):
         for c in range(5):
-            x = (c - 2) * 2.16 + (0.0 if k % 2 == 0 else 0.62) - 0.31
+            x = (c - 2) * 1.76 + (-0.44 if k % 2 == 0 else 0.44)  # each row half a desk off the one before: the faces in the gaps
             mesa(x, z, y, i)
             i += 1
 
@@ -254,8 +328,7 @@ def construir():
         tubo("ponto", [(cx + r0 * math.sin(a), ZF + 0.19, cy + r0 * math.cos(a)), (cx + cr * 0.94 * math.sin(a), ZF + 0.19, cy + cr * 0.94 * math.cos(a))], 0.018 if g else 0.007, m["preto"], 6)
     marca("relogio", (cx, ZF + 0.21, cy), 0.0, r=cr)
     # the paper's name, in brass
-    letra("letra", "GAZETA", 0.5, 0.07, (-0.15, ZF + 0.08, 6.0), m["ouro"], chanfro=0.012, fonte=FONTE)
-    sigma("letra", 0.5, 0.07, (1.75, ZF + 0.08, 6.0), m["ouro"])
+    letra("letra", "GAZETA DA TORCIDA", 0.42, 0.07, (0.35, ZF + 0.08, 6.02), m["ouro"], chanfro=0.012, fonte=FONTE)  # TODO(Luan): rascunho
     # the mezzanines for who only watches, over the shelves
     for s in (-1, 1):
         caixa("mezanino", 1.9, 9.2, 0.16, (s * 8.3, -1.6, 3.42), m["lambri2"], bevel=0.02)
