@@ -26,7 +26,8 @@
       (2026-12-14, the party's house: festa/painel.js walks his character), and later Oficina, Tribunal, Teatro, Ringue
       and Destaque (2026-12-27, someone's character beside the camera in Conversa: destaque/painel.js)
       and Call (2026-12-29, who in the Discord call is whom on Twitch, and its sound on the live: voz-painel.js); and since 2026-12-30 Galvão,
-      the AI commentator (galvao-painel.js: how much he speaks, the chat he answers, the tokens he spends), the tab of the Jogo and Campeonato scenes. The dock turns to the tab of the
+      the AI commentator (galvao-painel.js: how much he speaks, the chat he answers, the tokens he spends), the tab of the Jogo and Campeonato scenes; and since 2027-01-01 Jogadas, the day's plays (jogadas-painel.js: which
+      go in the end of the live and in the post-game, what is kept, what is deleted), the tab of Fim. The dock turns to the tab of the
       scene that went on the air (`obs:programa` from the Efeitos dock, or `sala:cena` from each room's page), and a click on a tab turns it by hand until the
       next scene change.
 
@@ -146,7 +147,7 @@
           grid-template-columns: 4fr 4fr 3fr;
         }
         .familia:last-child {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
       .aba {
@@ -727,6 +728,9 @@
         <button type="button" role="tab" class="aba cortado" data-cena="call" id="aba-call" aria-controls="painel-call">
           <span class="ponto" aria-hidden="true"></span><b>Call</b><small>quem é e o som</small>
         </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="jogadas" id="aba-jogadas" aria-controls="painel-jogadas">
+          <span class="ponto" aria-hidden="true"></span><b>Jogadas</b><small>fim e pós-jogo</small>
+        </button>
       </div>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
@@ -759,6 +763,7 @@
     <section id="painel-jogos" role="tabpanel" aria-labelledby="aba-jogos" hidden></section>
     <section id="painel-conversa" role="tabpanel" aria-labelledby="aba-conversa" hidden></section>
     <section id="painel-galvao" role="tabpanel" aria-labelledby="aba-galvao" hidden></section>
+    <section id="painel-jogadas" role="tabpanel" aria-labelledby="aba-jogadas" hidden></section>
     <section id="painel-call" role="tabpanel" aria-labelledby="aba-call" hidden></section>
 
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
@@ -880,6 +885,7 @@
       import { montarPainelRingue, estadoDoRingue, FASES as FASES_DO_RINGUE } from "./ringue/painel.js"
       import { montarPainelCall, statusDaCall } from "./voz-painel.js"
       import { montarPainelGalvao, statusDoGalvao } from "./galvao-painel.js"
+      import { montarPainelJogadas, statusDasJogadas } from "./jogadas-painel.js"
       import { montarPainelDestaque, estadoDoDestaque, FASES as FASES_DO_DESTAQUE } from "./destaque/painel.js"
 
       const $ = (id) => document.getElementById(id)
@@ -932,7 +938,7 @@
       // that it is (`sala:cena`), which stays for when that dock is closed. The latest of the two counts.
       const ABA_DA_CENA = {
         Terapia: "terapia", Aula: "aula", Festa: "festa", Oficina: "oficina", Cinema: "cinema", Teatro: "teatro", Tribunal: "tribunal", "Análise": "analise", Ringue: "ringue", Jogos: "jogos", Xadrez: "xadrez",
-        Conversa: "conversa", Podcast: "call", Jogo: "galvao", Campeonato: "galvao",
+        Conversa: "conversa", Podcast: "call", Jogo: "galvao", Campeonato: "galvao", Fim: "jogadas",
       }
       function noAr() {
         const sala = lerJson("sala:cena")
@@ -1546,6 +1552,12 @@
           $("status").textContent = texto
           return
         }
+        if (aba === "jogadas") {
+          const { on, texto } = statusDasJogadas()
+          $("status").classList.toggle("on", on)
+          $("status").textContent = texto
+          return
+        }
         if (aba === "call") {
           const { on, texto } = statusDaCall()
           $("status").classList.toggle("on", on)
@@ -1721,6 +1733,8 @@
       setInterval(() => aba === "jogos" && mostrarStatus(), 3000)
       montarPainelDestaque($("painel-conversa"))
       montarPainelCall($("painel-call"))
+      montarPainelJogadas($("painel-jogadas"))
+      addEventListener("jogadas-estado", () => aba === "jogadas" && mostrarStatus())
       montarPainelGalvao($("painel-galvao"))
       addEventListener("galvao-estado", () => aba === "galvao" && mostrarStatus())
       addEventListener("call-estado", () => aba === "call" && mostrarStatus())

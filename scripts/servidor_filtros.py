@@ -24,8 +24,10 @@ suggestions as Luan types whom the Torcedor wears.
 
 import functools
 import http.server
+import os
 import re
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -148,4 +150,7 @@ if __name__ == "__main__":
     handler = functools.partial(SemCache, directory=str(public))
     # With the mirror (it takes writes, and his camera), this PC only.
     host = "127.0.0.1" if ESPELHO else "0.0.0.0"
+    # The plays' cleaning, in OBS's server alone (or a test's over its own folder): two of them would fight over the clips.
+    if port == 8126 or os.environ.get("LANCES_PASTA"):
+        threading.Thread(target=lances.faxina, daemon=True).start()
     http.server.ThreadingHTTPServer((host, port), handler).serve_forever()

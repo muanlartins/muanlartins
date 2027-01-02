@@ -83,6 +83,10 @@ scripts can't scatter things again for long. Roteiros name pictures relative to 
 | `%LOCALAPPDATA%\VALORANT\Saved\Demos\*.vrf` (outside Videos) | Valorant's replays, 50–100 MB each, downloaded after each match by `mira_auto.py` for the aim page | a match's file can go once `content/mira-ranked/` on main has its id (or `mira_ranked.py` skipped it as another account's); one a patch kept out (`mira-auto.json` says `patch`) stays until vrfkit reads it. Ask before deleting |
 | `NVIDIA\`, `Captures\` | GeForce/Xbox game clips, not the channel's | Luan's: ask (11-17: a June Chameleon clip, 0.6 GB, left) |
 
+`C:\Users\muanl\Videos\Live-hoje\` (since 2027-01-01) is where OBS records the game alone and its plays' clips:
+`videos.py --apply` files the game's on D:, and the plays' server takes each clip away by itself (`scripts/lances.py`,
+"Cleaning"). `C:\Users\muanl\Videos\Lances guardados\` are the plays Luan kept in the dock's Jogadas tab: his, never cleaned.
+
 Outside Videos, but on C: too: WSL's `~/.cache/muanlartins` (edicao caches, replay copies; small, `replay.py` clears
 its own after two days). WSL's disk image doesn't shrink by itself, so deleting there frees little on C:.
 
